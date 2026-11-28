@@ -225,3 +225,32 @@ def test_an_unreadable_log_fails_instead_of_counting_zero(rc, monkeypatch, tmp_p
 def test_a_missing_speed_watch_does_not_read_as_full_quality(rc):
     src = (CHECKS / "run_checks.py").read_text()
     assert "_speed?.level ?? -1;" in src and "_speed?.level ?? 0;" not in src
+
+
+# ---- the desktop report says which GNOME Shell it ran -----------------------------------------
+def _answers(monkeypatch, rc, answers):
+    class Done:
+        def __init__(self, out, code=0):
+            self.stdout, self.returncode = out, code
+
+    def run(cmd, *a, **k):
+        r = answers.get(cmd[0])
+        if isinstance(r, Exception):
+            raise r
+        return Done(*r) if r else Done("", 1)
+    monkeypatch.setattr(sys.modules["lgqa"].subprocess, "run", run)
+
+
+def test_the_report_names_the_shell_and_mutter_versions(rc, monkeypatch):
+    _answers(monkeypatch, rc, {"gnome-shell": ("GNOME Shell 51.0\n",), "dpkg-query": ("51.0-1ubuntu2",)})
+    assert rc.shell_versions() == " (GNOME Shell 51.0, mutter 51.0-1ubuntu2)"
+
+
+def test_the_report_names_the_shell_alone_when_mutter_cannot_be_asked(rc, monkeypatch):
+    _answers(monkeypatch, rc, {"gnome-shell": ("GNOME Shell 51.1\n",), "dpkg-query": FileNotFoundError()})
+    assert rc.shell_versions() == " (GNOME Shell 51.1)"
+
+
+def test_the_report_header_stays_whole_when_no_version_can_be_read(rc, monkeypatch):
+    _answers(monkeypatch, rc, {"gnome-shell": FileNotFoundError(), "dpkg-query": FileNotFoundError()})
+    assert rc.shell_versions() == ""

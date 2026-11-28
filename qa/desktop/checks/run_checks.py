@@ -2815,6 +2815,22 @@ def after_crash(sh) -> None:
         traceback.print_exc()
 
 
+def shell_versions() -> str:
+    """What the report adds after "GNOME 51", like " (GNOME Shell 51.0, mutter 51.0-1ubuntu2)". The
+    lane's GNOME comes from the distribution's archive, so a bug of one patch release shows only if
+    the report says which. Empty when neither can be read."""
+    def out(cmd: list[str]) -> str:
+        try:
+            r = lgqa.subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        except (OSError, lgqa.subprocess.SubprocessError):
+            return ""
+        return r.stdout.strip() if r.returncode == 0 else ""
+    shell = out(["gnome-shell", "--version"])
+    mutter = out(["dpkg-query", "-W", "-f=${Version}", "mutter-common"])
+    found = [v for v in (shell, f"mutter {mutter}" if mutter else "") if v]
+    return f" ({', '.join(found)})" if found else ""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     # The upgrade check needs the older tree (run.sh --from) and goes first, before other
@@ -2840,7 +2856,8 @@ def main() -> int:
     version = args.version or re.search(r"__version__\s*=\s*['\"]([^'\"]+)",
                                         Path("/src/fedoraglass/__init__.py").read_text()).group(1)
     meta = {"version": version, "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
-            "desktop": f"GNOME {GNOME} on Wayland, {sh.scale * 100:.0f} % scaling, Orchis Dark, Dino's extensions, overview off"}
+            "desktop": f"GNOME {GNOME}{shell_versions()} on Wayland, {sh.scale * 100:.0f} % scaling, Orchis Dark, "
+                       "Dino's extensions, overview off"}
     checks = []
     for key in args.only.split(","):
         print(f"== {key}", flush=True)
