@@ -92,3 +92,136 @@ def test_the_log_of_the_desktop_is_read_after_the_mark(rc, tmp_path):
     ctx.log.write_text("\n".join(["old", *_boom(OURS), "mark"] + _boom(OTHER)) + "\n")
     assert ctx.our_errors(0) == [_boom(OURS)[0]]
     assert ctx.our_errors(len(_boom(OURS)) + 2) == []
+
+
+# ---- a check that measured nothing has not passed ---------------------------------------------
+def test_a_check_with_no_steps_does_not_pass(rc):
+    assert not rc.Check("x", "X", "").ok
+
+
+def test_a_check_with_a_passed_step_passes_and_a_failed_one_fails(rc):
+    c = rc.Check("x", "X", "")
+    c.add(True, "fine")
+    assert c.ok
+    c.add(False, "not fine")
+    assert not c.ok
+
+
+@pytest.fixture
+def lgqa(rc):
+    return sys.modules["lgqa"]
+
+
+def _grey(w, h, v=100.0):
+    import numpy as np
+    return np.full((h, w, 3), v)
+
+
+def test_pictures_of_different_sizes_do_not_compare_equal(lgqa):
+    d = lgqa.compare(_grey(2000, 1125), _grey(4000, 1125))
+    assert d.mean_l > 200 and d.changed == 1.0 and d.blob >= 2000 * 1125
+    assert "2000x1125" in d.note and "4000x1125" in d.note
+
+
+def test_a_picture_with_nothing_left_to_compare_does_not_compare_equal(lgqa):
+    import numpy as np
+    d = lgqa.compare(_grey(40, 30), _grey(40, 30), np.ones((30, 40), bool))
+    assert d.mean_l == 255.0 and d.changed == 1.0 and d.note
+
+
+def test_an_empty_picture_does_not_compare_equal(lgqa):
+    d = lgqa.compare(_grey(0, 0), _grey(40, 30))
+    assert d.mean_l == 255.0 and d.note
+    d = lgqa.compare(_grey(0, 0), _grey(0, 0))
+    assert d.mean_l == 255.0 and d.note
+
+
+def test_equal_pictures_still_match_and_a_masked_part_is_left_out(lgqa):
+    import numpy as np
+    a, b = _grey(40, 30), _grey(40, 30)
+    b[:5, :5] = 250
+    mask = np.zeros((30, 40), bool)
+    mask[:5, :5] = True
+    assert lgqa.compare(a, a).note == "" and lgqa.compare(a, a).mean_l == 0
+    d = lgqa.compare(a, b, mask)
+    assert d.note == "" and d.changed == 0 and d.mean_l == 0
+    assert lgqa.compare(a, b).changed > 0
+
+
+def test_a_picture_of_the_wrong_size_fails_its_reference_step(rc, tmp_path, monkeypatch):
+    refs = tmp_path / "refs"
+    refs.mkdir()
+    lg = sys.modules["lgqa"]
+    lg.save(_grey(4000, 1125), refs / "desktop.png")
+    monkeypatch.setattr(rc, "REFS", refs)
+    monkeypatch.setattr(rc, "REPORT", tmp_path / "report")
+
+    class Shell:
+        scale = 1.0
+    c = rc.Check("x", "X", "")
+    assert not rc.against_reference(rc.Ctx(Shell(), False), c, "desktop", "Desktop", _grey(2000, 1125))
+    assert "could not be compared" in c.steps[-1].text and "2000x1125" in c.steps[-1].text
+    assert not c.ok
+    c2 = rc.Check("y", "Y", "")
+    assert rc.against_reference(rc.Ctx(Shell(), False), c2, "desktop", "Desktop", _grey(4000, 1125))
+    assert c2.ok
+
+
+# ---- the theme reload count after three locks -------------------------------------------------
+def _reload_step(rc, monkeypatch, tmp_path, lines_per_set, log_exists=True):
+    """Runs the step with a pretend gsettings that makes User Themes write `lines_per_set`
+    to the Shell's log at each of the two changes; returns the check."""
+    lg = sys.modules["lgqa"]
+    log = tmp_path / "shell.log"
+    if log_exists:
+        log.write_text("start\n")
+    monkeypatch.setattr(lg, "OUT", tmp_path)
+    monkeypatch.setattr(rc, "settle", lambda *a, **k: None)
+
+    class Done:
+        def __init__(self, out=""):
+            self.stdout, self.returncode = out, 0
+
+    def run(cmd, *a, **k):
+        if cmd[:2] == ["gsettings", "get"]:
+            return Done("'FedoraGlass'\n")
+        if cmd[:2] == ["gsettings", "set"] and log_exists:
+            with log.open("a") as f:
+                f.write("loading user theme: /x/gnome-shell.css\n" * lines_per_set)
+        return Done()
+    monkeypatch.setattr(lg.subprocess, "run", run)
+
+    class Sh:
+        def json(self, js):
+            return ["gnome-shell.css"]
+
+    class Ctx:
+        sh = Sh()
+    c = rc.Check("lock", "Lock", "")
+    rc.theme_reloads_after_locks(Ctx(), c)
+    return c
+
+
+def test_two_theme_reloads_after_the_name_changes_pass(rc, monkeypatch, tmp_path):
+    c = _reload_step(rc, monkeypatch, tmp_path, 1)
+    assert c.ok and "2 times" in c.steps[-1].text
+
+
+def test_no_theme_reload_at_all_fails_with_a_note(rc, monkeypatch, tmp_path):
+    c = _reload_step(rc, monkeypatch, tmp_path, 0)
+    assert not c.ok and "did not reload the Shell theme at all" in c.steps[-1].text
+
+
+def test_more_than_two_theme_reloads_still_fail(rc, monkeypatch, tmp_path):
+    c = _reload_step(rc, monkeypatch, tmp_path, 3)
+    assert not c.ok and "instead of 2" in c.steps[-1].text
+
+
+def test_an_unreadable_log_fails_instead_of_counting_zero(rc, monkeypatch, tmp_path):
+    c = _reload_step(rc, monkeypatch, tmp_path, 1, log_exists=False)
+    assert not c.ok and "could not be read" in c.steps[-1].text
+
+
+def test_a_missing_speed_watch_does_not_read_as_full_quality(rc):
+    src = (CHECKS / "run_checks.py").read_text()
+    assert "_speed?.level ?? -1;" in src and "_speed?.level ?? 0;" not in src

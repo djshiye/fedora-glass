@@ -75,7 +75,8 @@ class Check:
 
     @property
     def ok(self) -> bool:
-        return not self.crashed and all(s.ok for s in self.steps)
+        # A check that measured nothing has not passed.
+        return bool(self.steps) and not self.crashed and all(s.ok for s in self.steps)
 
     def add(self, ok: bool, text: str, *images) -> bool:
         self.steps.append(Step(bool(ok), text, [str(i) for i in images if i]))
@@ -195,6 +196,9 @@ def against_reference(ctx: Ctx, chk: Check, name: str, label: str, now: np.ndarr
             if best is None or dd.blob < best[1].blob:
                 best = (r, dd)
     ref, d = best
+    if d.note:
+        return chk.add(False, f"{label} could not be compared with the reference: {d.note}.",
+                       picture(name, now) if now.size else None)
     img = triptych(name, ref, now, d.image)
     problems = []
     if d.mean_l > lim["max_mean_brightness_change"]:
@@ -403,8 +407,9 @@ def check_looks(ctx: Ctx) -> Check:
     against_reference(ctx, c, "windows", "Terminal and Files windows", now, mask)
 
     # Pictures only compare at full quality; lighter levels leave out the windows behind glass.
-    level = sh.json(f"return Main.extensionManager.lookup('{LG}')?.stateObj?._speed?.level ?? 0;")
+    level = sh.json(f"return Main.extensionManager.lookup('{LG}')?.stateObj?._speed?.level ?? -1;")
     c.add(level == 0, "The glass drew at full quality." if level == 0 else
+          "The glass's speed watch could not be read, so its quality is not known." if level < 0 else
           f"The glass had stepped itself down to level {level} (glass_quality was not full), "
           "so it shows only the wallpaper behind windows.")
     # The glass alone: hide Files' own content, keep only what Fedora Glass draws under it.
@@ -1167,12 +1172,13 @@ def check_lock(ctx: Ctx) -> Check:
     return c
 
 
-def _theme_reloads(log: Path) -> int:
+def _theme_reloads(log: Path) -> int | None:
+    """How often User Themes said it reloaded the Shell theme; None when the log cannot be read."""
     try:
         return sum(1 for line in log.read_text(errors="replace").splitlines()
                    if "loading user theme" in line or "loading default theme" in line)
     except OSError:
-        return 0
+        return None
 
 
 def theme_reloads_after_locks(ctx: Ctx, c: Check) -> None:
@@ -1200,8 +1206,15 @@ def theme_reloads_after_locks(ctx: Ctx, c: Check) -> None:
     settle(2)
     lgqa.subprocess.run(["gsettings", "set", *key, name], env=lgqa.ENV, check=False)
     settle(3)
-    n = _theme_reloads(log) - n0
-    c.add(n <= 2, f"After three locks, two theme changes reload the Shell theme {n} times (one each)." if n <= 2 else
+    n1 = _theme_reloads(log)
+    if n0 is None or n1 is None:
+        c.add(False, "The Shell's log could not be read, so the theme reloads could not be counted.")
+        return
+    n = n1 - n0
+    # Each change of the name reloads the theme once: none at all means nothing was counted.
+    c.add(1 <= n <= 2, f"After three locks, two theme changes reload the Shell theme {n} times (one each)." if 1 <= n <= 2 else
+          "After three locks, two theme changes did not reload the Shell theme at all in the log: "
+          "User Themes did not answer, or it words its log line differently now." if n < 1 else
           f"After three locks, two theme changes reload the Shell theme {n} times instead of 2: User Themes' "
           "leftover listeners from each lock are back (every dark/light switch gets slower with each lock).")
 
