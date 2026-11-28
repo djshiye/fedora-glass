@@ -5,6 +5,7 @@ set -euo pipefail
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 state="${XDG_STATE_HOME:-$HOME/.local/state}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}"
 bin="$HOME/.local/bin"
 
 # Stop the dark/light watcher first so it can't re-apply anything mid-way.
@@ -38,6 +39,9 @@ systemctl --user daemon-reload 2>/dev/null || true
 
 rmdir "$data/gnome-shell/extensions/liquid-glass@djshiye.github.io" 2>/dev/null || true
 rm -rf "$data/liquid-glass" "$data/themes/FedoraGlass" "$data/themes/LiquidGlass" "$state/liquid-glass"
+# Its safe-mode and speed notes are no settings: left behind, a new install would start in safe mode.
+# rm never follows a link, so a link in its place goes alone.
+rm -rf "$cache/liquid-glass"
 rm -rf "$data"/icons/fedora-glass-*     # the pointer styles; every one starts with this name
 rm -f "$bin/fedora-glass" "$bin/liquid-glass" \
       "$data/applications/io.github.djshiye.LiquidGlass.desktop" \
