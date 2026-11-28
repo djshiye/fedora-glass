@@ -3505,8 +3505,8 @@ msgid "When Fedora Glass is removed, your desktop goes back to how it was before
 msgstr "Quando Fedora Glass viene rimosso, il desktop torna com'era prima"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:20
-msgid "On: removing Fedora Glass (here, or with %1) first does what Restore original does. Off: the glass and themes stay after the app is gone. Saved straight away."
-msgstr "Attivo: rimuovere Fedora Glass (da qui o con %1) fa prima ciò che fa Ripristina originale. Disattivo: il vetro e i temi restano dopo che l'app è sparita. Salvato subito."
+msgid "For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Fedora Glass… here always restores first. Saved straight away."
+msgstr "Per la rimozione con %1. Attivo: fa prima ciò che fa Ripristina originale. Disattivo: il vetro e i temi restano dopo che l'app è sparita. «Rimuovi Fedora Glass…» qui ripristina sempre prima. Salvato subito."
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:29
 msgid "Remove Fedora Glass…"

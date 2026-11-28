@@ -225,3 +225,12 @@ def test_status_help_calls_them_parts_like_apply_only(capsys):
         cli.main(["--help"])
     said = " ".join(capsys.readouterr().out.split())
     assert "list targets" not in said and "list the parts" in said
+
+
+def test_the_switch_tip_does_not_promise_the_remove_button_follows_it():
+    """Only the package commands look at the switch; the app's own Remove always restores
+    first (its sheet says so). The switch's tip must say the same."""
+    qml = (ROOT / "fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml").read_text(encoding="utf-8")
+    tip = qml[qml.index('objectName: "undoOnRemove"'):].split("tip: qsTr(", 1)[1].split("\n", 1)[0]
+    assert "here, or with" not in tip
+    assert "always restores first" in tip
