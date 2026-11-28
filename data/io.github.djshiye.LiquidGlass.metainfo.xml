@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.11" date="2026-11-28">
+      <description>
+        <p>A large bug-fix pass with 90 fixes. Sandboxed apps can no longer reach outside their sandbox through Fedora Glass. The glass login card sits right on GNOME 51.1. The taskbar lift and glide work straight after login, and weather frost comes back after unlock.</p>
+        <p>The settings app preview now matches what Apply gives, with dates in your language. Many smaller fixes to controls, texts, translations, packages and the installer.</p>
+      </description>
+    </release>
     <release version="1.7.10" date="2026-11-23">
       <description>
         <p>Pop-ups inside apps are now solid. Menus, dropdown lists, popovers, dialogs, tooltips and toasts no longer show the window's text through them, in GTK and Qt apps alike. They keep their glass rim and shadow.</p>
