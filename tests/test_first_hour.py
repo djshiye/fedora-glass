@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from fedoraglass import __main__ as cli
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -82,3 +84,50 @@ def test_uninstall_keeps_the_cache_when_the_backup_cannot_be_restored(tmp_path):
                        timeout=60, stdin=subprocess.DEVNULL)
     assert r.returncode == 1, r.stdout + r.stderr
     assert (cache / "safe-mode.json").exists()
+
+
+# ---- the command line without a desktop ------------------------------------------------
+
+@pytest.fixture
+def no_desktop(monkeypatch):
+    for name in ("WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORM"):
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.mark.parametrize("argv", [[], ["gui"], ["gui", "--page", "glass"]])
+def test_no_desktop_says_so_in_one_sentence(no_desktop, monkeypatch, capsys, argv):
+    from fedoraglass.gui import app
+    monkeypatch.setattr(app, "main", lambda *_: pytest.fail("Qt must not start without a desktop"))
+    assert cli.main(argv) == 1
+    out = capsys.readouterr()
+    said = " ".join(out.err.split())
+    assert "needs a desktop session" in said
+    assert "fedora-glass apply | plan | status | revert" in said
+    assert out.out == "" and len(out.err.strip().splitlines()) == 1
+
+
+@pytest.mark.parametrize("var", ["WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORM"])
+def test_any_display_variable_lets_the_app_start(no_desktop, monkeypatch, var):
+    """Screenshot runs only set QT_QPA_PLATFORM: they must reach the app."""
+    from fedoraglass.gui import app
+    seen = []
+    monkeypatch.setattr(app, "main", lambda args: seen.append(args) or 0)
+    monkeypatch.setenv(var, "offscreen")
+    assert cli.main(["gui", "--screenshot", "x.png"]) == 0
+    assert seen == [["--screenshot", "x.png"]]
+
+
+def test_gui_help_works_without_a_desktop(no_desktop, monkeypatch, capsys):
+    from fedoraglass.gui import app
+    monkeypatch.setattr(app, "main", lambda args: seen.append(args) or 0)
+    seen = []
+    assert cli.main(["gui", "--help"]) == 0
+    assert seen == [["--help"]]
+
+
+def test_help_names_the_commands_that_work_without_a_desktop(capsys):
+    with pytest.raises(SystemExit) as e:
+        cli.main(["--help"])
+    assert e.value.code == 0
+    said = " ".join(capsys.readouterr().out.split())
+    assert "Without a desktop session" in said and "apply, plan, status and revert" in said

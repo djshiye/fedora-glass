@@ -913,7 +913,21 @@ def cmd_login_screen(args: argparse.Namespace) -> int:
     return 0
 
 
+NO_DESKTOP = "Fedora Glass needs a desktop session to open its window. Without one use: fedora-glass apply | plan | status | revert"
+
+
+def _no_desktop(qt_args: list[str]) -> bool:
+    """Qt aborts with a plugin error when there is no screen to open a window on (an SSH
+    session, a text console). Screenshot runs set QT_QPA_PLATFORM themselves; --help needs none."""
+    if "-h" in qt_args or "--help" in qt_args:
+        return False
+    return not any(os.environ.get(v) for v in ("WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORM"))
+
+
 def cmd_gui(args: argparse.Namespace) -> int:
+    if _no_desktop(args.qt_args):
+        print(NO_DESKTOP, file=sys.stderr)
+        return 1
     try:
         from .gui.app import main
     except ImportError as e:
@@ -950,7 +964,9 @@ def _refuse_root(cmd: str | None) -> int | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME")
+    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME",
+                                epilog="Without a desktop session (over SSH, on a text console) the app can't open; "
+                                       "apply, plan, status and revert still work.")
     p.add_argument("--version", action="version", version=f"fedora-glass {__version__}")
     sub = p.add_subparsers(dest="cmd")
 
