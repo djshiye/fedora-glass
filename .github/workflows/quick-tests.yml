@@ -18,6 +18,9 @@ on:
       - "README.md"
       - "SECURITY.md"
       - "docs/**"
+      - "pages/**"
+      - "THIRD-PARTY-NOTICES.md"
+      - "LICENSE*"
       - ".github/**"
   push:
     branches: [main]
@@ -32,6 +35,9 @@ on:
       - "README.md"
       - "SECURITY.md"
       - "docs/**"
+      - "pages/**"
+      - "THIRD-PARTY-NOTICES.md"
+      - "LICENSE*"
       - ".github/**"
 
 permissions:
