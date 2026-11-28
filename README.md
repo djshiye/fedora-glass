@@ -143,7 +143,12 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
 - **Restore original** (in the app, under About and restore) puts your desktop back exactly as it was before the first Apply.
 - **Remove Fedora Glass…** (under About and restore), or `sudo dnf remove fedora-glass`
   (Ubuntu: `sudo apt remove fedora-glass`, Arch: `sudo pacman -R fedora-glass`), restores your
-  original look and then removes the app.
+  original look and then removes the app. If you switched off **Put my original look back**
+  (also under About and restore), your look stays as it is.
+- Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them, and
+  its speed and safe-mode notes in `~/.cache/liquid-glass`. For a clean slate after removing, delete both folders
+  (`rm -rf ~/.config/liquid-glass ~/.cache/liquid-glass`). If you installed with `./install.sh`,
+  `./uninstall.sh` clears the notes and asks about the settings.
 - On Arch, the install also added a repository and a key. To take those out too, delete the
   `[fedora-glass]` block (three lines) from `/etc/pacman.conf`, then run
   `sudo pacman-key --delete D49A308168257FDBF9D5AE14BD1AC1C6F56A7252`.
