@@ -31,7 +31,9 @@ permissions:
 
 concurrency:
   group: release-checks-${{ github.ref }}${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'release-checks' && format('-other-label-{0}', github.run_id) || '' }}
-  cancel-in-progress: true
+  # A pull request's newer run replaces its older one; a run started by hand waits instead
+  # of cancelling the checks of a Release that is running.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # The test desktop image for each GNOME, built once and shared by every lane below through

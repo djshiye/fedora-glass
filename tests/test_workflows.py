@@ -75,7 +75,8 @@ def test_no_expression_in_a_run_step(name):
 def test_quick_tests_on_every_pull_request_and_push_to_main():
     text = _text("quick-tests.yml")
     assert "pull_request:" in text and "push:\n    branches: [main]" in text
-    for path in ("fedoraglass/**", "tests/**", "packaging/**"):
+    # pages/ and the notices too: the page and licence tests read them
+    for path in ("fedoraglass/**", "tests/**", "packaging/**", "pages/**", "THIRD-PARTY-NOTICES.md", "LICENSE*"):
         assert text.count(f'"{path}"') == 2, path        # in both triggers
     assert "pull_request_target" not in text
     assert "cancel-in-progress: true" in text and "group: quick-tests-${{ github.ref }}" in text
@@ -92,6 +93,32 @@ def test_packages_workflow_does_not_cancel_a_release():
     # Only a pull request's older run is replaced; the group differs from the Release caller's.
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in text
     assert "group: release\n" in _text("release.yml") and "group: packages-" in text
+
+
+def test_a_hand_started_release_check_does_not_cancel_a_release():
+    text = _text("release-checks.yml")
+    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in text
+    assert "cancel-in-progress: true" not in text
+
+
+def test_the_checksum_list_goes_up_after_every_package():
+    """The signer on Dino's PC starts once the draft lists SHA256SUMS, then fetches every
+    package it names: SHA256SUMS must not be uploaded together with them."""
+    release = _jobs(_text("release.yml"))["release"]
+    create = release.index("gh release create")
+    assert 'gh release create "$TAG" "${packages[@]}"' in release
+    assert '[ "$f" = out/SHA256SUMS ] || packages+=("$f")' in release
+    assert release.index('gh release upload "$TAG" out/SHA256SUMS') > create
+    assert "out/*" not in release[create:release.index("\n", create)]
+
+
+def test_pages_publish_can_be_run_again():
+    """Re-run failed jobs adds artifacts to the same run: one name per attempt, on both ends."""
+    text = _text("dnf-repo.yml")
+    assert text.count("github-pages-${{ github.run_attempt }}") == 2
+    up = text[text.index("actions/upload-pages-artifact@"):]
+    assert "name: github-pages-${{ github.run_attempt }}" in up.split("- id: deploy")[0]
+    assert "artifact_name: github-pages-${{ github.run_attempt }}" in text[text.index("actions/deploy-pages@"):]
 
 
 def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():

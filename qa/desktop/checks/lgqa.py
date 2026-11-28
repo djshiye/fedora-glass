@@ -328,16 +328,23 @@ class Diff:
     brightness_now: float
     brightness_ref: float
     image: np.ndarray = field(repr=False, default=None)
+    note: str = ""          # why nothing could be measured: the pictures then count as different
+
+
+def _unmeasured(now: np.ndarray, ref: np.ndarray, note: str) -> Diff:
+    """A comparison that could not be made fails every limit: a picture nobody looked at is no match."""
+    h, w = max(now.shape[0], ref.shape[0]), max(now.shape[1], ref.shape[1])
+    return Diff(255.0, 1.0, max(h * w, 1), (0, 0, w, h), 0.0, 0.0, np.zeros((max(h, 1), max(w, 1), 3), np.uint8), note)
 
 
 def compare(now: np.ndarray, ref: np.ndarray, ignore: np.ndarray | None = None, threshold: float = 40) -> Diff:
     if now.shape != ref.shape:
-        h, w = min(now.shape[0], ref.shape[0]), min(now.shape[1], ref.shape[1])
-        now, ref = now[:h, :w], ref[:h, :w]
-        if ignore is not None:
-            ignore = ignore[:h, :w]
+        return _unmeasured(now, ref, f"the picture is {now.shape[1]}x{now.shape[0]} px, "
+                                     f"the one to compare with {ref.shape[1]}x{ref.shape[0]} px")
     d = np.abs(now - ref).max(axis=-1)
     keep = np.ones(d.shape, bool) if ignore is None else ~ignore
+    if not keep.any():
+        return _unmeasured(now, ref, "there is nothing left of the picture to compare")
     dl = np.abs(lum(now) - lum(ref))
     big = (d > threshold) & keep
     blob, box = largest_blob(big)

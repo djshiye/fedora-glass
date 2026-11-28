@@ -68,7 +68,7 @@ jobs:
   pacman:
     if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    container: archlinux@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899  # pinned; bump on purpose
+    container: archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d  # pinned; bump on purpose
     permissions:
       contents: read
     steps:
@@ -201,6 +201,11 @@ jobs:
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3.0.1
         with:
           path: site
+          # One name per attempt: "Re-run failed jobs" adds a second artifact to the same run,
+          # and deploy-pages refuses a name that two artifacts share.
+          name: github-pages-${{ github.run_attempt }}
 
       - id: deploy
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4.0.5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

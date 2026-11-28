@@ -75,7 +75,8 @@ class Check:
 
     @property
     def ok(self) -> bool:
-        return not self.crashed and all(s.ok for s in self.steps)
+        # A check that measured nothing has not passed.
+        return bool(self.steps) and not self.crashed and all(s.ok for s in self.steps)
 
     def add(self, ok: bool, text: str, *images) -> bool:
         self.steps.append(Step(bool(ok), text, [str(i) for i in images if i]))
@@ -101,14 +102,45 @@ class Ctx:
 
     def new_errors(self, since: int) -> list[str]:
         lines = self.log.read_text(errors="replace").splitlines()[since:]
-        pat = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
-        return [l for l in lines if pat.search(l) and "Xwayland" not in l]
+        return [first for first, _ in error_blocks(lines)]
+
+    def our_errors(self, since: int, also=None) -> list[str]:
+        """The errors of this project in the log after line `since` (see our_errors_in)."""
+        return our_errors_in(self.log.read_text(errors="replace").splitlines()[since:], also)
+
+
+ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
 
 
 def ours(line: str) -> bool:
     """A log line from this project, under its old name or its new one (Fedora Glass)."""
     low = line.lower()
     return "liquid-glass" in low or "liquid glass" in low or "fedora glass" in low or "fedora-glass" in low
+
+
+def error_blocks(lines: list[str]) -> list[tuple[str, list[str]]]:
+    """The errors in GNOME Shell's log as (first line, all its lines). GNOME Shell logs an
+    uncaught JavaScript error as one line ("JS ERROR: TypeError: ...") and puts its stack, the
+    only part that says which extension it came from, on the lines after it: those lines
+    start with a space or end in line:column."""
+    blocks = []
+    for i, line in enumerate(lines):
+        if not ERROR_LINE.search(line) or "Xwayland" in line:
+            continue
+        block = [line]
+        for follow in lines[i + 1:i + 16]:
+            if ERROR_LINE.search(follow) or not (follow[:1].isspace() or re.search(r":\d+:\d+\s*$", follow)):
+                break                           # not a stack line any more
+            block.append(follow)
+        blocks.append((line, block))
+    return blocks
+
+
+def our_errors_in(lines: list[str], also=None) -> list[str]:
+    """The first line of each error that is this project's: one of its lines (the error's own
+    or its stack's) names the project, or `also(text of the whole error)` says so."""
+    return [first for first, block in error_blocks(lines)
+            if any(ours(l) for l in block) or (also is not None and also("\n".join(block)))]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -164,6 +196,9 @@ def against_reference(ctx: Ctx, chk: Check, name: str, label: str, now: np.ndarr
             if best is None or dd.blob < best[1].blob:
                 best = (r, dd)
     ref, d = best
+    if d.note:
+        return chk.add(False, f"{label} could not be compared with the reference: {d.note}.",
+                       picture(name, now) if now.size else None)
     img = triptych(name, ref, now, d.image)
     problems = []
     if d.mean_l > lim["max_mean_brightness_change"]:
@@ -372,8 +407,9 @@ def check_looks(ctx: Ctx) -> Check:
     against_reference(ctx, c, "windows", "Terminal and Files windows", now, mask)
 
     # Pictures only compare at full quality; lighter levels leave out the windows behind glass.
-    level = sh.json(f"return Main.extensionManager.lookup('{LG}')?.stateObj?._speed?.level ?? 0;")
+    level = sh.json(f"return Main.extensionManager.lookup('{LG}')?.stateObj?._speed?.level ?? -1;")
     c.add(level == 0, "The glass drew at full quality." if level == 0 else
+          "The glass's speed watch could not be read, so its quality is not known." if level < 0 else
           f"The glass had stepped itself down to level {level} (glass_quality was not full), "
           "so it shows only the wallpaper behind windows.")
     # The glass alone: hide Files' own content, keep only what Fedora Glass draws under it.
@@ -1123,7 +1159,7 @@ def check_lock(ctx: Ctx) -> Check:
     panes = sh.glass_panes()
     c.add(panes >= 1 and panes <= panes0 + 6, f"Glass pieces before locking: {panes0}, after three locks: {panes}."
           + ("" if panes >= 1 and panes <= panes0 + 6 else " Glass is missing or piling up."))
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors while locking." if not errs else
           f"{len(errs)} Fedora Glass errors while locking, first: {errs[0][-160:]}")
     theme_reloads_after_locks(ctx, c)
@@ -1136,12 +1172,13 @@ def check_lock(ctx: Ctx) -> Check:
     return c
 
 
-def _theme_reloads(log: Path) -> int:
+def _theme_reloads(log: Path) -> int | None:
+    """How often User Themes said it reloaded the Shell theme; None when the log cannot be read."""
     try:
         return sum(1 for line in log.read_text(errors="replace").splitlines()
                    if "loading user theme" in line or "loading default theme" in line)
     except OSError:
-        return 0
+        return None
 
 
 def theme_reloads_after_locks(ctx: Ctx, c: Check) -> None:
@@ -1169,8 +1206,15 @@ def theme_reloads_after_locks(ctx: Ctx, c: Check) -> None:
     settle(2)
     lgqa.subprocess.run(["gsettings", "set", *key, name], env=lgqa.ENV, check=False)
     settle(3)
-    n = _theme_reloads(log) - n0
-    c.add(n <= 2, f"After three locks, two theme changes reload the Shell theme {n} times (one each)." if n <= 2 else
+    n1 = _theme_reloads(log)
+    if n0 is None or n1 is None:
+        c.add(False, "The Shell's log could not be read, so the theme reloads could not be counted.")
+        return
+    n = n1 - n0
+    # Each change of the name reloads the theme once: none at all means nothing was counted.
+    c.add(1 <= n <= 2, f"After three locks, two theme changes reload the Shell theme {n} times (one each)." if 1 <= n <= 2 else
+          "After three locks, two theme changes did not reload the Shell theme at all in the log: "
+          "User Themes did not answer, or it words its log line differently now." if n < 1 else
           f"After three locks, two theme changes reload the Shell theme {n} times instead of 2: User Themes' "
           "leftover listeners from each lock are back (every dark/light switch gets slower with each lock).")
 
@@ -1481,7 +1525,7 @@ def check_restart(ctx: Ctx) -> Check:
             if not bad:
                 break
         took = time.monotonic() - t0
-        errs = [e for e in ctx.new_errors(log0) if ours(e)]
+        errs = ctx.our_errors(log0)
         if bad:
             c.add(False, f"After switching {NAMES[u]} off and on: " + "; ".join(bad) + f" after {lim['settle_seconds']} s.")
         else:
@@ -1650,7 +1694,7 @@ def check_restore(ctx: Ctx) -> Check:
           "After Apply: " + "; ".join(bad) + ".")
     shell_parts_done(c, "After Restore original and Apply")
     glass_part_off(ctx, c, others)
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors during Restore original and Apply." if not errs else
           f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
     return c
@@ -1701,7 +1745,7 @@ def shell_parts_done(c: Check, when: str) -> None:
     the glass were finished by the same Apply, not left for a restart (1.5.6 left them)."""
     p = lgqa.HOME / ".config/liquid-glass/pending-shell.json"
     try:
-        waiting = json.loads(p.read_text()) if p.exists() else []
+        waiting = [x for x in json.loads(p.read_text()) if isinstance(x, str)] if p.exists() else []
     except ValueError:
         waiting = ["unreadable"]
     theme = lgqa.subprocess.run(["gsettings", "get", "org.gnome.shell.extensions.user-theme", "name"], env=lgqa.ENV,
@@ -1888,7 +1932,7 @@ def check_popups(ctx: Ctx) -> Check:
           f"desktop next to it, limit {lim['max_corner_lift']:.0f}).", img)
     sh.close_all()
     lgqa.kill_apps()
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors." if not errs else f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
     return c
 
@@ -1900,7 +1944,7 @@ def check_log(ctx: Ctx) -> Check:
     failed = [l for l in apply_txt.splitlines() if l.startswith("✗")]
     c.add("apply exit 0" in apply_txt and not failed,
           "Apply finished without problems." if not failed else f"Apply reported: {failed[0]}")
-    errs = [e for e in ctx.new_errors(0) if ours(e)]
+    errs = ctx.our_errors(0)
     c.add(not errs, "GNOME Shell logged no Fedora Glass errors." if not errs else
           f"GNOME Shell logged {len(errs)} Fedora Glass errors. First: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0
@@ -1944,14 +1988,9 @@ def _version_of(tree: Path) -> str:
     return m.group(1) if m else "?"
 
 
-ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
-
-
 def _lg_errors(name: str) -> list[str]:
     p = OUT / name
-    lines = p.read_text(errors="replace").splitlines() if p.exists() else []
-    return [l for l in lines if ERROR_LINE.search(l) and "Xwayland" not in l
-            and ours(l)]
+    return our_errors_in(p.read_text(errors="replace").splitlines() if p.exists() else [])
 
 
 def check_upgrade(ctx: Ctx) -> Check:
@@ -2201,7 +2240,7 @@ def check_spawn(ctx: Ctx) -> Check:
     spawn_off = sh.ext_states().get(SPAWN) != 1
     c.add(not bad and spawn_off, f"Spawn switched off and ArcMenu on again: everything was back in {took:.0f} s." if not bad and spawn_off
           else "Putting ArcMenu back: " + "; ".join(bad + ([] if spawn_off else ["Spawn is still running"])) + ".")
-    errs = [e for e in ctx.new_errors(log0) if ours(e) or "spawn" in e.lower()]
+    errs = ctx.our_errors(log0, lambda t: "spawn" in t.lower())
     c.add(not errs, "No Fedora Glass or Spawn errors." if not errs else f"{len(errs)} Fedora Glass or Spawn errors, first: {errs[0][-160:]}")
     return c
 
@@ -2776,6 +2815,22 @@ def after_crash(sh) -> None:
         traceback.print_exc()
 
 
+def shell_versions() -> str:
+    """What the report adds after "GNOME 51", like " (GNOME Shell 51.0, mutter 51.0-1ubuntu2)". The
+    lane's GNOME comes from the distribution's archive, so a bug of one patch release shows only if
+    the report says which. Empty when neither can be read."""
+    def out(cmd: list[str]) -> str:
+        try:
+            r = lgqa.subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        except (OSError, lgqa.subprocess.SubprocessError):
+            return ""
+        return r.stdout.strip() if r.returncode == 0 else ""
+    shell = out(["gnome-shell", "--version"])
+    mutter = out(["dpkg-query", "-W", "-f=${Version}", "mutter-common"])
+    found = [v for v in (shell, f"mutter {mutter}" if mutter else "") if v]
+    return f" ({', '.join(found)})" if found else ""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     # The upgrade check needs the older tree (run.sh --from) and goes first, before other
@@ -2801,7 +2856,8 @@ def main() -> int:
     version = args.version or re.search(r"__version__\s*=\s*['\"]([^'\"]+)",
                                         Path("/src/fedoraglass/__init__.py").read_text()).group(1)
     meta = {"version": version, "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
-            "desktop": f"GNOME {GNOME} on Wayland, {sh.scale * 100:.0f} % scaling, Orchis Dark, Dino's extensions, overview off"}
+            "desktop": f"GNOME {GNOME}{shell_versions()} on Wayland, {sh.scale * 100:.0f} % scaling, Orchis Dark, "
+                       "Dino's extensions, overview off"}
     checks = []
     for key in args.only.split(","):
         print(f"== {key}", flush=True)

@@ -17,7 +17,7 @@ Card {
             objectName: "undoOnRemove"
             label: qsTr("Put my original look back")
             caption: qsTr("When Fedora Glass is removed, your desktop goes back to how it was before")
-            tip: qsTr("On: removing Fedora Glass (here, or with %1) first does what Restore original does. Off: the glass and themes stay after the app is gone. Saved straight away.").arg(Backend.removeCommand)
+            tip: qsTr("For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Fedora Glass… here always restores first. Saved straight away.").arg(Backend.removeCommand)
             checked: Backend.undoOnRemove
             onToggled: (on) => Backend.undoOnRemove = on
         }
