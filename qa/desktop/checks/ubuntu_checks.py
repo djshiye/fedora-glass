@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import lgqa  # noqa: E402
 import run_checks as rc  # noqa: E402
 from lgqa import LG, OUT, Shell, ShellError  # noqa: E402
-from run_checks import Check, Ctx, ours, picture, run_lg  # noqa: E402
+from run_checks import Check, Ctx, picture, run_lg  # noqa: E402
 
 UBUNTU_EXTS = {"ubuntu-dock@ubuntu.com": "Ubuntu Dock", "ding@rastersoft.com": "Desktop Icons",
                "ubuntu-appindicators@ubuntu.com": "AppIndicator"}
@@ -152,7 +152,7 @@ def check_ubuntu(ctx: Ctx) -> Check:
         c.add(False, "Files did not open.")
     lgqa.kill_apps()
     time.sleep(2)
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors in GNOME Shell's log after Apply." if not errs else
           f"{len(errs)} Fedora Glass errors after Apply, first: {errs[0][-200:]}")
 
@@ -179,7 +179,7 @@ def check_ubuntu(ctx: Ctx) -> Check:
             dd = lgqa.compare(back_dock, stock_dock, threshold=24)
             c.add(dd.changed < 0.005, "Ubuntu Dock looks as it did before Apply." if dd.changed < 0.005 else
                   f"Ubuntu Dock looks different after Restore original ({dd.changed * 100:.1f} % changed).")
-    errs = [e for e in ctx.new_errors(log1) if ours(e)]
+    errs = ctx.our_errors(log1)
     c.add(not errs, "No Fedora Glass errors during Restore original." if not errs else
           f"{len(errs)} Fedora Glass errors during Restore original, first: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0

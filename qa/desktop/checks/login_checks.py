@@ -479,7 +479,7 @@ class Lane:
         self.base: dict = {}
 
     def errors_since(self, mark: int) -> list[str]:
-        return [e for e in self.ctx.new_errors(mark) if rc.ours(e)]
+        return self.ctx.our_errors(mark)
 
 
 def check_plain(lane: Lane) -> Check:

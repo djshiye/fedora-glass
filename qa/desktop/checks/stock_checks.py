@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import lgqa  # noqa: E402
 import run_checks as rc  # noqa: E402
 from lgqa import LG, OUT, Shell, ShellError  # noqa: E402
-from run_checks import Check, Ctx, ours, picture, run_lg  # noqa: E402
+from run_checks import Check, Ctx, picture, run_lg  # noqa: E402
 
 DOCK = "dash-to-dock@micxgx.gmail.com"
 WITH_DOCK = DOCK in os.environ.get("LGQA_STOCK_EXTS", "")
@@ -172,7 +172,7 @@ def check_stock(ctx: Ctx) -> Check:
     c.add(True, "The desktop, the overview and search with Fedora Glass.",
           picture("glass-desktop", glass["desktop"]))
     c.steps[-1].images += [picture("glass-overview", glass["overview"]), picture("glass-search", glass["search"])]
-    errs = [e for e in ctx.new_errors(log0) if ours(e) or "dash.js" in e or "firstIcon" in e]
+    errs = ctx.our_errors(log0, lambda t: "dash.js" in t or "firstIcon" in t)
     c.add(not errs, "No Fedora Glass or dash errors in GNOME Shell's log after Apply." if not errs else
           f"{len(errs)} errors after Apply, first: {errs[0][-200:]}")
 
@@ -195,7 +195,7 @@ def check_stock(ctx: Ctx) -> Check:
     c.add(same, "The desktop looks as it did before Apply." if same else
           f"The desktop looks different from before Apply ({d.changed * 100:.2f} % of the screen changed).",
           rc.triptych("restored-vs-stock", stock["desktop"], back, d.image))
-    errs = [e for e in ctx.new_errors(log1) if ours(e)]
+    errs = ctx.our_errors(log1)
     c.add(not errs, "No Fedora Glass errors during Restore original." if not errs else
           f"{len(errs)} Fedora Glass errors during Restore original, first: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0

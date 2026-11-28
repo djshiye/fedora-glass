@@ -101,14 +101,45 @@ class Ctx:
 
     def new_errors(self, since: int) -> list[str]:
         lines = self.log.read_text(errors="replace").splitlines()[since:]
-        pat = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
-        return [l for l in lines if pat.search(l) and "Xwayland" not in l]
+        return [first for first, _ in error_blocks(lines)]
+
+    def our_errors(self, since: int, also=None) -> list[str]:
+        """The errors of this project in the log after line `since` (see our_errors_in)."""
+        return our_errors_in(self.log.read_text(errors="replace").splitlines()[since:], also)
+
+
+ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
 
 
 def ours(line: str) -> bool:
     """A log line from this project, under its old name or its new one (Fedora Glass)."""
     low = line.lower()
     return "liquid-glass" in low or "liquid glass" in low or "fedora glass" in low or "fedora-glass" in low
+
+
+def error_blocks(lines: list[str]) -> list[tuple[str, list[str]]]:
+    """The errors in GNOME Shell's log as (first line, all its lines). GNOME Shell logs an
+    uncaught JavaScript error as one line ("JS ERROR: TypeError: ...") and puts its stack, the
+    only part that says which extension it came from, on the lines after it: those lines
+    start with a space or end in line:column."""
+    blocks = []
+    for i, line in enumerate(lines):
+        if not ERROR_LINE.search(line) or "Xwayland" in line:
+            continue
+        block = [line]
+        for follow in lines[i + 1:i + 16]:
+            if ERROR_LINE.search(follow) or not (follow[:1].isspace() or re.search(r":\d+:\d+\s*$", follow)):
+                break                           # not a stack line any more
+            block.append(follow)
+        blocks.append((line, block))
+    return blocks
+
+
+def our_errors_in(lines: list[str], also=None) -> list[str]:
+    """The first line of each error that is this project's: one of its lines (the error's own
+    or its stack's) names the project, or `also(text of the whole error)` says so."""
+    return [first for first, block in error_blocks(lines)
+            if any(ours(l) for l in block) or (also is not None and also("\n".join(block)))]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1123,7 +1154,7 @@ def check_lock(ctx: Ctx) -> Check:
     panes = sh.glass_panes()
     c.add(panes >= 1 and panes <= panes0 + 6, f"Glass pieces before locking: {panes0}, after three locks: {panes}."
           + ("" if panes >= 1 and panes <= panes0 + 6 else " Glass is missing or piling up."))
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors while locking." if not errs else
           f"{len(errs)} Fedora Glass errors while locking, first: {errs[0][-160:]}")
     theme_reloads_after_locks(ctx, c)
@@ -1481,7 +1512,7 @@ def check_restart(ctx: Ctx) -> Check:
             if not bad:
                 break
         took = time.monotonic() - t0
-        errs = [e for e in ctx.new_errors(log0) if ours(e)]
+        errs = ctx.our_errors(log0)
         if bad:
             c.add(False, f"After switching {NAMES[u]} off and on: " + "; ".join(bad) + f" after {lim['settle_seconds']} s.")
         else:
@@ -1650,7 +1681,7 @@ def check_restore(ctx: Ctx) -> Check:
           "After Apply: " + "; ".join(bad) + ".")
     shell_parts_done(c, "After Restore original and Apply")
     glass_part_off(ctx, c, others)
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors during Restore original and Apply." if not errs else
           f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
     return c
@@ -1888,7 +1919,7 @@ def check_popups(ctx: Ctx) -> Check:
           f"desktop next to it, limit {lim['max_corner_lift']:.0f}).", img)
     sh.close_all()
     lgqa.kill_apps()
-    errs = [e for e in ctx.new_errors(log0) if ours(e)]
+    errs = ctx.our_errors(log0)
     c.add(not errs, "No Fedora Glass errors." if not errs else f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
     return c
 
@@ -1900,7 +1931,7 @@ def check_log(ctx: Ctx) -> Check:
     failed = [l for l in apply_txt.splitlines() if l.startswith("✗")]
     c.add("apply exit 0" in apply_txt and not failed,
           "Apply finished without problems." if not failed else f"Apply reported: {failed[0]}")
-    errs = [e for e in ctx.new_errors(0) if ours(e)]
+    errs = ctx.our_errors(0)
     c.add(not errs, "GNOME Shell logged no Fedora Glass errors." if not errs else
           f"GNOME Shell logged {len(errs)} Fedora Glass errors. First: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0
@@ -1944,14 +1975,9 @@ def _version_of(tree: Path) -> str:
     return m.group(1) if m else "?"
 
 
-ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
-
-
 def _lg_errors(name: str) -> list[str]:
     p = OUT / name
-    lines = p.read_text(errors="replace").splitlines() if p.exists() else []
-    return [l for l in lines if ERROR_LINE.search(l) and "Xwayland" not in l
-            and ours(l)]
+    return our_errors_in(p.read_text(errors="replace").splitlines() if p.exists() else [])
 
 
 def check_upgrade(ctx: Ctx) -> Check:
@@ -2201,7 +2227,7 @@ def check_spawn(ctx: Ctx) -> Check:
     spawn_off = sh.ext_states().get(SPAWN) != 1
     c.add(not bad and spawn_off, f"Spawn switched off and ArcMenu on again: everything was back in {took:.0f} s." if not bad and spawn_off
           else "Putting ArcMenu back: " + "; ".join(bad + ([] if spawn_off else ["Spawn is still running"])) + ".")
-    errs = [e for e in ctx.new_errors(log0) if ours(e) or "spawn" in e.lower()]
+    errs = ctx.our_errors(log0, lambda t: "spawn" in t.lower())
     c.add(not errs, "No Fedora Glass or Spawn errors." if not errs else f"{len(errs)} Fedora Glass or Spawn errors, first: {errs[0][-160:]}")
     return c
 
