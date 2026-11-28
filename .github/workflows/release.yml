@@ -171,5 +171,10 @@ jobs:
           else
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           fi
-          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+          # SHA256SUMS goes up last, on its own: the signer on Dino's PC starts as soon as it
+          # sees it, and must then find every package it lists.
+          packages=()
+          for f in out/*; do [ "$f" = out/SHA256SUMS ] || packages+=("$f"); done
+          gh release create "$TAG" "${packages[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "Fedora Glass $VER" --notes "How to install on Fedora, Ubuntu and Arch: https://github.com/djshiye/fedora-glass#install. After that, your normal system update (dnf upgrade, apt upgrade or pacman -Syu) brings each new version."
+          gh release upload "$TAG" out/SHA256SUMS --repo "$GITHUB_REPOSITORY"
