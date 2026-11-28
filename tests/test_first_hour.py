@@ -214,3 +214,14 @@ def test_readme_says_only_the_package_commands_follow_the_keep_my_look_switch():
     switch = next(x for x in sentences if "Put my original look back" in x)
     assert "Put my original look back" not in button and "dnf remove" not in button
     assert "dnf remove" in switch
+
+
+def test_no_desktop_sentence_reads_cleanly():
+    assert "Without one, use: fedora-glass" in cli.NO_DESKTOP
+
+
+def test_status_help_calls_them_parts_like_apply_only(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    said = " ".join(capsys.readouterr().out.split())
+    assert "list targets" not in said and "list the parts" in said

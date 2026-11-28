@@ -3,8 +3,8 @@
   fedora-glass                 open the customizer
   fedora-glass apply [--frost 0.4] [--preset Frosted] [--only gtk4,shell]
   fedora-glass plan            show what Apply would change, change nothing
-  fedora-glass status          list targets and whether they're available
-  fedora-glass revert [TARGET] restore the original look (everything, or one target)
+  fedora-glass status          list the parts and whether they are available
+  fedora-glass revert [PART]   restore the original look (everything, or one part)
   fedora-glass watch           re-apply when GNOME switches dark/light, High Contrast, its accent colour or the wallpaper (run by a user service)
   fedora-glass on-remove       restore the original look before the package manager takes the app away (run by dnf, apt or pacman)
   fedora-glass login-screen status   whether the glass login screen is on
@@ -932,7 +932,7 @@ def cmd_login_screen(args: argparse.Namespace) -> int:
     return 0
 
 
-NO_DESKTOP = "Fedora Glass needs a desktop session to open its window. Without one use: fedora-glass apply | plan | status | revert"
+NO_DESKTOP = "Fedora Glass needs a desktop session to open its window. Without one, use: fedora-glass apply | plan | status | revert"
 
 
 def _no_desktop(qt_args: list[str]) -> bool:
@@ -997,9 +997,9 @@ def main(argv: list[str] | None = None) -> int:
     a.set_defaults(func=cmd_apply)
 
     sub.add_parser("plan", help="show what apply would change").set_defaults(func=cmd_plan)
-    sub.add_parser("status", help="list targets").set_defaults(func=cmd_status)
+    sub.add_parser("status", help="list the parts and whether they are available").set_defaults(func=cmd_status)
     r = sub.add_parser("revert", help="restore the original look")
-    r.add_argument("target", nargs="?")
+    r.add_argument("target", nargs="?", metavar="PART")
     r.set_defaults(func=cmd_revert)
     sub.add_parser("watch", help="follow dark/light, High Contrast and accent colour switches").set_defaults(func=cmd_watch)
     sub.add_parser("before-login", help="bring the glass up to date before GNOME Shell starts (run by the user service at login)").set_defaults(func=cmd_before_login)
