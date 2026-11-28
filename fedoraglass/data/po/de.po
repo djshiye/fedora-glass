@@ -333,7 +333,7 @@ msgstr "Das Hilfsprogramm wurde nicht beendet"
 
 #: fedoraglass/gui/backend.py:2831
 msgid "The glass login screen could not be turned off completely. Try Turn off again, or restart your PC and try again."
-msgstr "Der Glas-Anmeldebildschirm ließ sich nicht ganz ausschalten. Versuche „Ausschalten“ noch einmal oder starte den PC neu und versuche es dann erneut."
+msgstr "Der Glas-Anmeldebildschirm ließ sich nicht ganz ausschalten. Versuchen Sie „Ausschalten“ noch einmal, oder starten Sie den PC neu und versuchen Sie es dann erneut."
 
 #: fedoraglass/gui/backend.py:2834
 msgid "the login screen did not take these settings"
@@ -3360,7 +3360,7 @@ msgstr "Zum Suchen tippen"
 
 #: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1439
 msgid "Activities is off: no hot corner, Super key or swipe opens this"
-msgstr "Aktivitäten sind aus: Das öffnen weder aktive Ecke noch Super-Taste oder Wischgeste"
+msgstr "Aktivitäten ist aus: Weder die aktive Ecke noch die Super-Taste oder eine Wischgeste öffnet sie"
 
 #: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1619
 msgid "Glass edge at full size"
@@ -4154,7 +4154,7 @@ msgstr "Frost unter"
 
 #: fedoraglass/gui/qml/FedoraGlass/WeatherFrostCard.qml:210
 msgid "Below this the glass freezes over, like a window on a winter morning: ice that glows from within, frost at its edges and cold vapour drifting off it while you use it. You see less through it and it gives less under a press. Text stays easy to read."
-msgstr "Darunter friert das Glas zu, wie ein Fenster an einem Wintermorgen: Eis, das von innen leuchtet, Reif an den Rändern und kalter Dunst, der davon aufsteigt, während du es benutzt. Man sieht weniger hindurch, und es gibt unter einem Druck weniger nach. Text bleibt gut lesbar."
+msgstr "Darunter friert das Glas zu, wie ein Fenster an einem Wintermorgen: Eis, das von innen leuchtet, Reif an den Rändern und kalter Dunst, der davon aufsteigt, während Sie es benutzen. Man sieht weniger hindurch, und es gibt unter einem Druck weniger nach. Text bleibt gut lesbar."
 
 #: fedoraglass/gui/qml/FedoraGlass/WeatherFrostCard.qml:215
 #: fedoraglass/gui/changes.py:162
@@ -4214,7 +4214,7 @@ msgstr "Warte auf das Wetter von GNOME …"
 
 #: fedoraglass/gui/qml/FedoraGlass/WeatherFrostCard.qml:43
 msgid "Apply, and the glass starts following the weather."
-msgstr "Übernehmen Sie, dann folgt das Glas dem Wetter."
+msgstr "Wenden Sie an, dann folgt das Glas dem Wetter."
 
 #: fedoraglass/gui/qml/FedoraGlass/WeatherFrostCard.qml:48
 msgid "It feels like %1 outside"

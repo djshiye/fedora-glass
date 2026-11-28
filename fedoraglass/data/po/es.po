@@ -131,7 +131,7 @@ msgstr "No se pudo restaurar tu enlace de {folder} a {owner}: {reason}."
 
 #: fedoraglass/engine.py:1409
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
-msgstr "Fedora Glass no puede usar su carpeta {folder} ({error}). No se ha cambiado nada. Compruebe que la carpeta le pertenece."
+msgstr "Fedora Glass no puede usar su carpeta {folder} ({error}). No se ha cambiado nada. Comprueba que la carpeta te pertenece."
 
 #: fedoraglass/engine.py:1478
 #: fedoraglass/engine.py:1500
@@ -5629,7 +5629,7 @@ msgstr "Instala Kvantum: {how}"
 
 #: fedoraglass/targets/qt.py:83
 msgid "Left alone because kvantum.kvconfig is a link or not text: select the FedoraGlass theme in Kvantum Manager."
-msgstr "No se ha tocado porque kvantum.kvconfig es un enlace o no es texto: seleccione el tema FedoraGlass en Kvantum Manager."
+msgstr "No se ha tocado porque kvantum.kvconfig es un enlace o no es texto: selecciona el tema FedoraGlass en Kvantum Manager."
 
 #: fedoraglass/targets/shell.py:119
 msgid "Fedora Glass effects"
