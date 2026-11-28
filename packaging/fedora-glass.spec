@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.10
+Version:        1.7.11
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -399,6 +399,14 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sat Nov 28 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.11-1
+- Security: a sandboxed (Flatpak) app can no longer reach outside its sandbox through Fedora Glass
+- GNOME 51.1: the glass login card sits in the right place again
+- After login the taskbar lift and glide work straight away; weather frost comes back after unlock
+- Settings app: many fixes to the preview, controls, texts and translations
+- Packages and installer: cleaner removal, help options, checksums uploaded last
+- 90 fixes in all, with new tests and release checks for each
+
 * Mon Nov 23 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.10-1
 - Pop-ups inside apps are solid: menus, dropdown lists, popovers, dialogs, sheets, tooltips and toasts no longer show the window's text through them (GTK 4, GTK 3 and Qt)
 - Qt menus and combo box lists were only 61 % solid: Kvantum thinned them a second time (reduce_menu_opacity is 0 now)
