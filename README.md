@@ -141,10 +141,10 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
 ## Undo or remove
 
 - **Restore original** (in the app, under About and restore) puts your desktop back exactly as it was before the first Apply.
-- **Remove Fedora Glass…** (under About and restore), or `sudo dnf remove fedora-glass`
-  (Ubuntu: `sudo apt remove fedora-glass`, Arch: `sudo pacman -R fedora-glass`), restores your
-  original look and then removes the app. If you switched off **Put my original look back**
-  (also under About and restore), your look stays as it is.
+- **Remove Fedora Glass…** (under About and restore) puts your original look back and then
+  removes the app. `sudo dnf remove fedora-glass` (Ubuntu: `sudo apt remove fedora-glass`,
+  Arch: `sudo pacman -R fedora-glass`) does the same, unless you switched off
+  **Put my original look back** (also under About and restore): then your look stays as it is.
 - Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them, and
   its speed and safe-mode notes in `~/.cache/liquid-glass`. For a clean slate after removing, delete both folders
   (`rm -rf ~/.config/liquid-glass ~/.cache/liquid-glass`). If you installed with `./install.sh`,

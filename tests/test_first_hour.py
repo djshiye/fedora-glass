@@ -201,3 +201,16 @@ def test_install_sh_still_refuses_an_unknown_option(tmp_path):
                        timeout=30, stdin=subprocess.DEVNULL, env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"})
     assert r.returncode == 2 and "Unknown option: --nope" in r.stderr
 
+
+
+def test_readme_says_only_the_package_commands_follow_the_keep_my_look_switch():
+    """The Remove button in the app always puts the original look back first; only the
+    package manager's removal looks at "Put my original look back"."""
+    text = " ".join((ROOT / "README.md").read_text().split())
+    start = text.index("- **Remove Fedora Glass…**")
+    bullet = text[start:text.index(" - ", start + 3)]
+    sentences = [x for x in bullet.replace(". ", ".|").split("|")]
+    button = next(x for x in sentences if "Remove Fedora Glass…" in x)
+    switch = next(x for x in sentences if "Put my original look back" in x)
+    assert "Put my original look back" not in button and "dnf remove" not in button
+    assert "dnf remove" in switch
