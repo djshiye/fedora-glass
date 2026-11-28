@@ -9,6 +9,9 @@ from pathlib import Path
 import pytest
 
 from fedoraglass import __main__ as cli
+from fedoraglass.engine import Engine
+from fedoraglass.settings import Settings
+from fedoraglass.targets.gtk import Gtk3, Gtk4
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -131,3 +134,70 @@ def test_help_names_the_commands_that_work_without_a_desktop(capsys):
     assert e.value.code == 0
     said = " ".join(capsys.readouterr().out.split())
     assert "Without a desktop session" in said and "apply, plan, status and revert" in said
+
+
+# ---- what the commands say when typed cold ---------------------------------------------
+
+def _gtk(monkeypatch, fake_env):
+    eng = Engine(fake_env, [Gtk3(), Gtk4()])
+    monkeypatch.setattr(cli, "_engine", lambda: eng)
+    return eng
+
+
+def test_revert_before_any_apply_says_there_was_nothing_to_restore(fake_env, monkeypatch, capsys):
+    _gtk(monkeypatch, fake_env)
+    assert cli.main(["revert"]) == 0
+    said = capsys.readouterr().out
+    assert "Nothing to restore" in said and "Original look restored" not in said
+
+
+def test_revert_after_an_apply_says_the_look_is_back_and_then_that_nothing_is_left(fake_env, monkeypatch, capsys):
+    eng = _gtk(monkeypatch, fake_env)
+    eng.apply(Settings())
+    assert cli.main(["revert"]) == 0
+    assert "Original look restored." in capsys.readouterr().out
+    assert cli.main(["revert"]) == 0
+    assert "Nothing to restore" in capsys.readouterr().out
+
+
+def test_reverting_one_part_stays_truthful(fake_env, monkeypatch, capsys):
+    eng = _gtk(monkeypatch, fake_env)
+    eng.apply(Settings())
+    assert cli.main(["revert", "gtk4"]) == 0
+    assert capsys.readouterr().out.strip() == "Restored gtk4."
+    assert cli.main(["revert", "gtk4"]) == 0
+    said = capsys.readouterr().out
+    assert "Nothing to restore for gtk4" in said and "Restored" not in said
+    # the other part is still on record and still says so
+    assert cli.main(["revert", "gtk3"]) == 0
+    assert capsys.readouterr().out.strip() == "Restored gtk3."
+
+
+def test_status_explains_its_first_column(fake_env, monkeypatch, capsys):
+    _gtk(monkeypatch, fake_env)
+    assert cli.main(["status"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "switch" in lines[0] and "on or off" in lines[0]
+    assert any(l.split()[:2] == ["on", "gtk4"] for l in lines[1:])
+
+
+def test_apply_help_says_where_the_part_ids_are(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["apply", "--help"])
+    assert "fedora-glass status" in " ".join(capsys.readouterr().out.split())
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_install_sh_help_prints_its_header_and_exits_cleanly(tmp_path, flag):
+    r = subprocess.run([shutil.which("bash"), str(ROOT / "install.sh"), flag], capture_output=True, text=True,
+                       timeout=30, stdin=subprocess.DEVNULL, env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "./install.sh --no-gui" in r.stdout and "--alongside-package" in r.stdout
+    assert "Unknown option" not in r.stderr and not (tmp_path / ".local").exists()
+
+
+def test_install_sh_still_refuses_an_unknown_option(tmp_path):
+    r = subprocess.run([shutil.which("bash"), str(ROOT / "install.sh"), "--nope"], capture_output=True, text=True,
+                       timeout=30, stdin=subprocess.DEVNULL, env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 2 and "Unknown option: --nope" in r.stderr
+

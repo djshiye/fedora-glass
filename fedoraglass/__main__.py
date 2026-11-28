@@ -42,6 +42,16 @@ def _part_ids(eng) -> set[str]:
     return ids
 
 
+def _recorded_parts(eng) -> set[str] | None:
+    """The parts Fedora Glass has changed something in, from its backup; None when that
+    can't be read (the restore then speaks for itself)."""
+    from .engine import Backup, BackupUnreadable
+    try:
+        return Backup(eng.env).targets_with_changes()
+    except BackupUnreadable:
+        return None
+
+
 def _unknown_parts(eng, wanted: set[str]) -> bool:
     """Say so, and True, when a part id isn't one: a typo must not look like success."""
     known = _part_ids(eng)
@@ -164,6 +174,8 @@ def _same_setting(now: str | None, want: str) -> bool:
 def cmd_status(args: argparse.Namespace) -> int:
     eng = _engine()
     s = settings_mod.load(fix=False)
+    print("The first column is your own switch for each part in Fedora Glass, on or off; "
+          "the rest says whether this PC can use it.")
     for t in eng.targets:
         d = t.detect(eng.env)
         state = "on " if s.target_enabled(t.id) else "off"
@@ -176,11 +188,18 @@ def cmd_revert(args: argparse.Namespace) -> int:
     eng = _engine()
     if args.target is not None and _unknown_parts(eng, {args.target}):
         return 2
+    changed = _recorded_parts(eng)
     problems = eng.revert(args.target)
     for p in problems:
         print(f"✗ {p}", file=sys.stderr)
     if not problems:
-        print("Original look restored." if not args.target else f"Restored {args.target}.")
+        if args.target is None:
+            print("Original look restored." if changed is None or changed else
+                  "Nothing to restore: Fedora Glass has not changed anything.")
+        elif changed is None or args.target in changed:
+            print(f"Restored {args.target}.")
+        else:
+            print(f"Nothing to restore for {args.target}: Fedora Glass has not changed it.")
     return 1 if problems else 0
 
 
@@ -974,7 +993,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--frost", type=float, help="0 = liquid, 1 = frosted")
     a.add_argument("--preset", choices=sorted(settings_mod.PRESETS))
     a.add_argument("--scheme", choices=settings_mod.SCHEMES)
-    a.add_argument("--only", help="comma-separated target ids")
+    a.add_argument("--only", help="comma-separated part ids; `fedora-glass status` lists them")
     a.set_defaults(func=cmd_apply)
 
     sub.add_parser("plan", help="show what apply would change").set_defaults(func=cmd_plan)

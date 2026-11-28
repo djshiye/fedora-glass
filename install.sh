@@ -20,6 +20,7 @@ for arg in "$@"; do
   case "$arg" in
     --no-gui) open_gui=0;;
     --alongside-package) alongside=1;;
+    -h|--help) sed -n '2,/^[^#]/{/^#/s/^# \{0,1\}//p}' "${BASH_SOURCE[0]}"; exit 0;;
     *) echo "Unknown option: $arg (see the top of install.sh)" >&2; exit 2;;
   esac
 done
