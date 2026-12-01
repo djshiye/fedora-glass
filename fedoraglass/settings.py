@@ -129,6 +129,9 @@ class Settings:
     # own desktop, which opens Activities at login (see start_on_desktop_for).
     start_on_desktop: bool | None = None
     overview_off: bool = False      # Activities never opens: no hot corner, Super key or swipe
+    # Alt+Tab is a row of app icons only: it never opens the list of an app's window
+    # previews. Replaces the separate "Alt-Tab: No Window Previews" extension.
+    alt_tab_no_previews: bool = True
 
     # When the app is removed (`dnf remove fedora-glass`), put the original look back
     # first, as Restore original does. Off: the look stays as it is after removal.
@@ -283,7 +286,7 @@ class Settings:
         s.panel_margin = _int(s.panel_margin, 0, 32, Settings.panel_margin)
         for k in ("blur_app_windows", "reduce_transparency", "glass_panel", "glass_menus",
                   "glass_overview", "glass_see_windows", "terminal_colors", "terminal_follows_style", "qt_gnome_titlebars",
-                  "overview_off", "motion_dtp_hover_off"):
+                  "overview_off", "motion_dtp_hover_off", "alt_tab_no_previews"):
             setattr(s, k, _bool(getattr(s, k), getattr(Settings, k)))
         if s.start_on_desktop is not None:
             s.start_on_desktop = _bool(s.start_on_desktop, True)

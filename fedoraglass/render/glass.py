@@ -24,7 +24,7 @@ FILES = ("metadata.json", "extension.js", "glass.js", "config.js", "surfaces.js"
          "lock.js", "lock.css", "locklook.js", "lockwidgets.js", "frost.js", "frostmath.js", "motion.js", "panels.js", "popups.js", "wallpaper.js", "windows.js", "desktop.js",
          "animations.js", "curves.js", "glide.js", "grabhover.js", "grabmove.js", "dtpquiet.js", "hold.js", "holdstate.js", "glsl.js", "arcrescue.js", "themetidy.js", "gcsweep.js", "safety.js",
          "speed.js", "tuning.js", "popupstyle.js", "paused.js", "pausestate.js", "stackclip.js", "prefs.js", "power.js",
-         "quicktoggle.js", "strings.js", "tile.js", "glass-symbolic.svg")
+         "quicktoggle.js", "strings.js", "alttab.js", "tile.js", "glass-symbolic.svg")
 
 # Apps that paint opaque windows (Electron, games, launchers): glass behind
 # them costs GPU time and shows nothing.
@@ -364,8 +364,10 @@ def config(s: Settings, t: Tokens) -> dict:
         "weather": {"enabled": s.weather_frost and not off, "feelsLike": s.weather_feels_like,
                     "cool": s.weather_cool, "cold": s.weather_cold, "freezing": s.weather_freezing,
                     "amount": round(s.weather_amount, 3)},
-        # Whether GNOME opens on the desktop or in Activities, and whether Activities opens at all.
-        "desktop": {"startOnDesktop": bool(s.start_on_desktop) or s.overview_off, "overviewOff": s.overview_off},
+        # Whether GNOME opens on the desktop or in Activities, whether Activities opens at all,
+        # and whether Alt+Tab keeps to app icons (no window previews, alttab.js).
+        "desktop": {"startOnDesktop": bool(s.start_on_desktop) or s.overview_off, "overviewOff": s.overview_off,
+                    "altTabApps": s.alt_tab_no_previews},
         # How windows open, minimize and close, and how the panel responds (see curves.js).
         "animations": {ev: s.motion_for(ev) for ev in MOTION_EVENTS},
         # One hover highlight that glides along the Dash to Panel taskbar (glide.js).

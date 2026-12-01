@@ -54,6 +54,7 @@ var entries = [
     { en: "Pointer size", title: qsTr("Pointer size"), ew: "cursor pointer size large small", tw: qsTr("cursor pointer size large small"), page: "pointer", name: "cursorSize" },
     { en: "Start on the desktop", title: qsTr("Start on the desktop"), ew: "start desktop login overview boot", tw: qsTr("start desktop login overview boot"), page: "pointer", name: "startOnDesktop" },
     { en: "Turn off the overview", title: qsTr("Turn off the overview"), ew: "overview activities super key hot corner off", tw: qsTr("overview activities super key hot corner off"), page: "pointer", name: "overviewOff" },
+    { en: "Alt+Tab without window previews", title: qsTr("Alt+Tab without window previews"), ew: "alt tab switcher window previews thumbnails apps", tw: qsTr("alt tab switcher window previews thumbnails apps"), page: "pointer", name: "altTabNoPreviews" },
     // Lock and login
     { en: "Glass lock screen", title: qsTr("Glass lock screen"), ew: "lock screen glass", tw: qsTr("lock screen glass"), page: "lock", name: "lockGlass" },
     { en: "Lock screen frost", title: qsTr("Lock screen frost"), ew: "lock blur frost", tw: qsTr("lock blur frost"), page: "lock", name: "lockBlur" },

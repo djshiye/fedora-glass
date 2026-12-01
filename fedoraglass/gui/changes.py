@@ -107,6 +107,7 @@ FIELDS: dict[str, tuple[str, str, str, Callable[[Any], str]]] = {
     "glass_see_windows": (N_("See windows through the glass"), "glass", "glassSeeWindows", onoff),
     "start_on_desktop": (N_("Start on the desktop"), "pointer", "startOnDesktop", onoff),
     "overview_off": (N_("Turn off the overview"), "pointer", "overviewOff", onoff),
+    "alt_tab_no_previews": (N_("Alt+Tab without window previews"), "pointer", "altTabNoPreviews", onoff),
     "header_height": (N_("Header bar height"), "windows", "headerHeight", px),
     "header_opacity": (N_("Header bar opacity"), "windows", "headerOpacity", _auto(pct, N_("Same as the window"))),
     "terminal_colors": (N_("Terminal colours"), "windows", "terminalColors", onoff),

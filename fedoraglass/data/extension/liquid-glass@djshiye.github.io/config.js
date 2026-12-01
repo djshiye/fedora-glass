@@ -23,7 +23,7 @@ export const DEFAULTS = Object.freeze({
     windows: {enabled: true, behind: 'windows', radius: 12, skip: [], solid: [], solidColor: '#242424',
         look: {refraction: 14, bend: 16, dispersion: 0.2, depth: 0.1, highlight: 0.45, bleed: 0, blur: 30}},
     overview: {enabled: true, blur: 40, brightness: 0.7},
-    desktop: {startOnDesktop: false, overviewOff: false},
+    desktop: {startOnDesktop: false, overviewOff: false, altTabApps: false},
     // The glass lock screen: frost, darkening and tint of the sheet, the password card,
     // GNOME's clock look and place, and how the sheet slides away on unlock.
     lock: {enabled: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,

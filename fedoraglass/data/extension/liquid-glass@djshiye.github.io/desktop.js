@@ -1,5 +1,6 @@
 // Desktop behaviour set in the Fedora Glass app: start on the desktop instead
-// of the Activities overview, and optionally keep the overview closed for good.
+// of the Activities overview, optionally keep the overview closed for good, and
+// Alt+Tab without window previews (alttab.js).
 //
 // Dash to Panel and Just Perfection have their own "start on the desktop"
 // options that save and restore Main.sessionMode.hasOverview. Changing it
@@ -9,6 +10,8 @@
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
+
+import {AltTabApps} from './alttab.js';
 
 const MANAGES_STARTUP = ['dash-to-panel@jderose9.github.com', 'just-perfection-desktop@just-perfection'];
 // Menus that can launch apps. Without one, the app grid stays reachable even with
@@ -92,6 +95,7 @@ export class DesktopBehaviour {
         this._realHasOverview = null;
         this._dashId = 0;
         this._dashAddId = 0;
+        this._altTab = null;
         this.update(cfg);
         const atLogin = firstEnable;
         firstEnable = false;
@@ -166,6 +170,15 @@ export class DesktopBehaviour {
             this._blockOverview();
         else
             this._allowOverview();
+        // Its own failure leaves the overview settings above in place.
+        try {
+            if (this._altTab)
+                this._altTab.update(cfg);
+            else
+                this._altTab = new AltTabApps(cfg);
+        } catch (e) {
+            console.error(`Fedora Glass: Alt+Tab keeps its window previews: ${e}`);
+        }
     }
 
     _blockOverview() {
@@ -278,5 +291,7 @@ export class DesktopBehaviour {
             Main.layoutManager.disconnect(this._closeAfterStartupId);
         this._closeAfterStartupId = 0;
         this._allowOverview();
+        this._altTab?.destroy();
+        this._altTab = null;
     }
 }
