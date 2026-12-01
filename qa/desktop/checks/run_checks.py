@@ -1853,7 +1853,7 @@ def screenshot_window_picker(ctx: Ctx, c: Check) -> None:
 
 def check_popups(ctx: Ctx) -> Check:
     c = Check("popups", "Pop-ups and title bars show the glass",
-              "Shows the volume pop-up and Alt+Tab (with an app's window previews) under Dino's Just Perfection "
+              "Shows the volume pop-up and Alt+Tab (with no window previews, then with them) under Dino's Just Perfection "
               "theme, which paints them near-black, the taskbar's window previews, the Run a Command dialog, "
               "the screenshot tool's window pictures, and opens gedit, whose title bar is made of several bars.")
     sh, lim = ctx.sh, LIMITS["popups"]
@@ -1876,24 +1876,42 @@ def check_popups(ctx: Ctx) -> Check:
     term = sh.wait_window(r"ptyxis|terminal|dino@")
     sh.focus(term["id"])
     settle(2)
-    _key(ctx, "alt", True)
+    # Fedora Glass's "Alt+Tab without window previews" (on by default): the Down key, which
+    # opens an app's window previews in GNOME, keeps to the app.
+    def alt_tab(check_previews: bool) -> None:
+        _key(ctx, "alt", True)
+        try:
+            settle(0.2)
+            _key(ctx, "tab", True)
+            _key(ctx, "tab", False)
+            settle(1.5)
+            if not check_previews:
+                _glass_surface(c, ctx, "Alt+Tab", f"{SWITCHER}?._switcherList", lim, "popup-alttab")
+            _key(ctx, "down", True)
+            _key(ctx, "down", False)
+            settle(1.5)
+            if check_previews:
+                _glass_surface(c, ctx, "Alt+Tab's window previews", f"{SWITCHER}?._thumbnails", lim, "popup-alttab-previews")
+            else:
+                none = sh.eval(f"String(Boolean({SWITCHER}) && !{SWITCHER}._thumbnails)") == "true"
+                c.add(none, "Alt+Tab keeps to the app icons: no window previews open." if none else
+                      "Alt+Tab opened an app's window previews with \"Alt+Tab without window previews\" on.")
+            _key(ctx, "escape", True)
+            _key(ctx, "escape", False)
+        finally:
+            _key(ctx, "alt", False)
+        settle(1.5)
+        gone = sh.eval(f"String(!{SWITCHER})") == "true"
+        c.add(gone, "Alt+Tab closes." if gone else "Alt+Tab stayed on screen after it was closed.")
+
+    alt_tab(False)
+    # The window previews list itself, with that setting switched off for a moment.
+    alt_tab_js = f"Main.extensionManager.lookup('{LG}').stateObj._desktop._altTab.update({{desktop: {{altTabApps: %s}}}}); 1"
+    sh.eval(alt_tab_js % "false")
     try:
-        settle(0.2)
-        _key(ctx, "tab", True)
-        _key(ctx, "tab", False)
-        settle(1.5)
-        _glass_surface(c, ctx, "Alt+Tab", f"{SWITCHER}?._switcherList", lim, "popup-alttab")
-        _key(ctx, "down", True)
-        _key(ctx, "down", False)
-        settle(1.5)
-        _glass_surface(c, ctx, "Alt+Tab's window previews", f"{SWITCHER}?._thumbnails", lim, "popup-alttab-previews")
-        _key(ctx, "escape", True)
-        _key(ctx, "escape", False)
+        alt_tab(True)
     finally:
-        _key(ctx, "alt", False)
-    settle(1.5)
-    gone = sh.eval(f"String(!{SWITCHER})") == "true"
-    c.add(gone, "Alt+Tab closes." if gone else "Alt+Tab stayed on screen after it was closed.")
+        sh.eval(alt_tab_js % "true")
 
     # Dash to Panel's window previews (hovering the Files icon), and a Shell dialog.
     sh.eval(f"{PREVIEWS}.open(global.dashToPanel.panels[0].taskbar._getAppIcons()"
