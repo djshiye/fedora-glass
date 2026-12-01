@@ -705,11 +705,13 @@ def test_menus_never_wait_long_for_their_glass():
 
 def test_desktop_options_reach_the_extension(fake_env):
     t = context(fake_env).tokens
-    assert rg.config(Settings(start_on_desktop=True), t)["desktop"] == {"startOnDesktop": True, "overviewOff": False}
-    assert rg.config(Settings(start_on_desktop=False), t)["desktop"] == {"startOnDesktop": False, "overviewOff": False}
+    assert rg.config(Settings(start_on_desktop=True), t)["desktop"] == {
+        "startOnDesktop": True, "overviewOff": False, "altTabApps": True}
+    assert rg.config(Settings(start_on_desktop=False), t)["desktop"] == {
+        "startOnDesktop": False, "overviewOff": False, "altTabApps": True}
     # With the overview off there is nothing to start in.
-    assert rg.config(Settings(start_on_desktop=False, overview_off=True), t)["desktop"] == {
-        "startOnDesktop": True, "overviewOff": True}
+    assert rg.config(Settings(start_on_desktop=False, overview_off=True, alt_tab_no_previews=False), t)["desktop"] == {
+        "startOnDesktop": True, "overviewOff": True, "altTabApps": False}
 
 
 def _desktop_cfg(fake_env, settings):
@@ -770,7 +772,7 @@ def test_the_extension_keeps_the_roundest_window_corners_python_writes(fake_env)
 
 def test_desktop_options_are_checked_in_the_extension():
     js = (rg.SOURCE / "config.js").read_text()
-    assert "desktop: {startOnDesktop: false, overviewOff: false}" in js
+    assert "desktop: {startOnDesktop: false, overviewOff: false, altTabApps: false}" in js
     ext = (rg.SOURCE / "extension.js").read_text()
     assert "DesktopBehaviour" in ext and "this._desktop?.destroy()" in ext
 

@@ -132,6 +132,9 @@ const STUBS = {
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',
     'resource/boxpointer.js': 'export class BoxPointer extends globalThis.fake.Actor {}',
     'resource/switcherPopup.js': 'export class SwitcherPopup extends globalThis.fake.Actor {}',
+    // GNOME's Alt+Tab (alttab.js changes its app switcher): a test can hand in its own.
+    'resource/altTab.js': `export const AppSwitcherPopup = globalThis.fake?.AppSwitcherPopup ??
+        class AppSwitcherPopup { _select() {} _timeoutPopupThumbnails() {} };`,
     'resource/messageList.js': 'export const NotificationMessageGroup = globalThis.fake.NotificationMessageGroup ?? class {};',
     'glass': `export class GlassPane extends globalThis.fake.Actor {
         constructor(name) { super(); this.name = name; this.pad = 0; }

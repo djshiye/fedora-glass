@@ -19,6 +19,9 @@ DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
 ARCMENU = "arcmenu@arcmenu.com"
 SPAWN = "spawn@djshiye.github.io"
 JUST_PERFECTION = "just-perfection-desktop@just-perfection"
+# The separate "Alt-Tab: No Window Previews" extension, which the glass extension's
+# Alt+Tab setting replaces (alttab.js).
+OLD_ALT_TAB = "alttab-no-previews@local"
 THEME_NAME = "FedoraGlass"
 
 
@@ -163,6 +166,10 @@ class GlassEffects(Target):
         # Blur my Shell keeps blurring until our glass is there to take over.
         if ctx.glass_running and env.extension_path(BLUR) is not None:
             acts += [GSet(f"{self.BLUR_SCHEMA}.{part}", "blur", "false") for part in self.BLUR_OVERLAP]
+        # The separate Alt+Tab extension is switched off once ours runs and does the same.
+        # Only a user's own Apply does it (not one by itself), and Restore switches it on again.
+        if ctx.glass_running and self.resolved(ctx).alt_tab_no_previews and env.extension_on(OLD_ALT_TAB):
+            acts.append(ListEdit("org.gnome.shell", "enabled-extensions", remove=(OLD_ALT_TAB,)))
         acts += self._startup_actions(ctx)
         return acts
 

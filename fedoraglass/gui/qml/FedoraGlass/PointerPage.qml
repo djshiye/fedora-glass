@@ -16,7 +16,7 @@ SettingsPage {
         Column {
             width: parent.width
             spacing: 4
-            SectionTitle { text: qsTr("Desktop"); resetKeys: ["start_on_desktop", "overview_off"] }
+            SectionTitle { text: qsTr("Desktop"); resetKeys: ["start_on_desktop", "overview_off", "alt_tab_no_previews"] }
             SwitchRow {
                 objectName: "startOnDesktop"
                 label: qsTr("Start on the desktop")
@@ -37,6 +37,16 @@ SettingsPage {
                      : qsTr("What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Without ArcMenu or Spawn the app grid still opens, so you can open apps from it, Dash to Panel or a dock. Switch this off, or turn off Fedora Glass, and it all comes back at once.")
                 checked: Backend.overviewOff
                 onToggled: (on) => { Backend.overviewOff = on; if (Theme.preview) Theme.preview.scene = "overview" }
+            }
+            SwitchRow {
+                objectName: "altTabNoPreviews"
+                label: qsTr("Alt+Tab without window previews")
+                caption: Backend.hasOldAltTab
+                         ? qsTr("Replaces your separate Alt-Tab: No Window Previews extension, which Apply switches off")
+                         : qsTr("Alt+Tab switches between apps and never opens a list of window previews")
+                tip: qsTr("Alt+Tab shows one icon per app. Picking an app brings it forward with the window you used last, and the row of window previews that opens after a short pause never appears. Alt+` still switches between the windows of one app. Off, Alt+Tab works as in GNOME.")
+                checked: Backend.altTabNoPreviews
+                onToggled: (on) => Backend.altTabNoPreviews = on
             }
         }
     }

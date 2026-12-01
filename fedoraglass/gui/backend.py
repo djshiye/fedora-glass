@@ -455,6 +455,7 @@ class Backend(QObject):
         self._has_dock = False      # Dash to Dock or Ubuntu Dock switched on (the preview draws it)
         self._has_menu = False      # ArcMenu or Spawn switched on
         self._has_dtp = False       # Dash to Panel switched on
+        self._old_alt_tab = False   # the separate "Alt-Tab: No Window Previews" extension is on
         self._problem = ("", "", "")       # what keeps the glass from running (see glassProblem)
         self._leftovers: list = []         # an old source install's files that override the package
         self._dock_name = self._menu_name = ""     # which of them, for the welcome's "Found on this PC"
@@ -1058,6 +1059,7 @@ class Backend(QObject):
 
     startOnDesktop = Property(bool, _get_start_on_desktop, _set_start_on_desktop, notify=settingsChanged)
     overviewOff = _p("overview_off", bool)
+    altTabNoPreviews = _p("alt_tab_no_previews", bool)
     motionDtpHoverOff = _p("motion_dtp_hover_off", bool)
     hoverGlide = _p("hover_glide", bool)
     # ---- Shell features: lighter glass on battery, the Quick Settings switch ----
@@ -1918,6 +1920,12 @@ class Backend(QObject):
         return self._has_dock
 
     @Property(bool, notify=targetsChanged)
+    def hasOldAltTab(self) -> bool:
+        """The separate "Alt-Tab: No Window Previews" extension is on: the Alt+Tab switch
+        says that Apply switches it off, since Fedora Glass now does the same."""
+        return self._old_alt_tab
+
+    @Property(bool, notify=targetsChanged)
     def hasStartMenu(self) -> bool:
         """ArcMenu or Spawn is installed and switched on (yes until the targets are known,
         as above). One that is only installed is not part of the desktop."""
@@ -2102,7 +2110,7 @@ class Backend(QObject):
             return (out, self._backup_exists(engine), self._restart_state(engine, glass_wanted),
                     self._terminal_palette(engine), lost, self._motion_env(engine), self._extension_names(engine),
                     self._extensions_on(engine)[2], self._glass_problem(engine, s), self._find_leftovers(engine),
-                    package)
+                    package, self._old_alt_tab_on(engine))
         self._run("detect", job, self._targets_done, show_busy=False)
 
     @staticmethod
@@ -2115,6 +2123,15 @@ class Backend(QObject):
         except Exception:
             dtp = False
         return bool(dock), bool(menu), dtp
+
+    @staticmethod
+    def _old_alt_tab_on(engine: Any) -> bool:
+        """The separate "Alt-Tab: No Window Previews" extension is installed and switched on."""
+        try:
+            from ..targets.shell import OLD_ALT_TAB
+            return bool(engine.env.extension_on(OLD_ALT_TAB))
+        except Exception:
+            return False
 
     @staticmethod
     def _extension_names(engine: Any) -> tuple[str, str]:
@@ -2275,7 +2292,7 @@ class Backend(QObject):
         else:
             (self._targets, self._has_backup, (self._glass_live, restart), self._terminal_pal, self._lost,
              self._motion_state, (self._dock_name, self._menu_name), self._has_dtp, self._problem,
-             self._leftovers, package) = out
+             self._leftovers, package, self._old_alt_tab) = out
             if self._remove_package is None:
                 self._remove_package = package
             self._has_dock, self._has_menu = bool(self._dock_name), bool(self._menu_name)

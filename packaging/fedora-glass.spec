@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.11
+Version:        1.7.12
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -399,6 +399,10 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Tue Dec 01 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.12-1
+- Alt+Tab without window previews, built in and on by default: Alt+Tab keeps to app icons
+- Replaces the separate "Alt-Tab: No Window Previews" extension: Apply switches it off, Restore switches it back on
+
 * Sat Nov 28 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.11-1
 - Security: a sandboxed (Flatpak) app can no longer reach outside its sandbox through Fedora Glass
 - GNOME 51.1: the glass login card sits in the right place again
