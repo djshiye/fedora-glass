@@ -131,6 +131,11 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.12" date="2026-12-01">
+      <description>
+        <p>Alt+Tab without window previews is now built in and on by default: Alt+Tab shows one icon per app and never opens the list of window previews. Switch it off on the Pointer and desktop page. It replaces the separate "Alt-Tab: No Window Previews" extension, which Apply switches off for you.</p>
+      </description>
+    </release>
     <release version="1.7.11" date="2026-11-28">
       <description>
         <p>A large bug-fix pass with 90 fixes. Sandboxed apps can no longer reach outside their sandbox through Fedora Glass. The glass login card sits right on GNOME 51.1. The taskbar lift and glide work straight after login, and weather frost comes back after unlock.</p>
