@@ -21,6 +21,16 @@ globalThis.fake = {
     panel: {statusArea: {dateMenu: {_weatherItem: {get _weatherClient() { return weather.client; }}}}},
 };
 globalThis.logError = () => {};
+// Mutter's laters: a quick return (rebase) starts just before the next frame (extension.js).
+const laters = new Map();
+let nextLater = 1;
+globalThis.global = {compositor: {get_laters: () => ({add: (_t, fn) => { laters.set(nextLater, fn); return nextLater++; },
+    remove: id => laters.delete(id)})}};
+const frame = () => {
+    const now = [...laters.values()];
+    laters.clear();
+    now.forEach(fn => fn());
+};
 console.warn = () => {};
 
 const part = () => function () { return {destroy() {}, update() {}}; };
@@ -60,6 +70,7 @@ function run(rebase) {
     const ext = Object.create(Ext.prototype);
     ext.path = '/ext';
     ext.enable();                                   // logged in, on the desktop, frost on
+    frame();                                        // (soon after the last run went: a quick return)
     const frosted = globalThis.fake.frosts.at(-1);
     assert.ok(frosted && frosted[0] > 0, 'frosted over');
     globalThis.fake.sessionMode.isLocked = true;
@@ -71,6 +82,7 @@ function run(rebase) {
         cur = Object.create(Ext.prototype);
         cur.path = '/ext';
         cur.enable();
+        frame();
     } else {
         ext._sync();
     }
@@ -100,6 +112,7 @@ test('switched off and on by hand, the weather is read afresh: no old reading is
     const ext = Object.create(Ext.prototype);
     ext.path = '/ext';
     ext.enable();
+    frame();
     assert.ok(globalThis.fake.frosts.at(-1)[0] > 0, 'frosted over');
     ext.disable();
     weather.client.loading = true;
