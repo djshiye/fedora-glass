@@ -1292,7 +1292,67 @@ def _set_fs(cp: configparser.RawConfigParser, items: list[str]) -> None:
         cp.remove_option("Context", "filesystems")
 
 
-def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> None:
+# Spellings Flatpak takes for the same folders (see flatpak_context_parse_filesystem).
+_FS_SPELLINGS = (("~/.config", "xdg-config"), ("~", "home"))
+# Grants that hold the whole home folder, so everything below xdg-config too.
+_FS_WHOLE = ("host", "home")
+
+
+def _fs_entry(item: str) -> tuple[str, str, bool]:
+    """One `filesystems=` entry as (folder, mode, blocked): '!xdg-config/gtk-4.0' is
+    ('xdg-config/gtk-4.0', 'rw', True), '~/.config/gtk-4.0:ro' ('xdg-config/gtk-4.0', 'ro',
+    False). A plain grant is read-write, as Flatpak takes it."""
+    blocked = item.startswith("!")
+    s, mode = (item[1:] if blocked else item), "rw"
+    for suffix in (":ro", ":rw", ":create"):
+        if s.endswith(suffix):
+            s, mode = s[:-len(suffix)], suffix[1:]
+            break
+    s = s.rstrip("/") or s
+    for spelt, name in _FS_SPELLINGS:
+        if s == spelt or s.startswith(spelt + "/"):
+            s = name + s[len(spelt):]
+            break
+    return s, mode, blocked
+
+
+def _fs_covers(outer: str, inner: str) -> bool:
+    """Whether a rule for folder `outer` also holds for `inner` (the same folder or one in it)."""
+    return outer == inner or inner.startswith(outer + "/") or \
+        (outer in _FS_WHOLE and inner.split("/", 1)[0] in ("home", "xdg-config"))
+
+
+def _users_rule(own: list[str], grant: str) -> str | None:
+    """What the user's own entries (`own`, Fedora Glass's taken out) already say about the
+    folder of our read-only `grant`: 'blocked' when they keep apps away from it, 'open'
+    when apps can already read it (or write it), None when they say nothing. Flatpak takes
+    the last entry for a folder; one for the folder itself counts before one for a folder
+    above it. A read-only grant of ours added after theirs would replace their rule: a
+    block would become a read grant, a write grant read-only."""
+    folder = _fs_entry(grant)[0]
+    same = [e for e in map(_fs_entry, own) if e[0] == folder]
+    if same:
+        return "blocked" if same[-1][2] else "open"
+    above = [e for e in map(_fs_entry, own) if _fs_covers(e[0], folder)]
+    if any(blocked for _f, _m, blocked in above):
+        return "blocked"
+    return "open" if above else None
+
+
+FLATPAK_KEPT = N_("Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep "
+                  "their own look there. Left as you set it.")
+
+
+def _fs_folder(grant: str) -> str:
+    folder = _fs_entry(grant)[0]
+    if folder == "xdg-config" or folder.startswith("xdg-config/"):
+        return "~/.config" + folder[len("xdg-config"):]
+    return "~" + folder[len("home"):] if folder.split("/", 1)[0] == "home" else folder
+
+
+def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> list[str]:
+    """Add the grants of `a` to the user's global Flatpak override. Returns notes for the
+    results: the folders the user's own rules keep apps away from, left so."""
     path = _flatpak_file(env)
     cp = _flatpak_read(path)
     if target not in backup.data["flatpak"]:
@@ -1313,7 +1373,19 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
                                           "new_dirs": made}
     rec = backup.data["flatpak"][target]
     fs = _fs_list(cp)
+    notes: list[str] = []
     for f in a.filesystems:
+        # The user's own rule for that folder stays as it is: never weakened (their write
+        # grant made read-only), never widened (their block opened). A grant of ours from an
+        # earlier Apply that now stands against their rule is taken back.
+        ours = set(rec["filesystems"])
+        if (rule := _users_rule([x for x in fs if x not in ours], f)) is not None:
+            if f in rec["filesystems"]:
+                rec["filesystems"].remove(f)
+                fs = [x for x in fs if x != f]
+            if rule == "blocked":
+                notes.append(tr(FLATPAK_KEPT).format(folder=_fs_folder(f)))
+            continue
         if f not in fs:
             fs.append(f)
             if f not in rec["filesystems"]:
@@ -1333,6 +1405,7 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
     if not env.dry_run:
         backup.save()       # what was there before is on record before the file changes
         _flatpak_write(path, cp, [("Context", "filesystems"), *(("Environment", k) for k, _v in a.env)])
+    return notes
 
 
 def _flatpak_undo(env: Env, rec: dict) -> None:
@@ -1383,6 +1456,7 @@ class Engine:
     def __init__(self, env: Env | None = None, targets: list[Target] | None = None):
         self.env = env or Env()
         self._targets = targets
+        self._notes: list[str] = []
 
     @property
     def targets(self) -> list[Target]:
@@ -1560,6 +1634,7 @@ class Engine:
                 continue
             waiting.discard(t.id)
             actions: list[Action] = []
+            self._notes = []        # what _run_actions has to say about this part
             try:
                 backup.give_back(t.id, t.gives_back(self.env))
                 actions = t.plan(ctx)
@@ -1589,6 +1664,8 @@ class Engine:
                 results.append(Result(t.id, tr(t.name), "failed", "; ".join(errs)))
             elif not actions:
                 results.append(Result(t.id, tr(t.name), "info", " ".join(tr(n) for n in t.live_notes(ctx)) or tr(t.summary)))
+            elif self._notes:
+                results.append(Result(t.id, tr(t.name), "info", " ".join(self._notes)))
             elif (step := getattr(t, "manual_step", lambda _env: None)(self.env)):
                 # Our colour file is in, but the user's own settings file was not changed.
                 results.append(Result(t.id, tr(t.name), "info", step))
@@ -1733,7 +1810,10 @@ class Engine:
             return self._run_actions(tid, actions, backup, auto)
 
     def _run_actions(self, tid: str, actions: list[Action], backup: Backup, auto: bool = False) -> list[str]:
+        """Carry out one part's actions. Returns its errors; what it has to tell the user
+        otherwise goes into self._notes."""
         errs: list[str] = []
+        self._notes = []
         self._record_originals(tid, actions, backup)
         for a in actions:
             if isinstance(a, WriteFile):
@@ -1822,7 +1902,7 @@ class Engine:
                     if not r.ok:
                         errs.append(f"{a.schema} {a.key}: {r.err.strip()}")
             elif isinstance(a, FlatpakOverride):
-                _flatpak_apply(self.env, tid, a, backup)
+                self._notes += _flatpak_apply(self.env, tid, a, backup)
             elif isinstance(a, Command):
                 if not self.env.which(a.argv[0]):
                     continue
