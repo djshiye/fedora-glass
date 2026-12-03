@@ -996,6 +996,19 @@ def _refuse_root(cmd: str | None) -> int | None:
     return 1
 
 
+def _frost(text: str) -> float:
+    """--frost: a number from 0 to 1. Outside that, refused (it was quietly clamped, so a
+    typo such as 40 for 0.4 applied full frost and saved it)."""
+    import math
+    try:
+        v = float(text)
+    except ValueError:
+        v = math.nan
+    if not 0.0 <= v <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be a number between 0 (liquid) and 1 (frosted), not {text}")
+    return v
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME",
                                 epilog="Without a desktop session (over SSH, on a text console) the app can't open; "
@@ -1004,7 +1017,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd")
 
     a = sub.add_parser("apply", help="apply the theme with saved settings")
-    a.add_argument("--frost", type=float, help="0 = liquid, 1 = frosted")
+    a.add_argument("--frost", type=_frost, metavar="0-1", help="0 = liquid, 1 = frosted (0.4 is in between)")
     a.add_argument("--preset", choices=sorted(settings_mod.PRESETS))
     a.add_argument("--scheme", choices=settings_mod.SCHEMES)
     a.add_argument("--only", help="comma-separated part ids; `fedora-glass status` lists them")
