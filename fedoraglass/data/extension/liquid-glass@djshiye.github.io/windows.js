@@ -9,9 +9,11 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SwitcherPopup} from 'resource:///org/gnome/shell/ui/switcherPopup.js';
+import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 
 import {GlassPane, copying, enterPaint, hasRedrawArea, paintCount} from './glass.js';
 import {screenEdges, windowWatch, wallpaper, Signals} from './common.js';
+import {appSwitcherHidesPreviews} from './alttab.js';
 
 // ---- app windows -------------------------------------------------------------------
 // Behind each translucent app window: the same glass as the menus, a lens along
@@ -1171,8 +1173,31 @@ export class Windows {
         this._signals.on(Main.overview, 'hidden', () => preview('overview', false));
         if (Main.screenshotUI)
             this._signals.on(Main.screenshotUI, 'notify::visible', () => preview('screenshot', Main.screenshotUI.visible));
-        this._signals.on(Main.uiGroup, 'child-added', (_g, c) => c instanceof SwitcherPopup && preview(c, true));
-        this._signals.on(Main.uiGroup, 'child-removed', (_g, c) => preview(c, false));
+        // Alt+Tab with app icons only ("Alt+Tab without window previews", alttab.js) shows
+        // no windows: until 1.7.12 each press still built the glass of every hidden window
+        // (other workspaces, covered ones) and let it go again 2 s after it closed. Such a
+        // switcher counts once it does show an app's windows (Alt+`).
+        this._switchers = new Map();    // icon-only switcher -> Signals watching for its previews
+        this._signals.on(Main.uiGroup, 'child-added', (_g, c) => {
+            if (!(c instanceof SwitcherPopup))
+                return;
+            if (!(AltTab.AppSwitcherPopup && c instanceof AltTab.AppSwitcherPopup && appSwitcherHidesPreviews()) ||
+                c._thumbnails) {
+                preview(c, true);
+                return;
+            }
+            const ids = new Signals();
+            ids.on(c, 'child-added', (_p, t) => {
+                if (t && t === c._thumbnails)
+                    preview(c, true);
+            });
+            this._switchers.set(c, ids);
+        });
+        this._signals.on(Main.uiGroup, 'child-removed', (_g, c) => {
+            this._switchers.get(c)?.clear();
+            this._switchers.delete(c);
+            preview(c, false);
+        });
         const swipe = Main.wm?._workspaceAnimation?._swipeTracker;
         if (swipe) {
             this._signals.on(swipe, 'begin', () => preview('swipe', true));
@@ -1323,6 +1348,8 @@ export class Windows {
         this._signals.clear();
         this._pending.forEach(p => p.clear());
         this._pending.clear();
+        this._switchers?.forEach(p => p.clear());
+        this._switchers?.clear();
         for (const g of [...this._glass.values()])
             g.destroy();
         this._glass.clear();
