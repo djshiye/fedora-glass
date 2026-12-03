@@ -24,6 +24,8 @@ SettingsPage {
     })
     // Named after the preset the slider sits nearest to (settings.PRESETS, through Backend).
     function frostName(f) { return Theme.presetLabel(Backend.frostName(f)) }
+    // The chip names the look only while it IS that look; after any tweak that un-selects it, it says Custom.
+    function lookChip(f) { return Backend.activePreset === "" ? qsTr("Custom") : page.frostName(f) }
 
     // ---- left: the preview and the presets ------------------------------------------
     Item {
@@ -56,11 +58,27 @@ SettingsPage {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
                     Text { id: lookTitle; text: qsTr("Look"); color: Theme.text; font.pixelSize: Theme.fsTitle; font.weight: Font.DemiBold }
+                    // No look is selected any more: say so, instead of an empty row of tiles.
+                    Rectangle {
+                        objectName: "lookCustom"
+                        id: lookCustomPill
+                        visible: Backend.activePreset === ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 22
+                        width: customText.implicitWidth + 18
+                        radius: 11
+                        color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
+                        Text { id: customText; anchors.centerIn: parent; text: qsTr("Custom"); color: Theme.accentText; font.pixelSize: Theme.fsSmall + 1; font.weight: Font.DemiBold }
+                        LgToolTip { shown: customHover.hovered; text: qsTr("Your own mix of settings. Pick a look to start over from it.") }
+                        HoverHandler { id: customHover }
+                    }
                     Text {
                         anchors.baseline: lookTitle.baseline
+                        objectName: "lookHint"
                         // Gives way to the buttons in a narrow window: shown whole or not at all.
-                        visible: implicitWidth <= lookButtons.x - lookTitle.width - 10 - 16
-                        text: qsTr("Pick one to start. Everything else follows it.")
+                        visible: implicitWidth <= lookButtons.x - lookTitle.width - 10 - 16 - (lookCustomPill.visible ? lookCustomPill.width + 10 : 0)
+                        text: Backend.activePreset === "" ? qsTr("Your own mix. Pick one to start over.")
+                                                          : qsTr("Pick one to start. Everything else follows it.")
                         color: Theme.textFaint
                         font.pixelSize: Theme.fsSmall + 1
                     }
@@ -176,7 +194,7 @@ SettingsPage {
                             id: valueRow
                             anchors.centerIn: parent
                             spacing: 6
-                            Text { text: page.frostName(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { text: page.lookChip(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
                             Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.accentText; opacity: 0.75; font.pixelSize: 13; font.features: { "tnum": 1 } }
                         }
                     }

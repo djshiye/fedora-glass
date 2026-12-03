@@ -87,3 +87,38 @@ def test_see_changes_does_not_say_last_apply_when_nothing_was_ever_applied(qml):
     finally:
         b.discardChanges()
         win.close()
+
+
+def test_glass_chip_says_custom_after_a_tweak_that_unselects_the_look(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "home")
+        b.applyPreset("Balanced")
+        _spin(200)
+        assert b.property("activePreset") == "Balanced"
+        chip = _find(win, "frostValue")
+        assert "Custom" not in _chip_text(chip)
+        assert "Balanced" in _chip_text(chip)
+        b.setProperty("tintStrength", 0.9)         # any tweak that un-selects the look
+        _spin(200)
+        assert b.property("activePreset") == ""
+        assert "Custom" in _chip_text(chip)
+        assert _find(win, "lookCustom").property("visible")
+        b.applyPreset("Balanced")
+        _spin(200)
+        assert "Balanced" in _chip_text(chip)
+    finally:
+        b.discardChanges()
+        win.close()
+
+
+def _chip_text(item):
+    out = []
+    todo = [item]
+    while todo:
+        it = todo.pop()
+        if it.metaObject().indexOfProperty("text") >= 0:
+            out.append(str(it.property("text")))
+        todo.extend(it.childItems())
+    return " ".join(out)
