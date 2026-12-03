@@ -396,7 +396,7 @@ def test_temperature_controls_are_dimmed_with_a_hint_until_weather_frost_is_on(q
     body = _find(win, "weatherStepsBody")
     try_row = _find(win, "weatherTry")
     cool = _find(win, "weatherCool")
-    assert hint.property("visible") and "once frost with the weather is on" in hint.property("text")
+    assert hint.property("visible") and "once Frost with the weather is on" in hint.property("text")
     _spin(400)
     assert scale.property("opacity") < 1 and body.property("opacity") < 1
     assert cool.property("enabled"), "they can still be set up beforehand"
