@@ -67,8 +67,19 @@ def _gpg_key(home: Path, name: str) -> bytes:
     home.mkdir(mode=0o700)
     subprocess.run(["gpg", "--batch", "--passphrase", "", "--quick-gen-key", name, "ed25519", "sign", "never"],
                    env=env, check=True, capture_output=True, timeout=60)
-    return subprocess.run(["gpg", "--batch", "--armor", "--export", name], env=env, check=True,
-                          capture_output=True, timeout=60).stdout
+    try:
+        return subprocess.run(["gpg", "--batch", "--armor", "--export", name], env=env, check=True,
+                              capture_output=True, timeout=60).stdout
+    finally:
+        _stop_agent(home)
+
+
+def _stop_agent(home: Path) -> None:
+    """gpg starts a gpg-agent for its home folder and leaves it running: stop it, or every
+    run of the tests leaves one behind."""
+    if shutil.which("gpgconf"):
+        subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "gpg-agent"], check=False,
+                       capture_output=True, timeout=30)
 
 
 @pytest.fixture
@@ -100,7 +111,9 @@ def box(tmp_path):
         r = subprocess.run(["bash", "-c", _block(distro)], env=dict(env, KEYSRC=str(tmp_path / "key.asc")),
                            capture_output=True, text=True, timeout=60)
         return r, log.read_text()
-    return tmp_path, run
+    yield tmp_path, run
+    # The blocks' own gpg runs start an agent in the fresh user's ~/.gnupg too.
+    _stop_agent(tmp_path / "home" / ".gnupg")
 
 
 @pytest.mark.parametrize("distro, installer", [("Fedora", "dnf install fedora-glass"),
