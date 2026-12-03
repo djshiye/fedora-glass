@@ -134,7 +134,10 @@ def qml(tmp_path_factory):
     from fedoraglass.engine import Engine
     from fedoraglass.gui import app as gui_app
     from fedoraglass.gui.backend import Backend
-    QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+    qapp = QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+    # The app's own font (Adwaita Sans, Cantarell or Inter, as on a GNOME PC), not whatever the
+    # machine falls back to: the tests that no text is cut measure with what people see.
+    gui_app._pick_font(qapp)
     home = tmp_path_factory.mktemp("qml-home")
     mp = pytest.MonkeyPatch()
     for key, sub in (("XDG_CONFIG_HOME", "config"), ("XDG_STATE_HOME", "state"), ("XDG_DATA_HOME", "data")):
