@@ -163,6 +163,25 @@ Item {
         : { side: "#ebebed", view: "#ffffff", popup: "#fafafb", fg: "#1f1f21" }
     function filesColor(token) { return gtkThemed ? part("windows", token, "transparent") : (token === "chrome" ? adw.side : adw.view) }
 
+    // A part's glass look as the extension gets it after Apply (render/glass.py preview_looks):
+    // its edge reflections, the line along its edge, its smoke and brightness ceiling, its veil.
+    function look(name, key, fallback) {
+        const l = t.looks && name ? t.looks[name] : undefined
+        return l && l[key] !== undefined && l[key] !== null ? l[key] : fallback
+    }
+    // The theme's veil over a part's dark glass, as the Shell theme paints it on the desktop:
+    // a thin coat of the surface colour (and on a menu its own soft shadow under that, which
+    // St spreads over the whole box), over the glass's own smoke (haze). Where the theme
+    // paints no veil, `fallback`; and on light glass too, whose milk the preview does not
+    // draw (it thickens over dark backdrops on the desktop): there the fuller surface colour
+    // stands in for it.
+    function veilTint(name, on, fallback) {
+        const v = on && look(name, "haze", 0) > 0 ? look(name, "veil", null) : null
+        if (!v || v.length !== 4) return fallback
+        const a = 1 - (1 - v[3]) * (1 - look(name, "shade", 0))
+        return a > 0.001 ? Qt.rgba(v[0] * v[3] / a, v[1] * v[3] / a, v[2] * v[3] / a, a) : fallback
+    }
+
     // Edge reflections per part (the Reflections slider under Parts): the rim's strength
     // scaled by that part's own share of the global reflections.
     function rimFor(name) {
@@ -338,6 +357,13 @@ Item {
         bleed: !glass ? 0 : part ? root.part(part, "bleed", root.bleedGlobal) : root.bleedGlobal
         sheen: part && t.glare > 0 ? Math.min(1, root.sheen * root.part(part, "glare", t.glare) / t.glare) : root.sheen
         rim: glass ? root.rimFor(part) : "transparent"
+        // The desktop's numbers: reflections as strong as the part's glare, the lens of the
+        // panel and menus, and dark glass's smoke and brightness ceiling (glass.js).
+        glare: rim.a > 0.001 ? root.look(part, "highlight", root.t.glare || 0) : 0
+        rimStrength: rim.a > 0.001 ? root.look(part, "rim", 0.85) : 0
+        lensShare: glass ? 1 : 0
+        haze: glass ? root.look(part, "haze", 0) : 0
+        ceiling: glass ? root.look(part, "ceiling", 0) : 0
         edge: root.t.edge || "transparent"
         rimWidth: Math.max(0.8, root.u(1.6))
         shadowColor: root.t.shadow || "transparent"
@@ -367,6 +393,7 @@ Item {
         glass: root.windowsBlur
         blurRadius: root.windowsBlur ? Math.max(root.part("windows", "blur", t.blur_radius || 0) * root.s, root.u(24)) + root.iceBlur * root.s : 0
         refraction: 0
+        lensShare: 0        // behind app windows: a quarter circle edge (glass.js lens_share 0)
         fringe: 0
         saturation: root.windowsBlur ? root.saturation : 0
         brightness: root.windowsBlur ? root.brightness : 0
@@ -747,8 +774,8 @@ Item {
         height: root.u(root.panelH)
         y: root.topBar ? 0 : root.height - height - root.u(root.margin)
         radius: root.floating ? Math.min(height / 2, root.u(root.lad(root.rPanel, "l"))) : 0
-        tint: root.topBar ? (root.shellThemed ? root.part("panel", "chrome", "transparent") : Qt.rgba(0, 0, 0, 1))
-            : root.dtpThemed ? root.part("panel", "chrome", "transparent") : Qt.rgba(0, 0, 0, 0.86)
+        tint: root.topBar ? (root.shellThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 1))
+            : root.dtpThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 0.86)
         shadowColor: root.floating ? (root.t.shadow || "transparent") : "transparent"
         shadowBlur: root.u(30)
         shadowY: root.u(6)
@@ -945,7 +972,7 @@ Item {
         y: root.height - height - root.u(10)
         width: deskDockRow.width + root.u(20); height: root.u(64)
         radius: Math.min(height / 2, root.u(root.lad(root.rPanel, "l")))
-        tint: root.shellThemed ? root.part("panel", "chrome", "transparent") : Qt.rgba(0, 0, 0, 0.7)
+        tint: root.shellThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 0.7)
         shadowColor: root.t.shadow || "transparent"
         shadowBlur: root.u(30)
         shadowY: root.u(6)
@@ -992,7 +1019,7 @@ Item {
         x: root.u(Math.max(8, root.margin))
         y: root.popY(height) + (root.topBar ? -1 : 1) * (root.u(16) * (1 - root.menuProgress) + (root.grow ? 0 : root.u(14) * (1 - Math.min(1, root.pop))))
         radius: root.lad(root.rMenu, "m")
-        tint: root.shellThemed ? root.part("arcmenu", "popover", "transparent") : root.adw.popup
+        tint: root.shellThemed ? root.veilTint("arcmenu", glass, root.part("arcmenu", "popover", "transparent")) : root.adw.popup
         transform: Pop { ox: panel.x + menuButton.x + menuButton.width / 2 - menu.x; oy: root.popOY(menu.height) }
         shadowBlur: root.u(50)
         shadowY: root.u(14)
@@ -1117,7 +1144,7 @@ Item {
         x: Math.min(root.width - width - root.u(Math.max(8, root.margin)), panel.x + qsButton.parent.x + qsButton.x + qsButton.width - width)
         y: root.popY(height) + (root.topBar ? -1 : 1) * (root.grow ? 0 : root.u(14) * (1 - Math.min(1, root.pop)))
         radius: root.lad(root.part("quicksettings", "radius", root.r), "l")
-        tint: root.shellThemed ? root.part("quicksettings", "popover", "transparent") : root.adw.popup
+        tint: root.shellThemed ? root.veilTint("quicksettings", glass, root.part("quicksettings", "popover", "transparent")) : root.adw.popup
         shadowBlur: root.u(50)
         shadowY: root.u(14)
         transform: Pop { ox: panel.x + qsButton.parent.x + qsButton.x + qsButton.width / 2 - qs.x; oy: root.popOY(qs.height) }
@@ -1216,7 +1243,7 @@ Item {
         x: Math.min(root.width - width - root.u(Math.max(8, root.margin)), panel.x + clockButton.parent.x + clockButton.x + clockButton.width / 2 - width / 2)
         y: root.popY(height) + (root.topBar ? -1 : 1) * (root.grow ? 0 : root.u(14) * (1 - Math.min(1, root.pop)))
         radius: root.lad(root.part("calendar", "radius", root.r), "l")
-        tint: root.shellThemed ? root.part("calendar", "popover", "transparent") : root.adw.popup
+        tint: root.shellThemed ? root.veilTint("calendar", glass, root.part("calendar", "popover", "transparent")) : root.adw.popup
         shadowBlur: root.u(50)
         shadowY: root.u(14)
         transform: Pop { ox: panel.x + clockButton.parent.x + clockButton.x + clockButton.width / 2 - cal.x; oy: root.popOY(cal.height) }
@@ -1600,8 +1627,16 @@ Item {
                 bezel: Math.max(4, root.part(pn, "lens_width", 0))
                 fringe: root.glassOn ? (t.dispersion || 0) : 0
                 rim: root.glassOn ? root.rimFor(pn) : "transparent"
+                glare: root.glassOn ? root.look(pn, "highlight", root.t.glare || 0) : 0
+                rimStrength: root.glassOn ? root.look(pn, "rim", 0.85) : 0
+                lensShare: root.glassOn ? 1 : 0
+                // The lens of the whole panel or menu, of which this is a corner.
+                readonly property Item whole: root.partItem(pn)
+                lensSize: whole ? Qt.size(whole.width / root.s, whole.height / root.s) : Qt.size(0, 0)
+                haze: root.glassOn ? root.look(pn, "haze", 0) : 0
+                ceiling: root.glassOn ? root.look(pn, "ceiling", 0) : 0
                 edge: root.t.edge || "transparent"
-                tint: root.shellThemed ? root.part(pn, pn === "panel" ? "chrome" : "popover", "transparent") : root.adw.popup
+                tint: root.shellThemed ? root.veilTint(pn, root.glassOn, root.part(pn, pn === "panel" ? "chrome" : "popover", "transparent")) : root.adw.popup
                 shadowColor: root.t.shadow || "transparent"
                 shadowBlur: 40
                 shadowY: 10

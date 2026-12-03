@@ -131,8 +131,12 @@ def _qvalue(v: Any) -> Any:
 
 
 def tokens_map(t: palette.Tokens) -> dict[str, Any]:
-    """Tokens as QML sees them: colours become QColor, the rest stays as is."""
-    return {k: _qvalue(v) for k, v in t.__dict__.items()}
+    """Tokens as QML sees them: colours become QColor, the rest stays as is. `looks` adds
+    each part's glass look as the extension gets it, for the preview (render/glass.py)."""
+    from ..render.glass import preview_looks
+    out = {k: _qvalue(v) for k, v in t.__dict__.items()}
+    out["looks"] = preview_looks(t)
+    return out
 
 
 class _Task(QThread):
