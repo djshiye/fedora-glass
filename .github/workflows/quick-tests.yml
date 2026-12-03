@@ -100,13 +100,15 @@ jobs:
         # as in the other job, python3-pytest-xdist to spread the files over the runner's cores.
         # The libraries are the ones Qt's own wheels expect from the system (OpenGL and EGL, xkbcommon, fontconfig, D-Bus; the xcb ones and xvfb are for the few
         # tests that draw the glass shader with real shaders, which skip when they can't).
+        # fonts-cantarell: the app's own font choice (Adwaita Sans, Cantarell, Inter) as on a GNOME
+        # PC; the runner's fallback font is wider, and the tests that no text is cut would measure it.
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             python3-gi gir1.2-glib-2.0 python3-pytest python3-pytest-xdist python3-yaml python3-venv python3-numpy python3-pil \
             libegl1 libgl1 libopengl0 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
             libgl1-mesa-dri xvfb libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 >/dev/null
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 fonts-cantarell >/dev/null
 
       - name: Qt for Python, pinned by hash
         # The system's Python plus its apt packages (gi, pytest), and only these two wheels.
