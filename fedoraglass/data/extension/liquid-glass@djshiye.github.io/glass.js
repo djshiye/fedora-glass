@@ -1231,9 +1231,16 @@ function keptByClutter(w, h) {
 // drawn: the first piece of glass drawn after a rest starts it (enterPaint) and finds the
 // screen of the paint already under way itself, and after QUIET_PAINTS paints without any
 // glass it stops.
+//
+// Or sooner, by time: QUIET_MIN paints and QUIET_US without glass. Counting paints alone,
+// a taskbar clock with seconds on one screen (its glass drawn once a second) kept the
+// handlers on for 90 paints after each tick, three quarters of the frames of a game at
+// 120 Hz on the other screen.
 const QUIET_PAINTS = 90;
+const QUIET_MIN = 8;
+const QUIET_US = 150e3;
 const painting = {view: null, clip: null, clipInto: null, ids: [], monitors: null, monitorsId: 0, frame: 0,
-    watch: [], quiet: 0, unsure: false, later: 0, held: 0, told: [],
+    watch: [], quiet: 0, lastGlass: 0, unsure: false, later: 0, held: 0, told: [],
     wakes: 0, unsures: 0, byArea: 0};     // read by the QA tools (paintWatch)
 
 function beforePaint(_stage, view) {
@@ -1264,7 +1271,10 @@ function afterPaint(_stage, view) {
         painting.unsure = false;
         panes.forEach(p => p.mapped && p.queue_redraw());
     }
-    if (++painting.quiet > QUIET_PAINTS && !painting.held)
+    if (painting.held)
+        return;
+    const quiet = ++painting.quiet;
+    if (quiet > QUIET_PAINTS || (quiet >= QUIET_MIN && GLib.get_monotonic_time() - painting.lastGlass > QUIET_US))
         stopWatchingPaints();
 }
 
@@ -1359,7 +1369,11 @@ function screenOf(ctx) {
  * found here. Called first by everything of the glass that GNOME calls while it paints.
  */
 export function enterPaint(ctx) {
-    painting.quiet = 0;
+    // Once per paint (the first glass drawn in it), not for every piece of glass.
+    if (painting.quiet || !painting.watch.length) {
+        painting.quiet = 0;
+        painting.lastGlass = GLib.get_monotonic_time();
+    }
     if (painting.watch.length)
         return;
     watchPaints();
