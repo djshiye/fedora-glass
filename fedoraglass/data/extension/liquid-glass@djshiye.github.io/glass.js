@@ -1552,11 +1552,21 @@ const PLACE_TRIES = 30;
 
 // A picture let go of is freed only when GJS collects its JS object, and GJS knows
 // nothing of the graphics memory behind it: closing a few windows left hundreds of
-// MB waiting. Once enough is let go of, collect it, once, when things are quiet.
-const COLLECT_BYTES = 24 * 1024 * 1024;
+// MB waiting. Once enough is let go of in a short time, collect it, once, when things
+// are quiet.
+//
+// GJS itself runs a full collection about 10 s after anything is let go of, which frees
+// these pictures too; a collection of our own is a second stop of the desktop on top of
+// that one. Up to 1.7.12 it came after 24 MB, so closing or hiding ONE maximized window at
+// 125 % (about 50 MB of pictures) made it, mid-drag or mid-scroll. Now it is only a cap
+// for heavy churn (several big windows within those 10 s), what was let go of longer ago
+// than that is left to GJS, and it waits while a window is dragged or a check times frames.
+const COLLECT_BYTES = 256 * 1024 * 1024;
+const COLLECT_WINDOW_US = 10e6;     // GJS's own collection comes within this
 const COLLECT_QUIET_MS = 1500;
 const COLLECT_EVERY_US = 5e6;
-const collect = {bytes: 0, timer: 0, last: 0};
+const COLLECT_DEFER_US = 10e6;      // waits for a drag at most this long, then collects anyway
+const collect = {bytes: 0, timer: 0, last: 0, since: 0, asked: 0};
 function retire(t) {
     if (!t)
         return;
@@ -1564,20 +1574,37 @@ function retire(t) {
         stopCollecting();    // the glass is going away: GJS collects it in its own time
         return;
     }
+    const now = GLib.get_monotonic_time();
+    // What was let go of before GJS's own last chance to collect it is not counted again.
+    if (!collect.timer && now - collect.since > COLLECT_WINDOW_US) {
+        collect.bytes = 0;
+        collect.since = now;
+    }
     collect.bytes += t.w * t.h * 8;    // colour plus depth and stencil
     if (collect.bytes < COLLECT_BYTES)
         return;
     if (collect.timer)
         GLib.source_remove(collect.timer);
-    const wait = Math.max(COLLECT_QUIET_MS, (collect.last + COLLECT_EVERY_US - GLib.get_monotonic_time()) / 1000);
-    collect.timer = GLib.timeout_add(GLib.PRIORITY_LOW, Math.ceil(wait), () => {
-        collect.timer = 0;
-        collect.bytes = 0;
-        collect.last = GLib.get_monotonic_time();
-        collections++;    // read by the QA tools
-        System.gc();
+    else
+        collect.asked = now;
+    const wait = Math.max(COLLECT_QUIET_MS, (collect.last + COLLECT_EVERY_US - now) / 1000);
+    collect.timer = GLib.timeout_add(GLib.PRIORITY_LOW, Math.ceil(wait), collectNow);
+}
+
+function collectNow() {
+    collect.timer = 0;
+    const now = GLib.get_monotonic_time();
+    // A window being dragged or frames being timed (the speed check): not now, a moment later.
+    if ((dragging || painting.held) && now - collect.asked < COLLECT_DEFER_US) {
+        collect.timer = GLib.timeout_add(GLib.PRIORITY_LOW, COLLECT_QUIET_MS, collectNow);
         return GLib.SOURCE_REMOVE;
-    });
+    }
+    collect.bytes = 0;
+    collect.since = now;
+    collect.last = now;
+    collections++;    // read by the QA tools
+    System.gc();
+    return GLib.SOURCE_REMOVE;
 }
 let collections = 0;
 
