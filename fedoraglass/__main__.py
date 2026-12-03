@@ -961,13 +961,23 @@ def cmd_gui(args: argparse.Namespace) -> int:
 USER_ONLY = {"apply", "revert", "watch", "before-login", "gui"}
 
 
+def _raised_from_user() -> bool:
+    """Root through sudo or pkexec by a person (not root itself): `sudo fedora-glass apply`.
+    Fedora's sudo sets HOME to /root, so this would theme root's home, not theirs."""
+    import os
+    return any((v := os.environ.get(name, "").strip()) and v != "0" for name in ("SUDO_UID", "PKEXEC_UID"))
+
+
 def _is_root() -> bool:
-    """Root in somebody else's home (sudo that keeps HOME). Root in root's own home is a
-    person using the desktop as root, and is left alone."""
+    """Root in somebody else's home (sudo that keeps HOME), or root that a person became
+    with sudo or pkexec. Root in root's own home, logged in as root (a container, a person
+    using the desktop as root), is left alone."""
     import os
     from pathlib import Path
     if os.geteuid() != 0:
         return False
+    if _raised_from_user():
+        return True
     try:
         return Path.home().stat().st_uid != 0
     except OSError:
@@ -977,8 +987,12 @@ def _is_root() -> bool:
 def _refuse_root(cmd: str | None) -> int | None:
     if not _is_root() or (cmd is not None and cmd not in USER_ONLY):
         return None
-    print("fedora-glass: run this as your own user, without sudo (root would leave files in your "
-          "home folder that you can't change afterwards).", file=sys.stderr)
+    if _raised_from_user():
+        print("fedora-glass: run this without sudo, as yourself (with sudo it would change root's look, "
+              "not yours).", file=sys.stderr)
+    else:
+        print("fedora-glass: run this as your own user, without sudo (root would leave files in your "
+              "home folder that you can't change afterwards).", file=sys.stderr)
     return 1
 
 
