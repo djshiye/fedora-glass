@@ -249,6 +249,21 @@ float grain(vec2 p) {
     return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))) - 0.5;
 }
 
+// The dither itself, -1..1 in steps of 255, laid on the px the glass is drawn into
+// (gl_FragCoord), not on the pane's own px: at 125 % those are 1.25 screen px, so each
+// grain covered one or two px, in rows, and banding came through. Two grains added
+// (triangular), so it is as even in dark gradients as in light ones.
+float dither() {
+    vec2 f = gl_FragCoord.xy;
+    return grain(f) + grain(f + vec2(37.0, 17.0));
+}
+
+// Light added over what is there (premultiplied), dithered: each channel moves by up to
+// one step where it has at least one, so it never goes below 0 and dark stays dark.
+vec3 dithered(vec3 c) {
+    return c + vec3(dither() / 255.0) * min(c * 255.0, vec3(1.0));
+}
+
 // A normal jitter of a few thousandths: invisible as such, it only keeps the
 // lens from looking machined.
 vec2 jitter(vec2 p) {
@@ -638,7 +653,7 @@ void main() {
             float k = max(glow.r, max(glow.g, glow.b));
             vec3 hue = glow / max(k, 1e-3);
             float a = (1.0 - exp(-k * bleed * 4.6)) * 0.42;
-            cogl_color_out = vec4(hue * a, a) * cov * cogl_color_in.a;
+            cogl_color_out = vec4(dithered(hue * a), a) * cov * cogl_color_in.a;
             return;
         }
         // Additive light: no alpha, so nothing under it is dimmed.
@@ -701,7 +716,8 @@ void main() {
             }
         }
         // The shade lies over the thinned frost; the lights are added on top of both.
-        cogl_color_out = vec4((glow + thin.rgb) * (1.0 - sh) + edgeLight + iceLight, sh + thin.a * (1.0 - sh))
+        // Dithered: the light's soft wide gradients (a 30 px blur) are where 256 levels band.
+        cogl_color_out = vec4(dithered((glow + thin.rgb) * (1.0 - sh) + edgeLight + iceLight), sh + thin.a * (1.0 - sh))
                        * cov * cogl_color_in.a;
         return;
     }
@@ -1042,7 +1058,7 @@ void main() {
     // a thin dark contact line: darker, never lit. Sides on the screen edge have none.
     if (hair > OFF)
         col.rgb *= 1.0 - hair * smoothstep(1.6, 0.6, inside) * smoothstep(0.0, 0.4, inside);
-    col.rgb += vec3(grain(px) / 255.0) * col.a;
+    col.rgb += vec3(dither() / 255.0) * col.a;
 
     cogl_color_out = (col * cov + vec4(0.0, 0.0, 0.0, s) * (1.0 - cov)) * cogl_color_in.a;
 }

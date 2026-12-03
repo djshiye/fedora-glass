@@ -94,3 +94,23 @@ def test_dispersion_reads_once_where_its_rainbow_is_under_a_third_of_a_px():
     # The two ends are reused, not refracted again.
     assert "cauchy(0.45" not in block and "cauchy(0.65" not in block and "cauchy(0.63" not in block
     assert "at(pxi + o450)" in block and "at(pxi + oRed)" in block
+
+
+# Finding glass-look-7 -------------------------------------------------------------
+
+
+def test_dither_lies_on_the_px_drawn_into_and_is_triangular():
+    d = func("dither")
+    assert "gl_FragCoord.xy" in d
+    assert d.count("grain(") == 2
+    s = main_body()
+    assert "col.rgb += vec3(dither() / 255.0) * col.a;" in s
+    assert "grain(px) / 255.0" not in s
+
+
+def test_content_light_is_dithered_too():
+    assert "min(c * 255.0, vec3(1.0))" in func("dithered")
+    s = main_body()
+    mode2 = s[s.index("if (mode > 1.5) {"):s.index("float shortIce")]
+    assert "vec4(dithered(hue * a), a)" in mode2
+    assert "vec4(dithered((glow + thin.rgb) * (1.0 - sh) + edgeLight + iceLight)" in mode2
