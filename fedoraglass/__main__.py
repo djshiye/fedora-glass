@@ -4,6 +4,7 @@
   fedora-glass apply [--frost 0.4] [--preset Frosted] [--only gtk4,shell]
   fedora-glass plan            show what Apply would change, change nothing
   fedora-glass status          list the parts and whether they are available
+  fedora-glass report          print a bug report to paste into an issue (no user name, host name or paths)
   fedora-glass revert [PART]   restore the original look (everything, or one part)
   fedora-glass watch           re-apply when GNOME switches dark/light, High Contrast, its accent colour or the wallpaper (run by a user service)
   fedora-glass on-remove       restore the original look before the package manager takes the app away (run by dnf, apt or pacman)
@@ -181,6 +182,12 @@ def cmd_status(args: argparse.Namespace) -> int:
         state = "on " if s.target_enabled(t.id) else "off"
         avail = "available" if d.available else f"not available ({d.detail})"
         print(f"{state}  {t.id:<16} {t.name}: {avail}")
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from . import report
+    print(report.build(), end="")
     return 0
 
 
@@ -1039,6 +1046,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("plan", help="show what apply would change").set_defaults(func=cmd_plan)
     sub.add_parser("status", help="list the parts and whether they are available").set_defaults(func=cmd_status)
+    sub.add_parser("report", help="print a bug report to paste into an issue (no user name, host name, e-mail or paths)").set_defaults(func=cmd_report)
     r = sub.add_parser("revert", help="restore the original look")
     r.add_argument("target", nargs="?", metavar="PART")
     r.set_defaults(func=cmd_revert)

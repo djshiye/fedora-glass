@@ -2259,6 +2259,32 @@ class Backend(QObject):
         QGuiApplication.clipboard().setText(text)
         self.noticed.emit(_("Error details copied"))
 
+    @Slot()
+    def copyBugReport(self) -> None:
+        """The same text as `fedora-glass report` (versions, extensions, a settings summary, the
+        last lines of the log; no user name, host name or paths), on the clipboard. Made off the
+        GUI thread: reading the journal can take a moment."""
+        if getattr(self, "_report_task", None) is not None:
+            return
+        from .. import report
+
+        def job(_progress):
+            return report.build(self._env, self._path)
+
+        def done(out):
+            task, self._report_task = self._report_task, None
+            task.wait()
+            task.deleteLater()
+            if isinstance(out, Exception):
+                self.failed.emit(_("Could not make the bug report: {problem}").format(problem=out))
+                return
+            QGuiApplication.clipboard().setText(out)
+            self.noticed.emit(_("Copied"))
+        task = _Task(job, self)
+        self._report_task = task
+        task.finishedWith.connect(done)
+        task.start()
+
     @staticmethod
     def _motion_env(engine: Any) -> dict:
         """What the Motion card needs to say: whether GNOME's animations are on at all, and
