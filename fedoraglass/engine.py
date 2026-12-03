@@ -1840,7 +1840,9 @@ class Engine:
                     backup.save()   # recorded only now (a GReset before it took the record)
                 rec = backup.data["gsettings"][gkey]
                 if a.keep_user_change and backup.changed_since(self.env, gkey, rec):
-                    if not a.picked or a.value == rec["ours"]:
+                    if a.own_apply_only and auto:
+                        continue    # only the user's own Apply sets it again
+                    if not a.picked or (a.value == rec["ours"] and not a.own_apply_only):
                         continue    # the user picked their own value after ours: it stays, as on Restore
                     # A new pick in Fedora Glass after one made elsewhere (a pointer from
                     # Tweaks): it is set, and Restore gives back that latest choice of theirs.

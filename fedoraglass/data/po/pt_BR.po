@@ -5544,25 +5544,25 @@ msgstr "No seu tema GTK 3 atual"
 msgid "adw-gtk3 found in {folder}"
 msgstr "adw-gtk3 encontrado em {folder}"
 
-#: fedoraglass/targets/gtk.py:161
+#: fedoraglass/targets/gtk.py:165
 msgid "Flatpak apps"
 msgstr "Apps Flatpak"
 
-#: fedoraglass/targets/gtk.py:162
+#: fedoraglass/targets/gtk.py:166
 msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
 msgstr "Deixa apps GTK em sandbox lerem os arquivos de estilo GTK 3 e 4 do Fedora Glass."
 
-#: fedoraglass/targets/gtk.py:163
+#: fedoraglass/targets/gtk.py:167
 msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
 msgstr "Deixa apps Flatpak lerem os arquivos de estilo do Fedora Glass, para receberem o mesmo visual. Eles podem lê-los, não alterá-los."
-
-#: fedoraglass/targets/gtk.py:166
-msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
-msgstr "Apps Flatpak GTK 3 também precisam do runtime do tema adw-gtk3 do Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 
 #: fedoraglass/targets/gtk.py:17
 msgid "Some GTK 3 details need adw-gtk3: {how}"
 msgstr "Alguns detalhes do GTK 3 precisam do adw-gtk3: {how}"
+
+#: fedoraglass/targets/gtk.py:170
+msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
+msgstr "Apps Flatpak GTK 3 também precisam do runtime do tema adw-gtk3 do Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 
 #: fedoraglass/targets/gtk.py:18
 msgid "Some GTK 3 details need the adw-gtk3 theme (github.com/lassekongo83/adw-gtk3)"

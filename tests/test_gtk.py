@@ -375,3 +375,59 @@ def test_files_location_field_is_a_deeper_field():
     for sel in (".nautilus-pathbar, pathbar {", ".path-bar-box {"):
         rule = css[css.index(sel):].split("}", 1)[0]
         assert "background-color: var(--window-bg-color)" in rule, sel
+
+
+# ---- a GTK theme picked after Apply (polish pass after 1.7.12) --------------------------
+IFACE = ("org.gnome.desktop.interface", None)
+
+
+def _adw_desktop(fake_env):
+    from fedoraglass.engine import Engine
+    (fake_env.data / "themes/adw-gtk3/gtk-3.0").mkdir(parents=True)
+    fake_env.gs[IFACE]["gtk-theme"] = "'Orchis-Dark'"
+    fake_env.gs[IFACE]["color-scheme"] = "'prefer-dark'"
+    eng = Engine(fake_env, [tg.Gtk3()])
+    eng.apply(Settings())
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'adw-gtk3-dark'"
+    return eng
+
+
+def _switch(fake_env, eng, scheme: str):
+    """A dark/light switch as the watcher applies it."""
+    fake_env.gs[IFACE]["color-scheme"] = scheme
+    eng.apply(Settings(), if_applied=True, applied_only=True)
+
+
+def test_a_gtk_theme_picked_after_apply_survives_a_dark_light_switch(fake_env):
+    eng = _adw_desktop(fake_env)
+    fake_env.gs[IFACE]["gtk-theme"] = "'Orchis-Light'"         # picked in Tweaks
+    _switch(fake_env, eng, "'default'")
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'Orchis-Light'"
+    _switch(fake_env, eng, "'prefer-dark'")
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'Orchis-Light'"
+
+
+def test_without_a_pick_the_switch_still_follows_the_desktop(fake_env):
+    eng = _adw_desktop(fake_env)
+    _switch(fake_env, eng, "'default'")
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'adw-gtk3'"
+    _switch(fake_env, eng, "'prefer-dark'")
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'adw-gtk3-dark'"
+    assert not eng.revert()
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'Orchis-Dark'"
+
+
+def test_restore_keeps_a_gtk_theme_picked_after_apply(fake_env):
+    eng = _adw_desktop(fake_env)
+    fake_env.gs[IFACE]["gtk-theme"] = "'Orchis-Light'"
+    assert not eng.revert()
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'Orchis-Light'"
+
+
+def test_the_users_own_apply_sets_adw_gtk3_again_and_restore_gives_their_latest_pick(fake_env):
+    eng = _adw_desktop(fake_env)
+    fake_env.gs[IFACE]["gtk-theme"] = "'Orchis-Light'"
+    eng.apply(Settings())
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'adw-gtk3-dark'"
+    assert not eng.revert()
+    assert fake_env.gs[IFACE]["gtk-theme"] == "'Orchis-Light'"

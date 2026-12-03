@@ -43,6 +43,11 @@ class GSet:
     keep_user_change: bool = False
     # The user's own pick in Fedora Glass: a new pick is set even after a change made elsewhere.
     picked: bool = False
+    # With keep_user_change and picked: once the user changed it elsewhere, only their own
+    # Apply sets it again (every one of them, as the rest of the part is made for our value),
+    # never one Fedora Glass makes by itself (a dark/light switch, an update), where a new
+    # value only follows the desktop and is no new choice of theirs.
+    own_apply_only: bool = False
 
     def describe(self) -> str:
         where = f"{self.schema}:{self.path}" if self.path else self.schema
