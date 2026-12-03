@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.12
+Version:        1.7.13
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -399,6 +399,13 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Thu Dec 03 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.13-1
+- Alt+` switches between an app's windows again (broken by Alt+Tab without previews in 1.7.12)
+- Lock screen: "Hide notifications" stays hidden even if a lock widget fails
+- Apply leaves your own Flatpak rules and a GTK theme you pick later alone; sudo fedora-glass is refused
+- Glass: even, smooth edge line at 125 %, no banding, less GPU work; glass for the workspace switcher and resize label
+- Settings app: the preview now shows what Apply gives; clearer Home tiles, Glass quality, Custom look state
+- New fedora-glass report and Copy bug report; one quiet note after an update; README recovery steps
 * Tue Dec 01 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.12-1
 - Alt+Tab without window previews, built in and on by default: Alt+Tab keeps to app icons
 - Replaces the separate "Alt-Tab: No Window Previews" extension: Apply switches it off, Restore switches it back on

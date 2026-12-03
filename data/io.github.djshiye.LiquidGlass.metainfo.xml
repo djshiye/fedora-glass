@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.13" date="2026-12-03">
+      <description>
+        <p>Alt+` switches between an app's windows again. On the lock screen, hidden notifications stay hidden even if a lock widget fails. Apply now leaves your own Flatpak rules and a GTK theme you pick later as they are, and sudo fedora-glass is refused with a plain message.</p>
+        <p>The glass's thin edge line is even and smooth at 125 %, gradients no longer band, and the panel and menus take less GPU work. The workspace switcher and the window-size label get glass. The settings app preview now shows what Apply gives, with clearer Home tiles, a Glass quality setting and a Custom look state. New: Copy bug report in About, and one quiet note after an update.</p>
+      </description>
+    </release>
     <release version="1.7.12" date="2026-12-01">
       <description>
         <p>Alt+Tab without window previews is now built in and on by default: Alt+Tab shows one icon per app and never opens the list of window previews. Switch it off on the Pointer and desktop page. It replaces the separate "Alt-Tab: No Window Previews" extension, which Apply switches off for you.</p>
