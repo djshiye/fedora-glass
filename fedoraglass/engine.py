@@ -1400,9 +1400,13 @@ def _users_rule(own: list[str], grant: str) -> str | None:
     if same:
         return "blocked" if same[-1][2] else "open"
     above = [e for e in map(_fs_entry, own) if _fs_covers(e[0], folder)]
-    if any(blocked for _f, _m, blocked in above):
+    # `!home` / `!host` (what hardening guides and Flatseal's "no home" write) drop only that
+    # whole-home grant: Flatpak keys each entry on its own, so a narrower grant such as ours
+    # is still given. They say nothing about our folder. A block on a nearer folder above it
+    # (`!xdg-config`) is taken as the user's wish to keep apps out of it.
+    if any(blocked and f not in _FS_WHOLE for f, _m, blocked in above):
         return "blocked"
-    return "open" if above else None
+    return "open" if any(not blocked for _f, _m, blocked in above) else None
 
 
 FLATPAK_KEPT = N_("Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep "

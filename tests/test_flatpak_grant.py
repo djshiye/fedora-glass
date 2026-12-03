@@ -100,7 +100,7 @@ def _own(fake_env, line: str):
 
 
 @pytest.mark.parametrize("line", ["!xdg-config/gtk-4.0;xdg-config/gtk-3.0;",
-                                  "!~/.config/gtk-4.0/;", "!xdg-config;", "!home;"])
+                                  "!~/.config/gtk-4.0/;", "!xdg-config;"])
 def test_a_block_the_user_set_stays_a_block(fake_env, line):
     f, text = _own(fake_env, line)
     eng = Engine(fake_env, [Flatpak()])
@@ -110,6 +110,22 @@ def test_a_block_the_user_set_stays_a_block(fake_env, line):
     assert r.status == "info" and "~/.config/gtk-4.0" in r.message and "Left as you set it" in r.message
     eng.revert()
     assert f.read_text() == text, "Restore puts back exactly the user's lines"
+
+
+@pytest.mark.parametrize("line", ["!home;", "!host;", "!home;xdg-config/gtk-3.0;"])
+def test_no_home_or_no_host_does_not_block_our_narrower_grant(fake_env, line):
+    """`--nofilesystem=home` / `=host` (Flatseal, hardening guides) drop only that whole-home
+    grant: Flatpak keys each entry on its own, so a narrower grant is still given. A second
+    Apply must keep the theme grant, and Restore gives back exactly the user's lines."""
+    f, text = _own(fake_env, line)
+    eng = Engine(fake_env, [Flatpak()])
+    (r,) = eng.apply(Settings())
+    assert "xdg-config/gtk-4.0:ro" in _fs(fake_env)
+    assert r.status == "applied"
+    eng.apply(Settings())
+    assert "xdg-config/gtk-4.0:ro" in _fs(fake_env), "a second Apply took the theme grant back"
+    eng.revert()
+    assert f.read_text() == text
 
 
 @pytest.mark.parametrize("line", ["xdg-config/gtk-4.0;", "xdg-config/gtk-4.0:rw;", "xdg-config/gtk-4.0:create;",

@@ -132,12 +132,16 @@ def test_the_checksum_list_goes_up_after_every_package():
 
 
 def test_pages_publish_can_be_run_again():
-    """Re-run failed jobs adds artifacts to the same run: one name per attempt, on both ends."""
+    """Re-run failed jobs adds artifacts to the same run: one name per attempt for the upload,
+    and deploy takes the name the upload used (a re-run of only deploy has a higher attempt)."""
     text = _text("dnf-repo.yml")
-    assert text.count("github-pages-${{ github.run_attempt }}") == 2
+    jobs = _jobs(text)
+    assert "artifact: github-pages-${{ github.run_attempt }}" in jobs["publish"]
     up = text[text.index("actions/upload-pages-artifact@"):]
     assert "name: github-pages-${{ github.run_attempt }}" in up
-    assert "artifact_name: github-pages-${{ github.run_attempt }}" in text[text.index("actions/deploy-pages@"):]
+    dep = jobs["deploy"]
+    assert "artifact_name: ${{ needs.publish.outputs.artifact }}" in dep
+    assert "run_attempt" not in dep
 
 
 def test_pages_deploy_is_its_own_job_after_the_upload():

@@ -1198,7 +1198,10 @@ export function holdPaints(on) {
     if (painting.held) {
         watchPaints();
     } else {
+        // Counted from the hold's end: while held, nothing moved the clock on, so the next
+        // glass-free paints would have stopped the watch on the paint count alone.
         painting.quiet = 0;
+        painting.lastGlass = GLib.get_monotonic_time();
         if (!painting.ids.length)
             stopWatchingPaints();   // no glass at all: nothing would stop it
     }

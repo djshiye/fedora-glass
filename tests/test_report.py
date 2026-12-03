@@ -95,3 +95,12 @@ def test_scrubber_takes_every_home_spelling_and_run_user_paths():
     s = report.Scrubber(__import__("pathlib").Path("/home/zelda"), "zelda", "box", ["/mnt/pics/a b.png"])
     out = s("/home/zelda/.config/x /home/other/y /run/user/1000/bus zelda box a b /mnt/pics/a b.png")
     assert "zelda" not in out and "/home/other" not in out and "1000" not in out and "pics" not in out
+
+
+def test_extension_uuids_are_kept_but_not_the_names_inside_them():
+    """UUIDs are no secret and stay whole, unless one carries the user or host name."""
+    s = report.Scrubber(__import__("pathlib").Path("/home/zelda"), "zelda", "box-pc",
+                        keep=["dash-to-panel@jderose9.github.com", "clock@zelda.box-pc"])
+    out = s("on: dash-to-panel@jderose9.github.com clock@zelda.box-pc")
+    assert "dash-to-panel@jderose9.github.com" in out
+    assert "zelda" not in out and "box-pc" not in out and "clock@<user>.<host>" in out

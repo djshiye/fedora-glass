@@ -34,19 +34,30 @@ class Scrubber:
     """Takes the person out of a text."""
 
     def __init__(self, home: Path, user: str | None = None, host: str | None = None, wallpapers: list[str] = (), keep: list[str] = ()):
-        # Extension UUIDs look like e-mail addresses (name@author.github.io) and are no secret.
-        self.keep = sorted({k for k in keep if k}, key=len, reverse=True)
         self.home = str(home).rstrip("/")
         self.user = user
         self.hosts = {h for h in {host, (host or "").split(".")[0]} if h and len(h) > 1}
+        # Extension UUIDs look like e-mail addresses (name@author.github.io) and are no secret,
+        # so they are kept whole, except a user or host name inside one (a home-made
+        # extension such as clock@dino-pc).
+        self.keep = sorted({k for k in keep if k}, key=len, reverse=True)
+        self.kept = [self._names(k) for k in self.keep]
         self.wallpapers = sorted({w for w in wallpapers if w and len(w) > 1}, key=len, reverse=True)
 
     def __call__(self, text: str) -> str:
         for n, k in enumerate(self.keep):
             text = text.replace(k, f"\x00{n}\x00")
         text = self._scrub(text)
-        for n, k in enumerate(self.keep):
+        for n, k in enumerate(self.kept):
             text = text.replace(f"\x00{n}\x00", k)
+        return text
+
+    def _names(self, text: str) -> str:
+        """The user and host names taken out of `text`, wherever they stand in it."""
+        if self.user and len(self.user) > 1 and self.user != "root":
+            text = re.sub(re.escape(self.user), "<user>", text, flags=re.I)
+        for h in sorted(self.hosts, key=len, reverse=True):
+            text = re.sub(re.escape(h), "<host>", text, flags=re.I)
         return text
 
     def _scrub(self, text: str) -> str:

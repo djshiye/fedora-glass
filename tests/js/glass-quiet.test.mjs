@@ -56,7 +56,7 @@ globalThis.fake = {Actor, ui: new Actor(), made: {}, now: () => T,
 globalThis.global = {stage, display: {get_n_monitors: () => 2, get_monitor_geometry: i => ({x: 2560 * i, y: 0, width: 2560, height: 1440})},
     compositor: {get_laters: () => ({add: () => 1, remove() {}})}};
 
-const {GlassPane, enterPaint, paintWatch, pictureStats, moving, stopCollecting} = await loadGlass({paint: true});
+const {GlassPane, enterPaint, paintWatch, pictureStats, moving, stopCollecting, holdPaints} = await loadGlass({paint: true});
 const DIRTY = 1;
 const root = () => ({kids: [], add_child(c) { this.kids.push(c); }});
 
@@ -184,4 +184,24 @@ test('glass drawn on every frame keeps the watch on', () => {
     }
     assert.equal(paintWatch().wakes - wakes, 1, 'woken once, then kept on');
     assert.equal(paintWatch().watching, true);
+});
+
+test('after a hold (drag, speed check) the quiet time counts from its end', () => {
+    const ctx = {get_framebuffer: () => null,
+        get_redraw_clip: () => ({get_extents: () => ({x: 2600, y: 1400, width: 60, height: 20})})};
+    holdPaints(true);
+    for (let f = 0; f < 240; f++) {        // 2 s held, glass drawn now and then
+        T += 8333;
+        stage.emit('before-paint', views[1]);
+        if (f % 60 === 0)
+            enterPaint(ctx);
+        stage.emit('after-paint', views[1]);
+    }
+    holdPaints(false);
+    for (let f = 0; f < 9; f++) {          // 75 ms of frames without glass: under the 150 ms
+        T += 8333;
+        stage.emit('before-paint', views[0]);
+        stage.emit('after-paint', views[0]);
+    }
+    assert.equal(paintWatch().watching, true, 'stopped on the paint count, not after 150 ms of quiet');
 });
