@@ -3,8 +3,9 @@
 // GJS's own collection that can land while the app writes settings (GJS + GLib deadlock:
 // the Shell froze for good). The rule: another extension switched off or failed -> one
 // collection at high priority (before GNOME answers the app's next state question); this
-// extension starting -> one collection; this extension switched off -> one collection right
-// then, as its very last step.
+// extension starting -> one collection; this extension switched off -> one collection as
+// soon as GNOME is done (high priority), as its very last step. All of them share one
+// waiting collection, so GNOME's rebase (off and on up to six times) gives one in all.
 import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';
 
@@ -35,9 +36,10 @@ const manager = new Manager();
 let gcs = 0;
 globalThis.fake = {timeouts: idles, extensionManager: manager, gc: () => gcs++};
 const realWarn = console.warn;
-const {SettingsSweep, collect} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/gcsweep.js');
+const {SettingsSweep, collect, _forget} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/gcsweep.js');
 
 beforeEach(() => {
+    _forget();
     idles.due.clear();
     manager.handlers.clear();
     gcs = 0;
@@ -91,16 +93,46 @@ test('starting extensions and this extension\'s own changes ask for nothing', ()
     s.destroy({collect: false});
 });
 
-test('switched off: disconnects, drops a waiting collection and collects right then', () => {
+test('switched off: disconnects, and one collection follows as soon as GNOME is done', () => {
     const s = new SettingsSweep(OWN);
     manager.change('arcmenu@arcmenu.com', 2);
     assert.equal(idles.due.size, 1);
     s.destroy();
-    assert.equal(gcs, 1, 'collected inside disable(), no idle left behind');
-    assert.equal(idles.due.size, 0);
+    assert.equal(gcs, 0, 'not inside disable()');
+    assert.deepEqual(idles.priorities, [-100], 'the one waiting, at high priority: before the app\'s next answer');
     assert.equal(manager.handlers.size, 0);
     manager.change('dash-to-panel@jderose9.github.com', 2);
-    assert.equal(idles.due.size, 0, 'nothing scheduled after disable');
+    assert.equal(idles.due.size, 1, 'nothing more scheduled after disable');
+    idles.run();
+    assert.equal(gcs, 1);
+    assert.equal(idles.due.size, 0);
+});
+
+test('switched off with nothing waiting: one collection, soon', () => {
+    const s = new SettingsSweep(OWN);
+    idles.run();
+    gcs = 0;
+    s.destroy();
+    assert.deepEqual(idles.priorities, [-100]);
+    idles.run();
+    assert.equal(gcs, 1);
+});
+
+test('GNOME\'s rebase at the first lock (off and on six times in a row) gives one collection', () => {
+    let s = new SettingsSweep(OWN);
+    idles.run();
+    gcs = 0;
+    for (let i = 0; i < 6; i++) {
+        manager.change(`ext-${i}@x`, 2);     // the one before us leaves for the lock screen
+        s.destroy();                         // GNOME switches us off...
+        s = new SettingsSweep(OWN);          // ...and straight on again
+    }
+    assert.equal(gcs, 0, 'none inside the loop');
+    assert.equal(idles.due.size, 1);
+    idles.run();
+    assert.equal(gcs, 1);
+    assert.equal(s.collections, 1, 'the sweep running now counts it');
+    s.destroy({collect: false});
 });
 
 test('a failing collection never throws out', () => {

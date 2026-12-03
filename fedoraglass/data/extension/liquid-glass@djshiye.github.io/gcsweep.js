@@ -19,6 +19,11 @@
 //     before GNOME answers the app's next question about extension states),
 //   - when this extension starts (it may have been restarted after another one went off),
 //   - when this extension is switched off (GNOME switches off the ones after it first).
+// All of these share one waiting collection: GNOME's rebase at the first lock switches
+// this extension off and on up to six times in a row, and up to 1.7.12 each switch-off
+// collected at once, inside disable(): up to six full collections back to back (16-36 ms
+// each) before the lock screen came up. Now the whole burst gives one, at high priority
+// as soon as GNOME is done, still before it answers the app's next question.
 // A collection is only moved earlier: nothing is kept alive or freed that GJS would not
 // free anyway.
 
@@ -40,6 +45,32 @@ export function collect(gc = System.gc) {
     }
 }
 
+// The one collection waiting (module scope: it outlives the extension object, so the one a
+// switch-off asks for still runs, and the next start finds it and asks for no second one).
+let waiting = 0;
+const onCollected = new Set();
+
+function collectSoon(gc) {
+    if (waiting)
+        return;
+    waiting = GLib.idle_add(GLib.PRIORITY_HIGH, () => {
+        waiting = 0;
+        const told = [...onCollected];
+        onCollected.clear();
+        if (collect(gc))
+            told.forEach(fn => fn());
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
+// For the tests.
+export function _forget() {
+    if (waiting)
+        GLib.source_remove(waiting);
+    waiting = 0;
+    onCollected.clear();
+}
+
 export class SettingsSweep {
     /**
      * @param {string} ownUuid this extension's uuid (its own switch-off is handled in disable)
@@ -49,8 +80,10 @@ export class SettingsSweep {
         this._manager = deps.manager ?? Main.extensionManager;
         this._gc = deps.gc ?? System.gc;
         this._own = ownUuid;
-        this._idle = 0;
         this.collections = 0;      // read by tests and the QA tools
+        this._counted = () => {
+            this.collections++;
+        };
         this._id = this._manager.connect('extension-state-changed', (_m, ext) => {
             if (ext && ext.uuid !== this._own && OFF_STATES.has(ext.state))
                 this.soon();
@@ -60,13 +93,10 @@ export class SettingsSweep {
 
     // Coalesced: GNOME switching several extensions off in one go gives one collection.
     soon() {
-        if (this._idle || !this._id)
+        if (!this._id)
             return;
-        this._idle = GLib.idle_add(GLib.PRIORITY_HIGH, () => {
-            this._idle = 0;
-            this.now();
-            return GLib.SOURCE_REMOVE;
-        });
+        onCollected.add(this._counted);
+        collectSoon(this._gc);
     }
 
     now() {
@@ -74,16 +104,15 @@ export class SettingsSweep {
             this.collections++;
     }
 
-    // Switched off: one collection right now (an idle would no longer run), after this
-    // extension's own objects and those of the extensions GNOME switched off before it are let go.
+    // Switched off: one collection as soon as GNOME is done (the waiting one, if there is
+    // one), after this extension's own objects and those of the extensions GNOME switched
+    // off before it are let go. A start right after it (a rebase) asks for no second one.
     destroy({collect: last = true} = {}) {
         if (this._id)
             this._manager.disconnect(this._id);
         this._id = 0;
-        if (this._idle)
-            GLib.source_remove(this._idle);
-        this._idle = 0;
+        onCollected.delete(this._counted);
         if (last)
-            this.now();
+            collectSoon(this._gc);
     }
 }
