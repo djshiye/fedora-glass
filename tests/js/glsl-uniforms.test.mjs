@@ -13,7 +13,7 @@ const read = f => readFileSync(new URL(f, EXT), 'utf8');
 const code = f => read(f).replace(/\/\/[^\n]*/g, '');
 
 function shaderSource(file, name) {
-    const m = read(file).match(new RegExp(`const ${name} = \`([^\`]*)\`;`));
+    const m = read(file).match(new RegExp(`(?:export )?const ${name} = \`([^\`]*)\`;`));
     assert.ok(m, `${name} in ${file}`);
     return m[1];
 }
@@ -267,7 +267,9 @@ test('the edge\'s knee is found once per corner; only pixels under a press find 
     const src = read('glass.js');
     const frag = shaderSource('glass.js', 'SHADER');
     const v = adaptVertex();
-    const profile = shaderSource('glass.js', 'LENS_PROFILE');
+    // The profile lives in optics.js, which the app's preview pastes in too.
+    const profile = shaderSource('optics.js', 'LENS_PROFILE');
+    assert.match(src, /import \{LENS_PROFILE, OPTICS_GLSL\} from '\.\/optics\.js';/);
     for (const fn of ['float squircleSlope(float x)', 'float bendAt(float x, float squircle)', 'float lensDepth(vec2 h)',
         'float lensBevel(vec2 h)', 'float unfoldKnee(float K, float squircle)'])
         assert.ok(profile.includes(fn), fn);
@@ -292,7 +294,8 @@ test('the edge\'s knee is found once per corner; only pixels under a press find 
     assert.doesNotMatch(unfold, /for \(/, 'no search per pixel outside unfoldKnee');
     assert.match(frag, /unfold\(x, th, bevel, lens_share, deep \* tch\)/);
     // The profile is spliced in by name: no second copy of it anywhere.
-    assert.equal(src.split('float unfoldKnee(').length, 2);
+    assert.equal(src.split('float unfoldKnee(').length, 1);
+    assert.equal(read('optics.js').split('float unfoldKnee(').length, 2);
 });
 
 test('build adds the vertex snippet, then the replacing fragment snippet', () => {
