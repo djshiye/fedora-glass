@@ -67,3 +67,23 @@ def test_weather_try_buttons_run_in_the_same_order_as_the_scale(qml):
     finally:
         b.discardChanges()
         win.close()
+
+
+def test_see_changes_does_not_say_last_apply_when_nothing_was_ever_applied(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "home")
+        b.requestPlan()
+        assert b.waitIdle()
+        _spin(400)
+        sheet = _find(win, "changesSheet")
+        text = sheet.property("subtitle")
+        if sheet.property("changes").toVariant() if hasattr(sheet.property("changes"), "toVariant") else sheet.property("changes"):
+            pytest.skip("this backend has changes")
+        first_run = bool(b.property("targetsReady")) and not b.property("hasBackup")
+        assert ("Nothing is applied yet" in text) == first_run
+        assert ("since your last Apply" in text) == (not first_run)
+    finally:
+        b.discardChanges()
+        win.close()
