@@ -114,3 +114,59 @@ def test_content_light_is_dithered_too():
     mode2 = s[s.index("if (mode > 1.5) {"):s.index("float shortIce")]
     assert "vec4(dithered(hue * a), a)" in mode2
     assert "vec4(dithered((glow + thin.rgb) * (1.0 - sh) + edgeLight + iceLight)" in mode2
+
+
+# Finding glass-look-5 -------------------------------------------------------------
+
+
+def test_edge_line_is_averaged_across_the_px():
+    s = shader()
+    assert "uniform float px_size;" in s
+    e = func("edgeLines")
+    # Never tested against 0.0 (a uniform never set): 1 px then.
+    assert "px_size > OFF ? min(px_size, 2.0) : 1.0" in e
+    assert "float a = d - fw / 3.0;" in e and "linesAt(a, n, L)" in e
+    assert "linesAt(d, n, L)" in e and "linesAt(d + fw / 3.0, n, L)" in e
+    assert "clamp(0.5 + d / fw, 0.0, 1.0)" in e
+    # Both places that draw the line (panel and menus, the rim over a window) use it.
+    m = main_body()
+    assert m.count("float ln = min(1.0, edgeLines(-sd, n, L) * rim);") == 2
+    assert "rimLine(inside" not in m
+
+
+def _line(i: float) -> float:
+    """rimLine * 0.42 + edgeLine * 0.12 on a side facing the light (glass.js)."""
+    if i <= 0:
+        return 0.0
+    along = i / (1.22 * 1.25)
+    rim = (1 - along ** 1.5) * smoothstep(0.0, 0.25, i) if along < 1 else 0.0
+    edge = smoothstep(0.0, 0.2, i) * (1 - smoothstep(0.4, 0.9, i))
+    return rim * 0.42 + edge * 0.12
+
+
+def _energy(scale: float, phase: float, aa: bool) -> float:
+    """How much line a side shows, summed over the screen px across it."""
+    fw, tot = 1 / scale, 0.0
+    for j in range(-3, 8):
+        d = (j + 0.5 - phase) * fw              # the px's centre, px in from the edge
+        cov = min(max(0.5 + d, 0.0), 1.0)
+        if cov <= 0:
+            continue
+        if aa:
+            covered = min(max(0.5 + d / fw, 0.0), 1.0)
+            s = _line(d - fw / 3) + _line(d) + _line(d + fw / 3)
+            ln = min(1.0, s * 1.09 / 3 / max(covered, 0.25))
+        else:
+            ln = min(1.0, _line(max(d, 0.0)))
+        tot += ln * cov * fw
+    return tot
+
+
+def test_edge_line_is_as_bright_wherever_the_edge_falls_between_px():
+    for scale in (1.0, 1.25, 1.5, 2.0):
+        new = [_energy(scale, p, True) for p in (0, 0.25, 0.5, 0.75)]
+        assert max(new) / min(new) < 1.2, (scale, new)
+    old = [_energy(1.25, p, False) for p in (0, 0.25, 0.5, 0.75)]
+    assert max(old) / min(old) > 2.0        # as it was: up to 2.6 times
+    # At 100 % with the edge on a px boundary the line is as bright as before.
+    assert abs(_energy(1.0, 0, True) / _energy(1.0, 0, False) - 1) < 0.02

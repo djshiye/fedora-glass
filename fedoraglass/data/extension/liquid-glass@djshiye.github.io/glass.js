@@ -178,6 +178,7 @@ uniform float shape_y;
 uniform float lens_share;        // 1: the bevel is a share of the short side (panel, menus); 0: refr_h        // 0..1, reflections layer: a soft shade behind bright text (clear glass)
 uniform float mode;              // 0 = glass, 1 = glass under a surface, 2 = the surface's own light,
                                  // 3 = the rim over an app window
+uniform float px_size;           // px of the pane per px drawn into: 1/1.25 at 125 % (0: not set, 1)
 
 // Uniforms arrive as typed floats (glsl.js), so a uniform set to 0 is 0. Still
 // test "is it on" against OFF, never 0.0, so a value that rounds to a hair above
@@ -411,6 +412,29 @@ float edgeLine(float inside) {
     return smoothstep(0.0, 0.2, inside) * (1.0 - smoothstep(0.4, 0.9, inside));
 }
 
+// Both lines together at d px in from the edge (0 outside it).
+float linesAt(float d, vec2 n, vec2 L) {
+    return d <= 0.0 ? 0.0 : rimLine(d, n, L) * 0.42 + edgeLine(d) * 0.12;
+}
+
+// The lines as one px of the screen shows them: averaged over the px across the edge
+// (three points, maths only, no extra reads), then shared out over the part of the px
+// the glass covers (the edge's cover multiplies it back in). Read at the px's centre
+// only, a line 1.2 px wide was bright on one menu and a third as bright on another at
+// 125 %, by where the edge fell between screen px, and beaded around round corners.
+// d: px in from the edge at the centre (negative outside). The 1.09 keeps the line as
+// bright at 100 % as it was.
+float edgeLines(float d, vec2 n, vec2 L) {
+    // px of the pane per px drawn (px_size, 1/1.25 at 125 %); 1 if never set.
+    float fw = px_size > OFF ? min(px_size, 2.0) : 1.0;
+    float a = d - fw / 3.0;
+    if (a >= 1.6)          // past both lines (rimLine ends by 1.53 px, edgeLine by 0.9)
+        return 0.0;
+    float sum = linesAt(a, n, L) + linesAt(d, n, L) + linesAt(d + fw / 3.0, n, L);
+    float covered = clamp(0.5 + d / fw, 0.0, 1.0);
+    return sum * (1.09 / 3.0) / max(covered, 0.25);
+}
+
 // The glint: a studio light caught on the rounded edge, the soft crescent that makes
 // thick glass look like you could touch it. It lies a few px inside the edge, on the
 // curve of the bevel, and is bright only where the edge turns to face the light (the
@@ -577,7 +601,7 @@ void main() {
         vec3 c3 = min(seen * (1.0 + 0.3 * lobe), vec3(1.0));
         // The same thin line of light as on the panel and menus, a little quieter:
         // a window is big, and the line runs right next to its own content.
-        float ln = min(1.0, (rimLine(inside, n, L) * 0.42 + edgeLine(inside) * 0.12) * rim);
+        float ln = min(1.0, edgeLines(-sd, n, L) * rim);
         if (ln > 0.0) {
             vec3 lc = min(mix(seen, vec3(1.0), 0.6), vec3(dot(seen, vec3(0.213, 0.715, 0.072)) + 0.45));
             float a2 = a + (1.0 - a) * ln;
@@ -1038,7 +1062,7 @@ void main() {
     if (rim > OFF) {
         // About 0.35 white at the lit edge (rim 0.85), as iOS lays on dark glass, over
         // a 0.1 edge line all round.
-        float ln = min(1.0, (rimLine(inside, n, L) * 0.42 + edgeLine(inside) * 0.12) * rim);
+        float ln = min(1.0, edgeLines(-sd, n, L) * rim);
         // The glint sits on the curve of the bevel, a little further in than the line.
         float gw = clamp(0.008 * shortSide, 1.8, 3.5);
         float gl = inside < 2.2 * gw ? glint(inside, n, L, gw) * 0.85 * rim * (1.0 - 0.6 * light_glass) : 0.0;
@@ -1969,10 +1993,19 @@ class FedoraGlassEffect extends Clutter.Effect {
                 return;
             }
         }
-        this._lens(node, t, box, w, h, o);
+        // Straight onto the screen, or into the picture Clutter keeps (see Keeper), which
+        // is at the screen's scale rounded up (2 at 125 %).
+        const s = screenScale(a);
+        this._lens(node, t, box, w, h, o, a._keeper ? Math.max(1, Math.ceil(s)) : s);
     }
 
-    _lens(node, t, box, w, h, o) {
+    // ps: px drawn per px of the pane, for the thin line along the edge (see edgeLines).
+    _lens(node, t, box, w, h, o, ps) {
+        const px = 1 / Math.max(ps, 0.5);
+        if (px !== this._pxSize) {
+            this._pxSize = px;
+            this._set({px_size: px});
+        }
         if (o !== this._opacity) {
             this._opacity = o;
             this._pipeline.set_color(new Cogl.Color({red: o, green: o, blue: o, alpha: o}));
@@ -2002,7 +2035,7 @@ class FedoraGlassEffect extends Clutter.Effect {
             node.add_child(layer);
             const scale = Clutter.TransformNode.new(scaleMatrix(s));
             layer.add_child(scale);
-            this._lens(scale, t, box, w, h, 255);
+            this._lens(scale, t, box, w, h, 255, s);
             out.painted = true;
             this._lensDirty = false;
             this.keptLens = (this.keptLens ?? 0) + 1;    // read by the QA tools
