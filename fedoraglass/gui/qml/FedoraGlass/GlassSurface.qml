@@ -48,6 +48,20 @@ Item {
     property real iceScale: pressScale
     // s, the ice's clock (PreviewDesktop.qml): its vapour drifts and its light moves.
     property real iceTime: 0
+    // The desktop's look numbers (render/glass.py, as the extension gets them), for the
+    // app's preview: the edge reflections' strength (the part's glare; below 0, rim's alpha
+    // stands in), the line of light along the edge (below 0, from the reflections), the
+    // lens (1: the panel's and menus', which grows with the glass; 0: an app window's;
+    // -1: the app's own controls, as thick as `refraction`), the dark glass's smoke and
+    // its ceiling on brightness (linear Y, 0 = off).
+    property real glare: -1
+    property real rimStrength: -1
+    property real lensShare: -1
+    property real haze: 0
+    property real ceiling: 0
+    // Desktop px: the size of the whole glass this item is a piece of (the edge close-up),
+    // so the lens is as deep and wide as on that glass. 0 x 0: this item's own size.
+    property size lensSize: Qt.size(0, 0)
     property bool live: true
 
     property color shadowColor: "transparent"
@@ -140,8 +154,18 @@ Item {
         property real pad: root.pad
         property size size: Qt.size(width, height)
         property real radius: root.radius
-        property real bezel: root.bezel
-        property real refraction: root.refraction
+        // The lens in desktop px (the shader scales it back by iceScale). Pressed, the slab
+        // gives: a deeper bend, as glass.js refr_amt in motion.
+        readonly property real k: Math.max(root.iceScale, 0.05)
+        readonly property real deep: Math.min(root.liquid, 1) + 0.35 * Math.max(root.liquid - 1, 0)
+        property real refr_h: root.bezel / k
+        property real refr_amt: root.refraction / k * (1 + 0.3 * deep * root.press)
+        property real lens_share: root.lensShare
+        property real hl: root.glare
+        property real rimK: root.rimStrength
+        property real haze: root.haze
+        property real ceil_y: root.ceiling
+        property size lensHalf: Qt.size(root.lensSize.width / 2, root.lensSize.height / 2)
         property real magnify: root.magnify
         property real fringe: root.fringe
         property real depth: root.depth

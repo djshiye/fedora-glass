@@ -21,10 +21,10 @@ from . import shell
 UUID = "liquid-glass@djshiye.github.io"
 SOURCE = Path(__file__).resolve().parent.parent / "data/extension" / UUID
 FILES = ("metadata.json", "extension.js", "glass.js", "config.js", "surfaces.js", "common.js", "follower.js",
-         "lock.js", "lock.css", "locklook.js", "lockwidgets.js", "frost.js", "frostmath.js", "motion.js", "panels.js", "popups.js", "wallpaper.js", "windows.js", "desktop.js",
+         "lock.js", "lock.css", "locklook.js", "lockwidgets.js", "frost.js", "frostmath.js", "optics.js", "motion.js", "panels.js", "popups.js", "wallpaper.js", "windows.js", "desktop.js",
          "animations.js", "curves.js", "glide.js", "grabhover.js", "grabmove.js", "dtpquiet.js", "hold.js", "holdstate.js", "glsl.js", "arcrescue.js", "themetidy.js", "gcsweep.js", "safety.js",
          "speed.js", "tuning.js", "popupstyle.js", "paused.js", "pausestate.js", "stackclip.js", "prefs.js", "power.js",
-         "quicktoggle.js", "strings.js", "alttab.js", "tile.js", "glass-symbolic.svg")
+         "quicktoggle.js", "strings.js", "alttab.js", "tile.js", "updatenote.js", "glass-symbolic.svg")
 
 # Apps that paint opaque windows (Electron, games, launchers): glass behind
 # them costs GPU time and shows nothing.
@@ -296,6 +296,22 @@ def _lock_config(s: Settings, off: bool) -> dict:
                         "hideNotifications": s.lock_hide_notifications}}
 
 
+def _veiled(t: Tokens) -> dict[str, bool]:
+    """The Shell's parts with glass, and whether the theme paints its thin veil over each."""
+    return {"panel": t.glass_panel_edges, "arcmenu": t.glass_menu_edges,
+            "quicksettings": t.glass_menu_edges, "calendar": t.glass_menu_edges, "overview": False}
+
+
+def preview_looks(t: Tokens) -> dict[str, dict]:
+    """Each part's glass look as the extension gets it (see config), for the app's preview,
+    so it draws the same edge reflections, smoke, brightness ceiling and veil as the
+    desktop does after Apply."""
+    looks = {name: _part_config(t, name, ok)["look"] for name, ok in _veiled(t).items()}
+    looks["windows"] = _window_look(t, "windows")
+    looks["terminal"] = _window_look(t, "terminal")
+    return looks
+
+
 def config(s: Settings, t: Tokens) -> dict:
     s = s.normalized()
     off = s.reduce_transparency
@@ -320,9 +336,7 @@ def config(s: Settings, t: Tokens) -> dict:
         "shadow": 0,
     }
     # Per part of the Shell: the same keys, with that part's own tint, frost, bend and so on.
-    veiled = {"panel": t.glass_panel_edges, "arcmenu": t.glass_menu_edges,
-              "quicksettings": t.glass_menu_edges, "calendar": t.glass_menu_edges, "overview": False}
-    parts = {name: _part_config(t, name, ok) for name, ok in veiled.items()}
+    parts = {name: _part_config(t, name, ok) for name, ok in _veiled(t).items()}
     menus_look = _part_config(t, "quicksettings", t.glass_menu_edges)["look"]
     windows_look = _window_look(t, "windows")
     terminal_look = _window_look(t, "terminal")

@@ -161,3 +161,44 @@ def test_plan_says_why_apply_leaves_a_file_behind_a_link_in_an_apps_folder(fake_
     assert len(theme) == 1 and NOT_FOLLOWED in theme[0], lines
     assert "~/.var/app/com.discordapp.Discord/config/Vencord/themes is a link" in theme[0]
     assert not any(elsewhere.iterdir())
+
+
+@pytest.mark.parametrize("value", ["5", "40", "-0.1", "1.01", "nan", "abc"])
+def test_frost_out_of_range_is_refused_before_anything_is_saved(monkeypatch, capsys, value):
+    """`apply --frost 40` (a typo for 0.4) was clamped to full frost, applied and saved."""
+    ran = []
+    monkeypatch.setattr(cli, "cmd_apply", lambda *a, **k: ran.append(1) or 0)
+    with pytest.raises(SystemExit) as e:
+        cli.main(["apply", "--frost", value])
+    assert e.value.code == 2 and not ran
+    assert f"--frost: must be a number between 0 (liquid) and 1 (frosted), not {value}" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value, want", [("0", 0.0), ("0.4", 0.4), ("1", 1.0)])
+def test_frost_in_range_is_taken(monkeypatch, value, want):
+    got = []
+    monkeypatch.setattr(cli, "cmd_apply", lambda args: got.append(args.frost) or 0)
+    assert cli.main(["apply", "--frost", value]) == 0 and got == [want]
+
+
+def test_help_lists_only_the_commands_people_type(capsys):
+    """watch, before-login and on-remove are run by the system: named apart, not listed
+    as commands next to apply and revert, and no long brace list in the usage line."""
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    out = capsys.readouterr().out
+    listed = out.split("commands:", 1)[1].split("examples:", 1)[0]
+    for cmd in ("apply", "plan", "status", "revert", "login-screen", "gui"):
+        assert f"\n    {cmd}" in listed
+    for cmd in ("watch", "before-login", "on-remove"):
+        assert cmd not in listed and cmd not in out.splitlines()[0]
+    assert "Used by the system, not typed by you: watch, before-login, on-remove." in out
+    assert "fedora-glass apply --preset Frosted" in out and "{" not in out
+
+
+@pytest.mark.parametrize("cmd, func", [("watch", "cmd_watch"), ("before-login", "cmd_before_login"),
+                                       ("on-remove", "cmd_on_remove")])
+def test_the_system_commands_still_run(monkeypatch, cmd, func):
+    ran = []
+    monkeypatch.setattr(cli, func, lambda *a, **k: ran.append(1) or 0)
+    assert cli.main([cmd]) == 0 and ran

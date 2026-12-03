@@ -79,7 +79,7 @@ Card {
             objectName: "weatherOffHint"
             visible: !card.on
             width: parent.width
-            text: qsTr("These take effect once frost with the weather is on.")
+            text: qsTr("The temperatures below take effect once Frost with the weather is on.")
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.pixelSize: Theme.fsSmall + 1
@@ -125,7 +125,7 @@ Card {
             }
         }
 
-        // The steps along the temperature, coldest left: where each begins, and where
+        // The steps along the temperature, coldest left (the buttons under it run the same way): where each begins, and where
         // it is now when weather frost has a reading.
         TempScale {
             objectName: "weatherScale"
@@ -152,10 +152,10 @@ Card {
                 compact: true
                 value: Backend.weatherTry
                 model: [
-                    { value: "", label: qsTr("Now"), tip: qsTr("The glass as the weather has it now") },
-                    { value: "cool", label: qsTr("Cool"), tip: qsTr("A light mist, below %1").arg(card.t(Backend.weatherCool)) },
+                    { value: "freezing", label: qsTr("Freezing"), tip: qsTr("The glass freezes over, below %1").arg(card.t(Backend.weatherFreezing)) },
                     { value: "cold", label: qsTr("Cold"), tip: qsTr("Frosted glass, below %1").arg(card.t(Backend.weatherCold)) },
-                    { value: "freezing", label: qsTr("Freezing"), tip: qsTr("The glass freezes over, below %1").arg(card.t(Backend.weatherFreezing)) }
+                    { value: "cool", label: qsTr("Cool"), tip: qsTr("A light mist, below %1").arg(card.t(Backend.weatherCool)) },
+                    { value: "", label: qsTr("Now"), tip: qsTr("The glass as the weather has it now") }
                 ]
                 Accessible.name: qsTr("Try a step in the preview")
                 onActivated: (v) => Backend.weatherTry = v
@@ -263,44 +263,38 @@ Card {
         Accessible.name: qsTr("Freezing below %1, cold below %2, cool below %3, just right above")
                          .arg(card.t(Backend.weatherFreezing)).arg(card.t(Backend.weatherCold)).arg(card.t(Backend.weatherCool))
 
-        Rectangle {
+        // Four plain colour blocks with a gap between them, not one track with a handle: it only
+        // shows where each step begins, and nothing on it can be dragged.
+        Item {
             id: bar
             y: 4
             width: parent.width
-            height: 10
-            radius: height / 2
-            clip: true
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.border
-            // Icy white at the cold end, through pale blue, to the accent's calm at "just right".
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Theme.dark ? "#e8f3ff" : "#cfe6ff" }
-                GradientStop { position: ts.xOf(Backend.weatherFreezing) / Math.max(1, bar.width); color: Theme.dark ? "#b6d8fb" : "#a9d0f7" }
-                GradientStop { position: ts.xOf(Backend.weatherCold) / Math.max(1, bar.width); color: Theme.dark ? "#7fa9d6" : "#86b5e6" }
-                GradientStop { position: ts.xOf(Backend.weatherCool) / Math.max(1, bar.width); color: Theme.alpha(Theme.accent, 0.35) }
-                GradientStop { position: 1; color: Theme.alpha(Theme.accent, 0.18) }
-            }
-        }
-        Repeater {      // where each step begins
-            model: [Backend.weatherFreezing, Backend.weatherCold, Backend.weatherCool]
-            delegate: Rectangle {
-                required property var modelData
-                x: ts.xOf(modelData) - 1
-                y: bar.y - 2
-                width: 2; height: bar.height + 4
-                radius: 1
-                color: Theme.dark ? Qt.rgba(1, 1, 1, 0.75) : Qt.rgba(0.1, 0.12, 0.2, 0.45)
+            height: 14
+            Repeater {
+                model: [
+                    { a: ts.lo, b: Backend.weatherFreezing, c: Theme.dark ? "#e8f3ff" : "#cfe6ff" },
+                    { a: Backend.weatherFreezing, b: Backend.weatherCold, c: Theme.dark ? "#a4c8ee" : "#9cc6f2" },
+                    { a: Backend.weatherCold, b: Backend.weatherCool, c: Theme.dark ? "#7fa9d6" : "#86b5e6" },
+                    { a: Backend.weatherCool, b: ts.hi, c: Theme.alpha(Theme.accent, 0.35) }
+                ]
+                delegate: Rectangle {
+                    required property int index
+                    required property var modelData
+                    x: ts.xOf(modelData.a) + (index === 0 ? 0 : 1.5)
+                    width: Math.max(2, ts.xOf(modelData.b) - ts.xOf(modelData.a) - (index === 0 || index === 3 ? 1.5 : 3))
+                    height: bar.height
+                    radius: 4
+                    color: modelData.c
+                }
             }
         }
         Rectangle {     // it is here now
             objectName: "weatherNowMark"
             visible: !isNaN(ts.nowTemp)
             x: ts.xOf(ts.nowTemp) - width / 2
-            y: bar.y + bar.height / 2 - height / 2
-            width: 16; height: 16
-            radius: 8
+            y: bar.y - 3
+            width: 6; height: bar.height + 6
+            radius: 3
             color: Theme.accent
             border.width: 2
             border.color: "white"

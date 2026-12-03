@@ -86,3 +86,76 @@ def test_restore_finishes_with_an_override_file_that_is_not_utf8(fake_env):
     assert _fs(fake_env) == []
     assert b"GREETING=caf\xe9" in f.read_bytes(), "the user's own bytes stay as they were"
     assert not eng.is_applied()
+
+
+# ---- the user's own rules for the same folders (polish pass after 1.7.12) -------------
+# Flatpak takes the last entry for a folder: a read-only grant of ours added after the
+# user's own rule replaced it (a block became a read grant, a write grant read-only).
+def _own(fake_env, line: str):
+    f = fake_env.data / "flatpak/overrides/global"
+    f.parent.mkdir(parents=True)
+    text = f"# mine\n[Context]\nfilesystems={line}\n"
+    f.write_text(text)
+    return f, text
+
+
+@pytest.mark.parametrize("line", ["!xdg-config/gtk-4.0;xdg-config/gtk-3.0;",
+                                  "!~/.config/gtk-4.0/;", "!xdg-config;"])
+def test_a_block_the_user_set_stays_a_block(fake_env, line):
+    f, text = _own(fake_env, line)
+    eng = Engine(fake_env, [Flatpak()])
+    (r,) = eng.apply(Settings())
+    fs = _fs(fake_env)
+    assert "xdg-config/gtk-4.0:ro" not in fs, "our read grant overrode the user's block"
+    assert r.status == "info" and "~/.config/gtk-4.0" in r.message and "Left as you set it" in r.message
+    eng.revert()
+    assert f.read_text() == text, "Restore puts back exactly the user's lines"
+
+
+@pytest.mark.parametrize("line", ["!home;", "!host;", "!home;xdg-config/gtk-3.0;"])
+def test_no_home_or_no_host_does_not_block_our_narrower_grant(fake_env, line):
+    """`--nofilesystem=home` / `=host` (Flatseal, hardening guides) drop only that whole-home
+    grant: Flatpak keys each entry on its own, so a narrower grant is still given. A second
+    Apply must keep the theme grant, and Restore gives back exactly the user's lines."""
+    f, text = _own(fake_env, line)
+    eng = Engine(fake_env, [Flatpak()])
+    (r,) = eng.apply(Settings())
+    assert "xdg-config/gtk-4.0:ro" in _fs(fake_env)
+    assert r.status == "applied"
+    eng.apply(Settings())
+    assert "xdg-config/gtk-4.0:ro" in _fs(fake_env), "a second Apply took the theme grant back"
+    eng.revert()
+    assert f.read_text() == text
+
+
+@pytest.mark.parametrize("line", ["xdg-config/gtk-4.0;", "xdg-config/gtk-4.0:rw;", "xdg-config/gtk-4.0:create;",
+                                  "~/.config/gtk-4.0;", "xdg-config:rw;", "home;", "host;"])
+def test_a_write_grant_the_user_gave_is_not_made_read_only(fake_env, line):
+    f, text = _own(fake_env, line)
+    eng = Engine(fake_env, [Flatpak()])
+    (r,) = eng.apply(Settings())
+    assert "xdg-config/gtk-4.0:ro" not in _fs(fake_env), "our :ro after theirs made the folder read-only"
+    assert r.status == "applied"
+    eng.revert()
+    assert f.read_text() == text
+
+
+def test_a_block_set_after_apply_wins_at_the_next_apply_and_restore_keeps_it(fake_env):
+    f, _text = _own(fake_env, "xdg-config/gtk-3.0/bookmarks:ro;")
+    eng = Engine(fake_env, [Flatpak()])
+    eng.apply(Settings())
+    assert "xdg-config/gtk-4.0:ro" in _fs(fake_env)
+    # The user blocks the folder afterwards (flatpak override --user --nofilesystem=...).
+    f.write_text(f.read_text().replace("filesystems=", "filesystems=!xdg-config/gtk-4.0;"))
+    eng.apply(Settings())
+    fs = _fs(fake_env)
+    assert "xdg-config/gtk-4.0:ro" not in fs and "!xdg-config/gtk-4.0" in fs
+    eng.revert()
+    assert _fs(fake_env) == ["!xdg-config/gtk-4.0", "xdg-config/gtk-3.0/bookmarks:ro"]
+
+
+def test_rules_for_other_folders_change_nothing(fake_env):
+    _own(fake_env, "!xdg-config/gtk-4.0-old;xdg-download;")
+    eng = Engine(fake_env, [Flatpak()])
+    (r,) = eng.apply(Settings())
+    assert r.status == "applied" and "xdg-config/gtk-4.0:ro" in _fs(fake_env)

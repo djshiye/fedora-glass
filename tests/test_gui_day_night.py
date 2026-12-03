@@ -288,7 +288,7 @@ def test_day_and_night_card_hint_picks_and_forced_style(qml):
         card = _find(win, "dayNight")
         caption = _find(win, "dayNightCaption")
         assert card.property("visible")
-        assert caption.property("text") == "Save two looks to switch between them with GNOME's light and dark style."
+        assert caption.property("text") == "Save one look for the light style and one for the dark style. Then GNOME's style switch swaps them."
         assert _find(win, "dayNightDark") is None or not _find(win, "dayNightDark").isVisible()
         made.append(b.saveLook("Night"))
         _spin(200)

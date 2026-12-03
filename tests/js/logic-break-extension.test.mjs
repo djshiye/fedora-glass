@@ -384,6 +384,7 @@ function start() {
     const ext = Object.create(FedoraGlassExtension.prototype);
     ext.path = '/ext';
     ext.enable();
+    runLaters();        // a start soon after a switch-off builds just before the next frame
     return ext;
 }
 const lockTo = (ext, locked) => {

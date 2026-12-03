@@ -34,5 +34,5 @@ def test_the_day_and_night_card_reads_look_for_looks_and_stil_for_light_and_dark
     assert de["Look for the dark style"] == "Look für Dunkel"
     assert "Stil" not in de["Same look"]
     assert de["Your looks"] == "Ihre Looks"
-    both = de["Save two looks to switch between them with GNOME's light and dark style."]
-    assert "zwei Looks" in both and "hellen und dunklen Stil" in both
+    both = de["Save one look for the light style and one for the dark style. Then GNOME's style switch swaps them."]
+    assert "einen Look für Hell" in both and "hellen und dunklen Stil" in both

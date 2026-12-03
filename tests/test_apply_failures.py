@@ -33,7 +33,7 @@ def test_a_failure_before_the_parts_is_a_failed_result(fake_env, monkeypatch, wh
         raise OSError(28, "No space left on device")
     monkeypatch.setattr(Backup if where == "tidy_folders" else Engine, where, boom)
     got = eng.apply(Settings(), if_applied=True)
-    assert [(r.status, "No space left" in r.message) for r in got] == [("failed", True)]
+    assert [(r.status, "Your disk is full" in r.message) for r in got] == [("failed", True)]
 
 
 def test_a_partial_apply_does_not_stamp_the_version(fake_env):

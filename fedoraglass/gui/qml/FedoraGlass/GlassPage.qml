@@ -10,6 +10,8 @@ SettingsPage {
 
     // Named after the preset the slider sits nearest to (settings.PRESETS, through Backend).
     function frostName(f) { return Theme.presetLabel(Backend.frostName(f)) }
+    // The chip names the look only while it IS that look; after any tweak that un-selects it, it says Custom.
+    function lookChip(f) { return Backend.activePreset === "" ? qsTr("Custom") : page.frostName(f) }
     function peek() { if (Theme.preview) Theme.preview.peekEdge("") }
 
     Card {
@@ -40,7 +42,7 @@ SettingsPage {
                         id: valueRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text { text: page.frostName(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: page.lookChip(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
                         Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.accentText; opacity: 0.75; font.pixelSize: 13; font.features: { "tnum": 1 } }
                     }
                 }

@@ -55,7 +55,7 @@ C.Slider {
                 width: control.handle.x + control.handle.width / 2
                 height: parent.height
                 radius: 3
-                color: control.dimmed ? Theme.textFaint : Theme.accent
+                color: control.dimmed ? Theme.alpha(Theme.accent, 0.45) : Theme.accent
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
             }
         }

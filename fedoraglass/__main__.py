@@ -4,6 +4,7 @@
   fedora-glass apply [--frost 0.4] [--preset Frosted] [--only gtk4,shell]
   fedora-glass plan            show what Apply would change, change nothing
   fedora-glass status          list the parts and whether they are available
+  fedora-glass report          print a bug report to paste into an issue (no user name, host name or paths)
   fedora-glass revert [PART]   restore the original look (everything, or one part)
   fedora-glass watch           re-apply when GNOME switches dark/light, High Contrast, its accent colour or the wallpaper (run by a user service)
   fedora-glass on-remove       restore the original look before the package manager takes the app away (run by dnf, apt or pacman)
@@ -181,6 +182,12 @@ def cmd_status(args: argparse.Namespace) -> int:
         state = "on " if s.target_enabled(t.id) else "off"
         avail = "available" if d.available else f"not available ({d.detail})"
         print(f"{state}  {t.id:<16} {t.name}: {avail}")
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from . import report
+    print(report.build(), end="")
     return 0
 
 
@@ -961,13 +968,23 @@ def cmd_gui(args: argparse.Namespace) -> int:
 USER_ONLY = {"apply", "revert", "watch", "before-login", "gui"}
 
 
+def _raised_from_user() -> bool:
+    """Root through sudo or pkexec by a person (not root itself): `sudo fedora-glass apply`.
+    Fedora's sudo sets HOME to /root, so this would theme root's home, not theirs."""
+    import os
+    return any((v := os.environ.get(name, "").strip()) and v != "0" for name in ("SUDO_UID", "PKEXEC_UID"))
+
+
 def _is_root() -> bool:
-    """Root in somebody else's home (sudo that keeps HOME). Root in root's own home is a
-    person using the desktop as root, and is left alone."""
+    """Root in somebody else's home (sudo that keeps HOME), or root that a person became
+    with sudo or pkexec. Root in root's own home, logged in as root (a container, a person
+    using the desktop as root), is left alone."""
     import os
     from pathlib import Path
     if os.geteuid() != 0:
         return False
+    if _raised_from_user():
+        return True
     try:
         return Path.home().stat().st_uid != 0
     except OSError:
@@ -977,20 +994,51 @@ def _is_root() -> bool:
 def _refuse_root(cmd: str | None) -> int | None:
     if not _is_root() or (cmd is not None and cmd not in USER_ONLY):
         return None
-    print("fedora-glass: run this as your own user, without sudo (root would leave files in your "
-          "home folder that you can't change afterwards).", file=sys.stderr)
+    if _raised_from_user():
+        print("fedora-glass: run this without sudo, as yourself (with sudo it would change root's look, "
+              "not yours).", file=sys.stderr)
+    else:
+        print("fedora-glass: run this as your own user, without sudo (root would leave files in your "
+              "home folder that you can't change afterwards).", file=sys.stderr)
     return 1
 
 
+def _frost(text: str) -> float:
+    """--frost: a number from 0 to 1. Outside that, refused (it was quietly clamped, so a
+    typo such as 40 for 0.4 applied full frost and saved it)."""
+    import math
+    try:
+        v = float(text)
+    except ValueError:
+        v = math.nan
+    if not 0.0 <= v <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be a number between 0 (liquid) and 1 (frosted), not {text}")
+    return v
+
+
+HELP_EPILOG = """\
+examples:
+  fedora-glass apply --preset Frosted   apply the Frosted look
+  fedora-glass revert                   put your original look back
+  fedora-glass status                   see which parts this PC has
+
+Used by the system, not typed by you: watch, before-login, on-remove.
+
+Without a desktop session (over SSH, on a text console) the app can't open;
+apply, plan, status and revert still work."""
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME",
-                                epilog="Without a desktop session (over SSH, on a text console) the app can't open; "
-                                       "apply, plan, status and revert still work.")
+    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME. "
+                                "Without a command, the app opens.",
+                                formatter_class=argparse.RawDescriptionHelpFormatter, epilog=HELP_EPILOG)
     p.add_argument("--version", action="version", version=f"fedora-glass {__version__}")
-    sub = p.add_subparsers(dest="cmd")
+    # The commands the system runs by itself (watch, before-login, on-remove) have no help
+    # line: the epilog names them apart, so the list shows only what a person types.
+    sub = p.add_subparsers(dest="cmd", metavar="COMMAND", title="commands")
 
     a = sub.add_parser("apply", help="apply the theme with saved settings")
-    a.add_argument("--frost", type=float, help="0 = liquid, 1 = frosted")
+    a.add_argument("--frost", type=_frost, metavar="0-1", help="0 = liquid, 1 = frosted (0.4 is in between)")
     a.add_argument("--preset", choices=sorted(settings_mod.PRESETS))
     a.add_argument("--scheme", choices=settings_mod.SCHEMES)
     a.add_argument("--only", help="comma-separated part ids; `fedora-glass status` lists them")
@@ -998,12 +1046,17 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("plan", help="show what apply would change").set_defaults(func=cmd_plan)
     sub.add_parser("status", help="list the parts and whether they are available").set_defaults(func=cmd_status)
+    sub.add_parser("report", help="print a bug report to paste into an issue (no user name, host name, e-mail or paths)").set_defaults(func=cmd_report)
     r = sub.add_parser("revert", help="restore the original look")
     r.add_argument("target", nargs="?", metavar="PART")
     r.set_defaults(func=cmd_revert)
-    sub.add_parser("watch", help="follow dark/light, High Contrast and accent colour switches").set_defaults(func=cmd_watch)
-    sub.add_parser("before-login", help="bring the glass up to date before GNOME Shell starts (run by the user service at login)").set_defaults(func=cmd_before_login)
-    sub.add_parser("on-remove", help="restore the original look before the app is removed (run by dnf, apt or pacman)").set_defaults(func=cmd_on_remove)
+    # Used by the system (see HELP_EPILOG): no help line in the list.
+    sub.add_parser("watch", description="Follow dark/light, High Contrast and accent colour switches "
+                   "(run by a user service).").set_defaults(func=cmd_watch)
+    sub.add_parser("before-login", description="Bring the glass up to date before GNOME Shell starts "
+                   "(run by the user service at login).").set_defaults(func=cmd_before_login)
+    sub.add_parser("on-remove", description="Restore the original look before the app is removed "
+                   "(run by dnf, apt or pacman).").set_defaults(func=cmd_on_remove)
     ls = sub.add_parser("login-screen", help="the glass login screen: status, or off (with sudo)")
     ls.add_argument("action", choices=("status", "off"))
     ls.set_defaults(func=cmd_login_screen)

@@ -112,7 +112,6 @@ SettingsPage {
                     objectName: "partTintStrength"
                     inline: true
                     label: qsTr("Tint strength")
-                    autoText: qsTr("Same as everywhere")
                     autoTip: qsTr("Follows the tint strength on the Colour page")
                     resetTip: qsTr("Go back to the tint strength used everywhere")
                     tip: qsTr("How much of the tint colour is mixed into this part. Left is clear, colourless glass; right is strongly coloured.")
@@ -125,7 +124,6 @@ SettingsPage {
                     objectName: "partFrost"
                     inline: true
                     label: qsTr("Frost")
-                    autoText: qsTr("Same as everywhere")
                     autoTip: qsTr("Follows How much glass on the Glass page")
                     resetTip: qsTr("Go back to the glass used everywhere")
                     tip: qsTr("How frosted this part is. Left is clear glass with a light blur; right is milky, heavily blurred and easier to read.")
@@ -139,7 +137,6 @@ SettingsPage {
                     visible: partsCard.hasRadius
                     inline: true
                     label: qsTr("Corners")
-                    autoText: qsTr("Same as everywhere")
                     autoTip: qsTr("Follows Corner roundness on the Colour page")
                     resetTip: qsTr("Go back to the corners used everywhere")
                     tip: qsTr("How round this part's corners are. Left is sharp, square corners; right is soft, pill-like corners.")
@@ -239,7 +236,6 @@ SettingsPage {
                         visible: partsCard.hasLens
                         inline: true
                         label: qsTr("Bend")
-                        autoText: qsTr("Same as everywhere")
                         autoTip: qsTr("Follows Bend under Glass effects on the Glass page")
                         resetTip: qsTr("Go back to the bend used everywhere")
                         tip: qsTr("How strongly this part's rounded edge bends what's behind it. Left is flat glass; right is a thick lens.")
@@ -252,7 +248,6 @@ SettingsPage {
                         visible: partsCard.hasBleed
                         inline: true
                         label: qsTr("Colour bleed")
-                        autoText: qsTr("Same as everywhere")
                         autoTip: qsTr("Follows Colour bleed under Glass effects on the Glass page")
                         resetTip: qsTr("Go back to the colour bleed used everywhere")
                         tip: qsTr("How much the colours of icons and text light up the glass of this part. Left keeps it neutral; right gives them a coloured glow.")
@@ -265,7 +260,6 @@ SettingsPage {
                         visible: partsCard.hasLens
                         inline: true
                         label: qsTr("Edge reflections")
-                        autoText: qsTr("Same as everywhere")
                         autoTip: qsTr("Follows the default edge reflections")
                         resetTip: qsTr("Go back to the default edge reflections")
                         tip: qsTr("How strongly the edge of this part catches reflections of its surroundings. Left shows none; right gives bright, mirror-like edges.")

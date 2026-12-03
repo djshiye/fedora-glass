@@ -62,13 +62,19 @@ sudo pacman-key --lsign-key D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 &&
 sudo pacman -Syu fedora-glass
 ```
 
+On Arch this also upgrades your whole system. That is how pacman works after a repository is
+added: Arch does not support installing one package from a freshly synced database without
+upgrading the rest ("partial upgrades" can break the system), so the block asks for the full
+upgrade. It may be large, and may want a reboot.
+
 Then:
 
 1. Open **Fedora Glass** from the app grid.
 2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Your apps change straight
    away.
-3. Restart your PC once. The glass on the panel and menus appears after the restart, and the app
-   offers a **Restart** button so you don't have to look for it.
+3. Log out and back in once. That is enough: the glass on the panel and menus appears when GNOME
+   starts again, so a full restart is not needed (the app's **Restart** button does one for you if
+   you prefer).
 
 **Updates** come with the rest of your system: `sudo dnf upgrade` on Fedora, `sudo apt update && sudo apt upgrade`
 on Ubuntu, `sudo pacman -Syu` on Arch. They are served from GitHub Pages, and every package and
@@ -80,9 +86,23 @@ to accept the key, check that it shows that fingerprint (dnf writes it without s
 
 You don't need to press **Apply** after an update. The next time you log in (or restart), Fedora
 Glass puts your look in again with the new version's fixes, using the settings of your last
-Apply. One restart is enough, also when GNOME Software installs the update while you restart.
+Apply. One log out and back in is enough, also when GNOME Software installs the update while you restart.
 If you used **Restore original**, an update leaves your desktop alone. Glass on the login
 screen is brought up to date by the update itself, without asking for your password.
+
+## Also on by default
+
+A few things are on after your first Apply, so it helps to know about them:
+
+- **Alt+Tab shows app icons only.** It never opens the row of window previews after a short
+  pause. Alt+\` still switches between the windows of one app. To get GNOME's own Alt+Tab back,
+  turn off **Alt+Tab without window previews** on the **Pointer and desktop** page and press
+  **Apply**.
+- **Mouse pointer styles.** The **Pointer and desktop** page has a picker for the pointer's look
+  and size. Nothing changes on your desktop until you press **Apply**.
+- **Pause the glass from Quick Settings.** For a game or a screen share, switch the **Glass**
+  toggle off in Quick Settings (top right) and the glass pauses at once. Switch it on again to
+  bring it back.
 
 ## Works with
 
@@ -155,15 +175,37 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
 
 ## If the glass doesn't show
 
-- **Restart your PC once.** GNOME only starts the glass when your PC starts. Until then your apps are
+- **Log out and back in once.** GNOME only starts the glass when it starts. Until then your apps are
   themed but the panel and menus are not, and the app says **Restart to finish**.
 - **Open the Apps page.** It lists every part and whether it is switched on. **Check again** looks
   for apps and extensions you installed after the last Apply.
 - **Look for a banner at the bottom of the app.** If the glass kept failing it pauses itself, and
   **Turn glass back on** starts it again. If another theme replaced the look, **Re-apply** brings it
   back.
-- Still stuck? **Restore original** puts everything back, and an
-  [issue](https://github.com/djshiye/fedora-glass/issues) with your Linux and GNOME version helps.
+- **Quick pause:** the **Glass** toggle in Quick Settings switches the glass off and on again
+  without changing anything else.
+- Still stuck? **Restore original** puts everything back.
+
+### If your desktop won't start or looks broken
+
+You can get out of this without a working desktop:
+
+1. Press **Ctrl+Alt+F3** to open a text console and log in with your user name and password.
+2. Run `fedora-glass revert`. It puts your original look back and works without a desktop.
+3. If you turned on the glass login screen, also run `sudo fedora-glass login-screen off`.
+4. Return to the desktop with **Ctrl+Alt+F2** (some systems use F1), or run `reboot`.
+
+If the Shell itself is the problem, `gnome-extensions disable liquid-glass@djshiye.github.io`
+switches only the glass extension off, then log out and back in.
+
+### Report a problem
+
+Run `fedora-glass report` (or press **Copy bug report** under **About** in the app) and paste the
+result into a [new issue](https://github.com/djshiye/fedora-glass/issues/new/choose). It lists your
+versions, session type, screen scale, enabled extensions, the settings that differ from the
+defaults and the last 50 log lines of Fedora Glass. It leaves out your user name, host name,
+e-mail address, home folder (shown as `~`) and wallpaper path. Read it before you paste it; it is
+plain text.
 
 ## How the glass works
 
@@ -200,6 +242,7 @@ fedora-glass                     # open the app
 fedora-glass apply --frost 0.3   # 0 = liquid, 1 = frosted
 fedora-glass status              # which parts are available
 fedora-glass revert              # restore the original look
+fedora-glass report              # a bug report to paste into an issue (no personal data)
 ```
 
 ## From source

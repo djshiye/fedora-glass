@@ -10,7 +10,10 @@ import math
 import re
 from pathlib import Path
 
-GLASS = Path(__file__).resolve().parents[1] / "fedoraglass/data/extension/liquid-glass@djshiye.github.io/glass.js"
+EXT = Path(__file__).resolve().parents[1] / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+GLASS = EXT / "glass.js"
+OPTICS = EXT / "optics.js"      # lightDir() is shared with the app's preview from here
+FRAG = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag"
 
 ROOM = (math.cos(math.radians(-125)), math.sin(math.radians(-125)))   # DEFAULT_LOOK lightAngle
 
@@ -49,12 +52,14 @@ def _biggest_turn(light):
 
 
 def test_shader_matches():
-    src = GLASS.read_text()
-    body = re.search(r"vec2 lightDir\(vec2 toPtr, vec2 h\) \{(.*?)\n\}", src, re.S)
+    src = OPTICS.read_text()
+    body = re.search(r"vec2 lightDir\(vec2 toPtr, vec2 h, vec2 rest, float k\) \{(.*?)\n\}", src, re.S)
     assert body, "lightDir() takes the pane's half size"
     assert "clamp(toPtr / max(h, vec2(1.0)), -1.0, 1.0)" in body.group(1)
-    assert "mix(vec2(hl_x, hl_y), Lp, ptr_k)" in body.group(1)
-    assert "vec2 L = lightDir(toPtr, h);" in src
+    assert "mix(rest, Lp, k)" in body.group(1)
+    assert "vec2 L = lightDir(toPtr, h, vec2(hl_x, hl_y), ptr_k);" in GLASS.read_text()
+    # The app's preview turns its light the same way (it drew a spot following the pointer).
+    assert "LIGHT = lightDir(toPtr, c, ROOM, ptrK);" in FRAG.read_text()
 
 
 def test_light_turns_smoothly_along_the_taskbar():

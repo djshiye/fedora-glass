@@ -1564,7 +1564,7 @@ class Lane:
             self.vm.sh(f"sudo cp -a {saved} {ext} && sudo rm -f {saved}", check=False)
 
     def step_off(self):
-        self.vm.sh(f"sudo fedora-glass login-screen off")
+        self.vm.sh("sudo fedora-glass login-screen off")
         st = self.status()
         check(st.get("state") == "off", f"status says off (it says {st.get('state')})")
         now = self.vm.probe("dconf-state")

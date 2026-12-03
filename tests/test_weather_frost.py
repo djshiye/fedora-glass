@@ -308,7 +308,8 @@ def test_frost_thins_out_around_text_instead_of_a_dark_shade():
     frag = (ROOT / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag").read_text()
     assert "onIt = iceOver(max(g.r, max(g.g, g.b)));" in frag
     assert "iceLookAt(seen, iceF, q, inq, lightGlass, shortIce, litI, inward, iceTime, 1.0 - onIt);" in frag
-    assert "iced += iceGlow(iceF, q, inq, shortIce, litI, LIGHT, iceTime, onIt);" in frag
+    # The ice's own light goes on over the veil, as the desktop's content light layer adds it.
+    assert "iceLight = iceGlow(iceF, q, inq, shortIce, litI, LIGHT, iceTime, onIt) * iceOn;" in frag
 
 
 def test_glass_is_placed_again_when_frost_changes_the_room_it_needs():
@@ -395,7 +396,7 @@ def test_temperature_controls_are_dimmed_with_a_hint_until_weather_frost_is_on(q
     body = _find(win, "weatherStepsBody")
     try_row = _find(win, "weatherTry")
     cool = _find(win, "weatherCool")
-    assert hint.property("visible") and "once frost with the weather is on" in hint.property("text")
+    assert hint.property("visible") and "once Frost with the weather is on" in hint.property("text")
     _spin(400)
     assert scale.property("opacity") < 1 and body.property("opacity") < 1
     assert cool.property("enabled"), "they can still be set up beforehand"

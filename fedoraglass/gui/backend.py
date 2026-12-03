@@ -131,8 +131,12 @@ def _qvalue(v: Any) -> Any:
 
 
 def tokens_map(t: palette.Tokens) -> dict[str, Any]:
-    """Tokens as QML sees them: colours become QColor, the rest stays as is."""
-    return {k: _qvalue(v) for k, v in t.__dict__.items()}
+    """Tokens as QML sees them: colours become QColor, the rest stays as is. `looks` adds
+    each part's glass look as the extension gets it, for the preview (render/glass.py)."""
+    from ..render.glass import preview_looks
+    out = {k: _qvalue(v) for k, v in t.__dict__.items()}
+    out["looks"] = preview_looks(t)
+    return out
 
 
 class _Task(QThread):
@@ -1582,10 +1586,6 @@ class Backend(QObject):
         if self._s.scheme != scheme:
             self._match_wallpaper()     # as _set does: light and dark can have their own pictures
 
-    @Slot(str, result=bool)
-    def isColor(self, value: str) -> bool:
-        return settings_mod._is_hex(value)
-
     # ---- tokens -------------------------------------------------------------------
     def _get_tokens(self) -> dict:
         return self._maps[0] if self._preview_dark else self._maps[1]
@@ -2255,6 +2255,32 @@ class Backend(QObject):
         QGuiApplication.clipboard().setText(text)
         self.noticed.emit(_("Error details copied"))
 
+    @Slot()
+    def copyBugReport(self) -> None:
+        """The same text as `fedora-glass report` (versions, extensions, a settings summary, the
+        last lines of the log; no user name, host name or paths), on the clipboard. Made off the
+        GUI thread: reading the journal can take a moment."""
+        if getattr(self, "_report_task", None) is not None:
+            return
+        from .. import report
+
+        def job(_progress):
+            return report.build(self._env, self._path)
+
+        def done(out):
+            task, self._report_task = self._report_task, None
+            task.wait()
+            task.deleteLater()
+            if isinstance(out, Exception):
+                self.failed.emit(_("Could not make the bug report: {problem}").format(problem=out))
+                return
+            QGuiApplication.clipboard().setText(out)
+            self.noticed.emit(_("Copied"))
+        task = _Task(job, self)
+        self._report_task = task
+        task.finishedWith.connect(done)
+        task.start()
+
     @staticmethod
     def _motion_env(engine: Any) -> dict:
         """What the Motion card needs to say: whether GNOME's animations are on at all, and
@@ -2333,6 +2359,11 @@ class Backend(QObject):
     @Property(str, notify=progressChanged)
     def progressText(self) -> str:
         return self._progress_text
+
+    def _plain(self, e: BaseException) -> str:
+        """An error that stopped Apply or Restore, in plain words (see engine.plain_error)."""
+        from ..engine import plain_error
+        return plain_error(e, self._env.home)
 
     def _run(self, kind: str, fn, done, show_busy: bool = True) -> bool:
         if self._task is not None:
@@ -2481,7 +2512,7 @@ class Backend(QObject):
                 except OSError:
                     pass
                 self._refresh_damage()
-                self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=out))
+                self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=self._plain(out)))
                 return
             results, self._has_backup, (self._glass_live, restart) = out
             self._saved = replace(s, **uor)
@@ -2543,7 +2574,7 @@ class Backend(QObject):
                 # Nothing may have been restored: the glass runs as it did, until the
                 # check below says otherwise.
                 self._glass_live = was_live
-                self.failed.emit(_("Restore stopped: {error}").format(error=out))
+                self.failed.emit(_("Restore stopped: {error}").format(error=self._plain(out)))
                 self.refreshTargets()
                 return
             problems, self._has_backup = out
@@ -3472,7 +3503,8 @@ class Backend(QObject):
                 # Nothing may have been restored: the glass runs as it did, until the check
                 # says otherwise (as in revert).
                 self._glass_live = was_live
-                self.failed.emit(_("Restore stopped, so Fedora Glass was not removed: {error}").format(error=out))
+                self.failed.emit(_("Restore stopped, so Fedora Glass was not removed: {error}").format(
+                    error=self._plain(out)))
                 self.refreshTargets()
                 return
             problems, self._has_backup = out

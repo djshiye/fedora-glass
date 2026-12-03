@@ -45,6 +45,14 @@ Sheet {
             onClicked: Qt.openUrlExternally(sheet.releasesUrl)
         },
         LgButton {
+            objectName: "aboutCopyReport"
+            text: qsTr("Copy bug report")
+            kind: "secondary"
+            leftPadding: 16
+            tip: qsTr("Copies your versions, extensions and the latest log lines to paste into a bug report. It has no user name, host name or file paths.")
+            onClicked: Backend.copyBugReport()
+        },
+        LgButton {
             objectName: "aboutClose"
             text: qsTr("Close")
             kind: "primary"

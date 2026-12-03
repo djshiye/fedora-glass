@@ -4,6 +4,7 @@ values many bindings read on every slider tick are worked out once per change.""
 
 from __future__ import annotations
 
+import errno
 import os
 import threading
 
@@ -95,7 +96,7 @@ def test_restore_that_stops_puts_the_glass_back_as_it_was_and_checks_again(qml, 
     b._glass_live = True
 
     def broken():
-        raise OSError("disk full")
+        raise OSError(errno.ENOSPC, "No space left on device")
     b._test_engine.revert = broken
     live_after: list = []
     errors: list = []
@@ -104,7 +105,8 @@ def test_restore_that_stops_puts_the_glass_back_as_it_was_and_checks_again(qml, 
     b.revert()
     assert b._glass_live is False          # while it runs, nothing writes the extension's config
     assert b.waitIdle()
-    assert errors and "Restore stopped" in errors[0]
+    # In plain words, not "[Errno 28] No space left on device".
+    assert errors == ["Restore stopped: Your disk is full. Free some space and try again."]
     assert live_after == [True]            # as it was before Restore
     assert runs[0] == 1                    # and checked again
 

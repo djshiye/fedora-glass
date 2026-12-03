@@ -17,7 +17,6 @@ import dataclasses
 import errno
 import fcntl
 import hashlib
-import io
 import json
 import os
 import re
@@ -38,7 +37,7 @@ from .render.glass import UUID as GLASS_UUID
 from .targets.shell import USER_THEME, GlassEffects, extension_info, park_arcmenu, unpark_arcmenu
 from .targets.base import Action, Command, Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 from .render.apps import ini_set
-from .safefs import LINK_INSIDE, Box, LinkInside, box_root
+from .safefs import Box, LinkInside, box_root
 from .unmerge import _ini_section, ini_del, ini_get, unmerge
 
 
@@ -53,6 +52,11 @@ class Result:
 # Shown for a Shell part that waits for the glass extension (see Engine._apply).
 WAITING = N_("Finishes after you restart your PC. GNOME only starts the Fedora Glass extension when your PC starts, "
            "and this part needs the glass behind it.")
+
+
+# Shown for a part none of whose settings this PC has (see Engine._run_actions).
+SETTINGS_MISSING = N_("The settings of {name} couldn't be found (this version of {name} may be too new or too "
+                      "old for Fedora Glass). Nothing was changed.")
 
 
 # Shown for a part whose folder is a link Apply doesn't write through (see Backup.unsafe_link).
@@ -311,6 +315,68 @@ def write_if_changed(path: Path, data: bytes, mode: int = 0o644) -> None:
 
 def _tilde(path: Path, home: Path) -> str:
     return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
+
+
+# Plain words for the errors a file or folder gives (see plain_error).
+ERR_DISK_FULL = N_("Your disk is full. Free some space and try again.")
+ERR_NOT_YOURS = N_("{path} isn't yours to change (it may have been made with sudo). To fix it, run: "
+                   "sudo chown -R $USER {path}")
+ERR_NOT_YOURS_OUTSIDE = N_("{path} can't be changed by you.")
+ERR_READ_ONLY = N_("{path} is on a disk that can only be read.")
+ERR_FILE_NOT_FOLDER = N_("{path} is a file where a folder should be. Move it away and try again.")
+ERR_FOLDER_NOT_FILE = N_("{path} is a folder where a file should be. Move it away and try again.")
+ERR_UNEXPECTED = N_("Fedora Glass ran into a problem it didn't expect. Try again; if it keeps happening, "
+                    "please report it with these details: {details}")
+
+
+def _culprit(path: Path, want_dir: bool) -> Path:
+    """The thing on the way to `path` that is in the way: the first one that is a file
+    where a folder is wanted, or `path` itself."""
+    for p in [*reversed(path.parents), path]:
+        try:
+            if p.is_symlink() or not p.exists():
+                continue
+            if not p.is_dir() and (p != path or want_dir):
+                return p
+        except OSError:
+            continue
+    return path
+
+
+def _not_writable(path: Path) -> Path:
+    """What to hand to `chown` for a write refused at `path`: a temp file atomic_write was
+    making (or a file not there yet) means its folder."""
+    if path.name.endswith(".lg-tmp") or not (path.exists() or path.is_symlink()):
+        return path.parent
+    return path
+
+
+def plain_error(e: BaseException, home: Path, path: Path | None = None) -> str:
+    """An error said in plain words, with what to do about it, for the results sheet and
+    the command line. The technical text goes to stderr (the journal, for the watcher), so
+    a bug report still has it. `path`: the file it was about, when the error doesn't say."""
+    import sys
+    print(f"fedora-glass: {path}: {type(e).__name__}: {e}" if path else f"fedora-glass: {type(e).__name__}: {e}",
+          file=sys.stderr)
+    if not isinstance(e, OSError):
+        return tr(ERR_UNEXPECTED).format(details=f"{type(e).__name__}: {e}")
+    raw = e.filename if e.filename is not None else path
+    where = Path(os.fsdecode(raw)) if isinstance(raw, (str, bytes, os.PathLike)) else None
+    show = (lambda p: _tilde(p, home)) if where is not None else None
+    n = e.errno
+    if n in (errno.ENOSPC, errno.EDQUOT):
+        return tr(ERR_DISK_FULL)
+    if where is not None and n in (errno.EACCES, errno.EPERM):
+        p = _not_writable(where)
+        return tr(ERR_NOT_YOURS if p.is_relative_to(home) else ERR_NOT_YOURS_OUTSIDE).format(path=show(p))
+    if where is not None and n == errno.EROFS:
+        return tr(ERR_READ_ONLY).format(path=show(where))
+    if where is not None and n in (errno.EEXIST, errno.ENOTDIR):
+        return tr(ERR_FILE_NOT_FOLDER).format(path=show(_culprit(where, n == errno.EEXIST)))
+    if where is not None and n == errno.EISDIR:
+        return tr(ERR_FOLDER_NOT_FILE).format(path=show(where))
+    reason = e.strerror or (e.args[0] if len(e.args) == 1 else str(e))
+    return f"{show(where)}: {reason}" if where is not None else str(reason)
 
 
 def _temp_of(n: str, names: set[str]) -> bool:
@@ -883,7 +949,7 @@ class Backup:
         entry: dict = {"target": target}
         if fs.is_dir(path) and not fs.is_symlink(path):
             # A folder is never ours to replace (and revert must never delete it).
-            raise IsADirectoryError(_("{path} is a folder").format(path=path))
+            raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR), str(path))
         if fs.is_symlink(path):
             entry.update(kind="symlink", link=fs.readlink(path))
         elif old is None and (orphan := self._orphan_copy(key, path, fs)) is not None:
@@ -1064,7 +1130,7 @@ class Backup:
         except OSError as err:
             # A full disk: what was put back stays so, and the stored originals stay too
             # (only a saved manifest lets them go), so the next Restore can finish.
-            problems.append(f"{self.manifest_path}: {err}")
+            problems.append(plain_error(err, self.env.home, self.manifest_path))
         return problems
 
     def _restore_file(self, key: str, e: dict, new_dirs: set[str]) -> str | None:
@@ -1131,7 +1197,7 @@ class Backup:
         except LinkInside as err:
             return str(err)
         except OSError as err:
-            return f"{p}: {err}"
+            return plain_error(err, self.env.home, p)
         return None
 
     def _unmerge_file(self, key: str, p: Path, e: dict, original: bytes | None,
@@ -1292,7 +1358,71 @@ def _set_fs(cp: configparser.RawConfigParser, items: list[str]) -> None:
         cp.remove_option("Context", "filesystems")
 
 
-def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> None:
+# Spellings Flatpak takes for the same folders (see flatpak_context_parse_filesystem).
+_FS_SPELLINGS = (("~/.config", "xdg-config"), ("~", "home"))
+# Grants that hold the whole home folder, so everything below xdg-config too.
+_FS_WHOLE = ("host", "home")
+
+
+def _fs_entry(item: str) -> tuple[str, str, bool]:
+    """One `filesystems=` entry as (folder, mode, blocked): '!xdg-config/gtk-4.0' is
+    ('xdg-config/gtk-4.0', 'rw', True), '~/.config/gtk-4.0:ro' ('xdg-config/gtk-4.0', 'ro',
+    False). A plain grant is read-write, as Flatpak takes it."""
+    blocked = item.startswith("!")
+    s, mode = (item[1:] if blocked else item), "rw"
+    for suffix in (":ro", ":rw", ":create"):
+        if s.endswith(suffix):
+            s, mode = s[:-len(suffix)], suffix[1:]
+            break
+    s = s.rstrip("/") or s
+    for spelt, name in _FS_SPELLINGS:
+        if s == spelt or s.startswith(spelt + "/"):
+            s = name + s[len(spelt):]
+            break
+    return s, mode, blocked
+
+
+def _fs_covers(outer: str, inner: str) -> bool:
+    """Whether a rule for folder `outer` also holds for `inner` (the same folder or one in it)."""
+    return outer == inner or inner.startswith(outer + "/") or \
+        (outer in _FS_WHOLE and inner.split("/", 1)[0] in ("home", "xdg-config"))
+
+
+def _users_rule(own: list[str], grant: str) -> str | None:
+    """What the user's own entries (`own`, Fedora Glass's taken out) already say about the
+    folder of our read-only `grant`: 'blocked' when they keep apps away from it, 'open'
+    when apps can already read it (or write it), None when they say nothing. Flatpak takes
+    the last entry for a folder; one for the folder itself counts before one for a folder
+    above it. A read-only grant of ours added after theirs would replace their rule: a
+    block would become a read grant, a write grant read-only."""
+    folder = _fs_entry(grant)[0]
+    same = [e for e in map(_fs_entry, own) if e[0] == folder]
+    if same:
+        return "blocked" if same[-1][2] else "open"
+    above = [e for e in map(_fs_entry, own) if _fs_covers(e[0], folder)]
+    # `!home` / `!host` (what hardening guides and Flatseal's "no home" write) drop only that
+    # whole-home grant: Flatpak keys each entry on its own, so a narrower grant such as ours
+    # is still given. They say nothing about our folder. A block on a nearer folder above it
+    # (`!xdg-config`) is taken as the user's wish to keep apps out of it.
+    if any(blocked and f not in _FS_WHOLE for f, _m, blocked in above):
+        return "blocked"
+    return "open" if any(not blocked for _f, _m, blocked in above) else None
+
+
+FLATPAK_KEPT = N_("Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep "
+                  "their own look there. Left as you set it.")
+
+
+def _fs_folder(grant: str) -> str:
+    folder = _fs_entry(grant)[0]
+    if folder == "xdg-config" or folder.startswith("xdg-config/"):
+        return "~/.config" + folder[len("xdg-config"):]
+    return "~" + folder[len("home"):] if folder.split("/", 1)[0] == "home" else folder
+
+
+def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> list[str]:
+    """Add the grants of `a` to the user's global Flatpak override. Returns notes for the
+    results: the folders the user's own rules keep apps away from, left so."""
     path = _flatpak_file(env)
     cp = _flatpak_read(path)
     if target not in backup.data["flatpak"]:
@@ -1313,7 +1443,19 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
                                           "new_dirs": made}
     rec = backup.data["flatpak"][target]
     fs = _fs_list(cp)
+    notes: list[str] = []
     for f in a.filesystems:
+        # The user's own rule for that folder stays as it is: never weakened (their write
+        # grant made read-only), never widened (their block opened). A grant of ours from an
+        # earlier Apply that now stands against their rule is taken back.
+        ours = set(rec["filesystems"])
+        if (rule := _users_rule([x for x in fs if x not in ours], f)) is not None:
+            if f in rec["filesystems"]:
+                rec["filesystems"].remove(f)
+                fs = [x for x in fs if x != f]
+            if rule == "blocked":
+                notes.append(tr(FLATPAK_KEPT).format(folder=_fs_folder(f)))
+            continue
         if f not in fs:
             fs.append(f)
             if f not in rec["filesystems"]:
@@ -1333,6 +1475,7 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
     if not env.dry_run:
         backup.save()       # what was there before is on record before the file changes
         _flatpak_write(path, cp, [("Context", "filesystems"), *(("Environment", k) for k, _v in a.env)])
+    return notes
 
 
 def _flatpak_undo(env: Env, rec: dict) -> None:
@@ -1383,6 +1526,8 @@ class Engine:
     def __init__(self, env: Env | None = None, targets: list[Target] | None = None):
         self.env = env or Env()
         self._targets = targets
+        self._notes: list[str] = []
+        self._settings_missing = False
 
     @property
     def targets(self) -> list[Target]:
@@ -1521,7 +1666,8 @@ class Engine:
         except OSError as e:
             # A full disk, a folder that can't be read: say so like any failed part. Raised,
             # it would end the watcher, and its user service would start it again and again.
-            return [Result("apply", _("Apply"), "failed", _("Couldn't start: {error}").format(error=e))]
+            return [Result("apply", _("Apply"), "failed", _("Couldn't start: {error}").format(
+                error=plain_error(e, self.env.home)))]
         results: list[Result] = []
         pending, asked = read_pending(), read_pending_asked()
         waiting, held = set(pending), set()
@@ -1560,6 +1706,8 @@ class Engine:
                 continue
             waiting.discard(t.id)
             actions: list[Action] = []
+            self._notes = []        # what _run_actions has to say about this part
+            self._settings_missing = False
             try:
                 backup.give_back(t.id, t.gives_back(self.env))
                 actions = t.plan(ctx)
@@ -1578,17 +1726,22 @@ class Engine:
                 # The app put a link in its own folder after the plan: nothing went through it.
                 errs = [str(e)]
             except Exception as e:  # a broken target must not stop the others
-                errs = [f"{type(e).__name__}: {e}"]
+                errs = [plain_error(e, self.env.home)]
             try:
                 backup.save()
             except OSError as e:
                 # A full disk: this part failed, said once (its own save above may have said it).
-                if (msg := f"{type(e).__name__}: {e}") not in errs:
+                if (msg := plain_error(e, self.env.home, backup.manifest_path)) not in errs:
                     errs.append(msg)
             if errs:
                 results.append(Result(t.id, tr(t.name), "failed", "; ".join(errs)))
             elif not actions:
                 results.append(Result(t.id, tr(t.name), "info", " ".join(tr(n) for n in t.live_notes(ctx)) or tr(t.summary)))
+            elif self._settings_missing:
+                # Not one of its settings is there: "applied" would be untrue.
+                results.append(Result(t.id, tr(t.name), "skipped", tr(SETTINGS_MISSING).format(name=tr(t.name))))
+            elif self._notes:
+                results.append(Result(t.id, tr(t.name), "info", " ".join(self._notes)))
             elif (step := getattr(t, "manual_step", lambda _env: None)(self.env)):
                 # Our colour file is in, but the user's own settings file was not changed.
                 results.append(Result(t.id, tr(t.name), "info", step))
@@ -1600,7 +1753,7 @@ class Engine:
                 _write_pending(waiting, marked)
             self._write_tokens(ctx)
         except OSError as e:
-            results.append(Result("tokens", _("Colours for other apps"), "failed", str(e)))
+            results.append(Result("tokens", _("Colours for other apps"), "failed", plain_error(e, self.env.home)))
         # This Apply switched the glass extension back on (after Restore original, or after
         # turning "Fedora Glass effects" off and on): GNOME Shell already knows it and starts
         # it right away, so the parts that wait for the glass are finished now, not after a
@@ -1733,8 +1886,24 @@ class Engine:
             return self._run_actions(tid, actions, backup, auto)
 
     def _run_actions(self, tid: str, actions: list[Action], backup: Backup, auto: bool = False) -> list[str]:
+        """Carry out one part's actions. Returns its errors; what it has to tell the user
+        otherwise goes into self._notes."""
         errs: list[str] = []
+        self._notes = []
         self._record_originals(tid, actions, backup)
+        # Settings this part relies on that this PC doesn't have (an extension's schema not
+        # found, keys renamed by its update), and whether anything else of it went through.
+        wanted = missing = 0
+        other = False
+        for a in actions:
+            if isinstance(a, (GSet, ListEdit)):
+                wanted += 1
+                if a.key not in self.env.gsettings_keys(a.schema, a.path):
+                    missing += 1
+            elif isinstance(a, (WriteFile, FlatpakOverride)) or \
+                    (isinstance(a, Command) and self.env.which(a.argv[0])):
+                other = True
+        self._settings_missing = bool(wanted) and missing == wanted and not other
         for a in actions:
             if isinstance(a, WriteFile):
                 if not self.env.dry_run:
@@ -1760,7 +1929,9 @@ class Engine:
                     backup.save()   # recorded only now (a GReset before it took the record)
                 rec = backup.data["gsettings"][gkey]
                 if a.keep_user_change and backup.changed_since(self.env, gkey, rec):
-                    if not a.picked or a.value == rec["ours"]:
+                    if a.own_apply_only and auto:
+                        continue    # only the user's own Apply sets it again
+                    if not a.picked or (a.value == rec["ours"] and not a.own_apply_only):
                         continue    # the user picked their own value after ours: it stays, as on Restore
                     # A new pick in Fedora Glass after one made elsewhere (a pointer from
                     # Tweaks): it is set, and Restore gives back that latest choice of theirs.
@@ -1822,7 +1993,7 @@ class Engine:
                     if not r.ok:
                         errs.append(f"{a.schema} {a.key}: {r.err.strip()}")
             elif isinstance(a, FlatpakOverride):
-                _flatpak_apply(self.env, tid, a, backup)
+                self._notes += _flatpak_apply(self.env, tid, a, backup)
             elif isinstance(a, Command):
                 if not self.env.which(a.argv[0]):
                     continue

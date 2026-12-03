@@ -7,6 +7,17 @@ body:
       value: |
         Thank you for the report. For a **security** problem please do not open an issue: use
         [Report a vulnerability](https://github.com/djshiye/fedora-glass/security/advisories/new).
+  - type: textarea
+    id: report
+    attributes:
+      label: Bug report
+      description: |
+        Run `fedora-glass report` in a terminal (or press **Copy bug report** under About in the app) and paste the result here.
+        It has your versions, session, extensions and the last log lines, and leaves out your user name, host name, e-mail address, home folder and wallpaper path. Please read it before you paste.
+        If the command does not work, fill in the three fields below instead.
+      render: text
+    validations:
+      required: false
   - type: input
     id: linux
     attributes:
@@ -14,7 +25,7 @@ body:
       description: Which Linux and version? `cat /etc/os-release` shows it.
       placeholder: Fedora Workstation 44, Ubuntu 26.04, Arch
     validations:
-      required: true
+      required: false
   - type: input
     id: gnome
     attributes:
@@ -22,7 +33,7 @@ body:
       description: "`gnome-shell --version`, or Settings > System > About."
       placeholder: GNOME Shell 50.1
     validations:
-      required: true
+      required: false
   - type: input
     id: version
     attributes:
@@ -30,7 +41,7 @@ body:
       description: "`fedora-glass --version`, or About in the app."
       placeholder: 1.5.23
     validations:
-      required: true
+      required: false
   - type: textarea
     id: what
     attributes:

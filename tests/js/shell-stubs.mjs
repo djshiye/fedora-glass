@@ -26,8 +26,9 @@ const STUBS = {
     };`,
     'gi/Cogl': "export default {SnippetHook: {FRAGMENT: 'fragment', VERTEX: 'vertex'}, Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace(c) { this.replace = c; }})}};",
     'gi/Meta': `export default {LaterType: {BEFORE_REDRAW: 0},
+        KeyBindingAction: {SWITCH_GROUP: 27, SWITCH_GROUP_BACKWARD: 28, SWITCH_APPLICATIONS: 25, SWITCH_APPLICATIONS_BACKWARD: 26},
         WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4}};`,
-    'gi/Clutter': `export default {EVENT_PROPAGATE: false, ActorAlign: {START: 1},
+    'gi/Clutter': `export default {EVENT_PROPAGATE: false, ActorAlign: {START: 1, CENTER: 3}, Orientation: {HORIZONTAL: 0, VERTICAL: 1},
         EventType: {MOTION: 3, ENTER: 4, LEAVE: 5, BUTTON_PRESS: 6},
         Event: {add_filter: (_stage, fn) => globalThis.fake.filters.add(fn),
             remove_filter: id => globalThis.fake.filters.remove(id)},
@@ -114,19 +115,28 @@ const STUBS = {
         Settings: {get: () => globalThis.fake.stSettings},
         get ReducedMotion() { return globalThis.fake.ReducedMotion; },     // GNOME 51 only: a test sets it
         ThemeContext: {get_for_stage: () => globalThis.fake.themeContext},
-        Widget: globalThis.fake?.Widget ?? class {}};`,
+        Widget: globalThis.fake?.Widget ?? class {},
+        // The lock screen widgets' labels and boxes: a test can hand in its own.
+        Label: globalThis.fake?.St?.Label ?? class {}, BoxLayout: globalThis.fake?.St?.BoxLayout ?? class {},
+        Icon: globalThis.fake?.St?.Icon ?? class {}};`,
     'resource/main.js': `export const layoutManager = globalThis.fake.layoutManager ??
             {uiGroup: globalThis.fake.ui, findMonitorForActor: () => null};
-        export const messageTray = null;
+        export const messageTray = globalThis.fake?.messageTray ?? null;
+        export const notify = (...a) => globalThis.fake?.notify?.(...a);
         export const wm = globalThis.fake.wm;
         export const panel = globalThis.fake.panel ?? {statusArea: {}};
         export const extensionManager = globalThis.fake.extensionManager;
         export const overview = globalThis.fake.overview;
         export const sessionMode = globalThis.fake.sessionMode;
         export const uiGroup = globalThis.fake.uiGroup;
-        export const screenshotUI = globalThis.fake.screenshotUI;`,
+        export const screenshotUI = globalThis.fake.screenshotUI;
+        export const screenShield = globalThis.fake.screenShield;`,
     'resource/quickSettings.js': `export const QuickToggle = globalThis.fake.QuickToggle ?? class {};
         export const SystemIndicator = globalThis.fake.SystemIndicator ?? class {};`,
+    // GNOME's notifications (updatenote.js): what is shown goes to fake.notes.
+    'resource/messageTray.js': `export class Source { constructor(p) { Object.assign(this, p); }
+            addNotification(n) { (globalThis.fake.notes ??= []).push(n); } }
+        export class Notification { constructor(p) { Object.assign(this, p); } }`,
     'resource/background.js': 'export const BackgroundManager = globalThis.fake.BackgroundManager ?? class {};',
     'resource/fileUtils.js': 'export const loadInterfaceXML = () => "";',
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',

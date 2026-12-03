@@ -1,5 +1,6 @@
-// Glass behind popup menus, notification banners, the OSD, the window switcher,
-// Dash to Panel's window previews and the Shell's dialogs (Run, Power Off, passwords).
+// Glass behind popup menus, notification banners, the OSD, the window switcher, the
+// workspace switcher, the window-size label, Dash to Panel's window previews and the
+// Shell's dialogs (Run, Power Off, passwords).
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -20,6 +21,10 @@ export function partOf(bp) {
     if (bp === sa.quickSettings?.menu?.actor)
         return 'quicksettings';
     if (bp === sa.dateMenu?.menu?.actor)
+        return 'calendar';
+    // Dash to Panel's taskbars on other screens build their own clock menu, which is not
+    // in Main.panel's status area: GNOME marks every calendar's box the same way.
+    if (bp.bin?.get_child?.()?.has_style_class_name?.('datemenu-popover'))
         return 'calendar';
     // ArcMenu's and Spawn's start menus share one look, the part called 'arcmenu'.
     if (bp.has_style_class_name?.('arcmenu-menu') || bp.has_style_class_name?.('spawn-menu-popup'))
@@ -52,6 +57,29 @@ export function placeToggleMenus(menu) {
         n++;
     }
     return n > 0;
+}
+
+/**
+ * A Quick Settings menu (its toggle menus sit in an overlay beside its grid), from the
+ * wrapper the UI group holds: Main.panel's, or the one Dash to Panel builds for each
+ * other screen's taskbar. PopupMenu marks its actor with `_delegate`. Null for other menus.
+ */
+export function quickSettingsOf(anchor) {
+    const isQs = m => Boolean(m?._overlay && m._grid && m._boxPointer);
+    if (isQs(anchor?._delegate))
+        return anchor._delegate;
+    // PopupMenu marked its box pointer before Quick Settings wrapped it in its own actor.
+    const menu = anchor?.get_children?.().map(c => c._delegate).find(isQs);
+    if (menu)
+        return menu;
+    const qs = Main.panel?.statusArea?.quickSettings?.menu;
+    return qs && anchor === qs.actor ? qs : null;
+}
+
+/** The workspace switcher's rows of dots (one per screen), or [] if `actor` is not it. */
+export function workspaceLists(actor) {
+    return (actor?.get_children?.() ?? []).map(m => m._list)
+        .filter(l => l?.has_style_class_name?.('workspace-switcher'));
 }
 
 // Every actor Fedora Glass adds is named liquid-glass-... (panes, holders, the wallpaper copy).
@@ -233,10 +261,20 @@ export class Popups {
             this._follow(bp.bin?.get_child?.(), child, partOf(bp), () => bp._sourceActor ?? null);
             return;
         }
-        // Volume and brightness pop-ups.
-        const osd = child.get_children?.().find(c => c.has_style_class_name?.('osd-window'));
+        // Volume and brightness pop-ups, and the window size (columns x rows) shown while
+        // a window is resized. GNOME's theme paints them thin, for glass behind.
+        const osd = child.get_children?.().find(c => c.has_style_class_name?.('osd-window') ||
+            c.has_style_class_name?.('resize-popup'));
         if (osd) {
             this._follow(osd, child, 'quicksettings');
+            return;
+        }
+        // The workspace switcher (Super+Page Up/Down): a row of dots on each screen. The
+        // glass goes beside the whole pop-up, not inside it: GNOME walks its children and
+        // tells each to redraw its dots. Like the OSD, it is built only once it shows.
+        const lists = workspaceLists(child);
+        if (lists.length) {
+            lists.forEach(l => this._follow(l, child, 'quicksettings'));
             return;
         }
         // Alt+Tab and friends.
@@ -317,8 +355,8 @@ export class Popups {
         }
         f.part = part;
         f.condense = true;
-        const qs = Main.panel.statusArea.quickSettings?.menu;
-        if (qs && anchor === qs.actor)
+        const qs = quickSettingsOf(anchor);
+        if (qs)
             f.onFullSize = () => {
                 try {
                     placeToggleMenus(qs);
