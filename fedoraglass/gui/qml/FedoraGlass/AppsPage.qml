@@ -13,27 +13,11 @@ Item {
     readonly property var installed: Backend.installedTargets
     readonly property var missing: Backend.missingTargets
 
+    // The page title above says what Apply will do (Main.qml pageSub); this row only holds the button.
     Item {
         id: intro
         width: parent.width
-        height: Math.max(64, introText.implicitHeight + 16)
-        Column {
-            id: introText
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - checkAgain.width - 20
-            spacing: 4
-            Text { text: qsTr("Apps and surfaces"); color: Theme.text; font.pixelSize: Theme.fsHeading; font.weight: Font.Bold }
-            Text {
-                textFormat: Text.PlainText
-                text: Backend.targetsReady
-                      ? qsTr("%1 will be themed on Apply. Anything not installed is skipped, and Restore original undoes everything.").arg(Backend.activeTargetCount)
-                      : qsTr("Checking what's installed…")
-                width: parent.width
-                wrapMode: Text.WordWrap
-                color: Theme.textDim
-                font.pixelSize: Theme.fsBody
-            }
-        }
+        height: 44
         LgButton {
             id: checkAgain
             anchors.right: parent.right
@@ -100,7 +84,12 @@ Item {
                     required property var modelData
                     width: groups.width
                     spacing: 8
-                    SectionTitle { group: true; text: group.modelData.groupLabel || group.modelData.group; leftPadding: 4 }
+                    SectionTitle {
+                        group: true
+                        // The "Apps" group follows the Desktop one, so it reads as the rest: Other apps.
+                        text: group.modelData.group === "Apps" ? qsTr("Other apps") : (group.modelData.groupLabel || group.modelData.group)
+                        leftPadding: 4
+                    }
                     Card {
                         width: parent.width
                         height: implicitHeight

@@ -142,3 +142,46 @@ def test_glass_quality_card_is_named_and_keeps_its_explanation(qml):
     finally:
         b.discardChanges()
         win.close()
+
+
+def test_windows_page_points_stock_gnome_to_the_top_bar_switch(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "windows")
+        note = _find(win, "stockPanelNote")
+        assert note.property("visible") == (not b.property("hasDashToPanel"))
+        if note.property("visible"):
+            _find(win, "openGlassPanel").clicked.emit()
+            _spin(300)
+            assert win.property("page") == "glass"
+    finally:
+        b.discardChanges()
+        win.close()
+
+
+def test_apps_page_has_one_heading_and_the_count_moves_to_the_title_line(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "apps")
+        _spin(500)
+        sub = _find(win, "pageSub")
+        if b.property("targetsReady"):
+            assert "will be themed when you Apply" in sub.property("text")
+        text = " ".join(_all_text(_find(win, "appsPage")))
+        assert "Apps and surfaces" not in text
+    finally:
+        b.discardChanges()
+        win.close()
+
+
+def _all_text(item):
+    out = []
+    todo = [item]
+    while todo:
+        it = todo.pop()
+        if it.metaObject().indexOfProperty("text") >= 0:
+            out.append(str(it.property("text")))
+        todo.extend(it.childItems())
+    return out

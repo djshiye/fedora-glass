@@ -35,6 +35,12 @@ Window {
         }
     }
     readonly property var pageInfo: pageList.find(p => p.id === page) || pageList[0]
+    // The line beside the page title. Apps says what Apply will do, which changes as targets load.
+    readonly property string pageSub: page === "apps"
+        ? (Backend.targetsReady
+           ? qsTr("%1 will be themed when you Apply. Anything not installed is skipped.").arg(Backend.activeTargetCount)
+           : qsTr("Checking what's installed…"))
+        : pageInfo.sub
     function pageItem(id) {
         for (let i = 0; i < pageRepeater.count; ++i) {
             const l = pageRepeater.itemAt(i)
@@ -342,7 +348,8 @@ Window {
                         anchors.baseline: parent.children[1].baseline
                     }
                     Text {
-                        text: win.pageInfo.sub
+                        objectName: "pageSub"
+                        text: win.pageSub
                         visible: text.length > 0
                         color: Theme.textFaint
                         font.pixelSize: 13
