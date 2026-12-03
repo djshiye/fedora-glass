@@ -238,7 +238,8 @@ SettingsPage {
                     objectName: "tileWindows"
                     width: tiles.tileW
                     iconName: "window"
-                    title: qsTr("Windows")
+                    title: qsTr("Window glass")
+                    isSwitch: true
                     state_: Backend.blurAppWindows && !Backend.reduceTransparency ? qsTr("On") : qsTr("Off")
                     on: Backend.blurAppWindows && !Backend.reduceTransparency
                     tip: Backend.reduceTransparency ? tiles.reduceTip
@@ -255,13 +256,13 @@ SettingsPage {
                     on: Backend.motionStyle !== "off"
                     tip: qsTr("How windows, menus and the panel move")
                     onActivated: Window.window.goTo("motion", "motionStyle")
-                    onMore: Window.window.goTo("motion", "motionStyle")
                 }
                 QuickTile {
                     objectName: "tileLock"
                     width: tiles.tileW
                     iconName: "lock"
                     title: qsTr("Glass lock")
+                    isSwitch: true
                     state_: Backend.lockGlass && !Backend.reduceTransparency ? qsTr("On") : qsTr("Off")
                     on: Backend.lockGlass && !Backend.reduceTransparency
                     tip: Backend.reduceTransparency ? tiles.reduceTip
@@ -278,7 +279,6 @@ SettingsPage {
                     on: Backend.cursorTheme !== "keep" && Backend.cursorTheme !== ""
                     tip: qsTr("Pick a mouse pointer that matches the glass")
                     onActivated: Window.window.goTo("pointer", "cursorCard")
-                    onMore: Window.window.goTo("pointer", "cursorCard")
                 }
             }
         },
@@ -292,6 +292,9 @@ SettingsPage {
         property string title: ""
         property string state_: ""
         property bool on: false
+        // A switch tile flips a setting when clicked (and shows a switch); its small arrow opens the page.
+        // Any other tile is a shortcut: the whole tile opens its page, and a chevron says so.
+        property bool isSwitch: false
         property string tip: ""
         signal activated()
         signal more()
@@ -299,7 +302,12 @@ SettingsPage {
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: activated()
-        Accessible.name: qsTr("%1: %2").arg(title).arg(state_)
+        Accessible.name: isSwitch ? title : qsTr("%1: %2").arg(title).arg(state_)
+        Accessible.role: isSwitch ? Accessible.CheckBox : Accessible.Button
+        Accessible.checkable: isSwitch
+        Accessible.checked: on
+        Keys.onReturnPressed: clicked()
+        Keys.onEnterPressed: clicked()
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         LgToolTip { shown: qt.tip.length > 0 && (qt.hovered || qt.visualFocus) && !qt.pressed; text: qt.tip }
         background: Rectangle {
@@ -337,27 +345,56 @@ SettingsPage {
             Text {
                 x: 12
                 y: ic.y + ic.height + 7
-                width: parent.width - 12 - moreBtn.width - 4
+                width: parent.width - 12 - (qt.isSwitch ? sw.width + moreBtn.width + 10 : 30)
                 textFormat: Text.PlainText
                 text: qt.state_
                 elide: Text.ElideRight
                 color: qt.on ? Theme.accentText : Theme.textFaint
                 font.pixelSize: 13
             }
+            // The state of a switch tile, drawn like the real switches (the tile itself is the control).
+            Rectangle {
+                id: sw
+                visible: qt.isSwitch
+                anchors.right: moreBtn.left
+                anchors.rightMargin: 6
+                anchors.verticalCenter: moreBtn.verticalCenter
+                width: 38; height: 22; radius: 11
+                color: qt.on ? Theme.accent : Theme.wellHi
+                border.width: qt.on ? 0 : 1
+                border.color: Theme.border
+                Behavior on color { ColorAnimation { duration: Theme.normal } }
+                Rectangle {
+                    width: 16; height: 16; radius: 8; y: 3
+                    x: qt.on ? parent.width - width - 3 : 3
+                    color: Theme.knob
+                    Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                }
+            }
+            // A switch tile's way to its page (reachable with Tab), or a shortcut tile's chevron.
             C.AbstractButton {
                 id: moreBtn
+                objectName: qt.objectName + "More"
                 anchors.right: parent.right
                 anchors.rightMargin: 4
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 4
                 width: 26; height: 26
                 hoverEnabled: true
-                focusPolicy: Qt.NoFocus
+                enabled: qt.isSwitch
+                focusPolicy: qt.isSwitch ? Qt.StrongFocus : Qt.NoFocus
                 Accessible.name: qsTr("Open %1 settings").arg(qt.title)
+                Accessible.ignored: !qt.isSwitch
                 onClicked: qt.more()
-                background: Rectangle { radius: 13; color: moreBtn.hovered ? Theme.hover : "transparent" }
+                Keys.onReturnPressed: clicked()
+                Keys.onEnterPressed: clicked()
+                background: Rectangle {
+                    radius: 13
+                    color: moreBtn.hovered ? Theme.hover : "transparent"
+                    FocusRing { target: moreBtn; radius: 13 }
+                }
                 contentItem: Item {
-                    Icon { anchors.centerIn: parent; name: "chevronRight"; size: 15; strokeWidth: 2; color: Theme.textDim }
+                    Icon { anchors.centerIn: parent; name: "chevronRight"; size: qt.isSwitch ? 15 : 17; strokeWidth: 2; color: qt.isSwitch ? Theme.textDim : Theme.textFaint }
                 }
             }
         }
