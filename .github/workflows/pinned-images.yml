@@ -1,9 +1,10 @@
 # Once a month: are the container images pinned by digest in the workflows still the ones
 # their tags point at? The pins (`container: fedora:44@sha256:...`) keep a build from changing
 # under us, but nothing refreshes them: Dependabot can't update a `container:` line in a
-# workflow file, so the base images' security updates would never arrive. This run fails, with
-# the new digest named in the error, when a pin is out of date: one e-mail, then a one-line
-# change in the file it names (and the usual tests before it is merged). It changes nothing by
+# workflow file, so the base images' security updates would never arrive. Rolling tags (archlinux,
+# fedora:rawhide) move on purpose, so a newer image is only a warning in the job summary; the run
+# fails, with the new digest named in the error, once a pin is older than 90 days: one e-mail,
+# then a one-line change in the file it names (and the usual tests before it is merged). It changes nothing by
 # itself, uses no keys or tokens, only reads, and only asks the registry's public API.
 name: Pinned images
 
@@ -25,6 +26,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0   # history, to see how old each pin is
 
       - name: Compare each pinned digest with the registry's
         run: sh packaging/check-pinned-images.sh .github/workflows/*.yml

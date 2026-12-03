@@ -6,6 +6,7 @@ import gzip
 import re
 import stat
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -491,12 +492,46 @@ def test_pinned_images_checker_is_quiet_when_the_pins_are_current(tmp_path):
     assert r.returncode == 0 and "::error" not in r.stdout and "fedora:44 is current" in r.stdout
 
 
-def test_pinned_images_checker_names_the_new_digest_and_where_to_put_it(tmp_path):
+def _aged(tmp_path, days: int):
+    """Makes tmp_path a git repository whose one commit (the pins) is `days` old."""
+    when = f"{int(time.time()) - days * 86400} +0000"
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when,
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
+    for cmd in (["init", "-q"], ["add", "wf.yml"], ["commit", "-q", "-m", "pins"]):
+        subprocess.run(["git", "-C", str(tmp_path), *cmd], env=env, check=True, capture_output=True)
+
+
+def test_pinned_images_checker_only_warns_for_a_young_pin_that_has_moved(tmp_path):
+    wf = f"jobs:\n  a:\n    container: fedora:44@{OLD}  # pinned\n  b:\n    container: archlinux@{OLD}\n"
+    (tmp_path / "wf.yml").write_text(wf)
+    _aged(tmp_path, 20)
+    r = _pinned_check(tmp_path, wf, {"fedora:44": NEW, "archlinux:latest": OLD})
+    assert r.returncode == 0 and "::error" not in r.stdout
+    assert "::warning" in r.stdout and f"change {OLD} to {NEW}" in r.stdout and "archlinux:latest is current" in r.stdout
+
+
+def test_pinned_images_checker_does_not_fail_when_it_cannot_tell_the_age(tmp_path):
+    wf = f"jobs:\n  a:\n    container: fedora:44@{OLD}\n"       # not in a git repository
+    r = _pinned_check(tmp_path, wf, {"fedora:44": NEW})
+    assert r.returncode == 0 and "::warning" in r.stdout and "unknown age" in r.stdout
+
+
+def test_pinned_images_checker_names_the_new_digest_of_a_stale_pin_and_where_to_put_it(tmp_path):
     wf = f"jobs:\n  a:\n    container: fedora:44@{OLD}  # pinned\n  b:\n    container: ubuntu:26.04@{OLD}\n"
+    (tmp_path / "wf.yml").write_text(wf)
+    _aged(tmp_path, 120)
     r = _pinned_check(tmp_path, wf, {"fedora:44": NEW, "ubuntu:26.04": OLD})
     assert r.returncode == 1
     assert "::error" in r.stdout and f"change {OLD} to {NEW}" in r.stdout and "line=3" in r.stdout
-    assert "title=fedora:44 has a newer image" in r.stdout and "ubuntu:26.04 is current" in r.stdout
+    assert "title=fedora:44 pin is 120 days old" in r.stdout and "ubuntu:26.04 is current" in r.stdout
+
+
+def test_pinned_images_job_looks_at_history_and_writes_a_summary_not_an_error():
+    text = _text("pinned-images.yml")
+    assert "fetch-depth: 0" in text
+    script = (PKG / "check-pinned-images.sh").read_text()
+    assert "GITHUB_STEP_SUMMARY" in script and "::warning" in script and "PIN_MAX_AGE_DAYS:-90" in script
 
 
 def test_pinned_images_checker_refuses_what_it_cannot_check(tmp_path):
