@@ -2334,6 +2334,11 @@ class Backend(QObject):
     def progressText(self) -> str:
         return self._progress_text
 
+    def _plain(self, e: BaseException) -> str:
+        """An error that stopped Apply or Restore, in plain words (see engine.plain_error)."""
+        from ..engine import plain_error
+        return plain_error(e, self._env.home)
+
     def _run(self, kind: str, fn, done, show_busy: bool = True) -> bool:
         if self._task is not None:
             return False
@@ -2481,7 +2486,7 @@ class Backend(QObject):
                 except OSError:
                     pass
                 self._refresh_damage()
-                self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=out))
+                self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=self._plain(out)))
                 return
             results, self._has_backup, (self._glass_live, restart) = out
             self._saved = replace(s, **uor)
@@ -2543,7 +2548,7 @@ class Backend(QObject):
                 # Nothing may have been restored: the glass runs as it did, until the
                 # check below says otherwise.
                 self._glass_live = was_live
-                self.failed.emit(_("Restore stopped: {error}").format(error=out))
+                self.failed.emit(_("Restore stopped: {error}").format(error=self._plain(out)))
                 self.refreshTargets()
                 return
             problems, self._has_backup = out
@@ -3472,7 +3477,8 @@ class Backend(QObject):
                 # Nothing may have been restored: the glass runs as it did, until the check
                 # says otherwise (as in revert).
                 self._glass_live = was_live
-                self.failed.emit(_("Restore stopped, so Fedora Glass was not removed: {error}").format(error=out))
+                self.failed.emit(_("Restore stopped, so Fedora Glass was not removed: {error}").format(
+                    error=self._plain(out)))
                 self.refreshTargets()
                 return
             problems, self._has_backup = out

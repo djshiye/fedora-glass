@@ -313,6 +313,68 @@ def _tilde(path: Path, home: Path) -> str:
     return "~/" + str(path.relative_to(home)) if path.is_relative_to(home) else str(path)
 
 
+# Plain words for the errors a file or folder gives (see plain_error).
+ERR_DISK_FULL = N_("Your disk is full. Free some space and try again.")
+ERR_NOT_YOURS = N_("{path} isn't yours to change (it may have been made with sudo). To fix it, run: "
+                   "sudo chown -R $USER {path}")
+ERR_NOT_YOURS_OUTSIDE = N_("{path} can't be changed by you.")
+ERR_READ_ONLY = N_("{path} is on a disk that can only be read.")
+ERR_FILE_NOT_FOLDER = N_("{path} is a file where a folder should be. Move it away and try again.")
+ERR_FOLDER_NOT_FILE = N_("{path} is a folder where a file should be. Move it away and try again.")
+ERR_UNEXPECTED = N_("Fedora Glass ran into a problem it didn't expect. Try again; if it keeps happening, "
+                    "please report it with these details: {details}")
+
+
+def _culprit(path: Path, want_dir: bool) -> Path:
+    """The thing on the way to `path` that is in the way: the first one that is a file
+    where a folder is wanted, or `path` itself."""
+    for p in [*reversed(path.parents), path]:
+        try:
+            if p.is_symlink() or not p.exists():
+                continue
+            if not p.is_dir() and (p != path or want_dir):
+                return p
+        except OSError:
+            continue
+    return path
+
+
+def _not_writable(path: Path) -> Path:
+    """What to hand to `chown` for a write refused at `path`: a temp file atomic_write was
+    making (or a file not there yet) means its folder."""
+    if path.name.endswith(".lg-tmp") or not (path.exists() or path.is_symlink()):
+        return path.parent
+    return path
+
+
+def plain_error(e: BaseException, home: Path, path: Path | None = None) -> str:
+    """An error said in plain words, with what to do about it, for the results sheet and
+    the command line. The technical text goes to stderr (the journal, for the watcher), so
+    a bug report still has it. `path`: the file it was about, when the error doesn't say."""
+    import sys
+    print(f"fedora-glass: {path}: {type(e).__name__}: {e}" if path else f"fedora-glass: {type(e).__name__}: {e}",
+          file=sys.stderr)
+    if not isinstance(e, OSError):
+        return tr(ERR_UNEXPECTED).format(details=f"{type(e).__name__}: {e}")
+    raw = e.filename if e.filename is not None else path
+    where = Path(os.fsdecode(raw)) if isinstance(raw, (str, bytes, os.PathLike)) else None
+    show = (lambda p: _tilde(p, home)) if where is not None else None
+    n = e.errno
+    if n in (errno.ENOSPC, errno.EDQUOT):
+        return tr(ERR_DISK_FULL)
+    if where is not None and n in (errno.EACCES, errno.EPERM):
+        p = _not_writable(where)
+        return tr(ERR_NOT_YOURS if p.is_relative_to(home) else ERR_NOT_YOURS_OUTSIDE).format(path=show(p))
+    if where is not None and n == errno.EROFS:
+        return tr(ERR_READ_ONLY).format(path=show(where))
+    if where is not None and n in (errno.EEXIST, errno.ENOTDIR):
+        return tr(ERR_FILE_NOT_FOLDER).format(path=show(_culprit(where, n == errno.EEXIST)))
+    if where is not None and n == errno.EISDIR:
+        return tr(ERR_FOLDER_NOT_FILE).format(path=show(where))
+    reason = e.strerror or (e.args[0] if len(e.args) == 1 else str(e))
+    return f"{show(where)}: {reason}" if where is not None else str(reason)
+
+
 def _temp_of(n: str, names: set[str]) -> bool:
     """Whether `n` is the shape of a temp file atomic_write makes for one of `names`."""
     if not (n.endswith(".lg-tmp") and n.startswith(".")):
@@ -883,7 +945,7 @@ class Backup:
         entry: dict = {"target": target}
         if fs.is_dir(path) and not fs.is_symlink(path):
             # A folder is never ours to replace (and revert must never delete it).
-            raise IsADirectoryError(_("{path} is a folder").format(path=path))
+            raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR), str(path))
         if fs.is_symlink(path):
             entry.update(kind="symlink", link=fs.readlink(path))
         elif old is None and (orphan := self._orphan_copy(key, path, fs)) is not None:
@@ -1064,7 +1126,7 @@ class Backup:
         except OSError as err:
             # A full disk: what was put back stays so, and the stored originals stay too
             # (only a saved manifest lets them go), so the next Restore can finish.
-            problems.append(f"{self.manifest_path}: {err}")
+            problems.append(plain_error(err, self.env.home, self.manifest_path))
         return problems
 
     def _restore_file(self, key: str, e: dict, new_dirs: set[str]) -> str | None:
@@ -1131,7 +1193,7 @@ class Backup:
         except LinkInside as err:
             return str(err)
         except OSError as err:
-            return f"{p}: {err}"
+            return plain_error(err, self.env.home, p)
         return None
 
     def _unmerge_file(self, key: str, p: Path, e: dict, original: bytes | None,
@@ -1595,7 +1657,8 @@ class Engine:
         except OSError as e:
             # A full disk, a folder that can't be read: say so like any failed part. Raised,
             # it would end the watcher, and its user service would start it again and again.
-            return [Result("apply", _("Apply"), "failed", _("Couldn't start: {error}").format(error=e))]
+            return [Result("apply", _("Apply"), "failed", _("Couldn't start: {error}").format(
+                error=plain_error(e, self.env.home)))]
         results: list[Result] = []
         pending, asked = read_pending(), read_pending_asked()
         waiting, held = set(pending), set()
@@ -1653,12 +1716,12 @@ class Engine:
                 # The app put a link in its own folder after the plan: nothing went through it.
                 errs = [str(e)]
             except Exception as e:  # a broken target must not stop the others
-                errs = [f"{type(e).__name__}: {e}"]
+                errs = [plain_error(e, self.env.home)]
             try:
                 backup.save()
             except OSError as e:
                 # A full disk: this part failed, said once (its own save above may have said it).
-                if (msg := f"{type(e).__name__}: {e}") not in errs:
+                if (msg := plain_error(e, self.env.home, backup.manifest_path)) not in errs:
                     errs.append(msg)
             if errs:
                 results.append(Result(t.id, tr(t.name), "failed", "; ".join(errs)))
@@ -1677,7 +1740,7 @@ class Engine:
                 _write_pending(waiting, marked)
             self._write_tokens(ctx)
         except OSError as e:
-            results.append(Result("tokens", _("Colours for other apps"), "failed", str(e)))
+            results.append(Result("tokens", _("Colours for other apps"), "failed", plain_error(e, self.env.home)))
         # This Apply switched the glass extension back on (after Restore original, or after
         # turning "Fedora Glass effects" off and on): GNOME Shell already knows it and starts
         # it right away, so the parts that wait for the glass are finished now, not after a
