@@ -300,7 +300,7 @@ SettingsPage {
                 }
             }
         },
-        DayNightCard { width: parent.width }
+        DayNightCard { width: parent.width; onSaveRequested: savedLooks.saveNew() }
     ]
 
     // ---- a big switch or shortcut, like a Quick Settings tile ---------------------------

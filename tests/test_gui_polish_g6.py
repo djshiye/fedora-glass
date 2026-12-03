@@ -185,3 +185,21 @@ def _all_text(item):
             out.append(str(it.property("text")))
         todo.extend(it.childItems())
     return out
+
+
+def test_day_night_card_has_a_way_forward_when_no_looks_are_saved(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "home")
+        card = _find(win, "dayNight")
+        btn = _find(win, "dayNightSave")
+        assert btn.property("visible") == (not card.property("hasLooks"))
+        if btn.property("visible"):
+            btn.clicked.emit()
+            _spin(400)
+            from PySide6.QtCore import QObject
+            assert _find(win, "savedLooks").findChild(QObject, "lookNameSheet").property("opened")
+    finally:
+        b.discardChanges()
+        win.close()
