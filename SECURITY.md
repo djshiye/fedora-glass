@@ -10,6 +10,12 @@ it, and a fix can be made before the problem is public.
 Please include what you found, the Fedora Glass version (`fedora-glass --version`) and how to
 reproduce it.
 
+For a problem that is **not** a security one (it looks wrong, or something does not work), open a
+normal issue and paste the output of `fedora-glass report` (or **Copy bug report** under **About**
+in the app). It leaves out your user name, host name, e-mail address, home folder and wallpaper
+path. For a security problem do not paste logs publicly: send the report only in the private
+advisory.
+
 ## What counts
 
 Fedora Glass runs as your own user and changes only your own settings. A few parts run as

@@ -636,9 +636,12 @@ def test_dependabot_and_issue_form_and_security_policy():
     assert dep.count("interval: weekly") == 2 and dep.count("groups:") == 2 and "cooldown:" in dep
     assert '"/.github/actions/*"' in dep and '"/qa/desktop"' in dep
     form = (ROOT / ".github/ISSUE_TEMPLATE/bug.yml").read_text()
-    for field in ("Linux", "GNOME version", "Fedora Glass version", "What happened", "Screenshot"):
+    for field in ("Bug report", "Linux", "GNOME version", "Fedora Glass version", "What happened", "Screenshot"):
         assert f"label: {field}\n" in form
     assert "security/advisories/new" in (ROOT / "SECURITY.md").read_text()
+    # Everyone is pointed to `fedora-glass report`, which leaves the person out.
+    assert "fedora-glass report" in form and "fedora-glass report" in (ROOT / "SECURITY.md").read_text()
+    assert "fedora-glass report" in (ROOT / "README.md").read_text() and "fedora-glass report" in (ROOT / "pages/index.html").read_text()
 
 
 # ---- the three packages agree --------------------------------------------------------------

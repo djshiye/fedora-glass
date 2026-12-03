@@ -94,7 +94,12 @@
     <article class="glass card">
       <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
       <h3>Safe and reversible</h3>
-      <p>Runs as you, with no network access. Everything is backed up first, See changes lists it before Apply, and Restore original puts it all back.</p>
+      <p>Runs as you, with no network access. Everything is backed up first, See changes lists it before Apply, and Restore original puts it all back. If the desktop ever won't start, <code>fedora-glass revert</code> works from a text console (Ctrl+Alt+F3).</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4l5 14 2-6 6-2z"/><path d="M13 13l5 6"/></svg></div>
+      <h3>Small things on by default</h3>
+      <p>Alt+Tab shows app icons only, without window previews (switch it off on the Pointer and desktop page). That page also has a mouse pointer picker. For a game or screen share, the Glass toggle in Quick Settings pauses the glass.</p>
     </article>
   </div>
 </section>
@@ -187,6 +192,7 @@ sudo pacman-key --lsign-key D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 &amp;&amp;
 sudo pacman -Syu fedora-glass
 </code></pre>
         <p class="hint">Updates: <code>sudo pacman -Syu</code></p>
+        <p class="hint">On Arch this also upgrades your whole system, as pacman requires after a repository is added: Arch does not support a partial upgrade. It can be large and may want a reboot.</p>
       </div>
     </div>
   </div>
@@ -194,7 +200,7 @@ sudo pacman -Syu fedora-glass
   <ol class="steps">
     <li class="glass"><span class="n">1</span><div><b>Open Fedora Glass</b> from the app grid.</div></li>
     <li class="glass"><span class="n">2</span><div><b>Pick a look</b> with the Liquid ↔ Frosted slider and press <b>Apply</b>. Your apps change straight away.</div></li>
-    <li class="glass"><span class="n">3</span><div><b>Restart once.</b> The panel and menus get their glass after the restart. The app offers a Restart button.</div></li>
+    <li class="glass"><span class="n">3</span><div><b>Log out and back in once.</b> The panel and menus get their glass when GNOME starts again, so a full restart is not needed.</div></li>
   </ol>
 
   <div class="glass note">
@@ -208,7 +214,7 @@ sudo pacman -Syu fedora-glass
 </main>
 
 <footer class="wrap foot">
-  <p><a href="https://github.com/djshiye/fedora-glass">Source code</a> · <a href="https://github.com/djshiye/fedora-glass/issues">Report a problem</a> · <a href="https://github.com/djshiye/fedora-glass#undo-or-remove">Undo or remove</a></p>
+  <p><a href="https://github.com/djshiye/fedora-glass">Source code</a> · <a href="https://github.com/djshiye/fedora-glass/issues">Report a problem</a> (run <code>fedora-glass report</code> first and paste it) · <a href="https://github.com/djshiye/fedora-glass#undo-or-remove">Undo or remove</a></p>
   <p class="small">Fedora Glass @VERSION@ · MIT licence · No cookies, no trackers, nothing loaded from other sites.<br>
     Not affiliated with the Fedora Project, Canonical or Arch Linux.</p>
 </footer>
