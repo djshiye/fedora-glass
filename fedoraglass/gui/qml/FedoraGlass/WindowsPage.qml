@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import FedoraGlass.Core
 
 // Panel and windows: Dash to Panel's shape, window header bars, (folded) the terminal and
@@ -43,6 +44,39 @@ SettingsPage {
                 format: (v) => qsTr("%1 px").arg(Math.round(v))
                 onMoved: (v) => Backend.panelMargin = v
                 tip: qsTr("The gap between the floating panel and the screen edge. Left sits it against the edge; right floats it further away.")
+            }
+        }
+    }
+
+    // Without Dash to Panel there is no panel control on this page: say where the top bar's glass is.
+    Card {
+        objectName: "stockPanelNote"
+        visible: !Backend.hasDashToPanel
+        width: parent.width
+        height: implicitHeight
+        Row {
+            width: parent.width
+            spacing: 14
+            Column {
+                width: parent.width - openGlass.width - 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                Text { text: qsTr("GNOME's top bar"); color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.textFaint
+                    font.pixelSize: Theme.fsSmall
+                    text: qsTr("This page covers windows. Glass on the top bar is under Glass, in Where the glass shows.")
+                }
+            }
+            LgButton {
+                id: openGlass
+                objectName: "openGlassPanel"
+                anchors.verticalCenter: parent.verticalCenter
+                kind: "secondary"
+                text: qsTr("Open Glass")
+                onClicked: Window.window.goTo("glass", "glassPanel")
             }
         }
     }

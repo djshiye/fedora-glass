@@ -40,60 +40,8 @@ import System from 'system';
 
 import {ICE_BIG, ICE_FPS, ICE_GLSL, ICE_LINGER_US, frostBlur, frozenLiquid, iceEase, iceStep} from './frostmath.js';
 import {Shader} from './glsl.js';
+import {LENS_PROFILE, OPTICS_GLSL} from './optics.js';
 import {GlassHold} from './holdstate.js';
-
-// The lens's profile, shared by the pixel stage (SHADER) and the vertex stage (ADAPT_VERTEX).
-const LENS_PROFILE = `// The rounded edge's profile: a squircle, (1 - x^4)^(1/4) with x 1 at the edge and
-// 0 where the flat top begins. Flat for most of the way, then curving faster
-// and faster towards the edge, with no visible line where the curve starts
-// (a quarter circle bends from its first px). Returns -dz/dr, outward.
-const float LENS_REACH = 0.16;
-float squircleSlope(float x) {
-    float x3 = x * x * x;
-    float k = max(1.0 - x3 * x, 0.0);
-    return x3 / max(pow(k, 0.75), 0.03);
-}
-
-// How far a ray through the rounded edge moves sideways, per px of glass, x of
-// the way down the bevel (0 on the flat top, 1 at the edge), along the edge's normal.
-float bendAt(float x, float squircle) {
-    float s = squircle > 0.5 ? squircleSlope(x) * 1.6 : x / max(sqrt(max(1.0 - x * x, 0.0)), 0.06);
-    vec3 R = refract(vec3(0.0, 0.0, -1.0), normalize(vec3(s, 0.0, 1.0)), 1.0 / IOR);
-    return -R.x / max(-R.z, 0.2);
-}
-
-// The glass at rest (nothing pressed), for a shape of half size h without its pad:
-// how thick the slab is, and how wide its rounded edge. On the panel and menus both
-// grow with the glass, as Apple's does (Glisse reaches 0.45 of the short side), so a
-// big menu bends its backdrop in a band you can see, not only in its outer px; the
-// edge is a share of the short side there, a quarter of it on a menu and more on a
-// thin bar, which is nearly all lens. refr_h (the app's lens width) sets the least.
-float lensDepth(vec2 h) {
-    float shortSide = 2.0 * min(h.x, h.y);
-    return lens_share > 0.5 ? max(refr_amt, min(LENS_REACH * shortSide, 72.0)) : refr_amt;
-}
-float lensBevel(vec2 h) {
-    float shortSide = 2.0 * min(h.x, h.y);
-    float share = mix(0.36, 0.25, smoothstep(48.0, 160.0, shortSide));
-    return lens_share > 0.5
-        ? min(clamp(share * shortSide, refr_h, 2.6 * refr_h), 0.45 * shortSide)
-        : min(refr_h, 0.35 * min(h.x, h.y));
-}
-
-// Where the bend would begin to grow faster than K px per px (see unfold). The bend
-// is convex in x, so that point is found by halving.
-float unfoldKnee(float K, float squircle) {
-    float lo = 0.0, hi = 1.0;
-    for (int i = 0; i < 9; i++) {
-        float m = 0.5 * (lo + hi);
-        if (bendAt(m + 0.004, squircle) - bendAt(m - 0.004, squircle) > K * 0.008)
-            hi = m;
-        else
-            lo = m;
-    }
-    return lo;
-}
-`;
 
 const SHADER = `
 uniform float width;
@@ -178,6 +126,7 @@ uniform float shape_y;
 uniform float lens_share;        // 1: the bevel is a share of the short side (panel, menus); 0: refr_h        // 0..1, reflections layer: a soft shade behind bright text (clear glass)
 uniform float mode;              // 0 = glass, 1 = glass under a surface, 2 = the surface's own light,
                                  // 3 = the rim over an app window
+uniform float px_size;           // px of the pane per px drawn into: 1/1.25 at 125 % (0: not set, 1)
 
 // Uniforms arrive as typed floats (glsl.js), so a uniform set to 0 is 0. Still
 // test "is it on" against OFF, never 0.0, so a value that rounds to a hair above
@@ -215,17 +164,7 @@ vec4 at(vec2 px) {
     return texture2D(cogl_sampler0, (clamp(px, vec2(0.5), size - vec2(0.5)) + vec2(org_x, org_y)) / vec2(tex_w, tex_h));
 }
 
-// Where a view ray, refracted into glass of index n at normal N, meets the
-// backdrop under a thickness th.
-vec2 throughGlass(vec3 N, float n, float th) {
-    vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / n);
-    return R.xy * th / max(-R.z, 0.2);
-}
-
-// Cauchy's equation, fitted so n(550 nm) = IOR; B grows with dispersion.
-float cauchy(float um, float B) {
-    return IOR + B * (1.0 / (um * um) - 1.0 / 0.3025);
-}
+${OPTICS_GLSL}
 
 // What a ray mirrored off the edge sees: the blurred backdrop beyond the edge,
 // box-filtered wide (Cogl offscreens have no mipmaps).
@@ -242,30 +181,19 @@ vec3 env(vec2 p) {
          + at(p + vec2(0.0, sp)).rgb + at(p - vec2(0.0, sp)).rgb) * 0.15;
 }
 
-// 1/255 dither: no banding in big soft gradients, and a hint of grain.
-// Fine material grain: interleaved gradient noise, a blue-noise-like dither
-// with no clumps, so big blurred gradients never band. -0.5..0.5.
-float grain(vec2 p) {
-    return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))) - 0.5;
+// The dither itself, -1..1 in steps of 255, laid on the px the glass is drawn into
+// (gl_FragCoord), not on the pane's own px: at 125 % those are 1.25 screen px, so each
+// grain covered one or two px, in rows, and banding came through. Two grains added
+// (triangular), so it is as even in dark gradients as in light ones.
+float dither() {
+    vec2 f = gl_FragCoord.xy;
+    return grain(f) + grain(f + vec2(37.0, 17.0));
 }
 
-// A normal jitter of a few thousandths: invisible as such, it only keeps the
-// lens from looking machined.
-vec2 jitter(vec2 p) {
-    return vec2(grain(p), grain(p.yx + 17.0)) * 0.006;
-}
-
-// Where the light comes from: the room's light, turned towards the pointer
-// while it is near, so the shadow, caustic and reflections answer to one light.
-// The turn is measured against the pane's own half size (h), so it is gradual
-// all the way across: the light comes from the side only with the pointer at or
-// past an end, and is the room's light with the pointer in the middle. Up to
-// 1.5.27 it pointed straight at the pointer from the middle: on a long, thin
-// bar it swung from the side to straight above within a few px as the pointer
-// passed the middle, and the taskbar's whole top edge flashed.
-vec2 lightDir(vec2 toPtr, vec2 h) {
-    vec2 Lp = clamp(toPtr / max(h, vec2(1.0)), -1.0, 1.0);
-    return normalize(mix(vec2(hl_x, hl_y), Lp, ptr_k) + vec2(1e-4));
+// Light added over what is there (premultiplied), dithered: each channel moves by up to
+// one step where it has at least one, so it never goes below 0 and dark stays dark.
+vec3 dithered(vec3 c) {
+    return c + vec3(dither() / 255.0) * min(c * 255.0, vec3(1.0));
 }
 
 // As if your head moved in front of real glass: with the pointer near, the
@@ -296,47 +224,6 @@ float touch(vec2 dp, float s) {
 // around it is drawn in like under a lens.
 vec2 dent(vec2 dp, float s, float t) {
     return -dp / s * 0.45 * t;
-}
-
-// Caustic: the rounded edge focuses light onto the backdrop on the side away
-// from the light, so the shaded rim gets a soft band of the backdrop's own
-// light, clearly brighter. The lift is even in lightness (L*), so it reads the
-// same on every shaded side, short sides and end caps included, over dark
-// backdrops and bright ones; over black there is nothing to lift. c is a
-// straight (not premultiplied) colour.
-vec3 caustic(vec3 c, vec2 n, vec2 L, float x, vec2 h) {
-    float facing = smoothstep(-0.25, 0.35, dot(-n, L));
-    // Strongest just inside the edge, fading evenly to nothing across the bevel:
-    // light gathered at the rim, not a band with an inner edge. x: 1 at the
-    // edge, 0 where the flat top begins.
-    float gather = x * smoothstep(1.0, 0.88, x);
-    // No light gathers here (the caustic lies in the outer px of the edge, on the side
-    // away from the light): the colour stays as it is, and the six powers below, which
-    // would only hand it back, are not worked out.
-    if (facing * gather <= 0.0)
-        return c;
-    float wide = smoothstep(30.0, 80.0, min(h.x, h.y));   // 0 on a thin bar, 1 on a menu
-    float dL = 15.0 * facing * gather * mix(0.85, 1.0, wide);
-    vec3 lin = pow(max(c, vec3(0.0)), vec3(2.2));
-    float Y = max(dot(lin, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
-    // Gathered light is never more saturated than the light around it: ease the
-    // glass's colour a little towards its own grey where the light gathers (same
-    // lightness, same hue), which also leaves vivid colours room to brighten.
-    // A thin bar is nearly all edge, so it eases less.
-    lin = mix(vec3(Y), lin, 1.0 - 0.25 * mix(0.6, 1.0, wide) * facing * gather);
-    float Ls = 116.0 * pow(Y, 1.0 / 3.0) - 16.0;
-    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
-    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
-    // Brighter in the backdrop's own hue, as far as its fullest channel allows;
-    // past that a little of the light comes in whiter on soft colours only, so a
-    // vivid colour never turns pale or dusty: there the lift stays short instead.
-    float mc = max(lin.r, max(lin.g, lin.b));
-    vec3 up = lin * min(Yn / Y, 1.0 / max(mc, 1e-6));
-    float left = Yn - dot(up, vec3(0.2126, 0.7152, 0.0722));
-    float room = dot(vec3(1.0) - up, vec3(0.2126, 0.7152, 0.0722));
-    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
-    up += (vec3(1.0) - up) * clamp(left / max(room, 1e-4), 0.0, 0.08 * soft * soft);
-    return pow(up, vec3(1.0 / 2.2));
 }
 
 ${LENS_PROFILE}
@@ -376,41 +263,27 @@ float softEdge(float d, float sigma) {
     return 0.5 + 0.5 * sign(x) * e;
 }
 
-// The thin line of light along the very edge. Strongest where the edge faces the
-// light and on the opposite side (at 40%), so it peaks at the corners and fades
-// along straight sides, and a faint trace stays all the way round. 0..1.
-// The light on the rim as iOS 26 draws it (measured by Glisse, MIT): brightest at
-// the very edge and gone about 1.2 px in. It lights the sides that face the light
-// and, by its reflection, the opposite ones, and fades out over the corners in
-// between, so a long straight edge gets a calm line, never a glare.
-float rimLine(float inside, vec2 n, vec2 L) {
-    float facing = abs(dot(n, L));
-    float along = inside / (1.22 * (1.0 + 0.25 * facing));
-    if (along >= 1.0)
-        return 0.0;
-    return pow(facing, 1.5) * (1.0 - pow(along, 1.5)) * smoothstep(0.0, 0.25, inside);
+// Both lines together at d px in from the edge (0 outside it).
+float linesAt(float d, vec2 n, vec2 L) {
+    return d <= 0.0 ? 0.0 : rimLine(d, n, L) * 0.42 + edgeLine(d) * 0.12;
 }
 
-// The glass's own edge: a half px line all the way round, faint white on dark glass.
-float edgeLine(float inside) {
-    return smoothstep(0.0, 0.2, inside) * (1.0 - smoothstep(0.4, 0.9, inside));
-}
-
-// The glint: a studio light caught on the rounded edge, the soft crescent that makes
-// thick glass look like you could touch it. It lies a few px inside the edge, on the
-// curve of the bevel, and is bright only where the edge turns to face the light (the
-// corner towards it) and, at 40 %, the corner across from it. Along the straight
-// sides it fades to almost nothing, so a long bar never gets a white line.
-// inside: px in from the edge; reach: how far in the crescent lies (px). 0..1.
-float glint(float inside, vec2 n, vec2 L, float w) {
-    float d = dot(n, L);
-    // 1 where the edge runs diagonally (a corner), 0 along a straight side.
-    float corner = smoothstep(0.15, 0.85, 1.0 - abs(abs(n.x) - abs(n.y)));
-    float lobe = (pow(max(d, 0.0), 8.0) + 0.45 * pow(max(-d, 0.0), 8.0)) * mix(0.3, 1.0, corner);
-    if (lobe < 0.004)
+// The lines as one px of the screen shows them: averaged over the px across the edge
+// (three points, maths only, no extra reads), then shared out over the part of the px
+// the glass covers (the edge's cover multiplies it back in). Read at the px's centre
+// only, a line 1.2 px wide was bright on one menu and a third as bright on another at
+// 125 %, by where the edge fell between screen px, and beaded around round corners.
+// d: px in from the edge at the centre (negative outside). The 1.09 keeps the line as
+// bright at 100 % as it was.
+float edgeLines(float d, vec2 n, vec2 L) {
+    // px of the pane per px drawn (px_size, 1/1.25 at 125 %); 1 if never set.
+    float fw = px_size > OFF ? min(px_size, 2.0) : 1.0;
+    float a = d - fw / 3.0;
+    if (a >= 1.6)          // past both lines (rimLine ends by 1.53 px, edgeLine by 0.9)
         return 0.0;
-    float u = (inside - w) / (0.5 * w);
-    return lobe * exp(-u * u) * smoothstep(0.2, 1.0, inside);
+    float sum = linesAt(a, n, L) + linesAt(d, n, L) + linesAt(d + fw / 3.0, n, L);
+    float covered = clamp(0.5 + d / fw, 0.0, 1.0);
+    return sum * (1.09 / 3.0) / max(covered, 0.25);
 }
 
 // The theme paints a thin veil over the glass. To make a colour c (straight rgb)
@@ -418,11 +291,6 @@ float glint(float inside, vec2 n, vec2 L, float w) {
 vec3 throughVeil(vec3 c) {
     vec3 v = vec3(veil_r, veil_g, veil_b) * veil_a;
     return clamp((c - v) / max(1.0 - veil_a, 0.05), 0.0, 1.0);
-}
-
-vec3 vivid(vec3 c, float k) {
-    float l = dot(c, vec3(0.213, 0.715, 0.072));
-    return max(mix(vec3(l), c, k), 0.0);
 }
 
 ${ICE_GLSL}
@@ -470,7 +338,7 @@ void main() {
         return;
     }
     vec2 toPtr = vec2(ptr_x, ptr_y) + at0 - whole * 0.5;
-    vec2 L = lightDir(toPtr, h);
+    vec2 L = lightDir(toPtr, h, vec2(hl_x, hl_y), ptr_k);
 
     // Outside the pane: only its soft contact shadow, cast away from the light.
     // It also lies under the edge's partly covered pixels, so the rounded edge
@@ -562,7 +430,7 @@ void main() {
         vec3 c3 = min(seen * (1.0 + 0.3 * lobe), vec3(1.0));
         // The same thin line of light as on the panel and menus, a little quieter:
         // a window is big, and the line runs right next to its own content.
-        float ln = min(1.0, (rimLine(inside, n, L) * 0.42 + edgeLine(inside) * 0.12) * rim);
+        float ln = min(1.0, edgeLines(-sd, n, L) * rim);
         if (ln > 0.0) {
             vec3 lc = min(mix(seen, vec3(1.0), 0.6), vec3(dot(seen, vec3(0.213, 0.715, 0.072)) + 0.45));
             float a2 = a + (1.0 - a) * ln;
@@ -600,7 +468,14 @@ void main() {
             vec4 m = at(px - n * (2.0 * inside + 6.0));
             mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
         }
-        if (need > (nearRim ? 0.0005 : 0.004) || max(mc.r, max(mc.g, mc.b)) > 0.0005) for (int i = 0; i < 8; i++) {
+        // The copy also holds the surface's own box, in the theme's veil colour, and a
+        // tinted veil has a little colour of its own: on Liquid it passed both bars
+        // everywhere, so the 16 reads ran over every pixel of the panel and menus and
+        // found nothing. Only colour beyond the box's own counts.
+        vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;
+        float vChroma = max(vbox.r, max(vbox.g, vbox.b)) - min(vbox.r, min(vbox.g, vbox.b));
+        if (need > (nearRim ? 0.0005 : 0.004) + 2.6 * vChroma
+            || max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma) for (int i = 0; i < 8; i++) {
             vec2 d = vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
             // Samples past the pane's edge count as empty (at() would clamp them
             // back onto the edge, which in a thin panel is right next to the icon).
@@ -631,7 +506,7 @@ void main() {
             float k = max(glow.r, max(glow.g, glow.b));
             vec3 hue = glow / max(k, 1e-3);
             float a = (1.0 - exp(-k * bleed * 4.6)) * 0.42;
-            cogl_color_out = vec4(hue * a, a) * cov * cogl_color_in.a;
+            cogl_color_out = vec4(dithered(hue * a), a) * cov * cogl_color_in.a;
             return;
         }
         // Additive light: no alpha, so nothing under it is dimmed.
@@ -643,7 +518,11 @@ void main() {
         // pixel sits on or beside such an area.
         float sh = 0.0;
         float lit = min(g.r, min(g.g, g.b));
-        if (text_shade > OFF && lit > 0.01) {
+        // The most shade this pixel can get, before the area search below can only take
+        // some away. Under half a step of 255 (the veil's own box on Liquid lights the
+        // copy to about 0.014 everywhere) the 16 reads are skipped.
+        float shMost = text_shade * smoothstep(0.01, 0.12, lit);
+        if (shMost > 0.002) {
             float area = 0.0;
             for (int i = 0; i < 8; i++) {
                 vec2 d = vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
@@ -651,7 +530,7 @@ void main() {
                 vec4 b2 = at(px + d * 40.0);
                 area = max(area, min(min(b1.r, min(b1.g, b1.b)), min(b2.r, min(b2.g, b2.b))));
             }
-            sh = text_shade * smoothstep(0.01, 0.12, lit) * (1.0 - smoothstep(0.04, 0.12, area));
+            sh = shMost * (1.0 - smoothstep(0.04, 0.12, area));
         }
         // Below freezing, the ice's own light (frostmath.js iceGlow), added on top of the
         // ice: the frost at the edges glows and catches the light in points that come and go
@@ -690,7 +569,8 @@ void main() {
             }
         }
         // The shade lies over the thinned frost; the lights are added on top of both.
-        cogl_color_out = vec4((glow + thin.rgb) * (1.0 - sh) + edgeLight + iceLight, sh + thin.a * (1.0 - sh))
+        // Dithered: the light's soft wide gradients (a 30 px blur) are where 256 levels band.
+        cogl_color_out = vec4(dithered((glow + thin.rgb) * (1.0 - sh) + edgeLight + iceLight), sh + thin.a * (1.0 - sh))
                        * cov * cogl_color_in.a;
         return;
     }
@@ -715,25 +595,35 @@ void main() {
     float keep = slope > 0.0 && th > 0.01 ? unfold(x, th, bevel, lens_share, deep * tch) : 1.0;
     vec2 thru = Rt.xy * th / max(-Rt.z, 0.2) * keep;
     vec4 col;
+    // The rainbow's two ends, worked out first (maths only): where they lie less than
+    // about a third of a px apart, the split cannot be seen (least of all through the
+    // blur) and one read does instead of five (three on lighter glass). On Liquid that
+    // is the inner part of the bevel, a third to a half of its px.
+    float B = 0.08 * dispersion;   // crown glass is ~0.004, dense flint ~0.015: exaggerated, as Apple does
+    bool split = dispersion > 0.001 && slope > 0.02 && cheap < 0.5 && th > 0.01;
+    vec2 o450 = vec2(0.0), oRed = vec2(0.0);
+    if (split) {
+        o450 = throughGlass(N, cauchy(0.45, B), th) * keep;
+        oRed = throughGlass(N, cauchy(lite > 0.5 ? 0.63 : 0.65, B), th) * keep;
+        split = dot(o450 - oRed, o450 - oRed) >= 0.1225;      // 0.35 px
+    }
     if (th > 0.01) {
-        if (dispersion > 0.001 && slope > 0.02 && cheap < 0.5 && lite > 0.5) {
+        if (split && lite > 0.5) {
             // Lighter glass: three wavelengths keep the rainbow edge at 3/5 of the reads.
-            float B = 0.08 * dispersion;
-            vec4 s450 = at(pxi + throughGlass(N, cauchy(0.45, B), th) * keep);
+            vec4 s450 = at(pxi + o450);
             vec4 s550 = at(pxi + thru);
-            vec4 s630 = at(pxi + throughGlass(N, cauchy(0.63, B), th) * keep);
+            vec4 s630 = at(pxi + oRed);
             col.r = (0.15 * s550.r + s630.r) / 1.15;
             col.g = s550.g;
             col.b = (s450.b + 0.15 * s550.b) / 1.15;
             col.a = (s450.a + s550.a + s630.a) / 3.0;
-        } else if (dispersion > 0.001 && slope > 0.02 && cheap < 0.5) {
+        } else if (split) {
             // Five wavelengths, each refracted by its own index, then mixed back to RGB.
-            float B = 0.08 * dispersion;   // crown glass is ~0.004, dense flint ~0.015: exaggerated, as Apple does
-            vec4 s450 = at(pxi + throughGlass(N, cauchy(0.45, B), th) * keep);
+            vec4 s450 = at(pxi + o450);
             vec4 s500 = at(pxi + throughGlass(N, cauchy(0.50, B), th) * keep);
             vec4 s550 = at(pxi + thru);
             vec4 s600 = at(pxi + throughGlass(N, cauchy(0.60, B), th) * keep);
-            vec4 s650 = at(pxi + throughGlass(N, cauchy(0.65, B), th) * keep);
+            vec4 s650 = at(pxi + oRed);
             col.r = (0.05 * s450.r + 0.15 * s550.r + 0.85 * s600.r + s650.r) / 2.05;
             col.g = (0.6 * s500.g + s550.g + 0.35 * s600.g) / 1.95;
             col.b = (s450.b + 0.4 * s500.b) / 1.4;
@@ -1001,7 +891,7 @@ void main() {
     if (rim > OFF) {
         // About 0.35 white at the lit edge (rim 0.85), as iOS lays on dark glass, over
         // a 0.1 edge line all round.
-        float ln = min(1.0, (rimLine(inside, n, L) * 0.42 + edgeLine(inside) * 0.12) * rim);
+        float ln = min(1.0, edgeLines(-sd, n, L) * rim);
         // The glint sits on the curve of the bevel, a little further in than the line.
         float gw = clamp(0.008 * shortSide, 1.8, 3.5);
         float gl = inside < 2.2 * gw ? glint(inside, n, L, gw) * 0.85 * rim * (1.0 - 0.6 * light_glass) : 0.0;
@@ -1021,7 +911,7 @@ void main() {
     // a thin dark contact line: darker, never lit. Sides on the screen edge have none.
     if (hair > OFF)
         col.rgb *= 1.0 - hair * smoothstep(1.6, 0.6, inside) * smoothstep(0.0, 0.4, inside);
-    col.rgb += vec3(grain(px) / 255.0) * col.a;
+    col.rgb += vec3(dither() / 255.0) * col.a;
 
     cogl_color_out = (col * cov + vec4(0.0, 0.0, 0.0, s) * (1.0 - cov)) * cogl_color_in.a;
 }
@@ -1231,9 +1121,16 @@ function keptByClutter(w, h) {
 // drawn: the first piece of glass drawn after a rest starts it (enterPaint) and finds the
 // screen of the paint already under way itself, and after QUIET_PAINTS paints without any
 // glass it stops.
+//
+// Or sooner, by time: QUIET_MIN paints and QUIET_US without glass. Counting paints alone,
+// a taskbar clock with seconds on one screen (its glass drawn once a second) kept the
+// handlers on for 90 paints after each tick, three quarters of the frames of a game at
+// 120 Hz on the other screen.
 const QUIET_PAINTS = 90;
+const QUIET_MIN = 8;
+const QUIET_US = 150e3;
 const painting = {view: null, clip: null, clipInto: null, ids: [], monitors: null, monitorsId: 0, frame: 0,
-    watch: [], quiet: 0, unsure: false, later: 0, held: 0, told: [],
+    watch: [], quiet: 0, lastGlass: 0, unsure: false, later: 0, held: 0, told: [],
     wakes: 0, unsures: 0, byArea: 0};     // read by the QA tools (paintWatch)
 
 function beforePaint(_stage, view) {
@@ -1264,7 +1161,10 @@ function afterPaint(_stage, view) {
         painting.unsure = false;
         panes.forEach(p => p.mapped && p.queue_redraw());
     }
-    if (++painting.quiet > QUIET_PAINTS && !painting.held)
+    if (painting.held)
+        return;
+    const quiet = ++painting.quiet;
+    if (quiet > QUIET_PAINTS || (quiet >= QUIET_MIN && GLib.get_monotonic_time() - painting.lastGlass > QUIET_US))
         stopWatchingPaints();
 }
 
@@ -1298,7 +1198,10 @@ export function holdPaints(on) {
     if (painting.held) {
         watchPaints();
     } else {
+        // Counted from the hold's end: while held, nothing moved the clock on, so the next
+        // glass-free paints would have stopped the watch on the paint count alone.
         painting.quiet = 0;
+        painting.lastGlass = GLib.get_monotonic_time();
         if (!painting.ids.length)
             stopWatchingPaints();   // no glass at all: nothing would stop it
     }
@@ -1359,7 +1262,11 @@ function screenOf(ctx) {
  * found here. Called first by everything of the glass that GNOME calls while it paints.
  */
 export function enterPaint(ctx) {
-    painting.quiet = 0;
+    // Once per paint (the first glass drawn in it), not for every piece of glass.
+    if (painting.quiet || !painting.watch.length) {
+        painting.quiet = 0;
+        painting.lastGlass = GLib.get_monotonic_time();
+    }
     if (painting.watch.length)
         return;
     watchPaints();
@@ -1538,11 +1445,21 @@ const PLACE_TRIES = 30;
 
 // A picture let go of is freed only when GJS collects its JS object, and GJS knows
 // nothing of the graphics memory behind it: closing a few windows left hundreds of
-// MB waiting. Once enough is let go of, collect it, once, when things are quiet.
-const COLLECT_BYTES = 24 * 1024 * 1024;
+// MB waiting. Once enough is let go of in a short time, collect it, once, when things
+// are quiet.
+//
+// GJS itself runs a full collection about 10 s after anything is let go of, which frees
+// these pictures too; a collection of our own is a second stop of the desktop on top of
+// that one. Up to 1.7.12 it came after 24 MB, so closing or hiding ONE maximized window at
+// 125 % (about 50 MB of pictures) made it, mid-drag or mid-scroll. Now it is only a cap
+// for heavy churn (several big windows within those 10 s), what was let go of longer ago
+// than that is left to GJS, and it waits while a window is dragged or a check times frames.
+const COLLECT_BYTES = 256 * 1024 * 1024;
+const COLLECT_WINDOW_US = 10e6;     // GJS's own collection comes within this
 const COLLECT_QUIET_MS = 1500;
 const COLLECT_EVERY_US = 5e6;
-const collect = {bytes: 0, timer: 0, last: 0};
+const COLLECT_DEFER_US = 10e6;      // waits for a drag at most this long, then collects anyway
+const collect = {bytes: 0, timer: 0, last: 0, since: 0, asked: 0};
 function retire(t) {
     if (!t)
         return;
@@ -1550,20 +1467,37 @@ function retire(t) {
         stopCollecting();    // the glass is going away: GJS collects it in its own time
         return;
     }
+    const now = GLib.get_monotonic_time();
+    // What was let go of before GJS's own last chance to collect it is not counted again.
+    if (!collect.timer && now - collect.since > COLLECT_WINDOW_US) {
+        collect.bytes = 0;
+        collect.since = now;
+    }
     collect.bytes += t.w * t.h * 8;    // colour plus depth and stencil
     if (collect.bytes < COLLECT_BYTES)
         return;
     if (collect.timer)
         GLib.source_remove(collect.timer);
-    const wait = Math.max(COLLECT_QUIET_MS, (collect.last + COLLECT_EVERY_US - GLib.get_monotonic_time()) / 1000);
-    collect.timer = GLib.timeout_add(GLib.PRIORITY_LOW, Math.ceil(wait), () => {
-        collect.timer = 0;
-        collect.bytes = 0;
-        collect.last = GLib.get_monotonic_time();
-        collections++;    // read by the QA tools
-        System.gc();
+    else
+        collect.asked = now;
+    const wait = Math.max(COLLECT_QUIET_MS, (collect.last + COLLECT_EVERY_US - now) / 1000);
+    collect.timer = GLib.timeout_add(GLib.PRIORITY_LOW, Math.ceil(wait), collectNow);
+}
+
+function collectNow() {
+    collect.timer = 0;
+    const now = GLib.get_monotonic_time();
+    // A window being dragged or frames being timed (the speed check): not now, a moment later.
+    if ((dragging || painting.held) && now - collect.asked < COLLECT_DEFER_US) {
+        collect.timer = GLib.timeout_add(GLib.PRIORITY_LOW, COLLECT_QUIET_MS, collectNow);
         return GLib.SOURCE_REMOVE;
-    });
+    }
+    collect.bytes = 0;
+    collect.since = now;
+    collect.last = now;
+    collections++;    // read by the QA tools
+    System.gc();
+    return GLib.SOURCE_REMOVE;
 }
 let collections = 0;
 
@@ -1891,10 +1825,19 @@ class FedoraGlassEffect extends Clutter.Effect {
                 return;
             }
         }
-        this._lens(node, t, box, w, h, o);
+        // Straight onto the screen, or into the picture Clutter keeps (see Keeper), which
+        // is at the screen's scale rounded up (2 at 125 %).
+        const s = screenScale(a);
+        this._lens(node, t, box, w, h, o, a._keeper ? Math.max(1, Math.ceil(s)) : s);
     }
 
-    _lens(node, t, box, w, h, o) {
+    // ps: px drawn per px of the pane, for the thin line along the edge (see edgeLines).
+    _lens(node, t, box, w, h, o, ps) {
+        const px = 1 / Math.max(ps, 0.5);
+        if (px !== this._pxSize) {
+            this._pxSize = px;
+            this._set({px_size: px});
+        }
         if (o !== this._opacity) {
             this._opacity = o;
             this._pipeline.set_color(new Cogl.Color({red: o, green: o, blue: o, alpha: o}));
@@ -1924,7 +1867,7 @@ class FedoraGlassEffect extends Clutter.Effect {
             node.add_child(layer);
             const scale = Clutter.TransformNode.new(scaleMatrix(s));
             layer.add_child(scale);
-            this._lens(scale, t, box, w, h, 255);
+            this._lens(scale, t, box, w, h, 255, s);
             out.painted = true;
             this._lensDirty = false;
             this.keptLens = (this.keptLens ?? 0) + 1;    // read by the QA tools

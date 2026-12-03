@@ -76,6 +76,16 @@ globalThis.fakeMods = {
 let clock = 0;
 globalThis.fake = {now: () => clock, sessionMode: {isLocked: false, connect: () => 1, disconnect() {}}};
 globalThis.logError = () => {};
+// Mutter's laters: a quick return (rebase) starts just before the next frame (extension.js).
+const laters = new Map();
+let nextLater = 1;
+globalThis.global = {compositor: {get_laters: () => ({add: (_t, fn) => { laters.set(nextLater, fn); return nextLater++; },
+    remove: id => laters.delete(id)})}};
+const frame = () => {
+    const now = [...laters.values()];
+    laters.clear();
+    now.forEach(fn => fn());
+};
 
 const {default: FedoraGlassExtension} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
 
@@ -95,6 +105,8 @@ function start(rebase = false) {
     const ext = Object.create(FedoraGlassExtension.prototype);
     ext.path = '/ext';
     ext.enable();
+    if (rebase)
+        frame();
     return ext;
 }
 const tile = () => switches.filter(s => !s.gone)[0];

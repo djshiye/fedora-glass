@@ -4,6 +4,7 @@ the same blur for each part as the extension draws."""
 
 from __future__ import annotations
 
+import math
 import os
 import shutil
 import subprocess
@@ -14,6 +15,10 @@ import pytest
 
 pytest.importorskip("PySide6.QtGui")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes back as a QQuickWindow
+
+from fedoraglass import palette  # noqa: E402
+from fedoraglass.render import glass as render_glass  # noqa: E402
+from fedoraglass.settings import Settings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -163,6 +168,81 @@ def test_app_windows_in_the_preview_get_no_colour_bleed(preview):
     assert len(windows) == 2                    # Files and the terminal
     assert [w.property("bleed") for w in windows] == [0, 0]
     assert any(g.property("bleed") > 0.3 for g in glass if not g.property("rimOnTop"))
+
+
+# ---- the Shell's look (glass.js) ---------------------------------------------------------------
+
+def _shell_dark_glass_over_white(haze: float, ceiling: float, rim: float, veil: tuple) -> list[float]:
+    """glass.js on dark glass over a plain white backdrop, at the middle of a pane: the smoke,
+    the sheen, the ceiling (the area around is white too), then the theme's veil over it."""
+    col = [1.0 * (1 - haze) + g * haze for g in (0.157, 0.157, 0.165)]
+    t = (0 + 0.4) / 1.5                                   # smoothstep(-0.4, 1.1, 0)
+    col = [min(1.0, c + 0.07 * rim * t * t * (3 - 2 * t)) for c in col]
+    cy = ceiling * (0.7 + 0.3 * 0.5)                      # the far side's fall-off, at the middle
+    knee = 0.6 * cy
+    yp = sum(w * c ** 2.2 for w, c in zip((0.2126, 0.7152, 0.0722), col))
+    if yp > knee:
+        room = cy - knee
+        yc = knee + room * (1 - math.exp(-(yp - knee) / room))
+        col = [c * (yc / yp) ** (1 / 2.2) for c in col]
+    r, g, b, a = veil
+    return [v * a + c * (1 - a) for v, c in zip((r, g, b), col)]
+
+
+def test_dark_glass_over_a_white_wallpaper_is_the_desktops_calm_smoke():
+    """Over a bright wallpaper the preview's dark glass is the smoke the desktop draws after
+    Apply (haze, then the brightness ceiling, under the theme's thin veil), not a light grey
+    about twice as bright: the preview ran without either up to 1.7.12."""
+    t = palette.build(Settings(), dark=True)
+    look = render_glass.preview_looks(t)["panel"]
+    veil = tuple(look["veil"])
+    source = f"""
+import QtQuick
+import QtQuick.Window
+import FedoraGlass
+Window {{
+    width: 240; height: 160; visible: true; color: "black"
+    Item {{
+        anchors.fill: parent
+        Rectangle {{ id: back; anchors.fill: parent; color: "white" }}
+        GlassSurface {{
+            x: 20; y: 20; width: 200; height: 120
+            radius: 16
+            backdrop: back
+            iceScale: 0.5
+            refraction: 13; bezel: 8
+            tint: Qt.rgba({veil[0]}, {veil[1]}, {veil[2]}, {veil[3]})
+            glare: {look["highlight"]}; rimStrength: {look["rim"]}; lensShare: 1
+            haze: {look["haze"]}; ceiling: {look["ceiling"]}
+        }}
+    }}
+}}
+"""
+    (got,) = _draw(source, (120, 80))
+    want = _shell_dark_glass_over_white(look["haze"], look["ceiling"], look["rim"], veil)
+    rgb = [int(got[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    assert rgb == pytest.approx(want, abs=3 / 255), (got, [round(w * 255) for w in want])
+
+
+def test_the_preview_takes_each_parts_look_from_the_desktops_numbers(preview):
+    """The panel's glass gets the extension's own numbers (render/glass.py preview_looks): its
+    reflections as strong as its glare, the panel's lens, the smoke and ceiling of dark glass,
+    and the theme's thin veil over it. Behind app windows the lens is a window's."""
+    be = preview.property("be")
+    be.setProperty("previewDark", True)
+    _settle()
+    t = be.property("tokens")
+    look = t["looks"]["panel"]
+    panel = next(it for it in _items(preview) if it.objectName() == "liquidPanel")
+    if not panel.property("glass"):
+        pytest.skip("no panel glass in this test's setup")
+    assert panel.property("glare") == pytest.approx(t["parts"]["panel"]["glare"])
+    assert panel.property("rimStrength") == pytest.approx(look["rim"])
+    assert panel.property("lensShare") == 1
+    assert panel.property("haze") == pytest.approx(look["haze"]) and panel.property("ceiling") == pytest.approx(look["ceiling"])
+    assert panel.property("tint").alphaF() == pytest.approx(look["veil"][3], abs=0.01)
+    windows = [it for it in _items(preview) if it.property("rimOnTop")]
+    assert windows and all(w.property("lensShare") == 0 for w in windows)
 
 
 # ---- dates and times ------------------------------------------------------------------------

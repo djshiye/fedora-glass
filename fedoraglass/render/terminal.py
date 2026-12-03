@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from ..color import Color, ensure_contrast, from_hsl as _from_hsl, hsl as _hsl
+from ..color import Color, ensure_contrast, from_hsl as _from_hsl
 from ..palette import Tokens
 
 ANSI_NAMES = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")

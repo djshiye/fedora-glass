@@ -10,7 +10,9 @@
 // - Nothing is read from the session behind the lock (windows, notifications, apps).
 //   The weather is the one GNOME's own calendar menu already fetched for the owner.
 // - The message is shown as plain text, never as markup.
-// - Anything that goes wrong takes the widgets away and leaves GNOME's lock screen.
+// - Anything that goes wrong takes the widgets away and leaves GNOME's lock screen,
+//   but notifications the owner asked to hide stay hidden while locked (they fail
+//   closed: up to 1.7.12 a weather or battery hiccup brought them back).
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -103,6 +105,7 @@ export class LockWidgets {
         this.cfg = cfg.lock.widgets;
         this._signals = new Signals();
         this._dialogSignals = new Signals();
+        this._noteSignals = new Signals();      // the hidden notifications: kept over an error
         this._dialog = null;
         this._actors = [];
         this._ended = false;
@@ -129,7 +132,22 @@ export class LockWidgets {
             fn();
         } catch (e) {
             console.error(`Fedora Glass: lock screen widgets turned off: ${e}`);
-            this._detach();
+            // The widgets go; hidden notifications stay hidden (fail closed).
+            this._detach({keepHidden: true});
+            this._keepNotificationsHidden();
+        }
+    }
+
+    /** After an error: notifications the owner asked to hide are hidden, whatever failed. */
+    _keepNotificationsHidden() {
+        if (this._ended || !this.cfg?.hideNotifications || this._notifications)
+            return;
+        try {
+            const dialog = Main.screenShield?._dialog;
+            if (dialog)
+                this._hideNotifications(dialog);
+        } catch (e) {
+            console.error(`Fedora Glass: hiding the lock screen notifications: ${e}`);
         }
     }
 
@@ -143,13 +161,16 @@ export class LockWidgets {
         const clock = dialog?._clock;
         if (this._ended || !this._wanted || !clock || dialog === this._dialog)
             return;
-        this._detach();
+        this._detach({keepHidden: this.cfg.hideNotifications});
         this._dialog = dialog;
         this._dialogSignals.on(dialog, 'destroy', () => {
             this._dialog = null;    // our actors went with it
             this._actors = [];
             this._detach();
         });
+        // First, before any widget: one that fails can then not leave them showing.
+        if (this.cfg.hideNotifications)
+            this._hideNotifications(dialog);
         const style = STYLES[this.cfg.style] ?? STYLES.chips;
         const add = (actor, index) => {
             clock.insert_child_at_index(actor, index);
@@ -200,8 +221,6 @@ export class LockWidgets {
             msg.text = this.cfg.message;
             box.add_child(msg);
         }
-        if (this.cfg.hideNotifications)
-            this._hideNotifications(dialog);
         this._tick();
         // GNOME's own lock clock changes on the minute and straight after the PC wakes up
         // (a timer alone sleeps along with the PC, so the greeting and weather were stale
@@ -292,8 +311,9 @@ export class LockWidgets {
     // on, GNOME's own again when it is off. Only shown or hidden, never changed.
     _hideNotifications(dialog) {
         const box = dialog._notificationsBox;
-        if (!box)
+        if (!box || box === this._notifications)
             return;
+        this._showNotifications();      // a box of an earlier dialog
         this._notifications = box;
         box.hide();
         // Hidden ones take no room either: 1.5.7 still lifted the clock to make space for
@@ -302,7 +322,7 @@ export class LockWidgets {
         // And a new one doesn't light up a sleeping screen to show nothing.
         if (typeof box._wakeUpScreenForSource === 'function')
             box._wakeUpScreenForSource = () => {};
-        this._dialogSignals.on(box, 'notify::visible', () => {
+        this._noteSignals.on(box, 'notify::visible', () => {
             if (box.visible && this._notifications === box)
                 box.hide();
         });
@@ -313,12 +333,13 @@ export class LockWidgets {
         if (this._ended)
             return;
         this._safe(() => {
-            this._detach();
+            this._detach({keepHidden: this.cfg.hideNotifications});
             this._attach();
         });
     }
 
-    _detach() {
+    /** The widgets go. Hidden notifications come back unless keepHidden (see _safe). */
+    _detach({keepHidden = false} = {}) {
         if (this._timer)
             GLib.source_remove(this._timer);
         this._timer = 0;
@@ -338,6 +359,21 @@ export class LockWidgets {
         this._weatherId = 0;
         this._weatherClient = null;
         this._dialogSignals.clear();
+        if (!keepHidden)
+            this._showNotifications();
+        for (const a of this._actors) {
+            try {
+                a.destroy();
+            } catch {}   // gone with the dialog
+        }
+        this._actors = [];
+        this._greeting = this._batteryChip = this._weatherChip = null;
+        this._dialog = null;
+    }
+
+    /** GNOME's notifications box as GNOME has it again. */
+    _showNotifications() {
+        this._noteSignals.clear();
         const box = this._notifications;
         this._notifications = null;
         try {
@@ -349,14 +385,6 @@ export class LockWidgets {
                 box._updateVisibility ? box._updateVisibility() : box.show();
             }
         } catch {}   // gone with the dialog
-        for (const a of this._actors) {
-            try {
-                a.destroy();
-            } catch {}   // gone with the dialog
-        }
-        this._actors = [];
-        this._greeting = this._batteryChip = this._weatherChip = null;
-        this._dialog = null;
     }
 
     /** The screen is unlocked: stop updating, but stay on the sheet while it slides away. */

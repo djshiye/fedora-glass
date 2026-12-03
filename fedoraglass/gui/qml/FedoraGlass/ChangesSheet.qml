@@ -48,7 +48,9 @@ Sheet {
     onVisibleChanged: if (!visible) _showing = false
     title: qsTr("What Apply will change")
     subtitle: changes.length === 0
-        ? qsTr("You haven't changed anything since your last Apply. Apply puts the same look on your desktop again.")
+        ? (Backend.hasBackup || !Backend.targetsReady
+           ? qsTr("You haven't changed anything since your last Apply. Apply puts the same look on your desktop again.")
+           : qsTr("Nothing is applied yet. Apply puts this look on your desktop for the first time. Everything it writes is listed below and backed up first."))
         : (changes.length === 1 ? qsTr("1 change not applied yet. Click one to go to it.") : qsTr("%1 changes not applied yet. Click one to go to it.").arg(changes.length))
     iconName: "list"
     buttons: [

@@ -3,3 +3,4 @@ glass.js
 glsl.js
 holdstate.js
 locklook.js
+optics.js

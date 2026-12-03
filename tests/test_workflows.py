@@ -6,6 +6,7 @@ import gzip
 import re
 import stat
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -87,6 +88,24 @@ def test_quick_tests_on_every_pull_request_and_push_to_main():
     assert "python3 -m pytest" in job
 
 
+def test_the_settings_app_tests_run_in_a_job_of_their_own_with_pinned_qt():
+    text = _text("quick-tests.yml")
+    jobs = _jobs(text)
+    assert set(jobs) == {"tests", "gui"}
+    gui = jobs["gui"]
+    assert "timeout-minutes:" in gui and "QT_QPA_PLATFORM: offscreen" in gui
+    assert "-n auto --dist loadfile" in gui and "python3-pytest-xdist" in gui    # about 2 minutes, not 6
+    assert "FEDORAGLASS_REQUIRE: pyside6" in gui          # a missing Qt fails, it does not skip
+    assert "--require-hashes" in gui and "--only-binary=:all:" in gui and ".github/gui-tests-requirements.txt" in gui
+    reqs = (ROOT / ".github/gui-tests-requirements.txt").read_text()
+    pins = re.findall(r"^([A-Za-z0-9_.-]+)==([\d.]+) \\\n\s+--hash=sha256:[0-9a-f]{64}$", reqs, re.M)
+    assert [n for n, _ in pins] == ["PySide6-Essentials", "shiboken6"] and len({v for _, v in pins}) == 1
+    assert reqs.count("--hash=sha256:") == 2
+    # Every action in the file is pinned by commit.
+    for use in re.findall(r"uses:\s*(\S+)", text):
+        assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", use), use
+
+
 def test_packages_workflow_does_not_cancel_a_release():
     text = _text("packages.yml")
     assert "concurrency:" in text
@@ -113,12 +132,32 @@ def test_the_checksum_list_goes_up_after_every_package():
 
 
 def test_pages_publish_can_be_run_again():
-    """Re-run failed jobs adds artifacts to the same run: one name per attempt, on both ends."""
+    """Re-run failed jobs adds artifacts to the same run: one name per attempt for the upload,
+    and deploy takes the name the upload used (a re-run of only deploy has a higher attempt)."""
     text = _text("dnf-repo.yml")
-    assert text.count("github-pages-${{ github.run_attempt }}") == 2
+    jobs = _jobs(text)
+    assert "artifact: github-pages-${{ github.run_attempt }}" in jobs["publish"]
     up = text[text.index("actions/upload-pages-artifact@"):]
-    assert "name: github-pages-${{ github.run_attempt }}" in up.split("- id: deploy")[0]
-    assert "artifact_name: github-pages-${{ github.run_attempt }}" in text[text.index("actions/deploy-pages@"):]
+    assert "name: github-pages-${{ github.run_attempt }}" in up
+    dep = jobs["deploy"]
+    assert "artifact_name: ${{ needs.publish.outputs.artifact }}" in dep
+    assert "run_attempt" not in dep
+
+
+def test_pages_deploy_is_its_own_job_after_the_upload():
+    """deploy-pages in the same job as the upload asked for the artifact before GitHub listed it
+    (1.7.10, 1.7.11): the deploy is a job of its own, as GitHub documents, and only it gets the
+    Pages rights."""
+    text = _text("dnf-repo.yml")
+    jobs = _jobs(text)
+    publish, deploy = jobs["publish"], jobs["deploy"]
+    assert "upload-pages-artifact@" in publish and "deploy-pages@" not in publish
+    assert "environment" not in publish and "pages: write" not in publish and "id-token" not in publish
+    assert "needs: [publish]" in deploy or "needs: publish" in deploy
+    assert "deploy-pages@" in deploy and "pages: write" in deploy and "id-token: write" in deploy
+    assert "name: github-pages" in deploy and "steps.deploy.outputs.page_url" in deploy
+    assert "checkout" not in deploy
+    assert "github.repository == 'djshiye/fedora-glass'" in deploy
 
 
 def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():
@@ -475,12 +514,46 @@ def test_pinned_images_checker_is_quiet_when_the_pins_are_current(tmp_path):
     assert r.returncode == 0 and "::error" not in r.stdout and "fedora:44 is current" in r.stdout
 
 
-def test_pinned_images_checker_names_the_new_digest_and_where_to_put_it(tmp_path):
+def _aged(tmp_path, days: int):
+    """Makes tmp_path a git repository whose one commit (the pins) is `days` old."""
+    when = f"{int(time.time()) - days * 86400} +0000"
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when,
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
+    for cmd in (["init", "-q"], ["add", "wf.yml"], ["commit", "-q", "-m", "pins"]):
+        subprocess.run(["git", "-C", str(tmp_path), *cmd], env=env, check=True, capture_output=True)
+
+
+def test_pinned_images_checker_only_warns_for_a_young_pin_that_has_moved(tmp_path):
+    wf = f"jobs:\n  a:\n    container: fedora:44@{OLD}  # pinned\n  b:\n    container: archlinux@{OLD}\n"
+    (tmp_path / "wf.yml").write_text(wf)
+    _aged(tmp_path, 20)
+    r = _pinned_check(tmp_path, wf, {"fedora:44": NEW, "archlinux:latest": OLD})
+    assert r.returncode == 0 and "::error" not in r.stdout
+    assert "::warning" in r.stdout and f"change {OLD} to {NEW}" in r.stdout and "archlinux:latest is current" in r.stdout
+
+
+def test_pinned_images_checker_does_not_fail_when_it_cannot_tell_the_age(tmp_path):
+    wf = f"jobs:\n  a:\n    container: fedora:44@{OLD}\n"       # not in a git repository
+    r = _pinned_check(tmp_path, wf, {"fedora:44": NEW})
+    assert r.returncode == 0 and "::warning" in r.stdout and "unknown age" in r.stdout
+
+
+def test_pinned_images_checker_names_the_new_digest_of_a_stale_pin_and_where_to_put_it(tmp_path):
     wf = f"jobs:\n  a:\n    container: fedora:44@{OLD}  # pinned\n  b:\n    container: ubuntu:26.04@{OLD}\n"
+    (tmp_path / "wf.yml").write_text(wf)
+    _aged(tmp_path, 120)
     r = _pinned_check(tmp_path, wf, {"fedora:44": NEW, "ubuntu:26.04": OLD})
     assert r.returncode == 1
     assert "::error" in r.stdout and f"change {OLD} to {NEW}" in r.stdout and "line=3" in r.stdout
-    assert "title=fedora:44 has a newer image" in r.stdout and "ubuntu:26.04 is current" in r.stdout
+    assert "title=fedora:44 pin is 120 days old" in r.stdout and "ubuntu:26.04 is current" in r.stdout
+
+
+def test_pinned_images_job_looks_at_history_and_writes_a_summary_not_an_error():
+    text = _text("pinned-images.yml")
+    assert "fetch-depth: 0" in text
+    script = (PKG / "check-pinned-images.sh").read_text()
+    assert "GITHUB_STEP_SUMMARY" in script and "::warning" in script and "PIN_MAX_AGE_DAYS:-90" in script
 
 
 def test_pinned_images_checker_refuses_what_it_cannot_check(tmp_path):
@@ -585,9 +658,12 @@ def test_dependabot_and_issue_form_and_security_policy():
     assert dep.count("interval: weekly") == 2 and dep.count("groups:") == 2 and "cooldown:" in dep
     assert '"/.github/actions/*"' in dep and '"/qa/desktop"' in dep
     form = (ROOT / ".github/ISSUE_TEMPLATE/bug.yml").read_text()
-    for field in ("Linux", "GNOME version", "Fedora Glass version", "What happened", "Screenshot"):
+    for field in ("Bug report", "Linux", "GNOME version", "Fedora Glass version", "What happened", "Screenshot"):
         assert f"label: {field}\n" in form
     assert "security/advisories/new" in (ROOT / "SECURITY.md").read_text()
+    # Everyone is pointed to `fedora-glass report`, which leaves the person out.
+    assert "fedora-glass report" in form and "fedora-glass report" in (ROOT / "SECURITY.md").read_text()
+    assert "fedora-glass report" in (ROOT / "README.md").read_text() and "fedora-glass report" in (ROOT / "pages/index.html").read_text()
 
 
 # ---- the three packages agree --------------------------------------------------------------
@@ -647,7 +723,10 @@ def test_install_tree_ships_unchecked_hash_byte_code_and_the_metainfo(tmp_path):
     assert not list(code.rglob("stray*.pyc"))
     pycs = list(code.rglob("*.pyc"))
     assert len(pycs) > 20
-    tag = sys.implementation.cache_tag
+    # The tag the script itself recorded (whichever python3 it found first), not the pytest
+    # interpreter's: a venv with another Python must not turn this red.
+    tag = (dest / "usr/share/fedora-glass/bytecode-tag").read_text().strip()
+    assert re.fullmatch(r"[a-z]+-\d+", tag), tag
     assert all(p.name.endswith(f".{tag}.pyc") for p in pycs)
     # unchecked-hash: flags 0b01 (hash based, source not checked), the same bytes every build.
     assert all(int.from_bytes(p.read_bytes()[4:8], "little") == 1 for p in pycs)

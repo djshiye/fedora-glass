@@ -1,7 +1,7 @@
 import QtQuick
 import FedoraGlass.Core
 
-// Speed: how the glass quality is chosen, what the desktop is drawing right now, and a
+// Glass quality: how the glass quality is chosen, what the desktop is drawing right now, and a
 // short check that measures how smoothly each level runs on this PC.
 Card {
     id: root
@@ -71,18 +71,19 @@ Card {
         // One row: what decides the quality, the choice, and the check.
         Item {
             width: parent.width
-            height: Math.max(headCol.implicitHeight, 40)
-            readonly property bool narrow: width < 460
+            // Too narrow for the words and the controls side by side: the controls go under the words,
+            // so the one-line explanation is never dropped.
+            readonly property bool narrow: width < 520
+            height: narrow ? headCol.implicitHeight + 10 + controls.height : Math.max(headCol.implicitHeight, 40)
             Column {
                 id: headCol
-                anchors.left: parent.left
-                anchors.right: controls.left
-                anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
+                x: 0
+                y: parent.narrow ? 0 : (parent.height - height) / 2
+                width: parent.narrow ? parent.width : parent.width - controls.width - 16
                 spacing: 2
                 Row {
                     spacing: 10
-                    Text { text: qsTr("Speed"); color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { objectName: "speedTitle"; text: qsTr("Glass quality"); color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     ResetButton {
                         objectName: "cardReset"
                         readonly property var keys: ["glass_quality", "lighter_on_battery"]
@@ -94,7 +95,7 @@ Card {
                     }
                 }
                 Text {
-                    visible: !parent.parent.narrow
+                    objectName: "speedCaption"
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textFaint
@@ -104,8 +105,8 @@ Card {
             }
             Row {
                 id: controls
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+                x: parent.narrow ? 0 : parent.width - width
+                y: parent.narrow ? headCol.height + 10 : (parent.height - height) / 2
                 spacing: 6
                 LgDropdown {
                     objectName: "speedQuality"
@@ -137,6 +138,16 @@ Card {
                     Accessible.name: qsTr("Check speed")
                 }
             }
+        }
+        // Why "Check speed" is greyed out, said out loud instead of only on hover.
+        Text {
+            objectName: "speedCheckWhy"
+            visible: !checkBtn.enabled && !root.running
+            width: parent.width
+            wrapMode: Text.WordWrap
+            color: Theme.textFaint
+            font.pixelSize: Theme.fsSmall
+            text: checkBtn.tip
         }
         SwitchRow {
             objectName: "lighterOnBattery"

@@ -91,8 +91,10 @@ def test_the_message_is_plain_text_and_the_panel_is_only_read_for_the_weather():
 
 def test_widgets_fall_back_to_gnomes_lock_screen_on_errors():
     safe = JS[JS.index("    _safe(fn) {"):JS.index("    get _wanted() {")]
-    assert "console.error" in safe and "this._detach();" in safe
-    detach = JS[JS.index("    _detach() {"):JS.index("    /** The screen is unlocked")]
+    # The widgets go, but hidden notifications stay hidden (they fail closed; see
+    # tests/js/lockwidgets-fail-closed.test.mjs).
+    assert "console.error" in safe and "this._detach({keepHidden: true});" in safe
+    detach = JS[JS.index("    _detach({keepHidden"):JS.index("    /** The screen is unlocked")]
     # Timers, D-Bus, the weather listener and GNOME's notifications all go back.
     for gone in ("GLib.source_remove(this._timer)", "this._cancel?.cancel()", "this._battery?.disconnect(",
                  "this._weatherClient?.disconnect(", "_updateVisibility", "a.destroy()"):

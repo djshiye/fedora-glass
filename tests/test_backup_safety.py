@@ -225,7 +225,7 @@ def test_apply_on_a_full_disk_says_the_part_failed(fake_env, monkeypatch):
     _full_disk_for_the_manifest(monkeypatch)
     res = {r.target: r for r in eng.apply(Settings())}
     assert res["u"].status == "failed"
-    assert res["u"].message.count("No space left on device") == 1
+    assert res["u"].message.count("Your disk is full") == 1
 
 
 def test_restore_on_a_full_disk_says_so_and_can_run_again(fake_env, monkeypatch):
@@ -234,7 +234,7 @@ def test_restore_on_a_full_disk_says_so_and_can_run_again(fake_env, monkeypatch)
     eng.apply(Settings())
     _full_disk_for_the_manifest(monkeypatch)
     problems = eng.revert()
-    assert len(problems) == 1 and "No space left on device" in problems[0]
+    assert len(problems) == 1 and "Your disk is full" in problems[0]
     assert g4.read_text() == "/* my own gtk4 */\n"
     monkeypatch.undo()              # space freed
     assert eng.revert() == []

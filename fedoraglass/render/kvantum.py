@@ -182,7 +182,7 @@ def box(sh: Sheet, name: str, state: str, look: Look, F: float, *,
     W = 8.0
     for side in SIDES:
         top_row, bottom_row = side.startswith("top"), side.startswith("bottom")
-        left_col, right_col = side.endswith("left"), side.endswith("right")
+        right_col = side.endswith("right")
         if side in ("topleft", "topright", "bottomleft", "bottomright"):
             flip = ("x" if right_col else "") + ("y" if bottom_row else "")
             sh.piece(f"{pid}-{side}", F, F, _corner(sh, F, look, rounded, top_row), flip)

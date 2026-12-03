@@ -14,6 +14,7 @@
 // can ask for the glass back (pausestate.js).
 
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -35,6 +36,7 @@ import {Speed} from './speed.js';
 import {GlassManager} from './surfaces.js';
 import {UserThemesTidy} from './themetidy.js';
 import {effectiveConfig} from './tuning.js';
+import {UpdateNote} from './updatenote.js';
 import {Windows, allSolid} from './windows.js';
 
 // GNOME switches this extension off and straight on again whenever an extension that was
@@ -117,6 +119,13 @@ export default class FedoraGlassExtension extends Extension {
                 throw failed;
         }));
         this._modeId = Main.sessionMode.connect('updated', () => this._sync());
+        // After an update put the look back at login: one note that it did (updatenote.js).
+        try {
+            this._updateNote = new UpdateNote(this.metadata?.['version-name'], `${this.path}/glass-symbolic.svg`);
+        } catch (e) {
+            console.error(`Fedora Glass: no update note: ${e}`);
+            this._updateNote = null;
+        }
         // User Themes leaves a listener behind at every lock (see themetidy.js).
         try {
             this._tidy = new UserThemesTidy();
@@ -124,7 +133,36 @@ export default class FedoraGlassExtension extends Extension {
             console.error(`Fedora Glass: no User Themes tidy-up: ${e}`);
             this._tidy = null;
         }
+        // A quick return is GNOME's rebase: at the first lock it switches this extension
+        // off and on once for each extension before it that leaves for the lock screen
+        // (Dash to Panel, User Themes, ...), all before the lock screen's first frame. Up
+        // to 1.7.12 each turn built the lock screen glass, its stylesheet and widgets
+        // anew, only for the next turn to take them down. Now they are built once, by the
+        // last turn, just before the next frame. A plain start (login, switched on by
+        // hand after a while) builds at once, as before.
+        if (back && this._syncSoon())
+            return;
         this._sync();
+    }
+
+    /** Runs _sync just before the next frame; false if that can't be asked for. */
+    _syncSoon() {
+        try {
+            this._syncLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                this._syncLater = 0;
+                try {
+                    this._sync();
+                } catch (e) {
+                    logError(e, 'Fedora Glass: starting after a quick restart');
+                }
+                return GLib.SOURCE_REMOVE;
+            });
+            return Boolean(this._syncLater);
+        } catch (e) {
+            console.error(`Fedora Glass: starting at once: ${e}`);
+            this._syncLater = 0;
+            return false;
+        }
     }
 
     _sync() {
@@ -482,9 +520,22 @@ export default class FedoraGlassExtension extends Extension {
     // GNOME keeps this extension on while the screen is locked (session-modes has
     // "unlock-dialog") for the glass lock screen; _sync switches the rest off then.
     disable() {
+        // Switched off again before the start above ran (the next turn of a rebase).
+        if (this._syncLater) {
+            try {
+                global.compositor.get_laters().remove(this._syncLater);
+            } catch {}
+        }
+        this._syncLater = 0;
         if (this._modeId)
             Main.sessionMode.disconnect(this._modeId);
         this._modeId = 0;
+        try {
+            this._updateNote?.destroy();
+        } catch (e) {
+            logError(e, 'Fedora Glass: dropping the update note');
+        }
+        this._updateNote = null;
         // Each part goes even if one before it fails to: up to 1.7.8 one that threw here
         // left the glass, its file watchers and safe mode running after the switch-off.
         try {

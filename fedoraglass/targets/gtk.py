@@ -151,7 +151,11 @@ class Gtk3(Target):
                         gtk3.render(t, on_light_glass) + headerbar.gtk3_css(ctx.settings, t, least))
         if kept:
             return [css, *gedit_scheme(ctx.env, dark)]
-        return [GSet("org.gnome.desktop.interface", "gtk-theme", f"'{gtk3.theme_name(t)}'"), css]
+        # A GTK theme the user picks after Apply (in Tweaks) stays theirs: a dark/light switch
+        # leaves it, and Restore keeps it. Their own Apply sets adw-gtk3 again, and Restore
+        # then gives back that latest choice.
+        return [GSet("org.gnome.desktop.interface", "gtk-theme", f"'{gtk3.theme_name(t)}'",
+                     keep_user_change=True, picked=True, own_apply_only=True), css]
 
 
 class Flatpak(Target):

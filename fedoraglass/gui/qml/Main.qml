@@ -35,6 +35,12 @@ Window {
         }
     }
     readonly property var pageInfo: pageList.find(p => p.id === page) || pageList[0]
+    // The line beside the page title. Apps says what Apply will do, which changes as targets load.
+    readonly property string pageSub: page === "apps"
+        ? (Backend.targetsReady
+           ? qsTr("%1 will be themed when you Apply. Anything not installed is skipped.").arg(Backend.activeTargetCount)
+           : qsTr("Checking what's installed…"))
+        : pageInfo.sub
     function pageItem(id) {
         for (let i = 0; i < pageRepeater.count; ++i) {
             const l = pageRepeater.itemAt(i)
@@ -342,7 +348,8 @@ Window {
                         anchors.baseline: parent.children[1].baseline
                     }
                     Text {
-                        text: win.pageInfo.sub
+                        objectName: "pageSub"
+                        text: win.pageSub
                         visible: text.length > 0
                         color: Theme.textFaint
                         font.pixelSize: 13
@@ -942,15 +949,18 @@ Window {
                     LgButton {
                         id: applyButton
                         objectName: "applyButton"
-                        // While the Re-apply banner shows, it is the one call to action.
-                        kind: lostBanner.shown ? "secondary" : "primary"
+                        // While the Re-apply banner shows, it is the one call to action. When everything is
+                        // already applied it is calmer (but still works: re-applying is useful after an update).
+                        readonly property bool upToDate: footerStatus.phase === "done"
+                        kind: lostBanner.shown || upToDate ? "secondary" : "primary"
                         text: qsTr("Apply")
                         iconName: "check"
                         leftPadding: 18
                         rightPadding: 22
                         enabled: !Backend.busy
                         busy: Backend.busyKind === "apply"
-                        tip: qsTr("Save and apply the look everywhere (Ctrl+Enter)")
+                        tip: upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
+                                      : qsTr("Save and apply the look everywhere (Ctrl+Enter)")
                         onClicked: Backend.apply()
                     }
                 }

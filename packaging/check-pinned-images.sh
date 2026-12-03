@@ -10,8 +10,24 @@
 # Read-only: it asks the registry's public API for a manifest digest (no login, no secrets) and
 # prints GitHub annotations. Docker Hub official images only (`fedora`, `ubuntu`, `archlinux`):
 # any other registry in a `container:` line is reported as unsupported rather than skipped.
-# Exit 0: all pins are current. 1: at least one pin is out of date. 2: a registry could not be asked.
+# Tags like archlinux and fedora:rawhide move every week or day on purpose, so a newer image is
+# only a ::warning (and a line in the job summary) until the pin is older than PIN_MAX_AGE_DAYS
+# (default 90): the age is the date of the commit that put the digest into the file (git log), so
+# the checkout needs history. An age that can't be found counts as young. A pin that is missing,
+# or a registry that can't be asked, still fails.
+# Exit 0: all pins are current or only a little behind. 1: a pin is stale (or missing). 2: a registry could not be asked.
 set -eu
+
+max_age="${PIN_MAX_AGE_DAYS:-90}"
+case "$max_age" in ''|*[!0-9]*) max_age=90 ;; esac
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+# pin_age_days FILE DIGEST -> whole days since the commit that last changed that digest in FILE
+pin_age_days() {
+    when="$(git -C "$(dirname "$1")" log -1 --format=%ct -S"$2" -- "$(basename "$1")" 2>/dev/null)" || return 0
+    [ -n "$when" ] || return 0
+    echo $(( ($(date +%s) - when) / 86400 ))
+}
 
 ACCEPT='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
 HUB_AUTH='https://auth.docker.io/token?service=registry.docker.io'
@@ -64,8 +80,15 @@ for file in "$@"; do
         if [ "$now" = "$pinned" ]; then
             echo "$name:$tag is current ($pinned)"
         else
-            echo "::error file=$file,line=$line,title=$name:$tag has a newer image::In $file line $line change $pinned to $now (the registry serves it for $name:$tag now), run the tests, and commit."
-            stale=1
+            msg="In $file line $line change $pinned to $now (the registry serves it for $name:$tag now), run the tests, and commit."
+            age="$(pin_age_days "$file" "$pinned")"
+            if [ -n "$age" ] && [ "$age" -gt "$max_age" ]; then
+                echo "::error file=$file,line=$line,title=$name:$tag pin is $age days old::$msg"
+                stale=1
+            else
+                echo "::warning file=$file,line=$line,title=$name:$tag has a newer image::Not urgent (pin is ${age:-of unknown age} days old, limit $max_age). $msg"
+                echo "- $name:$tag has a newer image (pin is ${age:-?} days old, fails after $max_age): $file line $line, $pinned -> $now" >> "$summary"
+            fi
         fi
     done < "$list"
 done

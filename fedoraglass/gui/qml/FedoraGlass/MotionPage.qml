@@ -109,8 +109,8 @@ SettingsPage {
                     return p && p !== "off" && p !== "gnome"
                 })
                 opacity: enabled ? 1 : 0.5
-                Text { id: speedLabel; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Speed"); color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium }
-                Text { id: slower; x: 90; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Slower"); color: Theme.textFaint; font.pixelSize: Theme.fsSmall }
+                Text { id: speedLabel; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Animation speed"); color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium }
+                Text { id: slower; x: speedLabel.implicitWidth + 16; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Slower"); color: Theme.textFaint; font.pixelSize: Theme.fsSmall }
                 Text { id: faster; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Faster"); color: Theme.textFaint; font.pixelSize: Theme.fsSmall }
                 LgSlider {
                     anchors.left: slower.right; anchors.leftMargin: 12

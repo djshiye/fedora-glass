@@ -84,7 +84,6 @@ Card {
             from: 0.1; to: 1
             format: (v) => qsTr("%1% solid").arg(Math.round(v * 100))
             onChanged: (v) => Backend.headerOpacity = v
-            autoText: qsTr("Window")
             autoTip: qsTr("The header bar uses the same glass as the rest of the window")
             resetTip: qsTr("Go back to the same glass as the rest of the window")
             tip: qsTr("Sets how much of the desktop shows through the bar at the top of app windows. Left is clearer, right is more solid.")

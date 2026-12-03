@@ -222,7 +222,6 @@ def resolve_accent(settings: Settings, system_accent: str | None) -> Color:
 def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -> Tokens:
     s = settings.normalized()
     f = s.frost
-    tint = Color.hex(s.tint)
     accent = resolve_accent(s, system_accent)
 
     if dark:

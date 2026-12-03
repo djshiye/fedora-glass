@@ -13,6 +13,9 @@ Card {
     padding: 20
     height: implicitHeight
 
+    // "Save this look…": the card cannot save by itself, Home opens the naming sheet.
+    signal saveRequested()
+
     readonly property var looks: Backend.savedLooks
     readonly property bool hasLooks: looks.length > 0
     readonly property bool follows: Backend.scheme === "auto"
@@ -44,7 +47,7 @@ Card {
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
                 text: !card.hasLooks
-                      ? qsTr("Save two looks to switch between them with GNOME's light and dark style.")
+                      ? qsTr("Save one look for the light style and one for the dark style. Then GNOME's style switch swaps them.")
                       : card.follows
                       ? qsTr("When GNOME turns light or dark, the matching look goes on your desktop without Apply.")
                       : qsTr("Works only when the style is set to Auto (under Colour), so it follows GNOME.")
@@ -52,6 +55,17 @@ Card {
                 font.pixelSize: Theme.fsSmall + 1
                 lineHeight: 1.1
             }
+        }
+
+        LgButton {
+            objectName: "dayNightSave"
+            visible: !card.hasLooks
+            kind: "secondary"
+            iconName: "plus"
+            leftPadding: 12; rightPadding: 14
+            text: qsTr("Save this look…")
+            tip: qsTr("Keep the look you have now under a name. Do it once for light and once for dark.")
+            onClicked: card.saveRequested()
         }
 
         Row {
