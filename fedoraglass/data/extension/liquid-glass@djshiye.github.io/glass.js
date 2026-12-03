@@ -726,25 +726,35 @@ void main() {
     float keep = slope > 0.0 && th > 0.01 ? unfold(x, th, bevel, lens_share, deep * tch) : 1.0;
     vec2 thru = Rt.xy * th / max(-Rt.z, 0.2) * keep;
     vec4 col;
+    // The rainbow's two ends, worked out first (maths only): where they lie less than
+    // about a third of a px apart, the split cannot be seen (least of all through the
+    // blur) and one read does instead of five (three on lighter glass). On Liquid that
+    // is the inner part of the bevel, a third to a half of its px.
+    float B = 0.08 * dispersion;   // crown glass is ~0.004, dense flint ~0.015: exaggerated, as Apple does
+    bool split = dispersion > 0.001 && slope > 0.02 && cheap < 0.5 && th > 0.01;
+    vec2 o450 = vec2(0.0), oRed = vec2(0.0);
+    if (split) {
+        o450 = throughGlass(N, cauchy(0.45, B), th) * keep;
+        oRed = throughGlass(N, cauchy(lite > 0.5 ? 0.63 : 0.65, B), th) * keep;
+        split = dot(o450 - oRed, o450 - oRed) >= 0.1225;      // 0.35 px
+    }
     if (th > 0.01) {
-        if (dispersion > 0.001 && slope > 0.02 && cheap < 0.5 && lite > 0.5) {
+        if (split && lite > 0.5) {
             // Lighter glass: three wavelengths keep the rainbow edge at 3/5 of the reads.
-            float B = 0.08 * dispersion;
-            vec4 s450 = at(pxi + throughGlass(N, cauchy(0.45, B), th) * keep);
+            vec4 s450 = at(pxi + o450);
             vec4 s550 = at(pxi + thru);
-            vec4 s630 = at(pxi + throughGlass(N, cauchy(0.63, B), th) * keep);
+            vec4 s630 = at(pxi + oRed);
             col.r = (0.15 * s550.r + s630.r) / 1.15;
             col.g = s550.g;
             col.b = (s450.b + 0.15 * s550.b) / 1.15;
             col.a = (s450.a + s550.a + s630.a) / 3.0;
-        } else if (dispersion > 0.001 && slope > 0.02 && cheap < 0.5) {
+        } else if (split) {
             // Five wavelengths, each refracted by its own index, then mixed back to RGB.
-            float B = 0.08 * dispersion;   // crown glass is ~0.004, dense flint ~0.015: exaggerated, as Apple does
-            vec4 s450 = at(pxi + throughGlass(N, cauchy(0.45, B), th) * keep);
+            vec4 s450 = at(pxi + o450);
             vec4 s500 = at(pxi + throughGlass(N, cauchy(0.50, B), th) * keep);
             vec4 s550 = at(pxi + thru);
             vec4 s600 = at(pxi + throughGlass(N, cauchy(0.60, B), th) * keep);
-            vec4 s650 = at(pxi + throughGlass(N, cauchy(0.65, B), th) * keep);
+            vec4 s650 = at(pxi + oRed);
             col.r = (0.05 * s450.r + 0.15 * s550.r + 0.85 * s600.r + s650.r) / 2.05;
             col.g = (0.6 * s500.g + s550.g + 0.35 * s600.g) / 1.95;
             col.b = (s450.b + 0.4 * s500.b) / 1.4;

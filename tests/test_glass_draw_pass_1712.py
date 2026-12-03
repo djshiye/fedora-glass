@@ -75,3 +75,22 @@ def test_liquid_veil_box_alone_skips_both_searches():
     # Now neither does, in the band by the rim or further in.
     assert not (glow > 0.0005 + 2.6 * chroma or mirror > 0.0005 + 1.6 * chroma)
     assert not (LIQUID_TEXT_SHADE * smoothstep(0.01, 0.12, min(box)) > 0.002)
+
+
+# Finding glass-look-6 -------------------------------------------------------------
+
+
+def test_dispersion_reads_once_where_its_rainbow_is_under_a_third_of_a_px():
+    s = main_body()
+    i = s.index("bool split = ")
+    gate = s[i:s.index("if (th > 0.01) {", i)]
+    # The two ends are pure maths, worked out before any read.
+    assert "at(" not in gate
+    assert "o450 = throughGlass(N, cauchy(0.45, B), th) * keep;" in gate
+    assert "oRed = throughGlass(N, cauchy(lite > 0.5 ? 0.63 : 0.65, B), th) * keep;" in gate
+    assert "split = dot(o450 - oRed, o450 - oRed) >= 0.1225;" in gate
+    block = s[s.index("if (th > 0.01) {", i):s.index("if (solid > 0.5)", i)]
+    assert "if (split && lite > 0.5) {" in block and "} else if (split) {" in block
+    # The two ends are reused, not refracted again.
+    assert "cauchy(0.45" not in block and "cauchy(0.65" not in block and "cauchy(0.63" not in block
+    assert "at(pxi + o450)" in block and "at(pxi + oRed)" in block
