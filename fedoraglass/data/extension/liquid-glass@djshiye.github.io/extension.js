@@ -36,6 +36,7 @@ import {Speed} from './speed.js';
 import {GlassManager} from './surfaces.js';
 import {UserThemesTidy} from './themetidy.js';
 import {effectiveConfig} from './tuning.js';
+import {UpdateNote} from './updatenote.js';
 import {Windows, allSolid} from './windows.js';
 
 // GNOME switches this extension off and straight on again whenever an extension that was
@@ -118,6 +119,13 @@ export default class FedoraGlassExtension extends Extension {
                 throw failed;
         }));
         this._modeId = Main.sessionMode.connect('updated', () => this._sync());
+        // After an update put the look back at login: one note that it did (updatenote.js).
+        try {
+            this._updateNote = new UpdateNote(this.metadata?.['version-name'], `${this.path}/glass-symbolic.svg`);
+        } catch (e) {
+            console.error(`Fedora Glass: no update note: ${e}`);
+            this._updateNote = null;
+        }
         // User Themes leaves a listener behind at every lock (see themetidy.js).
         try {
             this._tidy = new UserThemesTidy();
@@ -522,6 +530,12 @@ export default class FedoraGlassExtension extends Extension {
         if (this._modeId)
             Main.sessionMode.disconnect(this._modeId);
         this._modeId = 0;
+        try {
+            this._updateNote?.destroy();
+        } catch (e) {
+            logError(e, 'Fedora Glass: dropping the update note');
+        }
+        this._updateNote = null;
         // Each part goes even if one before it fails to: up to 1.7.8 one that threw here
         // left the glass, its file watchers and safe mode running after the switch-off.
         try {

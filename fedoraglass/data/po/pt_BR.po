@@ -97,6 +97,10 @@ msgstr "Pausado"
 msgid "Safe mode"
 msgstr "Modo seguro"
 
+#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/updatenote.js:86
+msgid "Fedora Glass updated to {version}"
+msgstr "Fedora Glass atualizado para a versão {version}"
+
 #: fedoraglass/distro.py:35
 msgid "remove the {package} package"
 msgstr "remover o pacote {package}"

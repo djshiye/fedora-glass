@@ -121,7 +121,8 @@ const STUBS = {
         Icon: globalThis.fake?.St?.Icon ?? class {}};`,
     'resource/main.js': `export const layoutManager = globalThis.fake.layoutManager ??
             {uiGroup: globalThis.fake.ui, findMonitorForActor: () => null};
-        export const messageTray = null;
+        export const messageTray = globalThis.fake?.messageTray ?? null;
+        export const notify = (...a) => globalThis.fake?.notify?.(...a);
         export const wm = globalThis.fake.wm;
         export const panel = globalThis.fake.panel ?? {statusArea: {}};
         export const extensionManager = globalThis.fake.extensionManager;
@@ -132,6 +133,10 @@ const STUBS = {
         export const screenShield = globalThis.fake.screenShield;`,
     'resource/quickSettings.js': `export const QuickToggle = globalThis.fake.QuickToggle ?? class {};
         export const SystemIndicator = globalThis.fake.SystemIndicator ?? class {};`,
+    // GNOME's notifications (updatenote.js): what is shown goes to fake.notes.
+    'resource/messageTray.js': `export class Source { constructor(p) { Object.assign(this, p); }
+            addNotification(n) { (globalThis.fake.notes ??= []).push(n); } }
+        export class Notification { constructor(p) { Object.assign(this, p); } }`,
     'resource/background.js': 'export const BackgroundManager = globalThis.fake.BackgroundManager ?? class {};',
     'resource/fileUtils.js': 'export const loadInterfaceXML = () => "";',
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',

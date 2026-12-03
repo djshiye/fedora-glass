@@ -6,6 +6,7 @@ import GLib from 'gi://GLib';
 const WORDS = {
     "de": {
         "Everything is set in the Fedora Glass app, with a live preview.": "Alles wird in der Fedora-Glass-App eingestellt, mit Live-Vorschau.",
+        "Fedora Glass updated to {version}": "Fedora Glass wurde auf {version} aktualisiert",
         "Glass": "Glas",
         "Good afternoon": "Guten Tag",
         "Good evening": "Guten Abend",
@@ -19,6 +20,7 @@ const WORDS = {
     },
     "es": {
         "Everything is set in the Fedora Glass app, with a live preview.": "Todo se configura en la aplicación Fedora Glass, con vista previa en vivo.",
+        "Fedora Glass updated to {version}": "Fedora Glass actualizado a la versión {version}",
         "Glass": "Cristal",
         "Good afternoon": "Buenas tardes",
         "Good evening": "Buenas noches",
@@ -32,6 +34,7 @@ const WORDS = {
     },
     "fr": {
         "Everything is set in the Fedora Glass app, with a live preview.": "Tout se règle dans l’application Fedora Glass, avec un aperçu en direct.",
+        "Fedora Glass updated to {version}": "Fedora Glass mis à jour vers la version {version}",
         "Glass": "Verre",
         "Good afternoon": "Bon après-midi",
         "Good evening": "Bonsoir",
@@ -45,6 +48,7 @@ const WORDS = {
     },
     "it": {
         "Everything is set in the Fedora Glass app, with a live preview.": "Tutto si imposta nell'app Fedora Glass, con un'anteprima dal vivo.",
+        "Fedora Glass updated to {version}": "Fedora Glass aggiornato alla versione {version}",
         "Glass": "Vetro",
         "Good afternoon": "Buon pomeriggio",
         "Good evening": "Buonasera",
@@ -58,6 +62,7 @@ const WORDS = {
     },
     "pt_BR": {
         "Everything is set in the Fedora Glass app, with a live preview.": "Tudo é configurado no app Fedora Glass, com prévia ao vivo.",
+        "Fedora Glass updated to {version}": "Fedora Glass atualizado para a versão {version}",
         "Glass": "Vidro",
         "Good afternoon": "Boa tarde",
         "Good evening": "Boa noite",
