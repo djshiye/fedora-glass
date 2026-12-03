@@ -101,88 +101,88 @@ msgstr "Abgesicherter Modus"
 msgid "remove the {package} package"
 msgstr "Paket {package} entfernen"
 
-#: fedoraglass/engine.py:1108
+#: fedoraglass/engine.py:1113
 msgid "Flatpak overrides: {error}"
 msgstr "Flatpak-Überschreibungen: {error}"
 
-#: fedoraglass/engine.py:1142
+#: fedoraglass/engine.py:1147
 msgid "is now a folder, left as it is"
 msgstr "ist jetzt ein Ordner, unverändert gelassen"
 
-#: fedoraglass/engine.py:1153
+#: fedoraglass/engine.py:1158
 msgid "{path}: the saved copy of your original was lost, so this file was left as it is (it may still have the Fedora Glass look)"
 msgstr "{path}: Die gespeicherte Kopie des Originals ging verloren, deshalb wurde diese Datei unverändert gelassen (sie hat womöglich noch den Fedora-Glass-Look)"
 
-#: fedoraglass/engine.py:1219
+#: fedoraglass/engine.py:1224
 msgid "{path}: changed since Apply and can't be read, so it was left as it is"
 msgstr "{path}: Seit dem Anwenden geändert und nicht lesbar, deshalb unverändert gelassen"
 
-#: fedoraglass/engine.py:1245
+#: fedoraglass/engine.py:1250
 msgid "Kept your {folder} folder because it has files you added ({files}). It still uses {owner}. To get your link to {owner} back, move those files out and press Restore original again."
 msgstr "Ihr Ordner {folder} wurde behalten, weil er Dateien enthält, die Sie hinzugefügt haben ({files}). Er verweist noch auf {owner}. Um Ihren Verweis auf {owner} zurückzubekommen, verschieben Sie diese Dateien heraus und klicken Sie erneut auf „Original wiederherstellen“."
 
-#: fedoraglass/engine.py:1257
+#: fedoraglass/engine.py:1262
 msgid "Kept your {folder} folder because it has files you added. Your link to {owner} was not restored."
 msgstr "Ihr Ordner {folder} wurde behalten, weil er Dateien enthält, die Sie hinzugefügt haben. Ihr Verweis auf {owner} wurde nicht wiederhergestellt."
 
-#: fedoraglass/engine.py:1259
+#: fedoraglass/engine.py:1264
 msgid "Couldn't restore your {folder} link to {owner}: {reason}."
 msgstr "Ihr Verweis von {folder} auf {owner} konnte nicht wiederhergestellt werden: {reason}."
 
-#: fedoraglass/engine.py:1404
+#: fedoraglass/engine.py:1409
 msgid "Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep their own look there. Left as you set it."
 msgstr "Ihre eigenen Flatpak-Einstellungen halten Apps von {folder} fern, daher behalten Flatpak-Apps dort ihr eigenes Aussehen. So belassen, wie Sie es eingestellt haben."
 
-#: fedoraglass/engine.py:1545
+#: fedoraglass/engine.py:1551
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
 msgstr "Fedora Glass kann seinen Ordner {folder} nicht verwenden ({error}). Es wurde nichts geändert. Prüfen Sie, ob der Ordner Ihnen gehört."
 
-#: fedoraglass/engine.py:1614
-#: fedoraglass/engine.py:1636
+#: fedoraglass/engine.py:1620
+#: fedoraglass/engine.py:1642
 msgid "Backup"
 msgstr "Sicherung"
 
-#: fedoraglass/engine.py:1660
+#: fedoraglass/engine.py:1666
 msgid "Couldn't start: {error}"
 msgstr "Start nicht möglich: {error}"
 
-#: fedoraglass/engine.py:1743
+#: fedoraglass/engine.py:1753
 msgid "Colours for other apps"
 msgstr "Farben für andere Apps"
 
-#: fedoraglass/engine.py:1896
+#: fedoraglass/engine.py:1919
 msgid "missing setting {schema} {key}"
 msgstr "Einstellung fehlt: {schema} {key}"
 
-#: fedoraglass/engine.py:304
+#: fedoraglass/engine.py:309
 msgid "Fedora Glass was updated while it was open. Close it and open it again, then press Apply."
 msgstr "Fedora Glass wurde aktualisiert, während es geöffnet war. Schließen Sie es, öffnen Sie es erneut und klicken Sie dann auf Anwenden."
 
-#: fedoraglass/engine.py:317
+#: fedoraglass/engine.py:322
 msgid "Your disk is full. Free some space and try again."
 msgstr "Ihr Datenträger ist voll. Geben Sie etwas Speicherplatz frei und versuchen Sie es erneut."
 
-#: fedoraglass/engine.py:318
+#: fedoraglass/engine.py:323
 msgid "{path} isn't yours to change (it may have been made with sudo). To fix it, run: sudo chown -R $USER {path}"
 msgstr "{path} dürfen Sie nicht ändern (es wurde vielleicht mit sudo erstellt). Zum Beheben ausführen: sudo chown -R $USER {path}"
 
-#: fedoraglass/engine.py:320
+#: fedoraglass/engine.py:325
 msgid "{path} can't be changed by you."
 msgstr "{path} können Sie nicht ändern."
 
-#: fedoraglass/engine.py:321
+#: fedoraglass/engine.py:326
 msgid "{path} is on a disk that can only be read."
 msgstr "{path} liegt auf einem Datenträger, der nur gelesen werden kann."
 
-#: fedoraglass/engine.py:322
+#: fedoraglass/engine.py:327
 msgid "{path} is a file where a folder should be. Move it away and try again."
 msgstr "{path} ist eine Datei, wo ein Ordner sein sollte. Verschieben Sie sie und versuchen Sie es erneut."
 
-#: fedoraglass/engine.py:323
+#: fedoraglass/engine.py:328
 msgid "{path} is a folder where a file should be. Move it away and try again."
 msgstr "{path} ist ein Ordner, wo eine Datei sein sollte. Verschieben Sie ihn und versuchen Sie es erneut."
 
-#: fedoraglass/engine.py:324
+#: fedoraglass/engine.py:329
 msgid "Fedora Glass ran into a problem it didn't expect. Try again; if it keeps happening, please report it with these details: {details}"
 msgstr "Fedora Glass ist auf ein unerwartetes Problem gestoßen. Versuchen Sie es erneut; wenn es wieder passiert, melden Sie es bitte mit diesen Details: {details}"
 
@@ -191,10 +191,14 @@ msgid "Finishes after you restart your PC. GNOME only starts the Fedora Glass ex
 msgstr "Wird nach einem Neustart des PCs abgeschlossen. GNOME startet die Fedora-Glass-Erweiterung nur beim Start des PCs, und dieser Teil braucht das Glas dahinter."
 
 #: fedoraglass/engine.py:59
+msgid "The settings of {name} couldn't be found (this version of {name} may be too new or too old for Fedora Glass). Nothing was changed."
+msgstr "Die Einstellungen von {name} wurden nicht gefunden (diese Version von {name} ist für Fedora Glass vielleicht zu neu oder zu alt). Es wurde nichts geändert."
+
+#: fedoraglass/engine.py:64
 msgid "Left alone: {folder} is a link to a folder outside your home folder, or to one that isn't yours."
 msgstr "Unverändert gelassen: {folder} ist ein Verweis auf einen Ordner außerhalb Ihres persönlichen Ordners oder auf einen, der Ihnen nicht gehört."
 
-#: fedoraglass/engine.py:636
+#: fedoraglass/engine.py:641
 msgid "Fedora Glass can't read its backup of your original look ({path}: {error}). Nothing was changed, so that backup stays as it is. If you don't need your original look back, move that file somewhere else and try again."
 msgstr "Fedora Glass kann seine Sicherung Ihres ursprünglichen Looks nicht lesen ({path}: {error}). Es wurde nichts geändert, die Sicherung bleibt also, wie sie ist. Wenn Sie Ihren ursprünglichen Look nicht zurückbrauchen, verschieben Sie die Datei an einen anderen Ort und versuchen Sie es erneut."
 

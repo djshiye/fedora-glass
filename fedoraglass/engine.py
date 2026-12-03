@@ -55,6 +55,11 @@ WAITING = N_("Finishes after you restart your PC. GNOME only starts the Fedora G
            "and this part needs the glass behind it.")
 
 
+# Shown for a part none of whose settings this PC has (see Engine._run_actions).
+SETTINGS_MISSING = N_("The settings of {name} couldn't be found (this version of {name} may be too new or too "
+                      "old for Fedora Glass). Nothing was changed.")
+
+
 # Shown for a part whose folder is a link Apply doesn't write through (see Backup.unsafe_link).
 LINK_LEFT = N_("Left alone: {folder} is a link to a folder outside your home folder, or to one that isn't yours.")
 
@@ -1519,6 +1524,7 @@ class Engine:
         self.env = env or Env()
         self._targets = targets
         self._notes: list[str] = []
+        self._settings_missing = False
 
     @property
     def targets(self) -> list[Target]:
@@ -1698,6 +1704,7 @@ class Engine:
             waiting.discard(t.id)
             actions: list[Action] = []
             self._notes = []        # what _run_actions has to say about this part
+            self._settings_missing = False
             try:
                 backup.give_back(t.id, t.gives_back(self.env))
                 actions = t.plan(ctx)
@@ -1727,6 +1734,9 @@ class Engine:
                 results.append(Result(t.id, tr(t.name), "failed", "; ".join(errs)))
             elif not actions:
                 results.append(Result(t.id, tr(t.name), "info", " ".join(tr(n) for n in t.live_notes(ctx)) or tr(t.summary)))
+            elif self._settings_missing:
+                # Not one of its settings is there: "applied" would be untrue.
+                results.append(Result(t.id, tr(t.name), "skipped", tr(SETTINGS_MISSING).format(name=tr(t.name))))
             elif self._notes:
                 results.append(Result(t.id, tr(t.name), "info", " ".join(self._notes)))
             elif (step := getattr(t, "manual_step", lambda _env: None)(self.env)):
@@ -1878,6 +1888,19 @@ class Engine:
         errs: list[str] = []
         self._notes = []
         self._record_originals(tid, actions, backup)
+        # Settings this part relies on that this PC doesn't have (an extension's schema not
+        # found, keys renamed by its update), and whether anything else of it went through.
+        wanted = missing = 0
+        other = False
+        for a in actions:
+            if isinstance(a, (GSet, ListEdit)):
+                wanted += 1
+                if a.key not in self.env.gsettings_keys(a.schema, a.path):
+                    missing += 1
+            elif isinstance(a, (WriteFile, FlatpakOverride)) or \
+                    (isinstance(a, Command) and self.env.which(a.argv[0])):
+                other = True
+        self._settings_missing = bool(wanted) and missing == wanted and not other
         for a in actions:
             if isinstance(a, WriteFile):
                 if not self.env.dry_run:
