@@ -117,8 +117,24 @@ def test_pages_publish_can_be_run_again():
     text = _text("dnf-repo.yml")
     assert text.count("github-pages-${{ github.run_attempt }}") == 2
     up = text[text.index("actions/upload-pages-artifact@"):]
-    assert "name: github-pages-${{ github.run_attempt }}" in up.split("- id: deploy")[0]
+    assert "name: github-pages-${{ github.run_attempt }}" in up
     assert "artifact_name: github-pages-${{ github.run_attempt }}" in text[text.index("actions/deploy-pages@"):]
+
+
+def test_pages_deploy_is_its_own_job_after_the_upload():
+    """deploy-pages in the same job as the upload asked for the artifact before GitHub listed it
+    (1.7.10, 1.7.11): the deploy is a job of its own, as GitHub documents, and only it gets the
+    Pages rights."""
+    text = _text("dnf-repo.yml")
+    jobs = _jobs(text)
+    publish, deploy = jobs["publish"], jobs["deploy"]
+    assert "upload-pages-artifact@" in publish and "deploy-pages@" not in publish
+    assert "environment" not in publish and "pages: write" not in publish and "id-token" not in publish
+    assert "needs: [publish]" in deploy or "needs: publish" in deploy
+    assert "deploy-pages@" in deploy and "pages: write" in deploy and "id-token: write" in deploy
+    assert "name: github-pages" in deploy and "steps.deploy.outputs.page_url" in deploy
+    assert "checkout" not in deploy
+    assert "github.repository == 'djshiye/fedora-glass'" in deploy
 
 
 def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():
@@ -647,7 +663,10 @@ def test_install_tree_ships_unchecked_hash_byte_code_and_the_metainfo(tmp_path):
     assert not list(code.rglob("stray*.pyc"))
     pycs = list(code.rglob("*.pyc"))
     assert len(pycs) > 20
-    tag = sys.implementation.cache_tag
+    # The tag the script itself recorded (whichever python3 it found first), not the pytest
+    # interpreter's: a venv with another Python must not turn this red.
+    tag = (dest / "usr/share/fedora-glass/bytecode-tag").read_text().strip()
+    assert re.fullmatch(r"[a-z]+-\d+", tag), tag
     assert all(p.name.endswith(f".{tag}.pyc") for p in pycs)
     # unchecked-hash: flags 0b01 (hash based, source not checked), the same bytes every build.
     assert all(int.from_bytes(p.read_bytes()[4:8], "little") == 1 for p in pycs)
