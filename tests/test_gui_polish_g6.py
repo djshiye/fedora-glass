@@ -41,3 +41,29 @@ def test_home_switch_tiles_show_a_switch_and_every_tile_opens_by_keyboard(qml):
     finally:
         b.discardChanges()
         win.close()
+
+
+def test_the_follows_the_main_setting_chip_has_one_name_and_the_slider_does_not_look_off():
+    from pathlib import Path
+    qml = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass"
+    for name in ("AdvancedPage.qml", "HeaderBarCard.qml"):
+        text = (qml / name).read_text()
+        assert "autoText" not in text, name              # every chip says "Auto"
+    assert 'autoText: qsTr("Auto")' in (qml / "OverrideSlider.qml").read_text()
+    slider = (qml / "LgSlider.qml").read_text()
+    assert "control.dimmed ? Theme.textFaint" not in slider      # automatic is the accent, paler, not grey
+    assert "Theme.alpha(Theme.accent" in slider
+    assert 'qsTr("Keep mine")' in (qml / "HomePage.qml").read_text()
+
+
+def test_weather_try_buttons_run_in_the_same_order_as_the_scale(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "glass")
+        seg = _find(win, "weatherTry")
+        labels = [m["label"] for m in seg.property("model").toVariant()]
+        assert labels == ["Freezing", "Cold", "Cool", "Now"]
+    finally:
+        b.discardChanges()
+        win.close()

@@ -13,7 +13,7 @@ Item {
     property real stepSize: 0.01
     property var format: (v) => qsTr("%1%").arg(Math.round(v * 100))
     property string tip: ""
-    property string autoText: qsTr("Auto")    // the chip's label ("Global" for per-part values)
+    property string autoText: qsTr("Auto")    // the chip's label: one word everywhere, what it follows is in autoTip
     property string autoTip: qsTr("Follows How much glass on the Glass page")
     property string resetTip: qsTr("Go back to following How much glass")
     // One row: label on the left, slider in the middle, value and chip on the right.
