@@ -600,7 +600,14 @@ void main() {
             vec4 m = at(px - n * (2.0 * inside + 6.0));
             mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
         }
-        if (need > (nearRim ? 0.0005 : 0.004) || max(mc.r, max(mc.g, mc.b)) > 0.0005) for (int i = 0; i < 8; i++) {
+        // The copy also holds the surface's own box, in the theme's veil colour, and a
+        // tinted veil has a little colour of its own: on Liquid it passed both bars
+        // everywhere, so the 16 reads ran over every pixel of the panel and menus and
+        // found nothing. Only colour beyond the box's own counts.
+        vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;
+        float vChroma = max(vbox.r, max(vbox.g, vbox.b)) - min(vbox.r, min(vbox.g, vbox.b));
+        if (need > (nearRim ? 0.0005 : 0.004) + 2.6 * vChroma
+            || max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma) for (int i = 0; i < 8; i++) {
             vec2 d = vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
             // Samples past the pane's edge count as empty (at() would clamp them
             // back onto the edge, which in a thin panel is right next to the icon).
@@ -643,7 +650,11 @@ void main() {
         // pixel sits on or beside such an area.
         float sh = 0.0;
         float lit = min(g.r, min(g.g, g.b));
-        if (text_shade > OFF && lit > 0.01) {
+        // The most shade this pixel can get, before the area search below can only take
+        // some away. Under half a step of 255 (the veil's own box on Liquid lights the
+        // copy to about 0.014 everywhere) the 16 reads are skipped.
+        float shMost = text_shade * smoothstep(0.01, 0.12, lit);
+        if (shMost > 0.002) {
             float area = 0.0;
             for (int i = 0; i < 8; i++) {
                 vec2 d = vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
@@ -651,7 +662,7 @@ void main() {
                 vec4 b2 = at(px + d * 40.0);
                 area = max(area, min(min(b1.r, min(b1.g, b1.b)), min(b2.r, min(b2.g, b2.b))));
             }
-            sh = text_shade * smoothstep(0.01, 0.12, lit) * (1.0 - smoothstep(0.04, 0.12, area));
+            sh = shMost * (1.0 - smoothstep(0.04, 0.12, area));
         }
         // Below freezing, the ice's own light (frostmath.js iceGlow), added on top of the
         // ice: the frost at the edges glows and catches the light in points that come and go
