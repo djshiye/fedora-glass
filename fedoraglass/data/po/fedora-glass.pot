@@ -5882,93 +5882,93 @@ msgstr ""
 msgid "Needs a true-colour terminal (Ptyxis is one)."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:341
+#: fedoraglass/targets/terminal.py:343
 msgid "{name}'s settings folder is a link, so Fedora Glass left it alone."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:390
+#: fedoraglass/targets/terminal.py:392
 msgid ""
 "Your {name} settings file is a link or can't be read, so Fedora Glass did not change it. Add this to it yourself:\n"
 "{line}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:393
+#: fedoraglass/targets/terminal.py:395
 msgid "Your {name} settings already have an import list, so Fedora Glass did not change it. Add this file to it yourself: {path}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:411
+#: fedoraglass/targets/terminal.py:413
 msgid "Glass colours and see-through background, in a file Kitty includes."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:412
+#: fedoraglass/targets/terminal.py:414
 msgid "Adds a Fedora Glass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:417
+#: fedoraglass/targets/terminal.py:419
 msgid "Open a new Kitty window, or press Ctrl+Shift+F5, to load it. Colours and opacity you set in kitty.conf yourself win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:418
-#: fedoraglass/targets/terminal.py:439
-#: fedoraglass/targets/terminal.py:469
+#: fedoraglass/targets/terminal.py:420
+#: fedoraglass/targets/terminal.py:441
+#: fedoraglass/targets/terminal.py:471
 msgid "Follows the GNOME dark or light style in use when you Apply."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:431
+#: fedoraglass/targets/terminal.py:433
 msgid "Glass colours and see-through background, in a file Ghostty includes."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:432
+#: fedoraglass/targets/terminal.py:434
 msgid "Adds a Fedora Glass colour file for Ghostty and one config-file line to its config. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:438
+#: fedoraglass/targets/terminal.py:440
 msgid "Reload Ghostty's settings or restart it. Ghostty reads the Fedora Glass file after your own, so its colours and opacity win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:459
+#: fedoraglass/targets/terminal.py:461
 msgid "Glass colours and see-through background, in a file Alacritty imports."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:460
+#: fedoraglass/targets/terminal.py:462
 msgid "Adds a Fedora Glass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:468
+#: fedoraglass/targets/terminal.py:470
 msgid "Needs Alacritty 0.14 or newer. It reloads by itself. Colours and opacity you set in alacritty.toml yourself win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:498
+#: fedoraglass/targets/terminal.py:500
 msgid "{name} is using its old alacritty.yml file, so Fedora Glass left it alone."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:517
+#: fedoraglass/targets/terminal.py:519
 msgid ""
 "Fedora Glass could not add its line to your {name} settings safely, so it did not change them. Add this to the general table yourself:\n"
 "{line}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:526
+#: fedoraglass/targets/terminal.py:528
 msgid "Glass colours and see-through background, in a file Foot includes."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:527
+#: fedoraglass/targets/terminal.py:529
 msgid "Adds a Fedora Glass colour file for Foot and one include line to foot.ini. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:533
+#: fedoraglass/targets/terminal.py:535
 msgid "Open a new Foot window to see it. Colours and opacity you set in foot.ini yourself win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:548
+#: fedoraglass/targets/terminal.py:550
 msgid "A Fedora Glass colour scheme for WezTerm; you choose it once yourself."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:549
+#: fedoraglass/targets/terminal.py:551
 msgid "Adds a Fedora Glass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:555
+#: fedoraglass/targets/terminal.py:557
 msgid "WezTerm settings are a Lua program, so Fedora Glass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."
 msgstr ""
 

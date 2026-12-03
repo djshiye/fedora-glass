@@ -335,8 +335,10 @@ class IncludeTerminal(Target):
         # A settings folder linked into a dotfiles repo is the user's: the engine would have
         # to swap the link for a real folder to write there, which we never do.
         own = self.own_path(env)
-        d = env.config
-        linked = any((d := d / part).is_symlink() for part in own.parent.relative_to(env.config).parts)
+        linked, d = False, env.config
+        for part in own.parent.relative_to(env.config).parts:
+            d = d / part
+            linked = linked or d.is_symlink()
         if linked or own.is_symlink():
             raise _Skip(_("{name}'s settings folder is a link, so Fedora Glass left it alone.").format(name=self.name))
 

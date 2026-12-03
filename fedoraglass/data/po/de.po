@@ -5882,11 +5882,11 @@ msgstr "Glas-Farbschema mit transparentem Hintergrund."
 msgid "Needs a true-colour terminal (Ptyxis is one)."
 msgstr "Braucht ein True-Color-Terminal (Ptyxis ist eines)."
 
-#: fedoraglass/targets/terminal.py:341
+#: fedoraglass/targets/terminal.py:343
 msgid "{name}'s settings folder is a link, so Fedora Glass left it alone."
 msgstr "Der Einstellungsordner von {name} ist ein Verweis, deshalb hat Fedora Glass ihn unverändert gelassen."
 
-#: fedoraglass/targets/terminal.py:390
+#: fedoraglass/targets/terminal.py:392
 msgid ""
 "Your {name} settings file is a link or can't be read, so Fedora Glass did not change it. Add this to it yourself:\n"
 "{line}"
@@ -5894,57 +5894,57 @@ msgstr ""
 "Ihre Einstellungsdatei für {name} ist ein Verweis oder kann nicht gelesen werden, deshalb hat Fedora Glass sie nicht geändert. Fügen Sie dies selbst hinzu:\n"
 "{line}"
 
-#: fedoraglass/targets/terminal.py:393
+#: fedoraglass/targets/terminal.py:395
 msgid "Your {name} settings already have an import list, so Fedora Glass did not change it. Add this file to it yourself: {path}"
 msgstr "Ihre Einstellungen für {name} haben bereits eine Importliste, deshalb hat Fedora Glass sie nicht geändert. Fügen Sie diese Datei selbst hinzu: {path}"
 
-#: fedoraglass/targets/terminal.py:411
+#: fedoraglass/targets/terminal.py:413
 msgid "Glass colours and see-through background, in a file Kitty includes."
 msgstr "Glasfarben und durchsichtiger Hintergrund in einer Datei, die Kitty einbindet."
 
-#: fedoraglass/targets/terminal.py:412
+#: fedoraglass/targets/terminal.py:414
 msgid "Adds a Fedora Glass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away."
 msgstr "Fügt eine Fedora-Glass-Farbdatei für Kitty und eine Include-Zeile in kitty.conf hinzu. „Original wiederherstellen“ entfernt die Zeile wieder."
 
-#: fedoraglass/targets/terminal.py:417
+#: fedoraglass/targets/terminal.py:419
 msgid "Open a new Kitty window, or press Ctrl+Shift+F5, to load it. Colours and opacity you set in kitty.conf yourself win."
 msgstr "Öffnen Sie ein neues Kitty-Fenster oder drücken Sie Strg+Umschalt+F5, um es zu laden. Farben und Deckkraft, die Sie selbst in kitty.conf festlegen, haben Vorrang."
 
-#: fedoraglass/targets/terminal.py:418
-#: fedoraglass/targets/terminal.py:439
-#: fedoraglass/targets/terminal.py:469
+#: fedoraglass/targets/terminal.py:420
+#: fedoraglass/targets/terminal.py:441
+#: fedoraglass/targets/terminal.py:471
 msgid "Follows the GNOME dark or light style in use when you Apply."
 msgstr "Folgt dem hellen oder dunklen GNOME-Stil, der beim Anwenden gilt."
 
-#: fedoraglass/targets/terminal.py:431
+#: fedoraglass/targets/terminal.py:433
 msgid "Glass colours and see-through background, in a file Ghostty includes."
 msgstr "Glasfarben und durchsichtiger Hintergrund in einer Datei, die Ghostty einbindet."
 
-#: fedoraglass/targets/terminal.py:432
+#: fedoraglass/targets/terminal.py:434
 msgid "Adds a Fedora Glass colour file for Ghostty and one config-file line to its config. Restore original takes the line away."
 msgstr "Fügt eine Fedora-Glass-Farbdatei für Ghostty und eine Zeile mit einer Konfigurationsdatei in dessen Konfiguration hinzu. „Original wiederherstellen“ entfernt die Zeile wieder."
 
-#: fedoraglass/targets/terminal.py:438
+#: fedoraglass/targets/terminal.py:440
 msgid "Reload Ghostty's settings or restart it. Ghostty reads the Fedora Glass file after your own, so its colours and opacity win."
 msgstr "Laden Sie die Einstellungen von Ghostty neu oder starten Sie es neu. Ghostty liest die Fedora-Glass-Datei nach Ihrer eigenen, deshalb haben deren Farben und Deckkraft Vorrang."
 
-#: fedoraglass/targets/terminal.py:459
+#: fedoraglass/targets/terminal.py:461
 msgid "Glass colours and see-through background, in a file Alacritty imports."
 msgstr "Glasfarben und durchsichtiger Hintergrund in einer Datei, die Alacritty importiert."
 
-#: fedoraglass/targets/terminal.py:460
+#: fedoraglass/targets/terminal.py:462
 msgid "Adds a Fedora Glass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away."
 msgstr "Fügt eine Fedora-Glass-Farbdatei für Alacritty und eine Importzeile in alacritty.toml hinzu. „Original wiederherstellen“ entfernt die Zeile wieder."
 
-#: fedoraglass/targets/terminal.py:468
+#: fedoraglass/targets/terminal.py:470
 msgid "Needs Alacritty 0.14 or newer. It reloads by itself. Colours and opacity you set in alacritty.toml yourself win."
 msgstr "Benötigt Alacritty 0.14 oder neuer. Es lädt sich von selbst neu. Farben und Deckkraft, die Sie selbst in alacritty.toml festlegen, haben Vorrang."
 
-#: fedoraglass/targets/terminal.py:498
+#: fedoraglass/targets/terminal.py:500
 msgid "{name} is using its old alacritty.yml file, so Fedora Glass left it alone."
 msgstr "{name} nutzt noch seine alte Datei alacritty.yml, deshalb hat Fedora Glass sie unverändert gelassen."
 
-#: fedoraglass/targets/terminal.py:517
+#: fedoraglass/targets/terminal.py:519
 msgid ""
 "Fedora Glass could not add its line to your {name} settings safely, so it did not change them. Add this to the general table yourself:\n"
 "{line}"
@@ -5952,27 +5952,27 @@ msgstr ""
 "Fedora Glass konnte seine Zeile nicht sicher in Ihre Einstellungen für {name} einfügen und hat sie deshalb nicht geändert. Fügen Sie dies selbst in die Tabelle „general“ ein:\n"
 "{line}"
 
-#: fedoraglass/targets/terminal.py:526
+#: fedoraglass/targets/terminal.py:528
 msgid "Glass colours and see-through background, in a file Foot includes."
 msgstr "Glasfarben und durchsichtiger Hintergrund in einer Datei, die Foot einbindet."
 
-#: fedoraglass/targets/terminal.py:527
+#: fedoraglass/targets/terminal.py:529
 msgid "Adds a Fedora Glass colour file for Foot and one include line to foot.ini. Restore original takes the line away."
 msgstr "Fügt eine Fedora-Glass-Farbdatei für Foot und eine Include-Zeile in foot.ini hinzu. „Original wiederherstellen“ entfernt die Zeile wieder."
 
-#: fedoraglass/targets/terminal.py:533
+#: fedoraglass/targets/terminal.py:535
 msgid "Open a new Foot window to see it. Colours and opacity you set in foot.ini yourself win."
 msgstr "Öffnen Sie ein neues Foot-Fenster, um es zu sehen. Farben und Deckkraft, die Sie selbst in foot.ini festlegen, haben Vorrang."
 
-#: fedoraglass/targets/terminal.py:548
+#: fedoraglass/targets/terminal.py:550
 msgid "A Fedora Glass colour scheme for WezTerm; you choose it once yourself."
 msgstr "Ein Fedora-Glass-Farbschema für WezTerm. Sie wählen es einmal selbst aus."
 
-#: fedoraglass/targets/terminal.py:549
+#: fedoraglass/targets/terminal.py:551
 msgid "Adds a Fedora Glass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add."
 msgstr "Fügt eine Fedora-Glass-Farbschemadatei für WezTerm hinzu. Ihre wezterm.lua wird nie geändert, der Hinweis sagt, was Sie hinzufügen müssen."
 
-#: fedoraglass/targets/terminal.py:555
+#: fedoraglass/targets/terminal.py:557
 msgid "WezTerm settings are a Lua program, so Fedora Glass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."
 msgstr "Die Einstellungen von WezTerm sind ein Lua-Programm, deshalb bearbeitet Fedora Glass sie nie. Fügen Sie die beiden Zeilen unten einmal in Ihre wezterm.lua ein, danach folgen die Farben jedem Anwenden."
 
