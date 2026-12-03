@@ -179,3 +179,26 @@ def test_frost_in_range_is_taken(monkeypatch, value, want):
     got = []
     monkeypatch.setattr(cli, "cmd_apply", lambda args: got.append(args.frost) or 0)
     assert cli.main(["apply", "--frost", value]) == 0 and got == [want]
+
+
+def test_help_lists_only_the_commands_people_type(capsys):
+    """watch, before-login and on-remove are run by the system: named apart, not listed
+    as commands next to apply and revert, and no long brace list in the usage line."""
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    out = capsys.readouterr().out
+    listed = out.split("commands:", 1)[1].split("examples:", 1)[0]
+    for cmd in ("apply", "plan", "status", "revert", "login-screen", "gui"):
+        assert f"\n    {cmd}" in listed
+    for cmd in ("watch", "before-login", "on-remove"):
+        assert cmd not in listed and cmd not in out.splitlines()[0]
+    assert "Used by the system, not typed by you: watch, before-login, on-remove." in out
+    assert "fedora-glass apply --preset Frosted" in out and "{" not in out
+
+
+@pytest.mark.parametrize("cmd, func", [("watch", "cmd_watch"), ("before-login", "cmd_before_login"),
+                                       ("on-remove", "cmd_on_remove")])
+def test_the_system_commands_still_run(monkeypatch, cmd, func):
+    ran = []
+    monkeypatch.setattr(cli, func, lambda *a, **k: ran.append(1) or 0)
+    assert cli.main([cmd]) == 0 and ran

@@ -1009,12 +1009,26 @@ def _frost(text: str) -> float:
     return v
 
 
+HELP_EPILOG = """\
+examples:
+  fedora-glass apply --preset Frosted   apply the Frosted look
+  fedora-glass revert                   put your original look back
+  fedora-glass status                   see which parts this PC has
+
+Used by the system, not typed by you: watch, before-login, on-remove.
+
+Without a desktop session (over SSH, on a text console) the app can't open;
+apply, plan, status and revert still work."""
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME",
-                                epilog="Without a desktop session (over SSH, on a text console) the app can't open; "
-                                       "apply, plan, status and revert still work.")
+    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME. "
+                                "Without a command, the app opens.",
+                                formatter_class=argparse.RawDescriptionHelpFormatter, epilog=HELP_EPILOG)
     p.add_argument("--version", action="version", version=f"fedora-glass {__version__}")
-    sub = p.add_subparsers(dest="cmd")
+    # The commands the system runs by itself (watch, before-login, on-remove) have no help
+    # line: the epilog names them apart, so the list shows only what a person types.
+    sub = p.add_subparsers(dest="cmd", metavar="COMMAND", title="commands")
 
     a = sub.add_parser("apply", help="apply the theme with saved settings")
     a.add_argument("--frost", type=_frost, metavar="0-1", help="0 = liquid, 1 = frosted (0.4 is in between)")
@@ -1028,9 +1042,13 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("revert", help="restore the original look")
     r.add_argument("target", nargs="?", metavar="PART")
     r.set_defaults(func=cmd_revert)
-    sub.add_parser("watch", help="follow dark/light, High Contrast and accent colour switches").set_defaults(func=cmd_watch)
-    sub.add_parser("before-login", help="bring the glass up to date before GNOME Shell starts (run by the user service at login)").set_defaults(func=cmd_before_login)
-    sub.add_parser("on-remove", help="restore the original look before the app is removed (run by dnf, apt or pacman)").set_defaults(func=cmd_on_remove)
+    # Used by the system (see HELP_EPILOG): no help line in the list.
+    sub.add_parser("watch", description="Follow dark/light, High Contrast and accent colour switches "
+                   "(run by a user service).").set_defaults(func=cmd_watch)
+    sub.add_parser("before-login", description="Bring the glass up to date before GNOME Shell starts "
+                   "(run by the user service at login).").set_defaults(func=cmd_before_login)
+    sub.add_parser("on-remove", description="Restore the original look before the app is removed "
+                   "(run by dnf, apt or pacman).").set_defaults(func=cmd_on_remove)
     ls = sub.add_parser("login-screen", help="the glass login screen: status, or off (with sudo)")
     ls.add_argument("action", choices=("status", "off"))
     ls.set_defaults(func=cmd_login_screen)
