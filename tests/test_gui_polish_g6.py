@@ -122,3 +122,23 @@ def _chip_text(item):
             out.append(str(it.property("text")))
         todo.extend(it.childItems())
     return " ".join(out)
+
+
+def test_glass_quality_card_is_named_and_keeps_its_explanation(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "glass")
+        assert _find(win, "speedTitle").property("text") == "Glass quality"
+        assert _find(win, "speedCaption").property("visible")          # never dropped when narrow
+        assert "Auto picks" in _find(win, "speedCaption").property("text")
+        check = _find(win, "speedCheck")
+        why = _find(win, "speedCheckWhy")
+        assert why.property("visible") == (not check.property("enabled"))
+        if not check.property("enabled"):
+            assert why.property("text") == check.property("tip") and why.property("text")
+        _page(win, "motion")
+        assert _find(win, "motionSpeed") is not None
+    finally:
+        b.discardChanges()
+        win.close()
