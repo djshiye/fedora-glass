@@ -949,15 +949,18 @@ Window {
                     LgButton {
                         id: applyButton
                         objectName: "applyButton"
-                        // While the Re-apply banner shows, it is the one call to action.
-                        kind: lostBanner.shown ? "secondary" : "primary"
+                        // While the Re-apply banner shows, it is the one call to action. When everything is
+                        // already applied it is calmer (but still works: re-applying is useful after an update).
+                        readonly property bool upToDate: footerStatus.phase === "done"
+                        kind: lostBanner.shown || upToDate ? "secondary" : "primary"
                         text: qsTr("Apply")
                         iconName: "check"
                         leftPadding: 18
                         rightPadding: 22
                         enabled: !Backend.busy
                         busy: Backend.busyKind === "apply"
-                        tip: qsTr("Save and apply the look everywhere (Ctrl+Enter)")
+                        tip: upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
+                                      : qsTr("Save and apply the look everywhere (Ctrl+Enter)")
                         onClicked: Backend.apply()
                     }
                 }

@@ -203,3 +203,33 @@ def test_day_night_card_has_a_way_forward_when_no_looks_are_saved(qml):
     finally:
         b.discardChanges()
         win.close()
+
+
+def test_apply_is_calm_only_when_everything_is_applied_and_stays_usable(qml):
+    b = _probe_backend(qml)
+    win = _window(qml)
+    try:
+        _page(win, "home")
+        apply = _find(win, "applyButton")
+        done = _find(win, "statusText").property("text") == "Up to date"
+        assert (apply.property("kind") == "secondary") == done or _find(win, "lostBanner") is not None
+        assert apply.property("upToDate") == done
+        if not done:
+            assert apply.property("kind") == "primary"
+            assert "Everything is applied" not in apply.property("tip")
+        b.setProperty("frost", 0.2)               # an unapplied change: loud again
+        _spin(200)
+        assert apply.property("kind") == "primary" and apply.property("upToDate") is False
+        assert apply.property("enabled") is True
+    finally:
+        b.discardChanges()
+        win.close()
+
+
+def test_apply_up_to_date_branch_keeps_the_button_enabled_and_explains_itself():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/Main.qml").read_text()
+    block = src.split('id: applyButton')[1].split("onClicked: Backend.apply()")[0]
+    assert 'footerStatus.phase === "done"' in block
+    assert "enabled: !Backend.busy" in block              # still usable
+    assert "Everything is applied. Apply again" in block
