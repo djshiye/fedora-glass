@@ -107,6 +107,17 @@ def fake_env(tmp_path, monkeypatch):
     return FakeEnv(home)
 
 
+def pytest_sessionstart(session):
+    """CI names PySide6 in FEDORAGLASS_REQUIRE when it installed it: a run that then cannot
+    load it fails at the start, instead of skipping 40 files of GUI tests (tests/ci_guard.py)."""
+    from tests.ci_guard import required
+    if required("pyside6"):
+        try:
+            import PySide6.QtGui, PySide6.QtQml, PySide6.QtQuick  # noqa: F401
+        except ImportError as e:
+            pytest.exit(f"FEDORAGLASS_REQUIRE names pyside6, but PySide6 can't be loaded: {e}", returncode=3)
+
+
 @pytest.fixture(scope="session")
 def qml(tmp_path_factory):
     """The one QML engine for the whole test run, with one Backend registered as the
@@ -183,3 +194,25 @@ def _watcher_logs_afresh(monkeypatch):
     monkeypatch.setattr(cli, "_gio", lambda: None)
     # No wallpaper monitors unless a test asks for them (tests/test_watch_wallpaper.py).
     monkeypatch.setattr(cli, "_wallpaper_keys", lambda: ())
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _free_the_windows_of_a_finished_file():
+    """The QML tests share one engine and one Backend for the whole run (see `qml`), and a
+    window a test leaves open keeps listening to it: every look the next test saves then
+    rebuilds the Home page of each window left behind. After a few files three tests that
+    save 24 looks took 3 minutes each instead of 6 seconds. When a test file is done, its
+    windows are closed and really freed (a deleteLater outside a running event loop never
+    runs, so the deferred delete is sent by hand)."""
+    yield
+    gui = sys.modules.get("PySide6.QtGui")
+    if gui is None or gui.QGuiApplication.instance() is None:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    for win in list(gui.QGuiApplication.allWindows()):
+        try:
+            win.deleteLater()
+        except RuntimeError:
+            pass        # already gone
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    QCoreApplication.processEvents()
