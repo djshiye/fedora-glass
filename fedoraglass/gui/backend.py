@@ -1586,10 +1586,6 @@ class Backend(QObject):
         if self._s.scheme != scheme:
             self._match_wallpaper()     # as _set does: light and dark can have their own pictures
 
-    @Slot(str, result=bool)
-    def isColor(self, value: str) -> bool:
-        return settings_mod._is_hex(value)
-
     # ---- tokens -------------------------------------------------------------------
     def _get_tokens(self) -> dict:
         return self._maps[0] if self._preview_dark else self._maps[1]

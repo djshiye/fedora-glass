@@ -1,0 +1,9 @@
+# The settings app's tests (the quick-tests "gui" job) run against this Qt for Python, pinned
+# by version and by file hash (pip refuses anything else). Users run their distribution's own
+# Qt, so this one version stands in for them. To change it: pick the new version on
+# https://pypi.org/project/PySide6-Essentials/, take the sha256 of its manylinux x86_64 wheel
+# and of the same version of shiboken6, then see the job pass.
+PySide6-Essentials==6.10.2 \
+    --hash=sha256:660aea45bfa36f1e06f799b934c2a7df963bd31abc5083e8bb8a5bfaef45686b
+shiboken6==6.10.2 \
+    --hash=sha256:ace0790032d9cb0adda644b94ee28d59410180d9773643bb6cf8438c361987ad

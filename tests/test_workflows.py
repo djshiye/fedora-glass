@@ -88,6 +88,24 @@ def test_quick_tests_on_every_pull_request_and_push_to_main():
     assert "python3 -m pytest" in job
 
 
+def test_the_settings_app_tests_run_in_a_job_of_their_own_with_pinned_qt():
+    text = _text("quick-tests.yml")
+    jobs = _jobs(text)
+    assert set(jobs) == {"tests", "gui"}
+    gui = jobs["gui"]
+    assert "timeout-minutes:" in gui and "QT_QPA_PLATFORM: offscreen" in gui
+    assert "-n auto --dist loadfile" in gui and "python3-pytest-xdist" in gui    # about 2 minutes, not 6
+    assert "FEDORAGLASS_REQUIRE: pyside6" in gui          # a missing Qt fails, it does not skip
+    assert "--require-hashes" in gui and "--only-binary=:all:" in gui and ".github/gui-tests-requirements.txt" in gui
+    reqs = (ROOT / ".github/gui-tests-requirements.txt").read_text()
+    pins = re.findall(r"^([A-Za-z0-9_.-]+)==([\d.]+) \\\n\s+--hash=sha256:[0-9a-f]{64}$", reqs, re.M)
+    assert [n for n, _ in pins] == ["PySide6-Essentials", "shiboken6"] and len({v for _, v in pins}) == 1
+    assert reqs.count("--hash=sha256:") == 2
+    # Every action in the file is pinned by commit.
+    for use in re.findall(r"uses:\s*(\S+)", text):
+        assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", use), use
+
+
 def test_packages_workflow_does_not_cancel_a_release():
     text = _text("packages.yml")
     assert "concurrency:" in text

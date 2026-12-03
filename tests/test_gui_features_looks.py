@@ -715,6 +715,7 @@ def test_file_dialogs_load_only_when_asked_and_their_absence_is_said(qml):
         assert "qml6-module-qtquick-dialogs" in looks_.property("problemText")
     finally:
         win.close()
+        win.setProperty("keepWindow", True)     # Qt crashes freeing a window whose file dialogs were loaded
 
 
 def test_light_dark_switch_with_two_wallpapers_is_not_a_change(qml, fake_env, tmp_path):

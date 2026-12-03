@@ -10,10 +10,8 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import math
 import os
 import re
-import statistics
 import sys
 import time
 import tomllib

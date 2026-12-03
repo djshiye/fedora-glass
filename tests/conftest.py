@@ -209,10 +209,21 @@ def _free_the_windows_of_a_finished_file():
     if gui is None or gui.QGuiApplication.instance() is None:
         return
     from PySide6.QtCore import QCoreApplication, QEvent
-    for win in list(gui.QGuiApplication.allWindows()):
-        try:
-            win.deleteLater()
-        except RuntimeError:
-            pass        # already gone
-    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    # One at a time, asking again each time: freeing a window also frees the ones that belong to
+    # it (its pop-ups), and a list made beforehand would then hold dead windows. A test whose
+    # window must stay sets its property keepWindow: Qt crashes when it destroys the pop-ups of
+    # QtQuick.Dialogs once they were loaded.
+    skipped = 0
+    for _ in range(500):
+        left = gui.QGuiApplication.allWindows()
+        if skipped >= len(left):
+            break
+        win = left[skipped]
+        if win.property("keepWindow"):
+            skipped += 1
+            continue
+        win.setProperty("closeAnyway", True)
+        win.close()
+        win.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     QCoreApplication.processEvents()

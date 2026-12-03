@@ -17,7 +17,6 @@ import dataclasses
 import errno
 import fcntl
 import hashlib
-import io
 import json
 import os
 import re
@@ -38,7 +37,7 @@ from .render.glass import UUID as GLASS_UUID
 from .targets.shell import USER_THEME, GlassEffects, extension_info, park_arcmenu, unpark_arcmenu
 from .targets.base import Action, Command, Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 from .render.apps import ini_set
-from .safefs import LINK_INSIDE, Box, LinkInside, box_root
+from .safefs import Box, LinkInside, box_root
 from .unmerge import _ini_section, ini_del, ini_get, unmerge
 
 
