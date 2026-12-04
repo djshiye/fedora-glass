@@ -177,6 +177,7 @@ def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
     sheet's own flat buttons with a rounded square tile on hover ("square").
 
     round: the same, with a circle for the tile, as GNOME's own window buttons are round.
+    sharp: the same, with a plain square tile (no rounded corners).
     dots: no tile; each button is a 16 px dot in its colour with its glyph hidden, the glyph
     showing while the pointer is on the button; grey dots while the window isn't focused.
     The button keeps its full size, so it is as easy to hit as before.
@@ -184,10 +185,11 @@ def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
     style = s.normalized().window_buttons
     if style == "square":
         return ""
+    radius = "0" if style == "sharp" else "9999px"
     if gtk3:
         btn = ".titlebutton, headerbar .titlebutton, .titlebar .titlebutton"
         out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
-               f"{btn} {{ border-radius: 9999px; }}"]
+               f"{btn} {{ border-radius: {radius}; }}"]
         if style == "dots":
             for cls, colour in DOT_COLOURS.items():
                 sel = ", ".join(f"{p} .titlebutton.{cls}{state}" for p in ("headerbar", ".titlebar")
@@ -205,7 +207,7 @@ def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
                        "{ background-color: alpha(@headerbar_fg_color, 0.25); }")
         return "\n".join(out) + "\n"
     out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
-           "windowcontrols > button { border-radius: 9999px; }"]
+           f"windowcontrols > button {{ border-radius: {radius}; }}"]
     if style == "dots":
         out.append("windowcontrols > button, windowcontrols > button:hover, windowcontrols > button:active, "
                    "windowcontrols > button.close:hover, windowcontrols > button.close:active "

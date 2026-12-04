@@ -31,8 +31,9 @@ GNOME_ACCENTS = {
 
 SCHEMES = ("auto", "dark", "light")
 # How window buttons (minimize, maximize, close) look in every app: a round glass tile on
-# hover (as GNOME draws them), a rounded square tile, or coloured dots.
-WINDOW_BUTTONS = ("round", "square", "dots")
+# hover (as GNOME draws them), a rounded square tile ("square"), a square tile with sharp
+# corners ("sharp"), or coloured dots.
+WINDOW_BUTTONS = ("round", "square", "sharp", "dots")
 # How much the shell extension draws: auto steps down by itself when frames drop.
 GLASS_QUALITIES = ("auto", "full", "lighter", "lightest")
 PANEL_STYLES = ("floating", "docked")
@@ -163,7 +164,7 @@ class Settings:
     # the same glass header as GTK apps. Off unless the user opts in: it can make Qt
     # apps a little soft with fractional scaling. Flatpak apps are left alone.
     qt_gnome_titlebars: bool = False
-    window_buttons: str = "round"     # minimize/maximize/close: round, square or dots (WINDOW_BUTTONS)
+    window_buttons: str = "round"     # minimize/maximize/close: round, square, sharp or dots (WINDOW_BUTTONS)
 
     # Animations, per event: {"open": {"preset": "spring", "intensity": 0.5, "speed": 1.0}, ...}.
     # A missing event or key uses MOTION_DEFAULTS.

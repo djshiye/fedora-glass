@@ -1970,23 +1970,32 @@ msgstr "Icone piatte con una tessera di vetro quadrata arrotondata al passaggio 
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:114
 #: fedoraglass/gui/changes.py:116
+msgid "Rounded"
+msgstr "Arrotondati"
+
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
+msgid "Flat icons with a plain square glass tile on hover"
+msgstr "Icone piatte con un quadrato di vetro semplice al passaggio del puntatore"
+
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
+#: fedoraglass/gui/changes.py:116
 msgid "Square"
 msgstr "Quadrati"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:116
 #: fedoraglass/gui/changes.py:116
 msgid "Dots"
 msgstr "Punti"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:116
 msgid "Red, yellow and green dots that show their icons when you point at them"
 msgstr "Punti rosso, giallo e verde che mostrano la loro icona quando ci passi sopra"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:125
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:126
 msgid "Terminal and Qt apps"
 msgstr "Terminale e app Qt"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:126
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:127
 msgid "Light and dark, colours, Qt title bars"
 msgstr "Chiaro e scuro, colori, barre del titolo Qt"
 
@@ -1994,32 +2003,32 @@ msgstr "Chiaro e scuro, colori, barre del titolo Qt"
 msgid "Window header bars"
 msgstr "Barre del titolo delle finestre"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:162
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:163
 msgid "Terminal uses the Fedora Glass colours, so its top bar is glass."
 msgstr "Terminale usa i colori di Fedora Glass, quindi la sua barra del titolo è di vetro."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:164
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:165
 msgid "Terminal switches to Fedora Glass colours when you Apply, and its top bar turns to glass."
 msgstr "Terminale passa ai colori di Fedora Glass quando premi Applica, e la sua barra del titolo diventa di vetro."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:166
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:180
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:167
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:181
 msgid "Terminal gets the colours it had before back when you Apply. Its top bar turns solid again."
 msgstr "Terminale riprende i colori di prima quando applichi. La sua barra del titolo torna piena."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:167
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:168
 msgid "Terminal uses its own colours (%1), so its top bar stays solid."
 msgstr "Terminale usa i suoi colori (%1), quindi la sua barra del titolo resta piena."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:177
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:178
 msgid "Go back to my own colours"
 msgstr "Torna ai miei colori"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:178
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:179
 msgid "Keep my colours"
 msgstr "Tieni i miei colori"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:178
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:179
 msgid "Use Fedora Glass terminal colours"
 msgstr "Usa i colori terminale di Fedora Glass"
 
@@ -2027,42 +2036,42 @@ msgstr "Usa i colori terminale di Fedora Glass"
 msgid "The bar along the top of Files, Terminal, Settings and other GNOME apps"
 msgstr "La barra in alto in File, Terminale, Impostazioni e altre app GNOME"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:182
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:183
 msgid "Leaves Terminal on %1. Its top bar stays solid."
 msgstr "Lascia Terminale su %1. La sua barra del titolo resta piena."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:183
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:184
 msgid "Changes Terminal's text and background colours to the Fedora Glass palette, which also turns its top bar to glass. Restore original brings your own colours back."
 msgstr "Cambia i colori del testo e dello sfondo di Terminale con la palette di Fedora Glass, il che trasforma in vetro anche la sua barra del titolo. Ripristina originale riporta i tuoi colori."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:191
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:192
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:40
 #: fedoraglass/gui/changes.py:114
 msgid "Terminal follows light and dark"
 msgstr "Terminale segue chiaro e scuro"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:192
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:193
 msgid "Terminal is dark on its own, even in light mode"
 msgstr "Terminale è scuro di suo, anche in modalità chiara"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:193
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:194
 msgid "Terminal has its own light/dark setting, which starts out dark. Turn this on and Terminal follows GNOME's light or dark style like your other apps. Turn it off, or Restore original, and Terminal goes back to your own setting."
 msgstr "Terminale ha una sua impostazione chiaro/scuro, che parte scura. Attiva questa opzione e Terminale segue lo stile chiaro o scuro di GNOME come le altre app. Disattivala, o usa Ripristina originale, e Terminale torna alla tua impostazione."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:200
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:201
 #: fedoraglass/gui/changes.py:115
 msgid "Qt apps get the same title bar"
 msgstr "Le app Qt hanno la stessa barra del titolo"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:201
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:202
 msgid "For apps like qBittorrent. Applies after you restart your PC"
 msgstr "Per app come qBittorrent. Si applica dopo il riavvio del computer"
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:202
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:203
 msgid "Qt apps draw their own title bar in fixed colours that no theme can change. Turn this on and they open through GNOME's X11 support instead, so GNOME draws their title bar exactly like your other apps. Two trade-offs: through X11 an app is less sealed off than on Wayland, so other X11 apps can see what you type into it, and on GNOME 50 with fractional scaling (such as 125%) it can look slightly soft (GNOME 51 draws it sharp). Flatpak apps keep their own bar. Turn it off, or Restore original, to go back."
 msgstr "Le app Qt disegnano la propria barra del titolo in colori fissi che nessun tema può cambiare. Attiva questa opzione e si aprono tramite il supporto X11 di GNOME, così GNOME disegna la loro barra del titolo esattamente come per le altre app. Due compromessi: con X11 un'app è meno isolata che su Wayland, quindi altre app X11 possono vedere ciò che scrivi al suo interno, e su GNOME 50, con la scala frazionaria (come 125%), può apparire leggermente sfocata (GNOME 51 la disegna nitida). Le app Flatpak mantengono la propria barra. Disattivala, o usa Ripristina originale, per tornare indietro."
 
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:226
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:227
 msgid "X11 keeps apps less separated: other X11 apps can see what you type in them. Leave this off if you use a Qt password manager such as KeePassXC."
 msgstr "X11 separa meno le app: altre app X11 possono vedere ciò che scrivi al loro interno. Lascialo disattivato se usi un gestore di password Qt come KeePassXC."
 
@@ -2115,7 +2124,7 @@ msgid "Sets how much of the desktop shows through the bar at the top of app wind
 msgstr "Imposta quanta parte del desktop traspare dalla barra in alto nelle finestre delle app. A sinistra è più chiara, a destra più piena."
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:98
-#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:117
+#: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:118
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:42
 msgid "Window buttons"
 msgstr "Pulsanti della finestra"
@@ -4713,8 +4722,8 @@ msgid "terminal colours palette colors"
 msgstr "terminale colori palette"
 
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:42
-msgid "window buttons close minimize maximize round square dots traffic lights title bar"
-msgstr "pulsanti finestra chiudi riduci ingrandisci rotondi quadrati punti semaforo barra del titolo"
+msgid "window buttons close minimize maximize round rounded square sharp dots traffic lights title bar"
+msgstr "pulsanti finestra chiudi riduci ingrandisci rotondi arrotondati quadrati spigoli punti semaforo barra del titolo"
 
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:43
 msgid "Qt apps title bar"
@@ -5427,11 +5436,11 @@ msgstr "Impossibile salvare l'aspetto lì ({reason})."
 msgid "Left alone: {folder} is a link, and links inside an app's own folder are not followed."
 msgstr "Lasciato com'è: {folder} è un collegamento, e i collegamenti dentro la cartella propria di un'app non vengono seguiti."
 
-#: fedoraglass/settings.py:809
+#: fedoraglass/settings.py:810
 msgid "Your settings file was damaged, so its last good copy was used. The damaged file is kept as {path}."
 msgstr "Il file delle impostazioni era danneggiato, quindi è stata usata l'ultima copia buona. Il file danneggiato è conservato come {path}."
 
-#: fedoraglass/settings.py:811
+#: fedoraglass/settings.py:812
 msgid "Your settings file was damaged and there was no good copy, so these are the defaults. The damaged file is kept as {path}."
 msgstr "Il file delle impostazioni era danneggiato e non c'era una copia buona, quindi questi sono i valori predefiniti. Il file danneggiato è conservato come {path}."
 

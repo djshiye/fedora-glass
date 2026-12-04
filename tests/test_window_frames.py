@@ -134,17 +134,18 @@ def test_app_window_buttons_are_flat_until_hovered(qml):
 def test_window_buttons_default_to_round_and_unknown_styles_fall_back():
     assert Settings().window_buttons == "round"
     assert Settings(window_buttons="bubbles").normalized().window_buttons == "round"
-    for style in ("round", "square", "dots"):
+    for style in ("round", "square", "sharp", "dots"):
         assert Settings(window_buttons=style).normalized().window_buttons == style
 
 
 @pytest.mark.parametrize("gtk3", (False, True))
 def test_window_button_styles_in_gtk(gtk3):
-    """square: the sheet's own rounded square tile (nothing added); round: a circle;
+    """square: the sheet's own rounded square tile (nothing added); round: a circle; sharp: a plain square;
     dots: a coloured dot per button, glyph on hover, grey while the window isn't focused."""
-    css = {st: headerbar.window_buttons_css(Settings(window_buttons=st), gtk3=gtk3) for st in ("round", "square", "dots")}
+    css = {st: headerbar.window_buttons_css(Settings(window_buttons=st), gtk3=gtk3) for st in ("round", "square", "sharp", "dots")}
     assert css["square"] == ""
     assert "border-radius: 9999px" in css["round"] and "#ff5f57" not in css["round"]
+    assert "border-radius: 0;" in css["sharp"] and "9999px" not in css["sharp"] and "#ff5f57" not in css["sharp"]
     for cls, colour in headerbar.DOT_COLOURS.items():
         assert f".{cls}" in css["dots"] and colour in css["dots"]
     assert "color: transparent" in css["dots"] and "rgba(0, 0, 0, 0.6)" in css["dots"]
@@ -153,7 +154,7 @@ def test_window_button_styles_in_gtk(gtk3):
     assert all(balanced(c) for c in css.values())
 
 
-@pytest.mark.parametrize("style", ("round", "square", "dots"))
+@pytest.mark.parametrize("style", ("round", "square", "sharp", "dots"))
 def test_both_gtk_sheets_carry_the_picked_style(fake_env, style):
     """GTK 4 (and so GNOME's frames for X11 apps) and GTK 3 get the same style."""
     css4 = _gtk4_css(fake_env, window_buttons=style)
@@ -177,6 +178,9 @@ def test_app_window_buttons_follow_the_picked_style(qml):
         b.setProperty("windowButtons", "square")
         _spin()
         assert all(x.property("background").property("radius") == 8 for x in buttons)
+        b.setProperty("windowButtons", "sharp")
+        _spin()
+        assert all(x.property("background").property("radius") == 0 for x in buttons)
         b.setProperty("windowButtons", "dots")
         _spin()
         dots = [d for d in _all(win) if d.objectName() == "windowButtonDot"]

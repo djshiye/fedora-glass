@@ -382,21 +382,21 @@ Window {
                             onClicked: modelData.act === "min" ? win.showMinimized()
                                      : modelData.act === "max" ? (win.visibility = win.maximized ? Window.Windowed : Window.Maximized)
                                      : win.close()
-                            // The style picked under Windows > Window buttons (round, square, dots).
+                            // The style picked under Windows > Window buttons (round, square, sharp, dots).
                             readonly property string look: Backend.windowButtons
                             readonly property bool dots: look === "dots"
                             readonly property color dotColour: modelData.act === "close" ? "#ff5f57"
                                                              : modelData.act === "min" ? "#febc2e" : "#28c840"
                             background: Rectangle {
                                 objectName: "windowButtonTile"
-                                radius: wb.look === "square" ? Theme.rXs : height / 2
+                                radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs : height / 2
                                 color: wb.dots ? "transparent"
                                      : wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
                                      : wb.down ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.32))
                                      : wb.hovered ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.5))
                                      : "transparent"
                                 Behavior on color { ColorAnimation { duration: wb.hovered ? 120 : 200; easing.type: Easing.OutQuad } }
-                                FocusRing { target: wb; radius: wb.look === "square" ? Theme.rXs + 3 : wb.height / 2 + 3 }
+                                FocusRing { target: wb; radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs + 3 : wb.height / 2 + 3 }
                             }
                             contentItem: Item {
                                 // Coloured dots: a 16 px dot, grey while the window isn't focused, its
