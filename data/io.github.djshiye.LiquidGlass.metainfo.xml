@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.14" date="2026-12-04">
+      <description>
+        <p>Every app window now has the same title bar: apps that run on X11 get the same height and buttons as GNOME's own apps, and the settings app's window buttons are flat like GNOME's.</p>
+        <p>New: pick a style for the minimize, maximize and close buttons in Panel and windows: Round, Rounded, Square or Dots.</p>
+      </description>
+    </release>
     <release version="1.7.13" date="2026-12-03">
       <description>
         <p>Alt+` switches between an app's windows again. On the lock screen, hidden notifications stay hidden even if a lock widget fails. Apply now leaves your own Flatpak rules and a GTK theme you pick later as they are, and sudo fedora-glass is refused with a plain message.</p>
