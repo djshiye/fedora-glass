@@ -1970,13 +1970,13 @@ msgstr "Flache Symbole mit einer abgerundet quadratischen Glaskachel beim Darüb
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:114
 #: fedoraglass/gui/changes.py:116
-msgid "Rounded square"
-msgstr "Abgerundetes Quadrat"
+msgid "Square"
+msgstr "Quadratisch"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
 #: fedoraglass/gui/changes.py:116
-msgid "Coloured dots"
-msgstr "Farbige Punkte"
+msgid "Dots"
+msgstr "Punkte"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
 msgid "Red, yellow and green dots that show their icons when you point at them"

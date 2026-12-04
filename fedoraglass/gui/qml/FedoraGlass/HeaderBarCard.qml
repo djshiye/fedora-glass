@@ -111,8 +111,8 @@ Card {
                 value: Backend.windowButtons
                 model: [
                     { value: "round", label: qsTr("Round"), tip: qsTr("Flat icons with a round glass tile on hover, like GNOME's own") },
-                    { value: "square", label: qsTr("Rounded square"), tip: qsTr("Flat icons with a rounded square glass tile on hover") },
-                    { value: "dots", label: qsTr("Coloured dots"), tip: qsTr("Red, yellow and green dots that show their icons when you point at them") }
+                    { value: "square", label: qsTr("Square"), tip: qsTr("Flat icons with a rounded square glass tile on hover") },
+                    { value: "dots", label: qsTr("Dots"), tip: qsTr("Red, yellow and green dots that show their icons when you point at them") }
                 ]
                 Accessible.name: qsTr("Window buttons")
                 onActivated: (v) => Backend.windowButtons = v

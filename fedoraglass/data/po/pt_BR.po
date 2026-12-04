@@ -1970,13 +1970,13 @@ msgstr "Ícones planos com um bloco de vidro quadrado arredondado ao passar o po
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:114
 #: fedoraglass/gui/changes.py:116
-msgid "Rounded square"
-msgstr "Quadrados arredondados"
+msgid "Square"
+msgstr "Quadrados"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
 #: fedoraglass/gui/changes.py:116
-msgid "Coloured dots"
-msgstr "Pontos coloridos"
+msgid "Dots"
+msgstr "Pontos"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
 msgid "Red, yellow and green dots that show their icons when you point at them"

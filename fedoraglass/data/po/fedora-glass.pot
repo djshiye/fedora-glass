@@ -1970,12 +1970,12 @@ msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:114
 #: fedoraglass/gui/changes.py:116
-msgid "Rounded square"
+msgid "Square"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
 #: fedoraglass/gui/changes.py:116
-msgid "Coloured dots"
+msgid "Dots"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:115
