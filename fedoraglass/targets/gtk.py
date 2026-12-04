@@ -34,7 +34,8 @@ class Gtk4(Target):
     def plan(self, ctx: Context) -> list[Action]:
         d = ctx.env.config / "gtk-4.0"
         dark, light = ctx.switching()
-        css = gtk4.render(dark, light) + headerbar.gtk4_css(ctx.settings, dark, light)
+        css = (gtk4.render(dark, light) + headerbar.gtk4_css(ctx.settings, dark, light)
+               + headerbar.ssd_frame_css(ctx.settings))
         # Plain GTK 4 apps may read gtk-dark.css instead of gtk.css in dark mode, and
         # an old gtk-dark.css (often a link into another theme) must not linger.
         return [WriteFile(d / "gtk.css", css), WriteFile(d / "gtk-dark.css", css)]

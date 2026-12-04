@@ -967,7 +967,7 @@ msgstr "%1: %2"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutSheet.qml:25
 #: fedoraglass/gui/qml/FedoraGlass/ChangesSheet.qml:59
-#: fedoraglass/gui/qml/Main.qml:956
+#: fedoraglass/gui/qml/Main.qml:973
 msgid "Apply"
 msgstr "Aplicar"
 
@@ -2020,8 +2020,8 @@ msgid "For apps like qBittorrent. Applies after you restart your PC"
 msgstr "Para aplicaciones como qBittorrent. Se aplica tras reiniciar el equipo"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:172
-msgid "Qt apps draw their own title bar in fixed colours that no theme can change. Turn this on and they open through GNOME's X11 support instead, so GNOME draws their title bar exactly like your other apps. Two trade-offs: through X11 an app is less sealed off than on Wayland, so other X11 apps can see what you type into it, and with fractional scaling (such as 125%) it can look slightly soft. Flatpak apps keep their own bar. Turn it off, or Restore original, to go back."
-msgstr "Las aplicaciones Qt dibujan su propia barra de título con colores fijos que ningún tema puede cambiar. Activa esto y se abrirán mediante el soporte X11 de GNOME, de modo que GNOME dibuja su barra de título igual que en tus otras aplicaciones. Hay dos contrapartidas: con X11 una aplicación está menos aislada que en Wayland, así que otras aplicaciones X11 pueden ver lo que escribes en ella, y con escalado fraccionario (como 125 %) puede verse algo borrosa. Las aplicaciones Flatpak conservan su propia barra. Desactívalo, o usa Restaurar original, para volver."
+msgid "Qt apps draw their own title bar in fixed colours that no theme can change. Turn this on and they open through GNOME's X11 support instead, so GNOME draws their title bar exactly like your other apps. Two trade-offs: through X11 an app is less sealed off than on Wayland, so other X11 apps can see what you type into it, and on GNOME 50 with fractional scaling (such as 125%) it can look slightly soft (GNOME 51 draws it sharp). Flatpak apps keep their own bar. Turn it off, or Restore original, to go back."
+msgstr "Las aplicaciones Qt dibujan su propia barra de título con colores fijos que ningún tema puede cambiar. Activa esto y se abrirán mediante el soporte X11 de GNOME, de modo que GNOME dibuja su barra de título igual que en tus otras aplicaciones. Hay dos contrapartidas: con X11 una aplicación está menos aislada que en Wayland, así que otras aplicaciones X11 pueden ver lo que escribes en ella, y en GNOME 50, con escalado fraccionario (como 125 %), puede verse algo borrosa (GNOME 51 la dibuja nítida). Las aplicaciones Flatpak conservan su propia barra. Desactívalo, o usa Restaurar original, para volver."
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:18
 msgid "The bar along the top of Files, Terminal, Settings and other GNOME apps"
@@ -3595,7 +3595,7 @@ msgid "Remove Fedora Glass…"
 msgstr "Desinstalar Fedora Glass…"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:29
-#: fedoraglass/gui/qml/Main.qml:910
+#: fedoraglass/gui/qml/Main.qml:927
 msgid "Removing Fedora Glass…"
 msgstr "Desinstalando Fedora Glass…"
 
@@ -3698,7 +3698,7 @@ msgid "Resume glass"
 msgstr "Reanudar el cristal"
 
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:54
-#: fedoraglass/gui/qml/Main.qml:697
+#: fedoraglass/gui/qml/Main.qml:714
 msgid "Turn the glass back on now, as the Glass tile in Quick Settings does."
 msgstr "Vuelve a activar el cristal ahora, como hace el botón Cristal de Ajustes rápidos."
 
@@ -3832,7 +3832,7 @@ msgid "The look wasn't saved"
 msgstr "El estilo no se guardó"
 
 #: fedoraglass/gui/qml/FedoraGlass/SavedLooks.qml:298
-#: fedoraglass/gui/qml/Main.qml:1107
+#: fedoraglass/gui/qml/Main.qml:1124
 msgid "OK"
 msgstr "Aceptar"
 
@@ -4988,83 +4988,87 @@ msgstr "firefox navegador mozilla tema barra de herramientas pestañas userchrom
 msgid "battery power saver laptop energy lighter speed quality"
 msgstr "batería ahorro de energía portátil energía más ligero velocidad calidad"
 
-#: fedoraglass/gui/qml/Main.qml:1001
+#: fedoraglass/gui/qml/Main.qml:1006
+msgid "Closing once the login screen has your new look"
+msgstr "Se cerrará cuando la pantalla de inicio de sesión tenga tu nuevo estilo"
+
+#: fedoraglass/gui/qml/Main.qml:1018
 msgid "Your original look is back"
 msgstr "Tu estilo original está de vuelta"
 
-#: fedoraglass/gui/qml/Main.qml:1027
+#: fedoraglass/gui/qml/Main.qml:1044
 msgid "Changes undone"
 msgstr "Cambios deshechos"
 
-#: fedoraglass/gui/qml/Main.qml:1027
+#: fedoraglass/gui/qml/Main.qml:1044
 msgid "Put back"
 msgstr "Recuperar"
 
-#: fedoraglass/gui/qml/Main.qml:1047
+#: fedoraglass/gui/qml/Main.qml:1064
 msgid "Restore your original look?"
 msgstr "¿Restaurar tu estilo original?"
 
-#: fedoraglass/gui/qml/Main.qml:1048
+#: fedoraglass/gui/qml/Main.qml:1065
 msgid "Every file and setting Fedora Glass changed goes back to how it was before your first Apply. Your Fedora Glass settings are kept, so you can apply them again later."
 msgstr "Todos los archivos y ajustes que cambió Fedora Glass vuelven a como estaban antes de tu primer Aplicar. Tus ajustes de Fedora Glass se conservan, así que podrás aplicarlos de nuevo más adelante."
 
-#: fedoraglass/gui/qml/Main.qml:1067
+#: fedoraglass/gui/qml/Main.qml:1084
 msgid "Apply your changes before closing?"
 msgstr "¿Aplicar tus cambios antes de cerrar?"
 
-#: fedoraglass/gui/qml/Main.qml:1068
+#: fedoraglass/gui/qml/Main.qml:1085
 msgid "You changed the look but haven't applied it yet. If you close now, those changes are lost and your desktop keeps the look you applied last."
 msgstr "Cambiaste el estilo pero aún no lo has aplicado. Si cierras ahora, esos cambios se pierden y tu escritorio conserva el estilo que aplicaste por última vez."
 
-#: fedoraglass/gui/qml/Main.qml:1075
+#: fedoraglass/gui/qml/Main.qml:1092
 msgid "Close without applying"
 msgstr "Cerrar sin aplicar"
 
-#: fedoraglass/gui/qml/Main.qml:1082
+#: fedoraglass/gui/qml/Main.qml:1099
 msgid "Apply and close"
 msgstr "Aplicar y cerrar"
 
-#: fedoraglass/gui/qml/Main.qml:1098
+#: fedoraglass/gui/qml/Main.qml:1115
 msgid "Fedora Glass is being removed"
 msgstr "Se está desinstalando Fedora Glass"
 
-#: fedoraglass/gui/qml/Main.qml:1098
+#: fedoraglass/gui/qml/Main.qml:1115
 msgid "Your look is being applied"
 msgstr "Se está aplicando tu estilo"
 
-#: fedoraglass/gui/qml/Main.qml:1099
+#: fedoraglass/gui/qml/Main.qml:1116
 msgid "The login screen is being updated"
 msgstr "Se está actualizando la pantalla de inicio de sesión"
 
-#: fedoraglass/gui/qml/Main.qml:1099
+#: fedoraglass/gui/qml/Main.qml:1116
 msgid "Your original look is coming back"
 msgstr "Tu estilo original está volviendo"
 
-#: fedoraglass/gui/qml/Main.qml:1100
+#: fedoraglass/gui/qml/Main.qml:1117
 msgid "Closing now could stop it half way. Fedora Glass tells you when it's done."
 msgstr "Cerrar ahora podría detenerlo a medias. Fedora Glass te avisa cuando termine."
 
-#: fedoraglass/gui/qml/Main.qml:1101
+#: fedoraglass/gui/qml/Main.qml:1118
 msgid "It waits for your password. Closing now would stop it half way."
 msgstr "Espera tu contraseña. Cerrar ahora lo detendría a medias."
 
-#: fedoraglass/gui/qml/Main.qml:1102
+#: fedoraglass/gui/qml/Main.qml:1119
 msgid "Closing now would stop it half way. It only takes a moment."
 msgstr "Cerrar ahora lo detendría a medias. Solo tarda un momento."
 
-#: fedoraglass/gui/qml/Main.qml:1107
+#: fedoraglass/gui/qml/Main.qml:1124
 msgid "Keep open"
 msgstr "Mantener abierto"
 
-#: fedoraglass/gui/qml/Main.qml:1114
+#: fedoraglass/gui/qml/Main.qml:1131
 msgid "Close when done"
 msgstr "Cerrar al terminar"
 
-#: fedoraglass/gui/qml/Main.qml:1134
+#: fedoraglass/gui/qml/Main.qml:1151
 msgid "Some things could not be restored"
 msgstr "Algunas cosas no se pudieron restaurar"
 
-#: fedoraglass/gui/qml/Main.qml:1135
+#: fedoraglass/gui/qml/Main.qml:1152
 msgid "Everything else is back. These need a look:"
 msgstr "Todo lo demás ha vuelto. Estas requieren que les eches un vistazo:"
 
@@ -5145,16 +5149,16 @@ msgstr "Acerca de y restaurar"
 msgid "Version, shortcuts, restore your original look or remove Fedora Glass"
 msgstr "Versión, atajos, restaurar tu estilo original o desinstalar Fedora Glass"
 
-#: fedoraglass/gui/qml/Main.qml:367
+#: fedoraglass/gui/qml/Main.qml:371
 msgid "Minimize"
 msgstr "Minimizar"
 
-#: fedoraglass/gui/qml/Main.qml:368
+#: fedoraglass/gui/qml/Main.qml:372
 msgid "Maximize"
 msgstr "Maximizar"
 
-#: fedoraglass/gui/qml/Main.qml:368
-#: fedoraglass/gui/qml/Main.qml:1055
+#: fedoraglass/gui/qml/Main.qml:372
+#: fedoraglass/gui/qml/Main.qml:1072
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -5166,157 +5170,153 @@ msgstr "%1 se tematizarán al aplicar. Lo que no esté instalado se omite."
 msgid "Checking what's installed…"
 msgstr "Comprobando qué hay instalado…"
 
-#: fedoraglass/gui/qml/Main.qml:489
+#: fedoraglass/gui/qml/Main.qml:506
 msgid "An old hand-installed copy of Fedora Glass still runs at login with its older look."
 msgstr "Una copia antigua de Fedora Glass instalada a mano sigue ejecutándose al iniciar sesión con su estilo anterior."
 
-#: fedoraglass/gui/qml/Main.qml:507
+#: fedoraglass/gui/qml/Main.qml:524
 msgid "Clean up old copy"
 msgstr "Limpiar copia antigua"
 
-#: fedoraglass/gui/qml/Main.qml:510
+#: fedoraglass/gui/qml/Main.qml:527
 msgid "Removes only the old copy's launcher, menu entry and background service. Your look and settings stay."
 msgstr "Quita solo el lanzador, la entrada de menú y el servicio en segundo plano de la copia antigua. Tu estilo y ajustes se quedan."
 
-#: fedoraglass/gui/qml/Main.qml:572
+#: fedoraglass/gui/qml/Main.qml:589
 msgid "Switch on"
 msgstr "Activar"
 
-#: fedoraglass/gui/qml/Main.qml:574
+#: fedoraglass/gui/qml/Main.qml:591
 msgid "Switch GNOME's extensions back on. Then press Apply to finish your look."
 msgstr "Vuelve a activar las extensiones de GNOME. Luego pulsa Aplicar para terminar tu estilo."
 
-#: fedoraglass/gui/qml/Main.qml:584
+#: fedoraglass/gui/qml/Main.qml:601
 msgid "Copy details"
 msgstr "Copiar detalles"
 
-#: fedoraglass/gui/qml/Main.qml:639
+#: fedoraglass/gui/qml/Main.qml:656
 msgid "Turn glass back on"
 msgstr "Reactivar el cristal"
 
-#: fedoraglass/gui/qml/Main.qml:641
+#: fedoraglass/gui/qml/Main.qml:658
 msgid "Start the glass again. If it keeps failing, it turns itself off again."
 msgstr "Inicia el cristal de nuevo. Si sigue fallando, se vuelve a apagar solo."
 
-#: fedoraglass/gui/qml/Main.qml:677
+#: fedoraglass/gui/qml/Main.qml:694
 msgid "Glass is paused from Quick Settings until you resume it or log in again."
 msgstr "El cristal está en pausa desde Ajustes rápidos hasta que lo reanudes o vuelvas a iniciar sesión."
 
-#: fedoraglass/gui/qml/Main.qml:695
+#: fedoraglass/gui/qml/Main.qml:712
 msgid "Resume"
 msgstr "Reanudar"
 
-#: fedoraglass/gui/qml/Main.qml:749
+#: fedoraglass/gui/qml/Main.qml:766
 msgid "Re-apply"
 msgstr "Reaplicar"
 
-#: fedoraglass/gui/qml/Main.qml:752
+#: fedoraglass/gui/qml/Main.qml:769
 msgid "Write the Fedora Glass look again. Nothing else changes."
 msgstr "Escribe de nuevo el estilo de Fedora Glass. No cambia nada más."
 
-#: fedoraglass/gui/qml/Main.qml:852
+#: fedoraglass/gui/qml/Main.qml:869
 msgid "1 change not applied yet"
 msgstr "1 cambio sin aplicar"
 
-#: fedoraglass/gui/qml/Main.qml:853
+#: fedoraglass/gui/qml/Main.qml:870
 msgid "%1 changes not applied yet"
 msgstr "%1 cambios sin aplicar"
 
-#: fedoraglass/gui/qml/Main.qml:854
+#: fedoraglass/gui/qml/Main.qml:871
 msgid "Unapplied changes"
 msgstr "Cambios sin aplicar"
 
-#: fedoraglass/gui/qml/Main.qml:855
+#: fedoraglass/gui/qml/Main.qml:872
 msgid "1 part didn't change."
 msgstr "1 parte no cambió."
 
-#: fedoraglass/gui/qml/Main.qml:856
+#: fedoraglass/gui/qml/Main.qml:873
 msgid "%1 parts didn't change."
 msgstr "%1 partes no cambiaron."
 
-#: fedoraglass/gui/qml/Main.qml:857
+#: fedoraglass/gui/qml/Main.qml:874
 msgid "Login screen needs Apply"
 msgstr "La pantalla de inicio de sesión necesita Aplicar"
 
-#: fedoraglass/gui/qml/Main.qml:857
+#: fedoraglass/gui/qml/Main.qml:874
 msgid "Needs re-apply"
 msgstr "Necesita reaplicar"
 
-#: fedoraglass/gui/qml/Main.qml:858
+#: fedoraglass/gui/qml/Main.qml:875
 msgid "Not applied yet"
 msgstr "Sin aplicar aún"
 
-#: fedoraglass/gui/qml/Main.qml:858
+#: fedoraglass/gui/qml/Main.qml:875
 msgid "Restart to finish"
 msgstr "Reinicia para terminar"
 
-#: fedoraglass/gui/qml/Main.qml:858
+#: fedoraglass/gui/qml/Main.qml:875
 msgid "Up to date"
 msgstr "Al día"
 
-#: fedoraglass/gui/qml/Main.qml:873
+#: fedoraglass/gui/qml/Main.qml:890
 msgid "Restart…"
 msgstr "Reiniciar…"
 
-#: fedoraglass/gui/qml/Main.qml:874
+#: fedoraglass/gui/qml/Main.qml:891
 msgid "The glass on your panel and menus starts when your PC restarts. GNOME asks before it restarts."
 msgstr "El cristal del panel y los menús se inicia al reiniciar el equipo. GNOME pregunta antes de reiniciar."
 
-#: fedoraglass/gui/qml/Main.qml:886
+#: fedoraglass/gui/qml/Main.qml:903
 msgid "See what happened"
 msgstr "Ver qué pasó"
 
-#: fedoraglass/gui/qml/Main.qml:887
+#: fedoraglass/gui/qml/Main.qml:904
 msgid "What applied, and what went wrong with the rest"
 msgstr "Qué se aplicó y qué falló con el resto"
 
-#: fedoraglass/gui/qml/Main.qml:899
+#: fedoraglass/gui/qml/Main.qml:916
 msgid "Undo"
 msgstr "Deshacer"
 
-#: fedoraglass/gui/qml/Main.qml:901
+#: fedoraglass/gui/qml/Main.qml:918
 msgid "Go back to the last look that applied fully (Ctrl+Z)"
 msgstr "Volver al último estilo que se aplicó por completo (Ctrl+Z)"
 
-#: fedoraglass/gui/qml/Main.qml:902
+#: fedoraglass/gui/qml/Main.qml:919
 msgid "Go back to the look you applied last (Ctrl+Z)"
 msgstr "Volver al estilo que aplicaste por última vez (Ctrl+Z)"
 
-#: fedoraglass/gui/qml/Main.qml:911
+#: fedoraglass/gui/qml/Main.qml:928
 msgid "Applying %1…"
 msgstr "Aplicando %1…"
 
-#: fedoraglass/gui/qml/Main.qml:912
+#: fedoraglass/gui/qml/Main.qml:929
 msgid "Restoring your original look…"
 msgstr "Restaurando tu estilo original…"
 
-#: fedoraglass/gui/qml/Main.qml:913
+#: fedoraglass/gui/qml/Main.qml:930
 msgid "Cleaning up the old copy…"
 msgstr "Limpiando la copia antigua…"
 
-#: fedoraglass/gui/qml/Main.qml:914
+#: fedoraglass/gui/qml/Main.qml:931
 msgid "Working out the changes…"
 msgstr "Calculando los cambios…"
 
-#: fedoraglass/gui/qml/Main.qml:942
+#: fedoraglass/gui/qml/Main.qml:959
 msgid "See changes"
 msgstr "Ver cambios"
 
-#: fedoraglass/gui/qml/Main.qml:946
+#: fedoraglass/gui/qml/Main.qml:963
 msgid "What you changed and haven't applied yet, and every file and setting Apply writes"
 msgstr "Lo que cambiaste y aún no has aplicado, y cada archivo y ajuste que escribe Aplicar"
 
-#: fedoraglass/gui/qml/Main.qml:962
+#: fedoraglass/gui/qml/Main.qml:979
 msgid "Everything is applied. Apply again to put the same look back (Ctrl+Enter)."
 msgstr "Todo está aplicado. Aplique de nuevo para volver a poner el mismo estilo (Ctrl+Intro)."
 
-#: fedoraglass/gui/qml/Main.qml:963
+#: fedoraglass/gui/qml/Main.qml:980
 msgid "Save and apply the look everywhere (Ctrl+Enter)"
 msgstr "Guardar y aplicar el estilo en todas partes (Ctrl+Intro)"
-
-#: fedoraglass/gui/qml/Main.qml:989
-msgid "Closing once the login screen has your new look"
-msgstr "Se cerrará cuando la pantalla de inicio de sesión tenga tu nuevo estilo"
 
 #: fedoraglass/looks.py:233
 msgid "This file is too big to be a look (looks are under {kb} KB)."
@@ -5608,35 +5608,35 @@ msgstr "Los estilos de puntero no están instalados con esta copia"
 msgid "The pointer style you picked is not installed, so your own pointer stays. Reinstall Fedora Glass to get it back."
 msgstr "El estilo de puntero que elegiste no está instalado, así que se mantiene tu propio puntero. Reinstala Fedora Glass para recuperarlo."
 
-#: fedoraglass/targets/gtk.py:122
+#: fedoraglass/targets/gtk.py:123
 msgid "Older apps (GTK 3)"
 msgstr "Aplicaciones más antiguas (GTK 3)"
 
-#: fedoraglass/targets/gtk.py:123
+#: fedoraglass/targets/gtk.py:124
 msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the light or dark style in use when you press Apply."
 msgstr "Cristal para las aplicaciones GTK 3 más antiguas, sobre su tema GTK 3. Reciben el estilo claro u oscuro en uso cuando pulsa Aplicar."
 
-#: fedoraglass/targets/gtk.py:125
+#: fedoraglass/targets/gtk.py:126
 msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
 msgstr "Añade un archivo de estilo de Fedora Glass para aplicaciones GTK 3 antiguas. Tu tema GTK 3 se queda, salvo que adw-gtk3 esté instalado: entonces se elige su versión clara u oscura."
 
-#: fedoraglass/targets/gtk.py:132
+#: fedoraglass/targets/gtk.py:133
 msgid "On your current GTK 3 theme"
 msgstr "Sobre tu tema GTK 3 actual"
 
-#: fedoraglass/targets/gtk.py:133
+#: fedoraglass/targets/gtk.py:134
 msgid "adw-gtk3 found in {folder}"
 msgstr "adw-gtk3 encontrado en {folder}"
 
-#: fedoraglass/targets/gtk.py:165
+#: fedoraglass/targets/gtk.py:166
 msgid "Flatpak apps"
 msgstr "Aplicaciones Flatpak"
 
-#: fedoraglass/targets/gtk.py:166
+#: fedoraglass/targets/gtk.py:167
 msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
 msgstr "Permite que las aplicaciones GTK en sandbox lean los archivos de estilo GTK 3 y 4 de Fedora Glass."
 
-#: fedoraglass/targets/gtk.py:167
+#: fedoraglass/targets/gtk.py:168
 msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
 msgstr "Permite que las aplicaciones Flatpak lean los archivos de estilo de Fedora Glass, para que tengan el mismo aspecto. Pueden leerlos, no cambiarlos."
 
@@ -5644,7 +5644,7 @@ msgstr "Permite que las aplicaciones Flatpak lean los archivos de estilo de Fedo
 msgid "Some GTK 3 details need adw-gtk3: {how}"
 msgstr "Algunos detalles de GTK 3 necesitan adw-gtk3: {how}"
 
-#: fedoraglass/targets/gtk.py:170
+#: fedoraglass/targets/gtk.py:171
 msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 msgstr "Las aplicaciones Flatpak GTK 3 también necesitan el runtime del tema adw-gtk3 de Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 

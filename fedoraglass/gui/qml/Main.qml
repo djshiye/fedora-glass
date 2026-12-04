@@ -358,11 +358,15 @@ Window {
                     }
                 }
 
+                // Window buttons drawn like GNOME's own title bar buttons with Fedora Glass applied
+                // (render/gtk4.py, gtk4.css.tpl windowcontrols): flat glyphs, a glass tile only on
+                // hover, Close turning soft red, and fainter while the window is not focused.
                 Row {
+                    objectName: "windowButtons"
                     anchors.right: parent.right
-                    anchors.rightMargin: 18
+                    anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
+                    spacing: 3
                     Repeater {
                         model: [{ icon: "minimize", act: "min", tip: qsTr("Minimize") },
                                 { icon: win.maximized ? "restore" : "maximize", act: "max", tip: win.maximized ? qsTr("Restore") : qsTr("Maximize") },
@@ -370,7 +374,8 @@ Window {
                         delegate: C.AbstractButton {
                             id: wb
                             required property var modelData
-                            width: 26; height: 26
+                            readonly property bool isClose: modelData.act === "close"
+                            width: 34; height: 34
                             hoverEnabled: true
                             focusPolicy: Qt.TabFocus
                             Accessible.name: modelData.tip
@@ -378,13 +383,25 @@ Window {
                                      : modelData.act === "max" ? (win.visibility = win.maximized ? Window.Windowed : Window.Maximized)
                                      : win.close()
                             background: Rectangle {
-                                radius: Theme.rS
-                                color: wb.down ? Theme.wellHi : wb.hovered ? Theme.alpha(Theme.text, Theme.dark ? 0.16 : 0.12) : Theme.well
-                                Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                FocusRing { target: wb; radius: Theme.rS + 3 }
+                                objectName: "windowButtonTile"
+                                radius: Theme.rXs
+                                color: wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
+                                     : wb.down ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.32))
+                                     : wb.hovered ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.5))
+                                     : "transparent"
+                                Behavior on color { ColorAnimation { duration: wb.hovered ? 120 : 200; easing.type: Easing.OutQuad } }
+                                FocusRing { target: wb; radius: Theme.rXs + 3 }
                             }
                             contentItem: Item {
-                                Icon { anchors.centerIn: parent; name: wb.modelData.icon; size: 16; strokeWidth: 1.8; color: Theme.text }
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: wb.modelData.icon; size: 16; strokeWidth: 1.5
+                                    color: wb.isClose && (wb.hovered || wb.down) ? "white" : Theme.text
+                                    opacity: wb.hovered || wb.down ? 1 : win.active ? 0.9 : 0.65
+                                    scale: wb.down ? 0.94 : 1
+                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    Behavior on scale { NumberAnimation { duration: wb.down ? 60 : 160; easing.type: Easing.OutBack } }
+                                }
                             }
                             LgToolTip { shown: wb.hovered; text: wb.modelData.tip; y: parent.height + 8 }
                         }

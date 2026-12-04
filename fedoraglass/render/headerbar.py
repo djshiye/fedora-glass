@@ -145,6 +145,28 @@ def gtk4_css(s: Settings, dark: Tokens, light: Tokens | None = None) -> str:
     return "".join(out)
 
 
+def ssd_frame_css(s: Settings) -> str:
+    """Title bars GNOME draws itself, for X11 apps (Steam, Wine and Java apps, Qt apps with
+    "Qt apps get the same title bar", Electron apps on X11 with their system title bar).
+
+    GNOME draws them in a small helper, mutter-x11-frames, a libadwaita app that reads this
+    style sheet like any other. It builds each frame from a header bar with the
+    .default-decoration class, which libadwaita keeps for dialogs with only a close button:
+    a 37 px bar with 30 px buttons. Next to the 47 px bars of every other app those windows
+    looked like they came from a different desktop, so the frames get the normal bar: the
+    same height (the user's header height, if they set one) and the same 34 px buttons.
+    Real dialogs are untouched: only the frames window carries .ssd-frame. Always written,
+    since GNOME's own frame never matches the other bars."""
+    h = s.normalized().header_height
+    top, bottom, bpad = _padding(h)
+    bar = "window.ssd-frame headerbar.default-decoration"
+    return ("/* ---- title bars GNOME draws for X11 apps: the same bar as every other app ---- */\n"
+            f"{bar} {{ min-height: {h}px; }}\n"
+            f"{bar} > windowhandle > box {{ padding: {top}px 7px {bottom}px 7px; }}\n"
+            f"{bar} windowcontrols > button {{ min-height: 24px; min-width: 24px; padding: {bpad}px 5px; }}\n"
+            f"{bar} windowcontrols > button > image {{ padding: 4px; }}\n")
+
+
 def gtk3_css(s: Settings, t: Tokens, least: float = 0.0) -> str:
     """least: the bar's fill is never clearer than this. readable_alpha's sum is for glass
     as dark or light as the sheet itself. A GTK 3 theme the user kept can be dark on a light

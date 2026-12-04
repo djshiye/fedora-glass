@@ -65,7 +65,8 @@ def test_a_picked_style_is_the_only_one_gtk4_apps_get(fake_env, scheme):
     assert set(blocks) == {"dark", "light"} and blocks["dark"] == blocks["light"]
     t = Engine(fake_env, []).context(Settings(scheme=scheme)).tokens
     assert t.dark == (scheme == "dark")
-    assert css["'default'"] == gtk4.render(t, t) + headerbar.gtk4_css(Settings(scheme=scheme), t, t)
+    assert css["'default'"] == (gtk4.render(t, t) + headerbar.gtk4_css(Settings(scheme=scheme), t, t)
+                                + headerbar.ssd_frame_css(Settings(scheme=scheme)))
 
 
 @pytest.mark.parametrize("scheme", ("dark", "light"))
@@ -90,7 +91,7 @@ def test_follow_the_system_is_byte_identical(fake_env):
     ctx = Engine(fake_env, []).context(s)
     d, l = ctx.dark, ctx.light
     assert d.dark and not l.dark
-    assert out["gtk4:gtk.css"] == gtk4.render(d, l) + headerbar.gtk4_css(s, d, l)
+    assert out["gtk4:gtk.css"] == gtk4.render(d, l) + headerbar.gtk4_css(s, d, l) + headerbar.ssd_frame_css(s)
     assert out["discord:" + ra.DISCORD_THEME_FILE] == ra.discord_css(d, l)
     assert out["firefox-theme:" + ra.FIREFOX_CHROME_FILE] == ra.firefox_chrome_css(d, l)
     assert out["firefox-theme:" + ra.FIREFOX_CONTENT_FILE] == ra.firefox_content_css(d, l)
