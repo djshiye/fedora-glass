@@ -74,25 +74,57 @@ def test_frame_rules_leave_dialogs_and_other_bars_alone():
 
 # ---- the Fedora Glass app's own window buttons -----------------------------------------------
 
-def _qml_window(qml):
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    pytest.importorskip("PySide6.QtQuick")
-    from test_gui_polish import _find, _window
-    return _window(qml), _find
+def _main_window(qml):
+    from pathlib import Path
+
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlComponent
+
+    from fedoraglass.gui import app as gui_app
+    comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
+    win = comp.create()
+    assert win is not None, comp.errorString()
+    return comp, win
+
+
+def _find(win, name):
+    todo = [win.contentItem()]
+    while todo:
+        it = todo.pop()
+        if it.objectName() == name:
+            return it
+        todo.extend(it.childItems())
+    return None
+
+
+def _spin(ms=40):
+    from PySide6.QtCore import QCoreApplication, QElapsedTimer
+    t = QElapsedTimer()
+    t.start()
+    while t.elapsed() < ms:
+        QCoreApplication.processEvents()
 
 
 def test_app_window_buttons_are_flat_until_hovered(qml):
     """Like GNOME's title bar buttons with Fedora Glass: no tile at rest, the same 34 px
     size, and all three in the window's top-right corner."""
-    win, find = _qml_window(qml)
-    row = find(win, "windowButtons")
-    assert row is not None
-    buttons = [c for c in row.childItems() if c.property("width") == 34]
-    assert len(buttons) == 3
-    for b in buttons:
-        assert b.property("height") == 34
-        tile = b.property("background")
-        assert tile.property("color").alpha() == 0, "a window button shows a tile while not hovered"
-    names = [b.property("modelData")["act"] for b in buttons]
-    assert names == ["min", "max", "close"]
-    win.close()
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6.QtQuick")
+    comp, win = _main_window(qml)
+    try:
+        row = _find(win, "windowButtons")
+        assert row is not None
+        buttons = [c for c in row.childItems() if c.property("width") == 34]
+        assert len(buttons) == 3
+        for b in buttons:
+            assert b.property("height") == 34
+            tile = b.property("background")
+            assert tile.property("color").alpha() == 0, "a window button shows a tile while not hovered"
+        assert [b.property("modelData")["act"] for b in buttons] == ["min", "max", "close"]
+    finally:
+        # The whole app window goes again, so its bindings on the shared Backend can't
+        # take part in the tests that run after this one in the same process.
+        win.close()
+        win.deleteLater()
+        comp.deleteLater()
+        _spin()
