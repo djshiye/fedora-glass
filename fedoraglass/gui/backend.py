@@ -1027,6 +1027,7 @@ class Backend(QObject):
     terminalColors = _p("terminal_colors", bool)
     terminalFollowsStyle = _p("terminal_follows_style", bool)
     qtGnomeTitlebars = _p("qt_gnome_titlebars", bool)
+    windowButtons = _p("window_buttons", str)
     lockGlass = _p("lock_glass", bool)
     lockBlur = _p("lock_blur", int)
     lockDim = _p("lock_dim", float)

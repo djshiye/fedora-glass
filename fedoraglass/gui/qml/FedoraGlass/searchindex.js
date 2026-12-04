@@ -39,6 +39,7 @@ var entries = [
     { en: "Header bar opacity", title: qsTr("Header bar opacity"), ew: "header bar transparency opacity see through", tw: qsTr("header bar transparency opacity see through"), page: "windows", name: "headerOpacity" },
     { en: "Terminal follows light and dark", title: qsTr("Terminal follows light and dark"), ew: "terminal ptyxis light dark follow", tw: qsTr("terminal ptyxis light dark follow"), page: "windows", name: "terminalFollowsStyle" },
     { en: "Terminal colours", title: qsTr("Terminal colours"), ew: "terminal colours palette colors", tw: qsTr("terminal colours palette colors"), page: "windows", name: "terminalColors", needs: "terminal" },
+    { en: "Window buttons", title: qsTr("Window buttons"), ew: "window buttons close minimize maximize round rounded square sharp dots traffic lights title bar", tw: qsTr("window buttons close minimize maximize round rounded square sharp dots traffic lights title bar"), page: "windows", name: "windowButtons" },
     { en: "Qt apps title bar", title: qsTr("Qt apps title bar"), ew: "qt kde title bar x11 keepassxc", tw: qsTr("qt kde title bar x11 keepassxc"), page: "windows", name: "qtGnomeTitlebars" },
     // Motion
     { en: "Motion style", title: qsTr("Motion style"), ew: "animation motion calm lively playful off gnome", tw: qsTr("animation motion calm lively playful off gnome"), page: "motion", name: "motionStyle" },

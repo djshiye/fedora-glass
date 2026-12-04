@@ -14,7 +14,7 @@ Card {
         spacing: 16
         SectionTitle {
             text: qsTr("Window header bars")
-            resetKeys: ["header_height", "header_opacity", "terminal_colors", "terminal_follows_style", "qt_gnome_titlebars"]
+            resetKeys: ["header_height", "header_opacity", "window_buttons", "terminal_colors", "terminal_follows_style", "qt_gnome_titlebars"]
             caption: qsTr("The bar along the top of Files, Terminal, Settings and other GNOME apps")
         }
         // After Apply: open apps keep the old bars, and Files keeps running in the background.
@@ -87,6 +87,37 @@ Card {
             autoTip: qsTr("The header bar uses the same glass as the rest of the window")
             resetTip: qsTr("Go back to the same glass as the rest of the window")
             tip: qsTr("Sets how much of the desktop shows through the bar at the top of app windows. Left is clearer, right is more solid.")
+        }
+        // Minimize, maximize and close: the same style in every app, GNOME's frames for X11
+        // apps and this app's own window.
+        Item {
+            width: parent.width
+            height: 44
+            Text {
+                width: 170 - 12
+                text: qsTr("Window buttons")
+                color: Theme.text
+                font.pixelSize: Theme.fsBody
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Segmented {
+                objectName: "windowButtons"
+                x: 170
+                width: parent.width - 170
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
+                value: Backend.windowButtons
+                model: [
+                    { value: "round", label: qsTr("Round"), tip: qsTr("Flat icons with a round glass tile on hover, like GNOME's own") },
+                    { value: "square", label: qsTr("Rounded"), tip: qsTr("Flat icons with a rounded square glass tile on hover") },
+                    { value: "sharp", label: qsTr("Square"), tip: qsTr("Flat icons with a plain square glass tile on hover") },
+                    { value: "dots", label: qsTr("Dots"), tip: qsTr("Red, yellow and green dots that show their icons when you point at them") }
+                ]
+                Accessible.name: qsTr("Window buttons")
+                onActivated: (v) => Backend.windowButtons = v
+            }
         }
         Fold {
             objectName: "terminalQtFold"
@@ -169,7 +200,7 @@ Card {
                     width: parent.width
                     label: qsTr("Qt apps get the same title bar")
                     caption: qsTr("For apps like qBittorrent. Applies after you restart your PC")
-                    tip: qsTr("Qt apps draw their own title bar in fixed colours that no theme can change. Turn this on and they open through GNOME's X11 support instead, so GNOME draws their title bar exactly like your other apps. Two trade-offs: through X11 an app is less sealed off than on Wayland, so other X11 apps can see what you type into it, and with fractional scaling (such as 125%) it can look slightly soft. Flatpak apps keep their own bar. Turn it off, or Restore original, to go back.")
+                    tip: qsTr("Qt apps draw their own title bar in fixed colours that no theme can change. Turn this on and they open through GNOME's X11 support instead, so GNOME draws their title bar exactly like your other apps. Two trade-offs: through X11 an app is less sealed off than on Wayland, so other X11 apps can see what you type into it, and on GNOME 50 with fractional scaling (such as 125%) it can look slightly soft (GNOME 51 draws it sharp). Flatpak apps keep their own bar. Turn it off, or Restore original, to go back.")
                     checked: Backend.qtGnomeTitlebars
                     onToggled: (on) => Backend.qtGnomeTitlebars = on
                 }

@@ -145,6 +145,85 @@ def gtk4_css(s: Settings, dark: Tokens, light: Tokens | None = None) -> str:
     return "".join(out)
 
 
+def ssd_frame_css(s: Settings) -> str:
+    """Title bars GNOME draws itself, for X11 apps (Steam, Wine and Java apps, Qt apps with
+    "Qt apps get the same title bar", Electron apps on X11 with their system title bar).
+
+    GNOME draws them in a small helper, mutter-x11-frames, a libadwaita app that reads this
+    style sheet like any other. It builds each frame from a header bar with the
+    .default-decoration class, which libadwaita keeps for dialogs with only a close button:
+    a 37 px bar with 30 px buttons. Next to the 47 px bars of every other app those windows
+    looked like they came from a different desktop, so the frames get the normal bar: the
+    same height (the user's header height, if they set one) and the same 34 px buttons.
+    Real dialogs are untouched: only the frames window carries .ssd-frame. Always written,
+    since GNOME's own frame never matches the other bars."""
+    h = s.normalized().header_height
+    top, bottom, bpad = _padding(h)
+    bar = "window.ssd-frame headerbar.default-decoration"
+    return ("/* ---- title bars GNOME draws for X11 apps: the same bar as every other app ---- */\n"
+            f"{bar} {{ min-height: {h}px; }}\n"
+            f"{bar} > windowhandle > box {{ padding: {top}px 7px {bottom}px 7px; }}\n"
+            f"{bar} windowcontrols > button {{ min-height: 24px; min-width: 24px; padding: {bpad}px 5px; }}\n"
+            f"{bar} windowcontrols > button > image {{ padding: 4px; }}\n")
+
+
+# Coloured dots: close, minimize, maximize, in the colours people know window buttons by.
+DOT_COLOURS = {"close": "#ff5f57", "minimize": "#febc2e", "maximize": "#28c840"}
+_DOT_GLYPH = "rgba(0, 0, 0, 0.6)"        # the glyph on a dot, shown while the pointer is on it
+
+
+def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
+    """The style the user picked for window buttons (Settings.window_buttons), on top of the
+    sheet's own flat buttons with a rounded square tile on hover ("square").
+
+    round: the same, with a circle for the tile, as GNOME's own window buttons are round.
+    sharp: the same, with a plain square tile (no rounded corners).
+    dots: no tile; each button is a 16 px dot in its colour with its glyph hidden, the glyph
+    showing while the pointer is on the button; grey dots while the window isn't focused.
+    The button keeps its full size, so it is as easy to hit as before.
+    GNOME's frames for X11 apps read the GTK 4 sheet, so they follow too."""
+    style = s.normalized().window_buttons
+    if style == "square":
+        return ""
+    radius = "0" if style == "sharp" else "9999px"
+    if gtk3:
+        btn = ".titlebutton, headerbar .titlebutton, .titlebar .titlebutton"
+        out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
+               f"{btn} {{ border-radius: {radius}; }}"]
+        if style == "dots":
+            for cls, colour in DOT_COLOURS.items():
+                sel = ", ".join(f"{p} .titlebutton.{cls}{state}" for p in ("headerbar", ".titlebar")
+                                for state in ("", ":hover", ":active"))
+                out.append(f"{sel} {{ background-color: {colour}; background-clip: content-box; "
+                           "box-shadow: none; padding: 4px; -gtk-icon-transform: scale(0.625); }")
+                rest = ", ".join(f"{p} .titlebutton.{cls}" for p in ("headerbar", ".titlebar"))
+                out.append(f"{rest} {{ color: transparent; }}")
+                # The glyph shows on the button under the pointer; as strong as the rest rule
+                # plus a state, so it wins.
+                hover = ", ".join(f"{p} .titlebutton.{cls}{state}" for p in ("headerbar", ".titlebar")
+                                  for state in (":hover", ":active"))
+                out.append(f"{hover} {{ color: {_DOT_GLYPH}; }}")
+            out.append("headerbar .titlebutton:backdrop:not(:hover), .titlebar .titlebutton:backdrop:not(:hover) "
+                       "{ background-color: alpha(@headerbar_fg_color, 0.25); }")
+        return "\n".join(out) + "\n"
+    out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
+           f"windowcontrols > button {{ border-radius: {radius}; }}"]
+    if style == "dots":
+        out.append("windowcontrols > button, windowcontrols > button:hover, windowcontrols > button:active, "
+                   "windowcontrols > button.close:hover, windowcontrols > button.close:active "
+                   "{ background-color: transparent; box-shadow: none; }")
+        for cls, colour in DOT_COLOURS.items():
+            sel = ", ".join(f"windowcontrols > button.{cls}{state} > image" for state in ("", ":hover", ":active"))
+            out.append(f"{sel} {{ background-color: {colour}; border-radius: 9999px; padding: 3px; "
+                       "-gtk-icon-size: 10px; }")
+            out.append(f"windowcontrols > button.{cls} > image {{ color: transparent; }}")
+            out.append(f"windowcontrols > button.{cls}:hover > image, windowcontrols > button.{cls}:active > image "
+                       f"{{ color: {_DOT_GLYPH}; }}")
+        out.append("windowcontrols > button:backdrop:not(:hover) > image "
+                   "{ background-color: color-mix(in srgb, currentColor 25%, transparent); }")
+    return "\n".join(out) + "\n"
+
+
 def gtk3_css(s: Settings, t: Tokens, least: float = 0.0) -> str:
     """least: the bar's fill is never clearer than this. readable_alpha's sum is for glass
     as dark or light as the sheet itself. A GTK 3 theme the user kept can be dark on a light

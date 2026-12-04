@@ -358,11 +358,15 @@ Window {
                     }
                 }
 
+                // Window buttons drawn like GNOME's own title bar buttons with Fedora Glass applied
+                // (render/gtk4.py, gtk4.css.tpl windowcontrols): flat glyphs, a round glass tile only on
+                // hover, Close turning soft red, and fainter while the window is not focused.
                 Row {
+                    objectName: "windowButtons"
                     anchors.right: parent.right
-                    anchors.rightMargin: 18
+                    anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
+                    spacing: 3
                     Repeater {
                         model: [{ icon: "minimize", act: "min", tip: qsTr("Minimize") },
                                 { icon: win.maximized ? "restore" : "maximize", act: "max", tip: win.maximized ? qsTr("Restore") : qsTr("Maximize") },
@@ -370,21 +374,59 @@ Window {
                         delegate: C.AbstractButton {
                             id: wb
                             required property var modelData
-                            width: 26; height: 26
+                            readonly property bool isClose: modelData.act === "close"
+                            width: 34; height: 34
                             hoverEnabled: true
                             focusPolicy: Qt.TabFocus
                             Accessible.name: modelData.tip
                             onClicked: modelData.act === "min" ? win.showMinimized()
                                      : modelData.act === "max" ? (win.visibility = win.maximized ? Window.Windowed : Window.Maximized)
                                      : win.close()
+                            // The style picked under Windows > Window buttons (round, square, sharp, dots).
+                            readonly property string look: Backend.windowButtons
+                            readonly property bool dots: look === "dots"
+                            readonly property color dotColour: modelData.act === "close" ? "#ff5f57"
+                                                             : modelData.act === "min" ? "#febc2e" : "#28c840"
                             background: Rectangle {
-                                radius: Theme.rS
-                                color: wb.down ? Theme.wellHi : wb.hovered ? Theme.alpha(Theme.text, Theme.dark ? 0.16 : 0.12) : Theme.well
-                                Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                FocusRing { target: wb; radius: Theme.rS + 3 }
+                                objectName: "windowButtonTile"
+                                radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs : height / 2
+                                color: wb.dots ? "transparent"
+                                     : wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
+                                     : wb.down ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.32))
+                                     : wb.hovered ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.5))
+                                     : "transparent"
+                                Behavior on color { ColorAnimation { duration: wb.hovered ? 120 : 200; easing.type: Easing.OutQuad } }
+                                FocusRing { target: wb; radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs + 3 : wb.height / 2 + 3 }
                             }
                             contentItem: Item {
-                                Icon { anchors.centerIn: parent; name: wb.modelData.icon; size: 16; strokeWidth: 1.8; color: Theme.text }
+                                // Coloured dots: a 16 px dot, grey while the window isn't focused, its
+                                // glyph showing while the pointer is on it.
+                                Rectangle {
+                                    objectName: "windowButtonDot"
+                                    visible: wb.dots
+                                    anchors.centerIn: parent
+                                    width: 16; height: 16; radius: 8
+                                    color: win.active || wb.hovered ? wb.dotColour : Theme.alpha(Theme.text, 0.25)
+                                    scale: wb.down ? 0.94 : 1
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: wb.modelData.icon; size: 12; strokeWidth: 2
+                                        color: Qt.rgba(0, 0, 0, 0.6)
+                                        opacity: wb.hovered || wb.down ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    }
+                                }
+                                Icon {
+                                    visible: !wb.dots
+                                    anchors.centerIn: parent
+                                    name: wb.modelData.icon; size: 16; strokeWidth: 1.5
+                                    color: wb.isClose && (wb.hovered || wb.down) ? "white" : Theme.text
+                                    opacity: wb.hovered || wb.down ? 1 : win.active ? 0.9 : 0.65
+                                    scale: wb.down ? 0.94 : 1
+                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    Behavior on scale { NumberAnimation { duration: wb.down ? 60 : 160; easing.type: Easing.OutBack } }
+                                }
                             }
                             LgToolTip { shown: wb.hovered; text: wb.modelData.tip; y: parent.height + 8 }
                         }
