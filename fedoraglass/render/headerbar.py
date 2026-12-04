@@ -167,6 +167,61 @@ def ssd_frame_css(s: Settings) -> str:
             f"{bar} windowcontrols > button > image {{ padding: 4px; }}\n")
 
 
+# Coloured dots: close, minimize, maximize, in the colours people know window buttons by.
+DOT_COLOURS = {"close": "#ff5f57", "minimize": "#febc2e", "maximize": "#28c840"}
+_DOT_GLYPH = "rgba(0, 0, 0, 0.6)"        # the glyph on a dot, shown while the pointer is on it
+
+
+def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
+    """The style the user picked for window buttons (Settings.window_buttons), on top of the
+    sheet's own flat buttons with a rounded square tile on hover ("square").
+
+    round: the same, with a circle for the tile, as GNOME's own window buttons are round.
+    dots: no tile; each button is a 16 px dot in its colour with its glyph hidden, the glyph
+    showing while the pointer is on the button; grey dots while the window isn't focused.
+    The button keeps its full size, so it is as easy to hit as before.
+    GNOME's frames for X11 apps read the GTK 4 sheet, so they follow too."""
+    style = s.normalized().window_buttons
+    if style == "square":
+        return ""
+    if gtk3:
+        btn = ".titlebutton, headerbar .titlebutton, .titlebar .titlebutton"
+        out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
+               f"{btn} {{ border-radius: 9999px; }}"]
+        if style == "dots":
+            for cls, colour in DOT_COLOURS.items():
+                sel = ", ".join(f"{p} .titlebutton.{cls}{state}" for p in ("headerbar", ".titlebar")
+                                for state in ("", ":hover", ":active"))
+                out.append(f"{sel} {{ background-color: {colour}; background-clip: content-box; "
+                           "box-shadow: none; padding: 4px; -gtk-icon-transform: scale(0.625); }")
+                rest = ", ".join(f"{p} .titlebutton.{cls}" for p in ("headerbar", ".titlebar"))
+                out.append(f"{rest} {{ color: transparent; }}")
+                # The glyph shows on the button under the pointer; as strong as the rest rule
+                # plus a state, so it wins.
+                hover = ", ".join(f"{p} .titlebutton.{cls}{state}" for p in ("headerbar", ".titlebar")
+                                  for state in (":hover", ":active"))
+                out.append(f"{hover} {{ color: {_DOT_GLYPH}; }}")
+            out.append("headerbar .titlebutton:backdrop:not(:hover), .titlebar .titlebutton:backdrop:not(:hover) "
+                       "{ background-color: alpha(@headerbar_fg_color, 0.25); }")
+        return "\n".join(out) + "\n"
+    out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
+           "windowcontrols > button { border-radius: 9999px; }"]
+    if style == "dots":
+        out.append("windowcontrols > button, windowcontrols > button:hover, windowcontrols > button:active, "
+                   "windowcontrols > button.close:hover, windowcontrols > button.close:active "
+                   "{ background-color: transparent; box-shadow: none; }")
+        for cls, colour in DOT_COLOURS.items():
+            sel = ", ".join(f"windowcontrols > button.{cls}{state} > image" for state in ("", ":hover", ":active"))
+            out.append(f"{sel} {{ background-color: {colour}; border-radius: 9999px; padding: 3px; "
+                       "-gtk-icon-size: 10px; }")
+            out.append(f"windowcontrols > button.{cls} > image {{ color: transparent; }}")
+            out.append(f"windowcontrols > button.{cls}:hover > image, windowcontrols > button.{cls}:active > image "
+                       f"{{ color: {_DOT_GLYPH}; }}")
+        out.append("windowcontrols > button:backdrop:not(:hover) > image "
+                   "{ background-color: color-mix(in srgb, currentColor 25%, transparent); }")
+    return "\n".join(out) + "\n"
+
+
 def gtk3_css(s: Settings, t: Tokens, least: float = 0.0) -> str:
     """least: the bar's fill is never clearer than this. readable_alpha's sum is for glass
     as dark or light as the sheet itself. A GTK 3 theme the user kept can be dark on a light

@@ -30,6 +30,9 @@ GNOME_ACCENTS = {
 }
 
 SCHEMES = ("auto", "dark", "light")
+# How window buttons (minimize, maximize, close) look in every app: a round glass tile on
+# hover (as GNOME draws them), a rounded square tile, or coloured dots.
+WINDOW_BUTTONS = ("round", "square", "dots")
 # How much the shell extension draws: auto steps down by itself when frames drop.
 GLASS_QUALITIES = ("auto", "full", "lighter", "lightest")
 PANEL_STYLES = ("floating", "docked")
@@ -160,6 +163,7 @@ class Settings:
     # the same glass header as GTK apps. Off unless the user opts in: it can make Qt
     # apps a little soft with fractional scaling. Flatpak apps are left alone.
     qt_gnome_titlebars: bool = False
+    window_buttons: str = "round"     # minimize/maximize/close: round, square or dots (WINDOW_BUTTONS)
 
     # Animations, per event: {"open": {"preset": "spring", "intensity": 0.5, "speed": 1.0}, ...}.
     # A missing event or key uses MOTION_DEFAULTS.
@@ -300,6 +304,8 @@ class Settings:
             s.terminal_opacity = min(1.0, max(0.3, t)) if math.isfinite(t) else None
         if s.scheme not in SCHEMES:
             s.scheme = "auto"
+        if s.window_buttons not in WINDOW_BUTTONS:
+            s.window_buttons = "round"
         if s.glass_quality not in GLASS_QUALITIES:
             s.glass_quality = "auto"
         if s.panel_style not in PANEL_STYLES:
@@ -829,7 +835,7 @@ def _from_dict(raw: dict) -> Settings:
 # setting's default (see normalized), and while the user leaves it at that default, save()
 # writes the newer version's value back, so going back to an older version and forward
 # again doesn't lose it.
-CHOICE_KEYS = ("scheme", "glass_quality", "panel_style", "accent", "cursor_theme", "cursor_size", *LOCK_CHOICES)
+CHOICE_KEYS = ("scheme", "window_buttons", "glass_quality", "panel_style", "accent", "cursor_theme", "cursor_size", *LOCK_CHOICES)
 
 
 def _keep_newer(out: dict, before: dict) -> dict:

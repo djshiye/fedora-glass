@@ -113,6 +113,7 @@ FIELDS: dict[str, tuple[str, str, str, Callable[[Any], str]]] = {
     "terminal_colors": (N_("Terminal colours"), "windows", "terminalColors", onoff),
     "terminal_follows_style": (N_("Terminal follows light and dark"), "windows", "terminalFollowsStyle", onoff),
     "qt_gnome_titlebars": (N_("Qt apps get the same title bar"), "windows", "qtGnomeTitlebars", onoff),
+    "window_buttons": (N_("Window buttons"), "windows", "windowButtons", _choice({"round": N_("Round"), "square": N_("Rounded square"), "dots": N_("Coloured dots")})),
     "motion_dtp_hover_off": (N_("Dash to Panel's own hover animation off"), "motion", "motionDtpNote", onoff),
     "hover_glide": (N_("Gliding highlight"), "motion", "motionGlide", onoff),
     "lock_glass": (N_("Glass lock screen"), "lock", "lockGlass", onoff),

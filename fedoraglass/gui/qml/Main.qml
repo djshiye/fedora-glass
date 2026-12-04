@@ -359,7 +359,7 @@ Window {
                 }
 
                 // Window buttons drawn like GNOME's own title bar buttons with Fedora Glass applied
-                // (render/gtk4.py, gtk4.css.tpl windowcontrols): flat glyphs, a glass tile only on
+                // (render/gtk4.py, gtk4.css.tpl windowcontrols): flat glyphs, a round glass tile only on
                 // hover, Close turning soft red, and fainter while the window is not focused.
                 Row {
                     objectName: "windowButtons"
@@ -382,18 +382,43 @@ Window {
                             onClicked: modelData.act === "min" ? win.showMinimized()
                                      : modelData.act === "max" ? (win.visibility = win.maximized ? Window.Windowed : Window.Maximized)
                                      : win.close()
+                            // The style picked under Windows > Window buttons (round, square, dots).
+                            readonly property string look: Backend.windowButtons
+                            readonly property bool dots: look === "dots"
+                            readonly property color dotColour: modelData.act === "close" ? "#ff5f57"
+                                                             : modelData.act === "min" ? "#febc2e" : "#28c840"
                             background: Rectangle {
                                 objectName: "windowButtonTile"
-                                radius: Theme.rXs
-                                color: wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
+                                radius: wb.look === "square" ? Theme.rXs : height / 2
+                                color: wb.dots ? "transparent"
+                                     : wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
                                      : wb.down ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.32))
                                      : wb.hovered ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.5))
                                      : "transparent"
                                 Behavior on color { ColorAnimation { duration: wb.hovered ? 120 : 200; easing.type: Easing.OutQuad } }
-                                FocusRing { target: wb; radius: Theme.rXs + 3 }
+                                FocusRing { target: wb; radius: wb.look === "square" ? Theme.rXs + 3 : wb.height / 2 + 3 }
                             }
                             contentItem: Item {
+                                // Coloured dots: a 16 px dot, grey while the window isn't focused, its
+                                // glyph showing while the pointer is on it.
+                                Rectangle {
+                                    objectName: "windowButtonDot"
+                                    visible: wb.dots
+                                    anchors.centerIn: parent
+                                    width: 16; height: 16; radius: 8
+                                    color: win.active || wb.hovered ? wb.dotColour : Theme.alpha(Theme.text, 0.25)
+                                    scale: wb.down ? 0.94 : 1
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: wb.modelData.icon; size: 12; strokeWidth: 2
+                                        color: Qt.rgba(0, 0, 0, 0.6)
+                                        opacity: wb.hovered || wb.down ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    }
+                                }
                                 Icon {
+                                    visible: !wb.dots
                                     anchors.centerIn: parent
                                     name: wb.modelData.icon; size: 16; strokeWidth: 1.5
                                     color: wb.isClose && (wb.hovered || wb.down) ? "white" : Theme.text

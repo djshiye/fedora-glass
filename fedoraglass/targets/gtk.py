@@ -35,7 +35,7 @@ class Gtk4(Target):
         d = ctx.env.config / "gtk-4.0"
         dark, light = ctx.switching()
         css = (gtk4.render(dark, light) + headerbar.gtk4_css(ctx.settings, dark, light)
-               + headerbar.ssd_frame_css(ctx.settings))
+               + headerbar.ssd_frame_css(ctx.settings) + headerbar.window_buttons_css(ctx.settings))
         # Plain GTK 4 apps may read gtk-dark.css instead of gtk.css in dark mode, and
         # an old gtk-dark.css (often a link into another theme) must not linger.
         return [WriteFile(d / "gtk.css", css), WriteFile(d / "gtk-dark.css", css)]
@@ -149,7 +149,8 @@ class Gtk3(Target):
         # header bar stays as solid as the window under it, or its title cannot be read.
         least = gtk3.named_colors(t, on_light_glass)["window_bg_color"].a if t.dark != ctx.tokens.dark else 0.0
         css = WriteFile(ctx.env.config / "gtk-3.0/gtk.css",
-                        gtk3.render(t, on_light_glass) + headerbar.gtk3_css(ctx.settings, t, least))
+                        gtk3.render(t, on_light_glass) + headerbar.gtk3_css(ctx.settings, t, least)
+                        + headerbar.window_buttons_css(ctx.settings, gtk3=True))
         if kept:
             return [css, *gedit_scheme(ctx.env, dark)]
         # A GTK theme the user picks after Apply (in Tweaks) stays theirs: a dark/light switch
