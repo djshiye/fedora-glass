@@ -555,14 +555,14 @@ Window {
             }
     
             // ------------------------------------- the glass can't run this version yet, and
-            // the reason is more than the first restart: an update that waits for the restart,
+            // the reason is more than the first login: an update that waits for the next login,
             // extensions switched off (one click puts them back), a GNOME this version doesn't
             // support yet, or an error (its text can be copied for a bug report).
             Rectangle {
                 id: glassBanner
                 objectName: "glassBanner"
-                // An update that waits for the restart is already said by the footer ("Restart to
-                // finish", with its button) whenever that shows.
+                // An update that waits for the next login is already said by the footer ("Log out
+                // to finish", with its button) whenever that shows.
                 readonly property bool shown: Backend.glassProblem !== "" && !Backend.safeMode
                                               && !(Backend.glassProblem === "old" && Backend.restartNeeded)
                 anchors.bottom: safeBanner.top
@@ -852,7 +852,7 @@ Window {
                     x: 28
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
-                    // Applied, but the glass only starts after a restart: not "Up to date" yet.
+                    // Applied, but the glass only starts at the next login: not "Up to date" yet.
                     // Some parts failed on the last Apply: said until the next Apply or Undo.
                     readonly property string phase: Backend.dirty ? "dirty" : Backend.partlyApplied > 0 ? "partial"
                         : Backend.lostNote !== "" ? "lost"
@@ -861,10 +861,10 @@ Window {
                     // The room left of the right-hand buttons: a long sentence (German, French)
                     // is cut with "…" instead of running under them.
                     readonly property real room: footer.width - footerButtons.width - x - 20 - 16
-                    readonly property real buttonsW: (restartButton.visible ? restartButton.width : 0)
+                    readonly property real buttonsW: (logOutButton.visible ? logOutButton.width : 0)
                         + (partialButton.visible ? partialButton.width : 0)
                         + (discardButton.visible ? discardButton.width : 0)
-                    readonly property int buttonsN: (restartButton.visible ? 1 : 0)
+                    readonly property int buttonsN: (logOutButton.visible ? 1 : 0)
                         + (partialButton.visible ? 1 : 0) + (discardButton.visible ? 1 : 0)
                     // What is left for the sentence once the dot and the buttons have their room.
                     readonly property real spare: room - 8 - buttonsW - (buttonsN + 1) * spacing
@@ -897,24 +897,24 @@ Window {
                                  partial: Backend.partlyApplied === 1 ? qsTr("1 part didn't change.")
                                           : qsTr("%1 parts didn't change.").arg(Backend.partlyApplied),
                                  lost: qsTr("Needs re-apply"), login: qsTr("Login screen needs Apply"),
-                                 restart: qsTr("Restart to finish"), done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
+                                 restart: qsTr("Log out to finish"), done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
                         color: Theme.textDim
                         font.pixelSize: 14
                         HoverHandler { id: statusHover }
                         LgToolTip { shown: statusText.truncated && statusHover.hovered; text: statusText.text }
                     }
                     LgButton {
-                        id: restartButton
-                        objectName: "restartButton"
+                        id: logOutButton
+                        objectName: "logOutButton"
                         visible: footerStatus.phase === "restart" && !Backend.busy
                         anchors.verticalCenter: parent.verticalCenter
                         kind: "secondary"
                         implicitHeight: 30
                         leftPadding: 12; rightPadding: 12
                         font.pixelSize: 13
-                        text: qsTr("Restart…")
-                        tip: qsTr("The glass on your panel and menus starts when your PC restarts. GNOME asks before it restarts.")
-                        onClicked: Backend.restartPC()
+                        text: qsTr("Log out…")
+                        tip: qsTr("The glass on your panel and menus starts when you log in again. GNOME asks before it logs you out.")
+                        onClicked: Backend.logOut()
                     }
                     LgButton {
                         id: partialButton
@@ -1021,7 +1021,7 @@ Window {
             if (win.closeAfterApply) {
                 win.closeAfterApply = false
                 // "Apply and close": done quietly, unless something needs a look.
-                // A restart to finish, or Files still on the old header bars, is shown, not hidden.
+                // A log out to finish, or Files still on the old header bars, is shown, not hidden.
                 if (!results.some(r => r.status === "failed") && !Backend.dirty
                         && !resultsSheet.restartNeeded(results) && !Backend.glassBlocked
                         && Backend.headerNote !== "pending") {

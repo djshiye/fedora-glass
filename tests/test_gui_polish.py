@@ -222,11 +222,11 @@ def test_results_sheet_asks_for_a_restart_only_when_needed(qml):
 
     gtk = {"id": "gtk4", "name": "GTK 4", "status": "applied", "message": ""}
     assert title([gtk]) == "Your new look is applied"
-    assert "Restart" not in sheet.property("subtitle")
+    assert "Restart" not in sheet.property("subtitle") and "Log out" not in sheet.property("subtitle")
     glass = {"id": "glass", "name": "Fedora Glass effects", "status": "applied", "message": ""}
-    assert title([gtk, glass]) == "Applied. Restart your PC to finish"
+    assert title([gtk, glass]) == "Applied. Log out to finish"
     waiting = {"id": "shell", "name": "GNOME Shell", "status": "info", "message": WAITING, "restart": True}
-    assert title([gtk, waiting]) == "Applied. Restart your PC to finish"
+    assert title([gtk, waiting]) == "Applied. Log out to finish"
     skipped = {"id": "glass", "name": "Fedora Glass effects", "status": "skipped", "message": "GNOME Shell is not installed"}
     assert title([gtk, skipped]) == "Your new look is applied"
     sheet.deleteLater()

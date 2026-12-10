@@ -1,5 +1,5 @@
-"""The flow after Apply: "Restart to finish" until the glass runs (footer, results sheet and a
-way to GNOME's own restart dialog), skipped parts folded into one row, a welcome that can
+"""The flow after Apply: "Log out to finish" until the glass runs (footer, results sheet and a
+way to GNOME's own log out dialog), skipped parts folded into one row, a welcome that can
 apply the look it shows, "Apply and lock" on the Lock screen page, and a plain sentence per
 part in "Show changes"."""
 
@@ -106,19 +106,54 @@ def test_parts_waiting_for_the_glass_need_a_restart(qml, fake_env, tmp_path):
     assert b.property("restartNeeded") is True
 
 
-def test_restart_opens_gnomes_own_dialog_and_never_forces(qml, fake_env, tmp_path):
+def _spin_until(cond, ms=5000):
+    import time
+    from PySide6.QtCore import QCoreApplication
+    end = time.monotonic() + ms / 1000
+    while not cond() and time.monotonic() < end:
+        QCoreApplication.processEvents()
+        time.sleep(0.01)
+    QCoreApplication.processEvents()
+
+
+def _fake_gdbus(tmp_path):
+    log = tmp_path / "gdbus.log"
+    gdbus = tmp_path / "gdbus"
+    gdbus.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\nexit ${{LOGOUT_EXIT:-0}}\n")
+    gdbus.chmod(0o755)
+    return gdbus, log
+
+
+LOGOUT_CALL = ("call --session --dest org.gnome.SessionManager --object-path /org/gnome/SessionManager "
+               "--method org.gnome.SessionManager.Logout uint32 0")
+
+
+def test_log_out_asks_for_gnomes_own_dialog_and_never_forces(qml, fake_env, tmp_path, monkeypatch):
+    # GNOME answers the ask (exit 0), or says no (log out locked down, no GNOME session): 1.
+    gdbus, log = _fake_gdbus(tmp_path)
+    monkeypatch.setattr(fake_env, "which", lambda name: str(gdbus) if name == "gdbus" else None)
     b = _backend(fake_env, [], tmp_path)
-    calls: list = []
-    b._detach = lambda program, args: calls.append((program, list(args))) or True
     errors: list = []
     b.failed.connect(errors.append)
-    b.restartPC()
-    assert calls == [("/usr/bin/gnome-session-quit", ["--reboot"])]
+    assert not hasattr(b, "restartPC")
+    b.logOut()
+    b.logOut()                                      # a second click while the first is on its way
+    _spin_until(lambda: b._log_out_proc is None)
+    # GNOME's own dialog, where the person confirms (mode 0): never without asking (1) or
+    # past apps that hold the log out back (2).
+    assert log.read_text().splitlines() == [LOGOUT_CALL]
     assert not errors
-    fake_env.which = lambda name: None
-    b.restartPC()
-    assert len(calls) == 1
-    assert errors and "system menu" in errors[0]
+    monkeypatch.setenv("LOGOUT_EXIT", "1")          # GNOME said no: the person is told
+    b.logOut()
+    _spin_until(lambda: b._log_out_proc is None)
+    assert errors == ["Could not open the log out dialog. Restart your PC from the system menu instead."]
+    monkeypatch.setattr(fake_env, "which", lambda name: None)     # no gdbus at all
+    b.logOut()
+    assert len(errors) == 2 and b._log_out_proc is None
+    monkeypatch.setattr(fake_env, "which", lambda name: str(tmp_path / "gone"))   # can't start
+    b.logOut()
+    _spin_until(lambda: b._log_out_proc is None)
+    assert len(errors) == 3
 
 
 # ---------------------------------------------------------------- the window
@@ -170,20 +205,26 @@ def _spin(ms=60):
         QCoreApplication.processEvents()
 
 
-def test_footer_says_restart_to_finish_with_a_restart_button(qml):
+def test_footer_says_log_out_to_finish_with_a_log_out_button(qml, tmp_path, monkeypatch):
+    from PySide6.QtCore import QMetaObject
     b = _probe(qml)
+    gdbus, log = _fake_gdbus(tmp_path)
+    monkeypatch.setattr(b._env, "which", lambda name: str(gdbus) if name == "gdbus" else None)
     win = _create(qml, "Main.qml")
     try:
         assert not b.property("dirty")
-        text, button = _find(win, "statusText"), _find(win, "restartButton")
+        text, button = _find(win, "statusText"), _find(win, "logOutButton")
         assert text.property("text") in ("Not applied yet", "Up to date")
         assert not button.property("visible")
         b._set_restart_needed(True)
         _spin()
-        assert text.property("text") == "Restart to finish"
+        assert text.property("text") == "Log out to finish"
         assert button.property("visible")
-        assert button.property("text") == "Restart…"
-        assert "GNOME asks" in button.property("tip")
+        assert button.property("text") == "Log out…"
+        assert "GNOME asks before it logs you out" in button.property("tip")
+        QMetaObject.invokeMethod(button, "clicked")
+        _spin_until(lambda: log.exists() and b._log_out_proc is None)
+        assert log.read_text().splitlines() == [LOGOUT_CALL]
         b.setProperty("frost", 0.91 if b.property("frost") != 0.91 else 0.5)    # unapplied changes win
         _spin()
         assert text.property("text") == "1 change not applied yet"
@@ -211,28 +252,87 @@ def _rows(sheet):
     return sheet.property("rows").toVariant()
 
 
-def test_results_sheet_offers_restart_now_or_later(qml):
+LOG_OUT_NOTE = ("GNOME needs you to log out or restart to finish applying the change. "
+                "To save time, just press Log out now below instead of restarting.")
+
+
+def test_results_sheet_offers_log_out_now_or_later(qml, tmp_path, monkeypatch):
+    from PySide6.QtCore import QMetaObject, QPointF
     b = _probe(qml)
+    gdbus, log = _fake_gdbus(tmp_path)
+    monkeypatch.setattr(b._env, "which", lambda name: str(gdbus) if name == "gdbus" else None)
     gtk = {"id": "gtk4", "name": "GTK 4", "status": "applied", "message": ""}
     win, sheet = _open_sheet(qml, "resultsSheet", results=[gtk])
     try:
         items = _items(sheet.property("contentItem"))
-        main = next(i for i in items if i.objectName() in ("resultsDone", "restartNow"))
-        later = next(i for i in items if i.objectName() == "restartLater")
+        main = next(i for i in items if i.objectName() in ("resultsDone", "logOutNow"))
+        later = next(i for i in items if i.objectName() == "logOutLater")
+        note = next(i for i in items if i.objectName() == "resultsLogOutNote")
         assert main.property("text") == "Done" and not later.property("visible")
+        assert not note.property("visible")               # nothing to log out for
         b._set_restart_needed(True)
         _spin()
-        assert sheet.property("title") == "Applied. Restart your PC to finish"
-        assert main.property("text") == "Restart now…" and main.objectName() == "restartNow"
+        assert sheet.property("title") == "Applied. Log out to finish"
+        assert sheet.property("subtitle") == "Open apps pick up the new look when you reopen them."
+        # The message says why, and points at the button right below it.
+        assert note.property("visible") and note.property("text") == LOG_OUT_NOTE
+        bottom = note.mapToScene(QPointF(0, note.height())).y()
+        assert bottom <= main.mapToScene(QPointF(0, 0)).y() <= bottom + 40
+        assert main.property("text") == "Log out now…" and main.objectName() == "logOutNow"
+        assert main.property("iconName") == "logOut"
         assert main.property("kind") == "primary"
         assert later.property("visible") and later.property("text") == "Later"
         assert later.property("kind") == "secondary"
+        QMetaObject.invokeMethod(later, "clicked")          # Later: the sheet closes, nobody is logged out
+        _spin(400)
+        assert not sheet.property("opened") and not log.exists()
+        sheet.open()
+        _spin(400)
+        QMetaObject.invokeMethod(main, "clicked")           # Log out now: GNOME's own dialog is asked for
+        _spin_until(lambda: log.exists() and b._log_out_proc is None)
+        assert not sheet.property("opened")
+        assert log.read_text().splitlines() == [LOGOUT_CALL]
         b._set_restart_needed(False)
         waiting = {"id": "shell", "name": "GNOME Shell", "status": "info", "message": WAITING, "restart": True}
         sheet.setProperty("results", [gtk, waiting])      # the results alone still say so
         assert sheet.property("needsRestart") is True
     finally:
         b._set_restart_needed(False)
+        win.close()
+        win.deleteLater()
+
+
+
+def test_removed_sheet_says_why_and_offers_log_out_now(qml, tmp_path, monkeypatch):
+    from PySide6.QtCore import QMetaObject, QObject, QPointF
+    b = _probe(qml)
+    gdbus, log = _fake_gdbus(tmp_path)
+    monkeypatch.setattr(b._env, "which", lambda name: str(gdbus) if name == "gdbus" else None)
+    win = _create(qml, "Main.qml")
+    try:
+        win.show()
+        win.setProperty("page", "about")
+        _spin(200)
+        b.removeFinished.emit(True)
+        _spin(400)
+        card = _find(win, "removeCard")          # kept: its children's wrappers live as long as it
+        sheet = card.findChild(QObject, "removedSheet")
+        assert sheet.property("opened")
+        assert sheet.property("title") == "Fedora Glass is removed"
+        assert sheet.property("subtitle") == "Your original look is back."
+        items = _items(sheet.property("contentItem"))
+        note = next(i for i in items if i.objectName() == "removedLogOutNote")
+        button = next(i for i in items if i.objectName() == "removedLogOut")
+        assert note.property("visible") and note.property("text") == (
+            "GNOME needs you to log out or restart before it lets go of the glass completely. "
+            "To save time, just press Log out now below instead of restarting.")
+        assert button.property("visible") and button.property("text") == "Log out now…"
+        bottom = note.mapToScene(QPointF(0, note.height())).y()
+        assert bottom <= button.mapToScene(QPointF(0, 0)).y() <= bottom + 40
+        QMetaObject.invokeMethod(button, "clicked")       # GNOME's own dialog is asked for
+        _spin_until(lambda: log.exists() and b._log_out_proc is None)
+        assert log.read_text().splitlines() == [LOGOUT_CALL]
+    finally:
         win.close()
         win.deleteLater()
 

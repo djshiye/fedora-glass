@@ -434,6 +434,7 @@ class Backend(QObject):
         self._gl_preparing = False
         self._gl_picture_failed = False
         self._gl_see_proc: QProcess | None = None
+        self._log_out_proc: QProcess | None = None     # the ask for GNOME's log out dialog
         self._gl_see_note = ""
         # A helper step ended and the status that says what it did isn't in yet: the card
         # waits for it rather than show the state from before.
@@ -463,7 +464,7 @@ class Backend(QObject):
         self._problem = ("", "", "")       # what keeps the glass from running (see glassProblem)
         self._leftovers: list = []         # an old source install's files that override the package
         self._dock_name = self._menu_name = ""     # which of them, for the welcome's "Found on this PC"
-        # Applied, but the glass (or a Shell part waiting for it) only starts after a restart.
+        # Applied, but the glass (or a Shell part waiting for it) only starts at the next login.
         self._restart_needed = False
         # "Apply and lock" on the Lock and login page: lock once this Apply finishes well.
         self._lock_after_apply = False
@@ -1963,11 +1964,13 @@ class Backend(QObject):
         except OSError:
             pass    # worst case it shows again next time
 
-    # ---- restart to finish -------------------------------------------------
+    # ---- log out to finish -------------------------------------------------
     @Property(bool, notify=restartNeededChanged)
     def restartNeeded(self) -> bool:
-        """The look is applied, but the glass only starts when the PC restarts: the glass
-        part is applied and GNOME Shell isn't running it yet, or Shell parts still wait for it."""
+        """The look is applied, but the glass only starts at the next login (a log out is
+        enough, a restart does it too; the name is from when the app asked for a restart):
+        the glass part is applied and GNOME Shell isn't running it yet, or Shell parts still
+        wait for it."""
         return self._restart_needed
 
     def _set_restart_needed(self, on: bool) -> None:
@@ -1978,7 +1981,7 @@ class Backend(QObject):
 
     @staticmethod
     def _restart_state(engine: Any, glass_wanted: bool) -> tuple[bool, bool]:
-        """(the glass runs now, a restart is needed to finish), read on a worker thread."""
+        """(the glass runs now, a new login is needed to finish), read on a worker thread."""
         try:
             from ..engine import Backup, read_pending, restored_path
             from ..targets.shell import GlassEffects, glass_blocked
@@ -1989,21 +1992,45 @@ class Backend(QObject):
             running = glass_applied and GlassEffects.running(engine.env)
             waiting = bool(read_pending())
             # A glass that can't start (extensions off, an unsupported GNOME, an error) is
-            # not fixed by a restart: the note in the window says what is.
+            # not fixed by logging in again: the note in the window says what is.
             restart = glass_wanted and ((glass_applied and not running) or waiting) and not glass_blocked(engine.env)
             return running, restart
         except Exception:
             return False, False
 
-    def _detach(self, program: str, args: list[str]) -> bool:
-        return bool(QProcess.startDetached(program, args))
-
     @Slot()
-    def restartPC(self) -> None:
-        """Open GNOME's own restart dialog: the user confirms there, nothing restarts without it."""
-        path = self._env.which("gnome-session-quit")
-        if not path or not self._detach(path, ["--reboot"]):
-            self.failed.emit(_("Could not open the restart dialog. Restart your PC from the system menu instead."))
+    def logOut(self) -> None:
+        """Ask GNOME for its own log out dialog, as Log Out… in the system menu does
+        (org.gnome.SessionManager.Logout in mode 0, which asks first): the person confirms
+        there and can save their work first; nothing ends without it. A log out finishes what
+        a restart would: GNOME starts the glass, a newer version of it too, and a fresh login
+        screen at every login. PCs with one user have no Log Out item in the system menu, so
+        the app offers it. When GNOME says no (log out locked down, no GNOME session), the
+        person is told: gnome-session-quit would only write a warning nobody sees."""
+        if self._log_out_proc is not None:
+            return      # the dialog is on its way
+        gdbus = self._env.which("gdbus")
+        if not gdbus:
+            self._log_out_failed()
+            return
+        p = QProcess(self)
+        p.finished.connect(lambda code, st: self._log_out_done(p, code if st == QProcess.ExitStatus.NormalExit else -1))
+        p.errorOccurred.connect(lambda e: self._log_out_done(p, -1) if e == QProcess.ProcessError.FailedToStart else None)
+        self._log_out_proc = p
+        p.start(gdbus, ["call", "--session", "--dest", "org.gnome.SessionManager",
+                        "--object-path", "/org/gnome/SessionManager",
+                        "--method", "org.gnome.SessionManager.Logout", "uint32 0"])
+
+    def _log_out_done(self, p: QProcess, code: int) -> None:
+        if self._log_out_proc is not p:
+            return
+        self._log_out_proc = None
+        p.deleteLater()
+        if code != 0:
+            self._log_out_failed()
+
+    def _log_out_failed(self) -> None:
+        self.failed.emit(_("Could not open the log out dialog. Restart your PC from the system menu instead."))
 
     @Slot()
     def applyAndLock(self) -> None:
@@ -2016,8 +2043,8 @@ class Backend(QObject):
         self.apply()
 
     def _lock_if_asked(self, results: list) -> None:
-        """After "Apply and lock": lock, unless something failed or the glass needs a restart
-        first (the lock screen would still show the old look)."""
+        """After "Apply and lock": lock, unless something failed or the glass needs a new
+        login first (the lock screen would still show the old look)."""
         if not self._lock_after_apply:
             return
         self._lock_after_apply = False
@@ -2176,13 +2203,13 @@ class Backend(QObject):
     @Property(str, notify=targetsChanged)
     def glassProblem(self) -> str:
         """Why the glass isn't running this version, when it is more than the first
-        restart: "old" (an update waits for the restart), "off" (extensions switched off
+        login: "old" (an update waits for the next login), "off" (extensions switched off
         in GNOME), "out-of-date" (this GNOME isn't supported yet), "error", or ""."""
         return self._problem[0]
 
     @Property(bool, notify=targetsChanged)
     def glassBlocked(self) -> bool:
-        """The glass won't start by itself, not even after a restart."""
+        """The glass won't start by itself, not even after logging in again."""
         return self._problem[0] in ("off", "out-of-date", "error")
 
     @Property(str, notify=targetsChanged)
@@ -2796,7 +2823,7 @@ class Backend(QObject):
         # The applied look, as Apply keeps it: the desktop doesn't have unapplied slider
         # values either, and loginGlassStale compares with this one.
         self._run_login(["apply", *self.login_values(self._saved)],
-                        _("Glass is on the login screen. You'll see it the next time you restart your PC."))
+                        _("Glass is on the login screen. You'll see it the next time you log out."))
 
     @Slot()
     def turnOffLoginGlass(self) -> None:
@@ -3231,7 +3258,7 @@ class Backend(QObject):
         self._login_note = ""
         self._login_failed = False
         self._gl_picture_failed = False
-        self._glass_on_steps(self._saved, _("The glass login screen is on trial. Log in once after your next restart and it stays on."),
+        self._glass_on_steps(self._saved, _("The glass login screen is on trial. Log out and back in once and it stays on."),
                              [], self._run_login_steps)
 
     @Slot()
@@ -3274,7 +3301,7 @@ class Backend(QObject):
     def _login_refresh(self, s: Settings) -> None:
         """After Apply: bring whichever login screen glass is on up to date (one password
         prompt each, only when it is behind)."""
-        old = _("The login screen has your new look. You'll see it the next time you restart your PC.")
+        old = _("The login screen has your new look. You'll see it the next time you log out.")
         if self._login_waiting():
             # Decided once that ends, with the latest Apply's look.
             self._gl_pending_refresh = s
@@ -3386,7 +3413,7 @@ class Backend(QObject):
 
     def _see_failed(self) -> None:
         self._gl_see_proc = None
-        self._gl_see_note = _("This PC can't open the login screen beside your session. Restart or log out to see it.")
+        self._gl_see_note = _("This PC can't open the login screen beside your session. Log out to see it.")
         self.loginGlassChanged.emit()
 
     # ---- removing the app --------------------------------------------------------

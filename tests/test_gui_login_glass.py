@@ -901,7 +901,7 @@ def test_see_it_now_locks_then_asks_gdm(backend, helper, tmp_path, monkeypatch, 
     monkeypatch.setenv("GDM_EXIT", "1")
     b.seeLoginScreen()
     _spin(1500)
-    assert "Restart or log out to see it" in b.property("glassLoginSeeNote")
+    assert "Log out to see it" in b.property("glassLoginSeeNote")
     # The screen could not be locked: no login screen beside an open session.
     monkeypatch.setenv("GDM_EXIT", "0")
     gdbus.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\ncase \"$*\" in *ScreenSaver.Lock*) exit 1;; esac\n")
@@ -909,12 +909,12 @@ def test_see_it_now_locks_then_asks_gdm(backend, helper, tmp_path, monkeypatch, 
     b.seeLoginScreen()
     _spin(1500)
     assert "CreateTransientDisplay" not in log.read_text()
-    assert "Restart or log out to see it" in b.property("glassLoginSeeNote")
+    assert "Log out to see it" in b.property("glassLoginSeeNote")
     # Switching users is off here: GDM would refuse, so the screen isn't even locked.
     fake_env.gs[("org.gnome.desktop.lockdown", None)] = {"disable-user-switching": "true"}
     log.unlink()
     b.seeLoginScreen()
-    assert not log.exists() and "Restart or log out" in b.property("glassLoginSeeNote")
+    assert not log.exists() and "Log out to see it" in b.property("glassLoginSeeNote")
 
 
 # ---------------------------------------------------------------- the section on the page

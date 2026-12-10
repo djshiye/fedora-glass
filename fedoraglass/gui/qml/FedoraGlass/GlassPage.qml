@@ -82,7 +82,7 @@ SettingsPage {
                                   : Backend.glassLive
                                   ? qsTr("The preview shows these as you change them.")
                                   : Backend.glassProblemNote !== "" ? Backend.glassProblemNote
-                                  : qsTr("Drawn by Fedora Glass's own Shell extension. Apply, then restart your PC once to start it.")
+                                  : qsTr("Drawn by Fedora Glass's own Shell extension. Apply, then log out and back in once to start it.")
                         }
                         ResetButton {
                             id: reset

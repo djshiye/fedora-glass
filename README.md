@@ -73,8 +73,8 @@ Then:
 2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Your apps change straight
    away.
 3. Log out and back in once. That is enough: the glass on the panel and menus appears when GNOME
-   starts again, so a full restart is not needed (the app's **Restart** button does one for you if
-   you prefer).
+   starts again, so a full restart is not needed. The app's **Log out now** button opens GNOME's
+   log out dialog for you, also on a PC whose system menu has no Log Out item.
 
 **Updates** come with the rest of your system: `sudo dnf upgrade` on Fedora, `sudo apt update && sudo apt upgrade`
 on Ubuntu, `sudo pacman -Syu` on Arch. They are served from GitHub Pages, and every package and
@@ -176,7 +176,7 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
 ## If the glass doesn't show
 
 - **Log out and back in once.** GNOME only starts the glass when it starts. Until then your apps are
-  themed but the panel and menus are not, and the app says **Restart to finish**.
+  themed but the panel and menus are not, and the app says **Log out to finish**.
 - **Open the Apps page.** It lists every part and whether it is switched on. **Check again** looks
   for apps and extensions you installed after the last Apply.
 - **Look for a banner at the bottom of the app.** If the glass kept failing it pauses itself, and
