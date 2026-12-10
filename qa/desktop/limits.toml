@@ -92,3 +92,10 @@ max_solid_share = 0.8
 # behind such a pop-up, so it is solid: 0. Up to 1.7.9 GTK menus let 10 % through, enough to
 # read the window's text between a menu's rows.
 max_see_through = 0.01
+
+[twins]
+# The glass drawn as it ships against the same glass with none of the shader's shortcuts
+# (run_checks.py check_twins): the most any colour channel may differ (0-255), and how many
+# px may differ by more than 2 levels. Dither and float rounding stay within 1 or 2.
+max_level = 6
+max_px_over_2 = 200

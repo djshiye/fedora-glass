@@ -43,6 +43,8 @@ CHANGES: dict[str, dict] = {
     "terminal_opacity": {"terminal_opacity": 0.4}, "refraction": {"refraction": 0.0},
     "dispersion": {"dispersion": 1.0}, "vibrancy": {"vibrancy": 0.1}, "bleed": {"bleed": 0.0},
     "pointer_light": {"pointer_light": 1.0}, "liquid_motion": {"liquid_motion": False},
+    "press_light": {"press_light": True, "liquid_motion": True},
+    "menu_melt": {"menu_melt": True, "menu_grow": True, "liquid_motion": True},
     "menu_grow": {"menu_grow": False}, "glass_panel": {"glass_panel": False},
     "glass_menus": {"glass_menus": False}, "glass_overview": {"glass_overview": False},
     "glass_see_windows": {"glass_see_windows": False}, "start_on_desktop": {"start_on_desktop": False},

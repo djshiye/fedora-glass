@@ -2752,6 +2752,88 @@ ALL = {"looks": check_looks, "titlebars": check_titlebars, "snap": check_snap, "
 
 
 # ---------------------------------------------------------------------------------------------
+# Twins: the shader's shortcuts change nothing you can see
+# ---------------------------------------------------------------------------------------------
+EXACT_JS = """(() => { globalThis._lgqaExact = -1;
+ import(Main.extensionManager.lookup('@LG@').dir.get_uri() + '/glass.js')
+  .then(m => { globalThis._lgqaExact = m.qaExact(@ON@); }).catch(e => { globalThis._lgqaExact = 'error ' + e; });
+ return 1; })()"""
+
+
+def exact_glass(sh, on: bool) -> int:
+    """Every pane's glass drawn with none of the shader's shortcuts (on), or as it ships."""
+    sh.eval(EXACT_JS.replace("@LG@", LG).replace("@ON@", "1" if on else "0"))
+    sh.wait_for("return globalThis._lgqaExact !== -1;", 10, 0.1)
+    n = sh.eval("String(globalThis._lgqaExact)")
+    if not n.isdigit():
+        raise ShellError(f"the glass could not be switched: {n}")
+    return int(n)
+
+
+def check_twins(ctx: Ctx) -> Check:
+    lim = LIMITS["twins"]
+    c = Check("twins", "The glass's shortcuts change nothing you can see",
+              "Draws each surface twice: as the glass ships, and with every shortcut its shader takes "
+              "switched off (work it skips because the result cannot be seen: a rainbow split under a third "
+              "of a px, reads that find nothing, a ceiling no pixel reaches). The two must match to within "
+              f"{lim['max_level']} levels of 255. Guards the speed-ups since 1.7.8 (after the twin test of "
+              "Liquid Glass UI).")
+    sh = ctx.sh
+    sh.close_all()
+    lgqa.kill_apps()
+    sh.eval(PIN_CLOCKS_JS)
+    lgqa.open_terminal()        # a window: its glass and rim, and bright green behind the glass
+    win = sh.wait_window("ptyxis|terminal|bash", 40)
+    sh.put(win["id"], 60, 420, 900, 720, focus=False)
+    settle(3)
+
+    def twin(label: str, name: str) -> None:
+        mask = clock_mask(ctx, lgqa.load(sh.shot(f"twins-{name}")).shape)
+        a = steady_shot(sh, f"twins-{name}", mask)
+        try:
+            n = exact_glass(sh, True)
+            settle(1)
+            b = steady_shot(sh, f"twins-{name}-exact", mask)
+        finally:
+            exact_glass(sh, False)
+        if a.shape != b.shape:
+            c.add(False, f"{label}: the two pictures differ in size ({a.shape} and {b.shape}).")
+            return
+        d = np.abs(a.astype(int) - b.astype(int)).max(axis=-1)
+        d[mask] = 0
+        worst, over = int(d.max()), int((d > 2).sum())
+        heat = np.zeros_like(a)
+        heat[..., 0] = np.clip(d * 40, 0, 255).astype(a.dtype)
+        ok = worst <= lim["max_level"] and over <= lim["max_px_over_2"]
+        c.add(ok, f"{label} ({n} panes): with every shortcut off it differs by at most {worst} of 255 "
+                  f"({over} px by more than 2)" + ("." if ok else
+                  f"; limits {lim['max_level']} of 255 and {lim['max_px_over_2']} px."),
+              triptych(f"twins-{name}", a, b, heat))
+
+    twin("Desktop, panel and a window", "desktop")
+    sh.eval(f"{ARC}.menuButton.toggleMenu(); 1")
+    if sh.wait_for(f"return {ARC}._menuButton.arcMenu.isOpen;", 5):
+        settle(1.5)
+        twin("ArcMenu", "arcmenu")
+        sh.eval(f"if ({ARC}._menuButton.arcMenu.isOpen) {ARC}.menuButton.toggleMenu(); 1")
+    else:
+        c.add(False, "ArcMenu did not open.")
+    settle(1)
+    sh.eval("Main.panel.statusArea.quickSettings.menu.open(); 1")
+    settle(2)
+    twin("Quick Settings", "quicksettings")
+    sh.eval("Main.panel.statusArea.quickSettings.menu.close(); 1")
+    settle(1)
+    sh.eval(UNPIN_CLOCKS_JS)
+    sh.close_all()
+    lgqa.kill_apps()
+    return c
+
+
+ALL["twins"] = check_twins
+
+
+# ---------------------------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------------------------
 def write_report(checks: list[Check], meta: dict) -> bool:
