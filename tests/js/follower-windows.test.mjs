@@ -90,6 +90,23 @@ beforeEach(() => {
     windowWatch.current = {listeners: new Set()};
 });
 
+test('closing, a melting menu\'s bridge forms again while the menu still shows', async () => {
+    const {grow} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+    grow.melt = true;
+    try {
+        // ArcMenu's: a 54 px button, 6 px below the menu, 34 px soft at its fullest.
+        const g = {button: [0, 1108, 54, 44], most: 34, gap: 6};
+        const at = opacity => Follower.prototype._meltNow.call({_meltGeo: g, _neck: 0, _from: {}}, opacity)?.k ?? 0;
+        assert.equal(at(1), 0, 'fully shown: no bridge');
+        assert.ok(at(0.75) > 2 * g.gap, `three quarters shown, it already reaches across (${at(0.75)} px)`);
+        assert.equal(at(0.5), g.most, 'whole by half faded');
+        assert.equal(Follower.prototype._meltNow.call({_meltGeo: g, _neck: 0, _from: {}}, null), null,
+            'open and let go: none');
+    } finally {
+        grow.melt = false;
+    }
+});
+
 test('rectsMeet is about shared area, not touching edges', () => {
     assert.ok(rectsMeet([0, 0, 10, 10], {x: 5, y: 5, width: 10, height: 10}));
     assert.ok(!rectsMeet([0, 0, 10, 10], {x: 10, y: 0, width: 10, height: 10}));

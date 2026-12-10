@@ -586,7 +586,8 @@ export class Follower {
     /**
      * The bridge now, for the glass (GlassPane.setMelt), or null. Opening, it thins and lets
      * go as motion.js says (_neck); closing, the menu flows back into its button (closing:
-     * its opacity, 1 to 0) and the bridge forms again as it nears it.
+     * its opacity, 1 to 0) and the bridge forms again as it starts to: whole by the time
+     * the menu is half faded, so it shows (it used to form under 0.7, mostly unseen).
      */
     _meltNow(closing = null) {
         const g = this._meltGeo;
@@ -594,7 +595,7 @@ export class Follower {
             return null;
         let s = this._neck ?? 0;
         if (closing !== null && this._from) {
-            const t = Math.max(0, Math.min(1, (0.7 - closing) / 0.6));
+            const t = Math.max(0, Math.min(1, (0.95 - closing) / 0.45));
             s = Math.max(s, t * t * (3 - 2 * t));
         }
         const k = g.most * s;

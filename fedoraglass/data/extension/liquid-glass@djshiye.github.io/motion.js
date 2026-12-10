@@ -24,8 +24,10 @@ const REACH = 220;          // px around a pane where the pointer lights its rim
 // fades as it spreads. Its reach is measured in heights of what was pressed: a wide
 // control lights a wide area, a taskbar icon (about as wide as tall: `small`) a tight
 // one, and a choice in an open menu (`select`) a softer, wider glow of its own size.
-// Rise, fade and spread are critically damped springs (omega, 1/s).
-const GLOW = {amount: 3.55, stack: 3, hold: 0.2, rise: 60, fade: 5.5, spread: 5,
+// Rise, fade and spread are critically damped springs (omega, 1/s). While the press is
+// held it opens up only to `held` of its spread, quickly (`heldRate`), and then rests:
+// a held press draws nothing after about 0.7 s. Let go, it spreads the rest as it fades.
+const GLOW = {amount: 3.55, stack: 3, hold: 0.2, rise: 60, fade: 5.5, spread: 5, held: 0.45, heldRate: 16,
     reach: 1.65, wider: 3, select: 0.45, selectReach: 1.6, selectWider: 1.2};
 const GLOW_SMALL = {reach: 0.7, wider: 0.7, rise: 24};
 // A choice in an open menu (GLOW.select), not a button.
@@ -34,8 +36,11 @@ const CHOICES = ['popup-menu-item', 'arcmenu-menu-item', 'quick-toggle', 'quick-
 // is `detach` of the way open, then thins (falls by e per 1/snap s) and lets go, after the
 // gooey popup of Liquid Glass UI (MIT). Once it has let go (follower.js neckBreak), what is
 // left pulls back `pull` times as fast: a bump of a px or two that would otherwise keep the
-// menu redrawing for most of a second after the neck is gone.
-const NECK = {detach: 0.1, snap: 5.6, pull: 4};
+// menu redrawing for most of a second after the neck is gone. The menu grows to its size in
+// about 0.08 s: the bridge holds until then, so it is seen at the menu's full size. A wide
+// bridge (a wide button) thins faster, so that every one lets go within `thin` s, and what
+// is left is gone about when the menu's own spring settles: it costs no frames of its own.
+const NECK = {detach: 0.9, snap: 4, thin: 0.25, pull: 8};
 
 // GNOME 51's "Reduce Motion" (Accessibility) is a setting of its own, next to the older
 // "animations off". GNOME's own window animations become plain fades with it; up to 1.7.8
@@ -199,9 +204,12 @@ export class Motion {
         const T = st.tune ?? {rise: GLOW.rise};
         const om = lit ? T.rise : GLOW.fade;
         const to = lit ? st.level : 0;
-        const wide = lit || st.glow > 0.004 ? 1 : 0;
+        // Held, it opens up to `held` of its spread and no further back (a press landing on a
+        // light that is still spreading out keeps its size); let go, the rest as it fades.
+        const wide = lit ? Math.max(GLOW.held, Math.min(st.spread, 1)) : st.glow > 0.004 ? 1 : 0;
+        const os = lit ? GLOW.heldRate : GLOW.spread;
         [st.glow, st.glowV] = spring(st.glow, st.glowV, to, om * om, 2 * om, dt);
-        [st.spread, st.spreadV] = spring(st.spread, st.spreadV, wide, GLOW.spread * GLOW.spread, 2 * GLOW.spread, dt);
+        [st.spread, st.spreadV] = spring(st.spread, st.spreadV, wide, os * os, 2 * os, dt);
         if (!lit && st.glow < 0.004 && Math.abs(st.glowV) < 0.05) {
             [st.glow, st.glowV, st.spread, st.spreadV, st.level] = [0, 0, 0, 0, 0];
             return true;    // this last step puts the light out
@@ -209,7 +217,7 @@ export class Motion {
         // Held at its full strength and spread: nothing changes (and nothing is redrawn)
         // until the press ends, which steps again; a hold still running out keeps stepping.
         if (lit && Math.abs(st.glow - to) + Math.abs(st.glowV) < 1e-3 &&
-            Math.abs(st.spread - wide) + Math.abs(st.spreadV) < 1e-3) {
+            Math.abs(st.spread - wide) + Math.abs(st.spreadV) < 2e-3) {     // 2e-3: a third of a px
             [st.glow, st.glowV, st.spread, st.spreadV] = [to, 0, wide, 0];
             return st.hold > 0;
         }
@@ -443,8 +451,11 @@ export class Motion {
                 const neckWas = st.neck;
                 if (!animate)
                     st.neck = 0;
-                else if (st.open >= NECK.detach)
-                    st.neck *= Math.exp(-NECK.snap * (st.neck < (f.neckBreak ?? 0) ? NECK.pull : 1) * dt);
+                else if (st.open >= NECK.detach) {
+                    const brk = f.neckBreak ?? 0;
+                    const rate = brk > 0 ? Math.max(NECK.snap, Math.log(1 / brk) / NECK.thin) : NECK.snap;
+                    st.neck *= Math.exp(-rate * (st.neck < brk ? NECK.pull : 1) * dt);
+                }
                 if (st.neck < 0.01)
                     st.neck = 0;
                 if (st.neck !== neckWas)

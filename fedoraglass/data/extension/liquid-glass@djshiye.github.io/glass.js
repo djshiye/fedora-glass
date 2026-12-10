@@ -802,8 +802,10 @@ void main() {
     // light let into the glass where the press landed, strongest there and fading smoothly
     // with distance. A gain on the glass's own lightness (L to L^(1/(1+g))), so black stays
     // black and nothing is painted on: what is behind the glass is what lights up. On dark
-    // glass it lifts no further than 0.46, where white text still reads at 4.5:1 (light
-    // glass carries dark text, which only gains); before the ceiling, which holds too.
+    // glass it lifts no further than 0.40 (luma; 0.133 linear), where the panel's text
+    // (about #f3f3f3) still reads at 4.5:1 with a pressed button's own tint on top: 0.46
+    // measured 3.9:1 right around the clock's letters. Light glass carries dark text,
+    // which only gains. Before the ceiling, which holds too.
     if (glow > OFF) {
         vec2 dg = (px - vec2(glow_x, glow_y)) / max(glow_r, 1.0);
         float g = glow * exp(-dot(dg, dg));
@@ -813,7 +815,7 @@ void main() {
             float Lg = max(dot(st, Yg), 1e-4);
             float Lt = pow(Lg, 1.0 / (1.0 + g));
             if (light_glass < 0.5)
-                Lt = min(Lt, max(Lg, 0.46));
+                Lt = min(Lt, max(Lg, 0.40));
             col.rgb = min(st * (Lt / Lg), vec3(1.0)) * col.a;
         }
     }

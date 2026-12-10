@@ -55,7 +55,7 @@ test('a press lets light in where it landed, holds it while held, and fades it o
     const m = new Motion();
     pointer = [1200, 1420, 256];
     press(1200, 1420);
-    run(30);        // about half a second, still held
+    const risen = run(30);        // about half a second, still held
     const up = lights(sent);
     assert.ok(up.length > 0, 'the glass is told about the light');
     const peak = Math.max(...up.map(s => s.glow));
@@ -64,17 +64,21 @@ test('a press lets light in where it landed, holds it while held, and fades it o
     assert.equal(up.at(-1).gy, 1420);
     assert.ok(up.at(-1).gr > up[0].gr, 'it spreads');
 
-    // Held still: it rests at full strength and asks for no more frames.
-    run();
+    // Held still: it rests at full strength and asks for no more frames, soon: it opens
+    // up only part of its spread while held.
+    const resting = risen + run();
+    assert.ok(resting <= 45, `held, it rests within about 0.7 s (${resting} frames)`);
     assert.equal(laters.length, 0, 'held still, no frame is asked for');
+    const heldR = lights(sent).at(-1).gr;
     const before = lights(sent).length;
     run();
     assert.equal(lights(sent).length, before, 'and nothing is redrawn');
 
-    // Let go: it fades out completely, and the steps stop.
+    // Let go: it spreads the rest of the way as it fades out completely, and the steps stop.
     pointer = [1200, 1420, 0];
     m._released();
     const steps = run();
+    assert.ok(Math.max(...lights(sent).map(s => s.gr ?? 0)) > heldR * 1.3, 'let go, it spreads further');
     assert.ok(steps < 120, `it fades within about two seconds (${steps} frames)`);
     assert.equal(lights(sent).at(-1).glow, 0, 'the last word is: no light');
     assert.equal(laters.length, 0);

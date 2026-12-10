@@ -41,18 +41,24 @@ const {Motion} = await import(`${EXT}/motion.js`);
 const run = (most = 400) => { let n = 0; for (; n < most && laters.length; n++) { now += 16000; laters.shift()(); } return n; };
 
 // Opens a melting menu and lets it settle: the neck strengths the glass is sent, and frames.
-function open(neckBreak) {
+function open(neckBreak, melting = true) {
     const sent = [];
     const menu = {rect: [0, 900, 600, 494], settings: {look: {motion: 1}}, setMotion: m => sent.push(m),
-        target: {contains: () => false}, anchor: {contains: () => false}, melting: true, neckBreak};
+        target: {contains: () => false}, anchor: {contains: () => false}, melting, neckBreak};
     followers.add(menu);
     const m = new Motion();
     m.opened(menu);
-    const frames = run();
+    // Frame by frame: the first frame that tells the glass of a thinner neck.
+    let frames = 0, thinning = -1;
+    while (frames < 400 && laters.length) {
+        frames += run(1);
+        if (thinning < 0 && sent.some(s => 'neck' in s && s.k === undefined && s.neck < 1))
+            thinning = frames;
+    }
     followers.delete(menu);
     m.destroy();
     laters.length = 0;
-    return {frames, necks: sent.filter(s => 'neck' in s && s.k === undefined).map(s => s.neck)};
+    return {frames, thinning, necks: sent.filter(s => 'neck' in s && s.k === undefined).map(s => s.neck)};
 }
 
 test('the neck thins, lets go, and what is left pulls back fast', () => {
@@ -71,6 +77,11 @@ test('the neck thins, lets go, and what is left pulls back fast', () => {
     const gone = r => r.necks.indexOf(0);
     assert.ok(gone(fast) <= gone(slow) - 20, `gone after ${gone(fast)} frames, not ${gone(slow)}`);
     assert.ok(fast.frames < slow.frames, `the menu stops redrawing sooner (${fast.frames} < ${slow.frames} frames)`);
+    // It holds on at full strength until the menu is all but grown (seen at its size), and is
+    // gone about when the menu's own spring settles: a melting menu draws no frames of its own.
+    assert.ok(fast.thinning >= 5, `joined while the menu grows (thins from frame ${fast.thinning})`);
+    const plain = open(undefined, false);
+    assert.ok(fast.frames <= plain.frames + 3, `${fast.frames} frames melting, ${plain.frames} not`);
 });
 
 test('with animations off a melting menu has no neck at all', () => {
