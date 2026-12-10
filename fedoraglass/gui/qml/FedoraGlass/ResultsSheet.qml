@@ -40,7 +40,6 @@ Sheet {
             : Backend.glassBlocked ? Backend.glassProblemNote
             : glassOff && Backend.glassPaused && !needsRestart ? qsTr("Glass is paused from Quick Settings, so your desktop shows the new look once you resume it.")
             : glassOff && Backend.safeMode && !needsRestart ? qsTr("Glass is off right now, so your desktop shows the new look once you turn it back on.")
-            : needsRestart ? qsTr("GNOME starts the glass when you log in. Open apps pick up the new look when you reopen them.")
             : qsTr("Open apps pick up the new look when you reopen them.")
     iconName: failedCount > 0 || Backend.glassBlocked ? "alert" : "okCircle"
     iconColor: failedCount > 0 || Backend.glassBlocked ? Theme.warn : Theme.good
@@ -239,6 +238,14 @@ Sheet {
                     }
                 }
             }
+        }
+
+        // GNOME needs a log out or a restart before the glass starts, and the button below is
+        // the quicker one: said right above it whenever it shows.
+        LogOutNote {
+            objectName: "resultsLogOutNote"
+            visible: sheet.needsRestart
+            text: qsTr("GNOME needs you to log out or restart to finish applying the change. To save time, just press Log out now below instead of restarting.")
         }
     }
 }

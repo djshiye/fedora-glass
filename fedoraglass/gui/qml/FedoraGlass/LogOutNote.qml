@@ -1,0 +1,30 @@
+import QtQuick
+
+// The word right above a "Log out now…" button: GNOME needs a log out or a restart to
+// finish, and the button below is the quicker of the two. Read as a message, not small print.
+Rectangle {
+    id: note
+    property alias text: noteText.text
+    width: parent ? parent.width : 400
+    height: noteText.implicitHeight + 22
+    radius: Theme.rS
+    color: Theme.well
+    Accessible.role: Accessible.StaticText
+    Accessible.name: noteText.text
+    Icon {
+        x: 14; y: 12
+        name: "logOut"; size: 18
+        color: Theme.accentText
+    }
+    Text {
+        id: noteText
+        objectName: "logOutNoteText"
+        x: 44; y: 11
+        width: parent.width - x - 14
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        color: Theme.text
+        font.pixelSize: 13
+        lineHeight: 1.15
+    }
+}

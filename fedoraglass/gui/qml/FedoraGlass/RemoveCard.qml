@@ -6,6 +6,7 @@ import FedoraGlass.Core
 // and a button that does both (Restore original, then removes the app after your password).
 Card {
     id: root
+    objectName: "removeCard"
     height: implicitHeight
     readonly property bool busy: Backend.removing
 
@@ -60,12 +61,17 @@ Card {
 
     Sheet {
         id: removedSheet
+        objectName: "removedSheet"
         title: qsTr("Fedora Glass is removed")
-        subtitle: qsTr("Your original look is back. Log out and back in to finish, so GNOME lets go of the glass completely.")
+        subtitle: qsTr("Your original look is back.")
         iconName: "okCircle"
         iconColor: Theme.good
         width: Math.min(520, (parent ? parent.width : 800) - 64)
         closePolicy: C.Popup.NoAutoClose
+        LogOutNote {
+            objectName: "removedLogOutNote"
+            text: qsTr("GNOME needs you to log out or restart before it lets go of the glass completely. To save time, just press Log out now below instead of restarting.")
+        }
         buttons: [
             LgButton {
                 objectName: "removedLogOut"

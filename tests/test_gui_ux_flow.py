@@ -252,8 +252,12 @@ def _rows(sheet):
     return sheet.property("rows").toVariant()
 
 
+LOG_OUT_NOTE = ("GNOME needs you to log out or restart to finish applying the change. "
+                "To save time, just press Log out now below instead of restarting.")
+
+
 def test_results_sheet_offers_log_out_now_or_later(qml, tmp_path, monkeypatch):
-    from PySide6.QtCore import QMetaObject
+    from PySide6.QtCore import QMetaObject, QPointF
     b = _probe(qml)
     gdbus, log = _fake_gdbus(tmp_path)
     monkeypatch.setattr(b._env, "which", lambda name: str(gdbus) if name == "gdbus" else None)
@@ -263,11 +267,17 @@ def test_results_sheet_offers_log_out_now_or_later(qml, tmp_path, monkeypatch):
         items = _items(sheet.property("contentItem"))
         main = next(i for i in items if i.objectName() in ("resultsDone", "logOutNow"))
         later = next(i for i in items if i.objectName() == "logOutLater")
+        note = next(i for i in items if i.objectName() == "resultsLogOutNote")
         assert main.property("text") == "Done" and not later.property("visible")
+        assert not note.property("visible")               # nothing to log out for
         b._set_restart_needed(True)
         _spin()
         assert sheet.property("title") == "Applied. Log out to finish"
-        assert sheet.property("subtitle").startswith("GNOME starts the glass when you log in.")
+        assert sheet.property("subtitle") == "Open apps pick up the new look when you reopen them."
+        # The message says why, and points at the button right below it.
+        assert note.property("visible") and note.property("text") == LOG_OUT_NOTE
+        bottom = note.mapToScene(QPointF(0, note.height())).y()
+        assert bottom <= main.mapToScene(QPointF(0, 0)).y() <= bottom + 40
         assert main.property("text") == "Log out now…" and main.objectName() == "logOutNow"
         assert main.property("iconName") == "logOut"
         assert main.property("kind") == "primary"
@@ -288,6 +298,41 @@ def test_results_sheet_offers_log_out_now_or_later(qml, tmp_path, monkeypatch):
         assert sheet.property("needsRestart") is True
     finally:
         b._set_restart_needed(False)
+        win.close()
+        win.deleteLater()
+
+
+
+def test_removed_sheet_says_why_and_offers_log_out_now(qml, tmp_path, monkeypatch):
+    from PySide6.QtCore import QMetaObject, QObject, QPointF
+    b = _probe(qml)
+    gdbus, log = _fake_gdbus(tmp_path)
+    monkeypatch.setattr(b._env, "which", lambda name: str(gdbus) if name == "gdbus" else None)
+    win = _create(qml, "Main.qml")
+    try:
+        win.show()
+        win.setProperty("page", "about")
+        _spin(200)
+        b.removeFinished.emit(True)
+        _spin(400)
+        card = _find(win, "removeCard")          # kept: its children's wrappers live as long as it
+        sheet = card.findChild(QObject, "removedSheet")
+        assert sheet.property("opened")
+        assert sheet.property("title") == "Fedora Glass is removed"
+        assert sheet.property("subtitle") == "Your original look is back."
+        items = _items(sheet.property("contentItem"))
+        note = next(i for i in items if i.objectName() == "removedLogOutNote")
+        button = next(i for i in items if i.objectName() == "removedLogOut")
+        assert note.property("visible") and note.property("text") == (
+            "GNOME needs you to log out or restart before it lets go of the glass completely. "
+            "To save time, just press Log out now below instead of restarting.")
+        assert button.property("visible") and button.property("text") == "Log out now…"
+        bottom = note.mapToScene(QPointF(0, note.height())).y()
+        assert bottom <= button.mapToScene(QPointF(0, 0)).y() <= bottom + 40
+        QMetaObject.invokeMethod(button, "clicked")       # GNOME's own dialog is asked for
+        _spin_until(lambda: log.exists() and b._log_out_proc is None)
+        assert log.read_text().splitlines() == [LOGOUT_CALL]
+    finally:
         win.close()
         win.deleteLater()
 

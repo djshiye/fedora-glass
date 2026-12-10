@@ -893,7 +893,7 @@ msgid "You changed the look but haven't applied it. Going back applies the earli
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:141
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:49
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:50
 #: fedoraglass/gui/qml/FedoraGlass/SavedLooks.qml:180
 msgid "Cancel"
 msgstr ""
@@ -1010,7 +1010,7 @@ msgid "Show this sheet"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutSheet.qml:34
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:78
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:84
 msgid "Close Fedora Glass"
 msgstr ""
 
@@ -1413,7 +1413,7 @@ msgid "Always without glass"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AppPickerSheet.qml:28
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:72
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:71
 #: fedoraglass/gui/backend.py:2511
 msgid "Done"
 msgstr ""
@@ -3305,7 +3305,7 @@ msgid "No glass"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:164
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:52
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:53
 msgid "Remove"
 msgstr ""
 
@@ -3642,58 +3642,62 @@ msgstr ""
 msgid "Preview style"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:15
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:16
 msgid "Removing Fedora Glass"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:18
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:19
 msgid "Put my original look back"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:19
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:20
 msgid "When Fedora Glass is removed, your desktop goes back to how it was before"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:20
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:21
 msgid "For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Fedora Glass… here always restores first. Saved straight away."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:29
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:30
 msgid "Remove Fedora Glass…"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:29
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:30
 #: fedoraglass/gui/qml/Main.qml:952
 msgid "Removing Fedora Glass…"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:34
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:35
 msgid "Puts your original look back, then removes the app. Asks for your password."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:43
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:44
 msgid "Remove Fedora Glass?"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:44
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:45
 msgid "Your original look comes back first, exactly as Restore original does. Then Fedora Glass is removed from your PC, which needs your password. Your Fedora Glass settings are kept, in case you install it again."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:63
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:65
 msgid "Fedora Glass is removed"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:64
-msgid "Your original look is back. Log out and back in to finish, so GNOME lets go of the glass completely."
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:66
+msgid "Your original look is back."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:72
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:72
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:73
+msgid "GNOME needs you to log out or restart before it lets go of the glass completely. To save time, just press Log out now below instead of restarting."
+msgstr ""
+
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:78
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:71
 msgid "Log out now…"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:75
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:75
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:81
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:74
 msgid "GNOME asks before it logs you out, so you can save your work first."
 msgstr ""
 
@@ -3701,8 +3705,12 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:190
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:189
 msgid "%1 parts not installed here, skipped"
+msgstr ""
+
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:248
+msgid "GNOME needs you to log out or restart to finish applying the change. To save time, just press Log out now below instead of restarting."
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:31
@@ -3754,63 +3762,59 @@ msgid "Glass is off right now, so your desktop shows the new look once you turn 
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:43
-msgid "GNOME starts the glass when you log in. Open apps pick up the new look when you reopen them."
-msgstr ""
-
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:44
 msgid "Open apps pick up the new look when you reopen them."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:53
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:52
 msgid "Resume glass"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:55
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:54
 #: fedoraglass/gui/qml/Main.qml:739
 msgid "Turn the glass back on now, as the Glass tile in Quick Settings does."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:65
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:64
 msgid "Later"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:86
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:85
 msgid "%1 applied"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:86
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:85
 msgid "Applied"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:87
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:86
 msgid "%1 restored"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:87
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:86
 msgid "Restored"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:88
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:87
 msgid "%1 note"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:88
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:87
 msgid "Note"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:89
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:88
 msgid "%1 skipped"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:89
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:88
 msgid "Skipped"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:90
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:89
 msgid "%1 failed"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:90
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:89
 msgid "Failed"
 msgstr ""
 
