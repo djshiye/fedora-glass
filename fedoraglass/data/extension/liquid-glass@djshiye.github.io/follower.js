@@ -96,7 +96,8 @@ export class Follower {
         this._signals.on(target, 'style-changed', () => this.queue());
         // Never show a surface before its glass: hold it until the pane is up.
         this._signals.on(target, 'notify::mapped', () => (target.mapped ? this._hold() : this._release()));
-        // An open menu holds a grab, so presses reach it but not the stage.
+        // An open menu holds a grab, so presses reach it but not the stage (and on GNOME 51
+        // not even it, when they land outside it: motion.js asks its manager of those).
         this._signals.on(anchor, 'captured-event', (_a, event) => {
             motion.current?.event(event);
             return Clutter.EVENT_PROPAGATE;

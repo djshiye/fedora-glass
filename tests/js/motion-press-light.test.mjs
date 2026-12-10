@@ -177,3 +177,66 @@ test('off (the default), with animations off, or with liquid motion off: no ligh
     }
     globalThis.fake.stSettings.enable_animations = true;
 });
+
+// GNOME 51: a press outside an open menu closes it, and the menu's manager takes it with a
+// click gesture on the menu before any actor (the stage, the menu) sees it. It must light
+// the glass all the same, through that gesture (asked whether it may recognize, after the
+// manager), never stand in the way of the menu closing, and leave nothing connected behind.
+test('a press that closes an open menu (GNOME 51) still lights the glass under it', () => {
+    const sent = [];
+    const panel = panelOf({pointerLight: 0, motion: 1, pressLight: 1}, sent);
+    followers.add(panel);
+    const m = new Motion();
+    const gestureOf = () => Object.assign(new Sig(), {at: [0, 0],
+        get_point_event() { const [x, y] = this.at; return {type: () => Clutter.EventType.BUTTON_PRESS, get_coords: () => [x, y]}; }});
+    const closer = gestureOf();
+    const menu = {get_action: name => (name === 'popup-manager-click-gesture' ? closer : null)};
+    const grab = actor => { stage.is_grabbed = !!actor; stage.grabActor = actor; stage.emit('notify::is-grabbed'); };
+    stage.get_grab_actor = () => stage.grabActor ?? null;
+    const ask = g => [...g.h.values()].filter(([s]) => s === 'may-recognize').map(([, f]) => f(g));
+
+    grab(menu);
+    run(1);     // GNOME puts the gesture on the menu just after the grab: looked for before the frame
+    assert.equal(closer.h.size, 1, 'the open menu\'s closer is listened to');
+    closer.at = [700, 1420];
+    assert.deepEqual(ask(closer), [true], 'never a no from us: the manager decides');
+    grab(null);                 // it recognizes, the manager closes the menu and the grab ends
+    run(6);
+    const up = lights(sent);
+    assert.ok(up.length && up.at(-1).glow > 3.0, 'the press lights the panel');
+    assert.equal(up.at(-1).gx, 700, 'where it landed');
+    m._released();
+    run();
+    assert.equal(lights(sent).at(-1).glow, 0);
+
+    // Another menu of the same manager: the same gesture, still heard once. Another manager's
+    // (ArcMenu's): it takes over, and the first is let go.
+    grab(menu);
+    run(1);
+    assert.equal(closer.h.size, 1);
+    grab(null);
+    const other = gestureOf();
+    grab({get_action: name => (name === 'popup-manager-click-gesture' ? other : null)});
+    run(1);
+    assert.equal(closer.h.size, 0, 'the first manager is let go');
+    assert.equal(other.h.size, 1);
+    // Should reading the press ever fail, the menu still closes.
+    const quiet = console.error;
+    const said = [];
+    console.error = t => said.push(String(t));
+    other.get_point_event = () => { throw new Error('gone'); };
+    assert.deepEqual(ask(other), [true], 'an error of ours is no no');
+    console.error = quiet;
+    assert.ok(said.some(t => t.includes('a press that closes a menu')), 'and it is reported');
+    // A grab of something else (GNOME 50's menus, Alt+Tab): nothing to listen to there.
+    grab(null);
+    grab({get_action: () => null});
+    run(1);
+    assert.equal(other.h.size, 1, 'kept: it only speaks while its own menu is open');
+
+    m.destroy();
+    assert.equal(other.h.size, 0, 'nothing left connected');
+    assert.equal([...stage.h.values()].filter(([s]) => s === 'notify::is-grabbed').length, 0);
+    grab(null);
+    followers.delete(panel);
+});

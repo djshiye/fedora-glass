@@ -8,6 +8,7 @@ import St from 'gi://St';
 import {getFrost, liquidNow, moving} from './glass.js';
 import {followers} from './common.js';
 import {springStep as spring} from './curves.js';
+import {report} from './safety.js';
 
 // ---- motion: a light that follows the pointer, press and open springs --------------
 // Nothing runs while the pointer is still: a pointer event schedules one step
@@ -41,6 +42,9 @@ const CHOICES = ['popup-menu-item', 'arcmenu-menu-item', 'quick-toggle', 'quick-
 // bridge (a wide button) thins faster, so that every one lets go within `thin` s, and what
 // is left is gone about when the menu's own spring settles: it costs no frames of its own.
 const NECK = {detach: 0.9, snap: 4, thin: 0.25, pull: 8};
+// GNOME 51: the click gesture a menu manager puts on the open menu, which closes it on a
+// press outside it (js/ui/popupMenu.js, PopupMenuManager).
+const MENU_CLOSER = 'popup-manager-click-gesture';
 
 // GNOME 51's "Reduce Motion" (Accessibility) is a setting of its own, next to the older
 // "animations off". GNOME's own window animations become plain fades with it; up to 1.7.8
@@ -89,6 +93,51 @@ export class Motion {
             this.event(event);
             return Clutter.EVENT_PROPAGATE;
         });
+        // An open menu holds a grab, so presses go to it and not to the stage: the menu's
+        // own captured-event tells of them (follower.js). A press outside it closes it.
+        // GNOME 50's menu manager lets the menu's captured-event have that press too, but
+        // GNOME 51's takes it first, with a click gesture on the menu, and no actor sees it:
+        // that gesture tells of the press instead (_hookCloser), so it lights the glass.
+        this._closer = null;
+        this._closerLater = 0;
+        this._grabId = global.stage.connect('notify::is-grabbed', () => this._hookCloser());
+    }
+
+    // The gesture goes on the menu just after its grab starts: look once GNOME is done.
+    // It stays hooked when the grab ends (the manager's other menus use the same one), until
+    // another manager's (ArcMenu's, say) replaces it or the glass stops: one at most.
+    _hookCloser() {
+        if (this._closerLater || !global.stage.is_grabbed)
+            return;
+        this._closerLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._closerLater = 0;
+            const g = global.stage.get_grab_actor?.()?.get_action?.(MENU_CLOSER) ?? null;
+            if (g && g !== this._closer?.g) {
+                this._dropCloser();
+                // Asked after the manager, which says yes only to a press outside the menu
+                // (no further handler runs on its no). The press is read here: once the
+                // gesture recognizes, the manager has closed the menu, which empties it.
+                // An error of ours must never keep the menu open: always yes, from us.
+                const id = g.connect('may-recognize', () => {
+                    try {
+                        const event = g.get_point_event(0);
+                        if (event)
+                            this.event(event);
+                    } catch (e) {
+                        report('a press that closes a menu', e);
+                    }
+                    return true;
+                });
+                this._closer = {g, id};
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _dropCloser() {
+        if (this._closer)
+            this._closer.g.disconnect(this._closer.id);
+        this._closer = null;
     }
 
     /** Where the pointer is, asked only when it moved since the last time. */
@@ -495,6 +544,11 @@ export class Motion {
             GLib.source_remove(this._relId);
         this._relId = 0;
         global.stage.disconnect(this._stage);
+        if (this._closerLater)
+            global.compositor.get_laters().remove(this._closerLater);
+        this._closerLater = 0;
+        global.stage.disconnect(this._grabId);
+        this._dropCloser();
         this._cursor.disconnect(this._cursorId);
         for (const id of this._animIds)
             this._settings.disconnect(id);
