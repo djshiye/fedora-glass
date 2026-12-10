@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.16" date="2026-12-10">
+      <description>
+        <p>The app now asks you to log out instead of restarting your PC. Its "Log out now" button opens GNOME's own log out dialog, which asks first so you can save your work, and it works on PCs whose system menu has no Log Out item.</p>
+        <p>A message above the button explains that GNOME needs a log out or a restart to finish, and that a log out is the quicker of the two.</p>
+      </description>
+    </release>
     <release version="1.7.15" date="2026-12-10">
       <description>
         <p>Wide blurs are cheaper: opening quick settings and ArcMenu takes up to half the drawing work, and the glass looks the same.</p>
