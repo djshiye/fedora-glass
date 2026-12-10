@@ -146,7 +146,7 @@ def test_the_glass_note_gives_the_reason_not_restart(fake_env):
     ctx = Engine(fake_env, ts.TARGETS).context(Settings())
     notes = ts.GlassEffects().live_notes(ctx)
     assert ts.GLASS_BLOCKED["off"] in notes
-    assert not any("Restart your PC" in n for n in notes)
+    assert not any("Restart your PC" in n or "Log out and back in" in n for n in notes)
 
 
 # ---- the app ------------------------------------------------------------------------
@@ -223,8 +223,8 @@ def test_the_banner_has_its_own_message_and_fix(qml, kind, button):
 
 
 @pytest.mark.parametrize("kind, title", [
-    ("", "Applied. Restart your PC to finish"),             # a first Apply: as before
-    ("old", "Applied. Restart your PC to finish"),
+    ("", "Applied. Log out to finish"),                     # a first Apply: as before
+    ("old", "Applied. Log out to finish"),
     ("off", "Applied, but the glass can't start"),
     ("error", "Applied, but the glass can't start"),
 ])

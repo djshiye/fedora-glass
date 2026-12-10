@@ -133,7 +133,7 @@ Card {
                        : Backend.safeMode ? qsTr("Glass is off right now. Turn it back on to check the speed.")
                        : Backend.glassLive ? qsTr("Measure how smoothly each level draws here (about 20 seconds)")
                                            : Backend.glassProblemNote !== "" ? Backend.glassProblemNote
-                                           : qsTr("Apply, then restart your PC once to start the glass.")
+                                           : qsTr("Apply, then log out and back in once to start the glass.")
                     onClicked: Backend.checkSpeed()
                     Accessible.name: qsTr("Check speed")
                 }

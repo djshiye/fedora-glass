@@ -228,7 +228,7 @@ def cmd_on_remove(args: argparse.Namespace) -> int:
         print("Fedora Glass: the rest of your original look is back. The backup of what could not "
               "be restored is kept in ~/.local/state/liquid-glass.")
         return 1
-    print("Fedora Glass: your original look is back. Restart your PC to finish.")
+    print("Fedora Glass: your original look is back. Log out and back in to finish.")
     return 0
 
 

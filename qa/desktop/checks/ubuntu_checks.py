@@ -107,10 +107,10 @@ def check_ubuntu(ctx: Ctx) -> Check:
     c.add(code == 0 and not failed, "Apply finished without problems." if code == 0 and not failed else
           f"Apply failed (exit {code}): {(failed or out.splitlines() or ['no output'])[0][-200:]}")
     # GNOME only starts an extension it did not know at login after the next login, and Apply
-    # says so ("Finishes after you restart your PC"). Then log in again, as the app asks.
-    told = "after you restart" in out
-    c.add(told, "Apply says the rest finishes after a restart." if told else
-          "Apply does not say a restart is needed, but GNOME only starts the glass at the next login.")
+    # says so ("Finishes after you log out and back in"). Then log in again, as the app asks.
+    told = "after you log out and back in" in out
+    c.add(told, "Apply says the rest finishes after a log out and back in." if told else
+          "Apply does not say a new login is needed, but GNOME only starts the glass at the next login.")
     (OUT / "relogin").touch()
     end = time.monotonic() + 120
     while not (OUT / "relogged-in").exists() and time.monotonic() < end:

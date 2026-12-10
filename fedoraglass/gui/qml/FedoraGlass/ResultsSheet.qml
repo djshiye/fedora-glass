@@ -12,13 +12,14 @@ Sheet {
     readonly property int failedCount: count("failed")
     readonly property int appliedCount: count("applied")
 
-    // A restart is only needed when the glass is applied but GNOME isn't running it yet,
-    // or a Shell part waits for it. Themed apps alone (or the glass already running) need
-    // none. The backend works it out after every Apply (Backend.restartNeeded, which the
-    // footer shows too); these results saying so on their own count as well.
+    // A new login (log out and back in) is only needed when the glass is applied but GNOME
+    // isn't running it yet, or a Shell part waits for it. Themed apps alone (or the glass
+    // already running) need none. The backend works it out after every Apply
+    // (Backend.restartNeeded, which the footer shows too); these results saying so on their
+    // own count as well.
     function restartNeeded(rs) {
         // A glass that can't start (extensions off, an unsupported GNOME, an error) isn't
-        // fixed by a restart: the note says what is.
+        // fixed by logging in again: the note says what is.
         if (Backend.glassBlocked) return false
         return Backend.restartNeeded || (!Backend.glassLive && rs.some(r =>
             (r.id === "glass" && r.status === "applied") || (r.status === "info" && r.restart === true)))
@@ -29,7 +30,7 @@ Sheet {
     readonly property bool glassOff: Backend.glassLive && (Backend.glassPaused || Backend.safeMode)
     title: failedCount > 0 ? (failedCount === 1 ? qsTr("Applied, with 1 problem") : qsTr("Applied, with %1 problems").arg(failedCount))
          : results.length === 0 ? qsTr("Settings saved")
-         : needsRestart ? qsTr("Applied. Restart your PC to finish")
+         : needsRestart ? qsTr("Applied. Log out to finish")
          : Backend.glassBlocked ? qsTr("Applied, but the glass can't start")
          : glassOff ? qsTr("Your new look is saved")
          : Backend.glassLive ? qsTr("Fedora Glass is on") : qsTr("Your new look is applied")
@@ -39,11 +40,11 @@ Sheet {
             : Backend.glassBlocked ? Backend.glassProblemNote
             : glassOff && Backend.glassPaused && !needsRestart ? qsTr("Glass is paused from Quick Settings, so your desktop shows the new look once you resume it.")
             : glassOff && Backend.safeMode && !needsRestart ? qsTr("Glass is off right now, so your desktop shows the new look once you turn it back on.")
-            : needsRestart ? qsTr("GNOME starts the glass when your PC starts. Open apps pick up the new look when you reopen them.")
+            : needsRestart ? qsTr("GNOME starts the glass when you log in. Open apps pick up the new look when you reopen them.")
             : qsTr("Open apps pick up the new look when you reopen them.")
     iconName: failedCount > 0 || Backend.glassBlocked ? "alert" : "okCircle"
     iconColor: failedCount > 0 || Backend.glassBlocked ? Theme.warn : Theme.good
-    // A stray Enter must never start a restart: with one pending, the sheet opens on "Later".
+    // A stray Enter must never log you out: with a log out pending, the sheet opens on "Later".
     initialFocusItem: needsRestart ? laterButton : null
     buttons: [
         LgButton {
@@ -59,23 +60,23 @@ Sheet {
         },
         LgButton {
             id: laterButton
-            objectName: "restartLater"
+            objectName: "logOutLater"
             visible: sheet.needsRestart
             text: qsTr("Later")
             kind: "secondary"
             onClicked: sheet.close()
         },
         LgButton {
-            // One main button: "Restart now…" when a restart finishes the job, else "Done".
-            objectName: sheet.needsRestart ? "restartNow" : "resultsDone"
-            text: sheet.needsRestart ? qsTr("Restart now…") : qsTr("Done")
-            iconName: sheet.needsRestart ? "power" : ""
+            // One main button: "Log out now…" when a new login finishes the job, else "Done".
+            objectName: sheet.needsRestart ? "logOutNow" : "resultsDone"
+            text: sheet.needsRestart ? qsTr("Log out now…") : qsTr("Done")
+            iconName: sheet.needsRestart ? "logOut" : ""
             kind: "primary"
-            tip: sheet.needsRestart ? qsTr("GNOME asks before it restarts, so you can save your work first.") : ""
+            tip: sheet.needsRestart ? qsTr("GNOME asks before it logs you out, so you can save your work first.") : ""
             onClicked: {
-                const restart = sheet.needsRestart
+                const logOut = sheet.needsRestart
                 sheet.close()
-                if (restart) Backend.restartPC()
+                if (logOut) Backend.logOut()
             }
         }
     ]

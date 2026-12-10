@@ -291,7 +291,7 @@ def test_weather_card_does_not_ask_for_apply_again_when_the_glass_is_not_running
         b.targetsChanged.emit()
         _spin()
         assert not b.property("dirty")
-        assert text.property("text") == "Apply, then restart your PC once to start the glass."
+        assert text.property("text") == "Apply, then log out and back in once to start the glass."
     finally:
         b._saved, b._glass_live, b._weather_frost, b._weather_state = saved, live, frost, why
         b.weatherChanged.emit()

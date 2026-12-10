@@ -196,7 +196,7 @@ class GlassEffects(Target):
         elif st.blocked:
             notes.append(tr(GLASS_BLOCKED[st.kind]))
         elif st.kind != "running":
-            notes.append(_("Restart your PC once so GNOME Shell starts the Fedora Glass extension. "
+            notes.append(_("Log out and back in once so GNOME Shell starts the Fedora Glass extension. "
                          "The panel, menus, ArcMenu and Spawn switch to glass then. After that, changes show up instantly."))
         return notes
 
@@ -209,9 +209,9 @@ class GlassEffects(Target):
 
 
 # Shown while GNOME runs the glass extension of an older Fedora Glass (after an upgrade).
-UPDATE_WAITS = N_("Restart your PC to finish the update. Until then the glass from the older version keeps running.")
+UPDATE_WAITS = N_("Log out and back in to finish the update. Until then the glass from the older version keeps running.")
 
-# Why the glass can't start, when a restart won't fix it: the app's note for each.
+# Why the glass can't start, when logging in again won't fix it: the app's note for each.
 GLASS_BLOCKED = {
     "off": N_("Extensions are switched off in GNOME, so the glass can't start."),
     "out-of-date": N_("This version of Fedora Glass doesn't support your GNOME version yet. "
@@ -242,7 +242,7 @@ class GlassState:
 
     @property
     def blocked(self) -> bool:
-        """It won't start by itself, not even after a restart."""
+        """It won't start by itself, not even after logging in again."""
         return self.kind in GLASS_BLOCKED
 
 

@@ -223,7 +223,7 @@ Sheet {
                 Repeater {
                     model: [
                         { icon: "eye", title: qsTr("Try it here"), text: qsTr("The preview shows every change straight away.") },
-                        { icon: "check", title: qsTr("Press Apply"), text: qsTr("Your apps change at once. Restart once for the glass.") },
+                        { icon: "check", title: qsTr("Press Apply"), text: qsTr("Your apps change at once. Log out and back in once for the glass.") },
                         { icon: "undo", title: qsTr("Undo any time"), text: qsTr("Restore original puts everything back.") }
                     ]
                     delegate: Row {

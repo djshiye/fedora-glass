@@ -38,7 +38,7 @@ Card {
         if (now.status !== "ok" && !Backend.glassLive && Backend.targetStates.glass !== false
                 && !Backend.changeList.some(r => r.key === "weather_frost"))
             return Backend.glassProblemNote !== "" ? Backend.glassProblemNote
-                                                   : qsTr("Apply, then restart your PC once to start the glass.")
+                                                   : qsTr("Apply, then log out and back in once to start the glass.")
         if (now.status !== "ok")
             return qsTr("Apply, and the glass starts following the weather.")
         return reading()

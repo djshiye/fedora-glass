@@ -50,7 +50,7 @@ class Result:
 
 
 # Shown for a Shell part that waits for the glass extension (see Engine._apply).
-WAITING = N_("Finishes after you restart your PC. GNOME only starts the Fedora Glass extension when your PC starts, "
+WAITING = N_("Finishes after you log out and back in. GNOME only starts the Fedora Glass extension when you log in, "
            "and this part needs the glass behind it.")
 
 

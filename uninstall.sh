@@ -49,4 +49,4 @@ rm -f "$bin/fedora-glass" "$bin/liquid-glass" \
 
 read -r -p "Also delete your Fedora Glass settings ($config/liquid-glass)? [y/N] " ans || ans=n
 [[ "$ans" =~ ^[Yy] ]] && rm -rf "$config/liquid-glass"
-echo "Fedora Glass is removed. Restart your PC to clear it from GNOME Shell completely."
+echo "Fedora Glass is removed. Log out and back in to clear it from GNOME Shell completely."
