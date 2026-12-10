@@ -18,6 +18,25 @@ const PRESSABLE = ['panel-button', 'overview-tile', 'show-apps', 'popup-menu-ite
     'quick-toggle', 'quick-menu-toggle', 'icon-button', 'button'];
 const REACH = 220;          // px around a pane where the pointer lights its rim
 
+// A press's light (look.pressLight, opt-in), after the press glow of Liquid Glass UI
+// (github.com/bilalgursen/liquid-glass, MIT): light let into the glass where the press
+// landed (glass.js). It comes up fast, stays while held and at least `hold` s, then
+// fades as it spreads. Its reach is measured in heights of what was pressed: a wide
+// control lights a wide area, a taskbar icon (about as wide as tall: `small`) a tight
+// one, and a choice in an open menu (`select`) a softer, wider glow of its own size.
+// Rise, fade and spread are critically damped springs (omega, 1/s).
+const GLOW = {amount: 3.55, stack: 3, hold: 0.2, rise: 60, fade: 5.5, spread: 5,
+    reach: 1.65, wider: 3, select: 0.45, selectReach: 1.6, selectWider: 1.2};
+const GLOW_SMALL = {reach: 0.7, wider: 0.7, rise: 24};
+// A choice in an open menu (GLOW.select), not a button.
+const CHOICES = ['popup-menu-item', 'arcmenu-menu-item', 'quick-toggle', 'quick-menu-toggle'];
+// A menu melting out of the panel (grow.melt, follower.js): its bridge holds until the menu
+// is `detach` of the way open, then thins (falls by e per 1/snap s) and lets go, after the
+// gooey popup of Liquid Glass UI (MIT). Once it has let go (follower.js neckBreak), what is
+// left pulls back `pull` times as fast: a bump of a px or two that would otherwise keep the
+// menu redrawing for most of a second after the neck is gone.
+const NECK = {detach: 0.1, snap: 5.6, pull: 4};
+
 // GNOME 51's "Reduce Motion" (Accessibility) is a setting of its own, next to the older
 // "animations off". GNOME's own window animations become plain fades with it; up to 1.7.8
 // Fedora Glass still played its genie, bounce and springs. GNOME 50 has no such setting.
@@ -86,7 +105,8 @@ export class Motion {
             return false;
         for (const f of followers) {
             const st = this._state.get(f);
-            if (st && (st.k !== 0 || st.press !== 0 || st.pressV !== 0 || st.pressT !== 0))
+            if (st && (st.k !== 0 || st.press !== 0 || st.pressV !== 0 || st.pressT !== 0 || st.glow !== 0 || st.level !== 0 ||
+                       (st.neck ?? 0) !== 0))
                 return false;
             const r = f.rect;
             if (!r)
@@ -110,7 +130,8 @@ export class Motion {
     _st(f) {
         let st = this._state.get(f);
         if (!st) {
-            st = {x: null, y: null, k: 0, press: 0, pressV: 0, pressT: 0, open: 1, openV: 0};
+            st = {x: null, y: null, k: 0, press: 0, pressV: 0, pressT: 0, open: 1, openV: 0,
+                glow: 0, glowV: 0, spread: 0, spreadV: 0, hold: 0, level: 0, gx: 0, gy: 0, gh: 0, tune: null, neck: 0};
             this._state.set(f, st);
         }
         return st;
@@ -120,12 +141,16 @@ export class Motion {
         const type = event.type();
         if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
             // GNOME 50 events carry no source: ask the stage which actor got it.
-            this._pressItem(global.stage.get_event_actor(event));
+            const source = global.stage.get_event_actor(event);
+            this._pressItem(source);
             const [x, y] = event.get_coords();
             for (const f of followers) {
                 const r = f.rect;
-                if (r && this._look(f).motion > 0 && x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3])
+                if (r && this._look(f).motion > 0 && x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]) {
                     this._st(f).pressT = 1;
+                    if (this._animate && (this._look(f).pressLight ?? 0) > 0)
+                        this._lightUp(f, x, y, source);
+                }
             }
             this._watchRelease(type === Clutter.EventType.TOUCH_BEGIN);
             this._kick();
@@ -133,6 +158,71 @@ export class Motion {
                    type === Clutter.EventType.TOUCH_CANCEL) {
             this._released();
         }
+    }
+
+    /**
+     * A press at (x, y) on f's glass lets light in there (look.pressLight). Presses that
+     * land while the last one still glows add up, to GLOW.stack at most. How far it
+     * reaches goes by what was pressed: the button or menu item under it, else the glass.
+     */
+    _lightUp(f, x, y, source) {
+        const st = this._st(f);
+        const r = f.rect;
+        let a = source;
+        while (a && !(a.reactive && PRESSABLE.some(c => a.has_style_class_name?.(c))))
+            a = a.get_parent();
+        if (a && !f.target?.contains?.(a))
+            a = null;
+        let [w, h] = a ? a.get_transformed_size() : [r[2], r[3]];
+        if (!(w > 1 && h > 1))
+            [w, h] = [r[2], r[3]];
+        h = Math.min(h, r[3]);
+        const choice = !!a && CHOICES.some(c => a.has_style_class_name?.(c));
+        // About as wide as tall (an icon): a tight light. From 2.4 times as wide: the full one.
+        const t = Math.max(0, Math.min(1, (w / Math.max(h, 1) - 2) / 0.4));
+        const small = choice ? 0 : 1 - t * t * (3 - 2 * t);
+        const mix = (p, q) => p + (q - p) * small;
+        st.tune = choice ? {rise: GLOW.rise, reach: GLOW.selectReach, wider: GLOW.selectWider}
+            : {rise: mix(GLOW.rise, GLOW_SMALL.rise), reach: mix(GLOW.reach, GLOW_SMALL.reach),
+                wider: mix(GLOW.wider, GLOW_SMALL.wider)};
+        st.level = Math.min(Math.max(st.glow, 0) + (choice ? GLOW.select : 1), GLOW.stack);
+        st.hold = GLOW.hold;
+        [st.gx, st.gy, st.gh] = [x, y, h];
+    }
+
+    // A press's light, one step: true while it still changes.
+    _stepLight(st, dt) {
+        if (st.level === 0 && st.glow === 0)
+            return false;
+        const lit = st.pressT > 0 || st.hold > 0;
+        st.hold = Math.max(0, st.hold - dt);
+        const T = st.tune ?? {rise: GLOW.rise};
+        const om = lit ? T.rise : GLOW.fade;
+        const to = lit ? st.level : 0;
+        const wide = lit || st.glow > 0.004 ? 1 : 0;
+        [st.glow, st.glowV] = spring(st.glow, st.glowV, to, om * om, 2 * om, dt);
+        [st.spread, st.spreadV] = spring(st.spread, st.spreadV, wide, GLOW.spread * GLOW.spread, 2 * GLOW.spread, dt);
+        if (!lit && st.glow < 0.004 && Math.abs(st.glowV) < 0.05) {
+            [st.glow, st.glowV, st.spread, st.spreadV, st.level] = [0, 0, 0, 0, 0];
+            return true;    // this last step puts the light out
+        }
+        // Held at its full strength and spread: nothing changes (and nothing is redrawn)
+        // until the press ends, which steps again; a hold still running out keeps stepping.
+        if (lit && Math.abs(st.glow - to) + Math.abs(st.glowV) < 1e-3 &&
+            Math.abs(st.spread - wide) + Math.abs(st.spreadV) < 1e-3) {
+            [st.glow, st.glowV, st.spread, st.spreadV] = [to, 0, wide, 0];
+            return st.hold > 0;
+        }
+        return true;
+    }
+
+    // What the shader gets of a press's light (glass.js glow, glow_x, glow_y, glow_r).
+    _lightOf(st) {
+        if (!(st.glow > 0))
+            return {glow: 0};
+        const T = st.tune ?? {reach: GLOW.reach, wider: GLOW.wider};
+        const far = Math.max(0, Math.min(1, st.spread));
+        return {glow: Math.max(0, st.glow) * GLOW.amount, gx: st.gx, gy: st.gy, gr: st.gh * (T.reach + T.wider * far)};
     }
 
     // A menu or drag grab can swallow the release: while anything is pressed, look
@@ -224,6 +314,8 @@ export class Motion {
         st.open = 0;          // the bevel condenses from flat, with a little overshoot
         st.openV = 0;
         f.setMotion({open: 0});
+        // Growing out of the panel's glass (grow.melt): joined to it at first.
+        st.neck = f.melting ? 1 : 0;
         this._kick();
     }
 
@@ -269,6 +361,11 @@ export class Motion {
                 const st = this._state.get(f);
                 if (st) {
                     [st.press, st.pressV, st.pressT] = [0, 0, 0];
+                    if (st.glow !== 0 || st.level !== 0) {
+                        [st.glow, st.glowV, st.spread, st.spreadV, st.level, st.hold] = [0, 0, 0, 0, 0, 0];
+                        f.setMotion({glow: 0});
+                    }
+                    st.neck = 0;
                     // And its pointer light goes out. A menu closes with the pointer on it
                     // (you clicked an item), and up to 1.7.4 its light then stayed "on" for
                     // good: every pointer move after that woke this controller for nothing,
@@ -319,6 +416,13 @@ export class Motion {
             } else {
                 [st.press, st.pressV, st.open, st.openV] = [0, 0, 1, 0];
             }
+            // A press's light (look.pressLight): comes up, holds, fades as it spreads.
+            const glowWas = st.glow, spreadWas = st.spread;
+            let glowing = false;
+            if (animate)
+                glowing = this._stepLight(st, dt);
+            else if (st.glow !== 0 || st.level !== 0)
+                [st.glow, st.glowV, st.spread, st.spreadV, st.level, st.hold] = [0, 0, 0, 0, 0, 0];
             const settled = (tx === null || Math.abs(tx - st.x) + Math.abs(ty - st.y) < 0.5) &&
                 Math.abs(tk - st.k) < 0.005 &&
                 Math.abs(st.pressT - st.press) + Math.abs(st.pressV) < 0.002 &&
@@ -328,6 +432,25 @@ export class Motion {
                 st.pressV = st.openV = 0;
             } else {
                 moving = true;
+            }
+            if (glowing)
+                moving = true;
+            if (st.glow !== glowWas || st.spread !== spreadWas)
+                f.setMotion(this._lightOf(st));
+            // A menu melting out of the panel: once it is a little way open its bridge
+            // thins and lets go.
+            if ((st.neck ?? 0) > 0) {
+                const neckWas = st.neck;
+                if (!animate)
+                    st.neck = 0;
+                else if (st.open >= NECK.detach)
+                    st.neck *= Math.exp(-NECK.snap * (st.neck < (f.neckBreak ?? 0) ? NECK.pull : 1) * dt);
+                if (st.neck < 0.01)
+                    st.neck = 0;
+                if (st.neck !== neckWas)
+                    f.setMotion({neck: st.neck});
+                if (st.neck > 0)
+                    moving = true;
             }
             const now_ = [st.x, st.y, st.k, st.press, st.open];
             // Dragged while pressed, glass more liquid than the original is drawn out
@@ -366,7 +489,7 @@ export class Motion {
             this._settings.disconnect(id);
         this._settleItem();
         for (const f of followers)
-            f.setMotion({k: 0, press: 0, open: 1});
+            f.setMotion({k: 0, press: 0, open: 1, glow: 0, neck: 0});
         this._state.clear();
     }
 }

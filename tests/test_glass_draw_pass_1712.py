@@ -57,7 +57,8 @@ def test_paint_search_measures_colour_against_the_veil_box():
 def test_text_shade_search_runs_only_where_it_can_shade_by_half_a_step():
     s = main_body()
     assert "float shMost = text_shade * smoothstep(0.01, 0.12, lit);" in s
-    assert "if (shMost > 0.002) {" in s
+    # WORTH(): the release check "twins" can force every shortcut off (exact > 0.5).
+    assert "if (WORTH(shMost > 0.002)) {" in s
     assert "sh = shMost * (1.0 - smoothstep(0.04, 0.12, area));" in s
     assert "lit > 0.01" not in s
 
@@ -88,7 +89,7 @@ def test_dispersion_reads_once_where_its_rainbow_is_under_a_third_of_a_px():
     assert "at(" not in gate
     assert "o450 = throughGlass(N, cauchy(0.45, B), th) * keep;" in gate
     assert "oRed = throughGlass(N, cauchy(lite > 0.5 ? 0.63 : 0.65, B), th) * keep;" in gate
-    assert "split = dot(o450 - oRed, o450 - oRed) >= 0.1225;" in gate
+    assert "split = WORTH(dot(o450 - oRed, o450 - oRed) >= 0.1225);" in gate
     block = s[s.index("if (th > 0.01) {", i):s.index("if (solid > 0.5)", i)]
     assert "if (split && lite > 0.5) {" in block and "} else if (split) {" in block
     # The two ends are reused, not refracted again.

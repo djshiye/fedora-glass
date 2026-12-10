@@ -47,7 +47,8 @@ def test_part_shape_is_laid_out_over_the_whole_glass():
 
 def test_rim_returns_before_the_lens_for_all_but_its_outer_px():
     s = shader()
-    early = s.index("if (mode > 2.5 && sd < -2.8)")
+    # CUT(): the release check "twins" can force every shortcut off (exact > 0.5).
+    early = s.index("if (CUT(mode > 2.5 && sd < -2.8))")
     assert early < s.index("vec2 L = lightDir(toPtr, h, vec2(hl_x, hl_y), ptr_k);") < s.index("float band = smoothstep(2.8, 1.2, inside);")
 
 
@@ -55,7 +56,7 @@ def test_ceiling_reads_the_area_only_above_its_knee():
     s = shader()
     i = s.index("if (ceil_y > OFF)")
     block = s[i:s.index("// Reflection of the real surroundings", i) if "// Reflection" in s else i + 2000]
-    assert block.index("if (Yp > knee)") < block.index("at(px + vec2(6.0, 0.0))")
+    assert block.index("if (WORTH(Yp > knee))") < block.index("at(px + vec2(6.0, 0.0))")
 
 
 def test_content_light_skips_the_paint_search_where_there_is_no_colour():

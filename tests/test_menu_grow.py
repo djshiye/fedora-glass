@@ -16,10 +16,10 @@ def test_menus_grow_by_default_and_the_setting_reaches_the_extension():
     s = Settings().normalized()
     assert s.menu_grow is True
     t = palette.build(s, dark=True)
-    assert json.loads(rg.render_config(s, t))["grow"] == {"enabled": True}
+    assert json.loads(rg.render_config(s, t))["grow"] == {"enabled": True, "melt": False}
     off = Settings(menu_grow=0).normalized()
     assert off.menu_grow is False
-    assert json.loads(rg.render_config(off, palette.build(off, dark=True)))["grow"] == {"enabled": False}
+    assert json.loads(rg.render_config(off, palette.build(off, dark=True)))["grow"] == {"enabled": False, "melt": False}
 
 
 def test_the_extension_reads_grow_and_only_turns_it_off_when_asked():
