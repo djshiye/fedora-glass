@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.14
+Version:        1.7.15
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -399,6 +399,10 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Thu Dec 10 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.15-1
+- Wide blurs are cheaper: quick settings and ArcMenu take up to half the drawing work, same look
+- New on the Motion page, off by default: Light where you press (the glass glows where you click)
+- New on the Motion page, off by default: Menus melt out of the panel (needs Menus grow)
 * Fri Dec 04 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.14-1
 - Every app's title bar matches: X11 apps get the same 47 px bar and buttons as GNOME apps
 - Window buttons style: Round (default), Rounded, Square or Dots, in Panel and windows
