@@ -234,9 +234,47 @@ test('a press that closes an open menu (GNOME 51) still lights the glass under i
     run(1);
     assert.equal(other.h.size, 1, 'kept: it only speaks while its own menu is open');
 
+    // The press light turned off (the default): the next menu is not listened to, and the
+    // last hook is let go. Turned on again, the next menu is.
+    grab(null);
+    panel.settings.look.pressLight = 0;
+    grab(menu);
+    run(1);
+    assert.equal(closer.h.size, 0, 'off: nothing hooked');
+    assert.equal(other.h.size, 0, 'off: the last hook is let go');
+    grab(null);
+    panel.settings.look.pressLight = 1;
+    grab(menu);
+    run(1);
+    assert.equal(closer.h.size, 1, 'on again: hooked');
+    grab(null);
+
     m.destroy();
-    assert.equal(other.h.size, 0, 'nothing left connected');
+    assert.equal(closer.h.size, 0, 'nothing left connected');
     assert.equal([...stage.h.values()].filter(([s]) => s === 'notify::is-grabbed').length, 0);
     grab(null);
     followers.delete(panel);
+});
+
+// With the press light off (the default) or animations off, a menu's closer is never hooked:
+// GNOME 51 runs as before for everyone who has not switched the light on.
+test('the press light off or animations off: no menu closer is listened to', () => {
+    for (const [look, anim] of [[{pointerLight: 0, motion: 1}, true], [{pointerLight: 0, motion: 1, pressLight: 0}, true],
+        [{pointerLight: 0, motion: 1, pressLight: 1}, false]]) {
+        globalThis.fake.stSettings.enable_animations = anim;
+        const panel = panelOf(look, []);
+        followers.add(panel);
+        const m = new Motion();
+        const closer = new Sig();
+        stage.get_grab_actor = () => ({get_action: () => closer});
+        stage.is_grabbed = true;
+        stage.emit('notify::is-grabbed');
+        run();
+        assert.equal(closer.h.size, 0, JSON.stringify(look) + ' animations ' + anim);
+        stage.is_grabbed = false;
+        stage.emit('notify::is-grabbed');
+        m.destroy();
+        followers.delete(panel);
+    }
+    globalThis.fake.stSettings.enable_animations = true;
 });

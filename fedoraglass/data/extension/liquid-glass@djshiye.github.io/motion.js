@@ -106,9 +106,15 @@ export class Motion {
     // The gesture goes on the menu just after its grab starts: look once GNOME is done.
     // It stays hooked when the grab ends (the manager's other menus use the same one), until
     // another manager's (ArcMenu's, say) replaces it or the glass stops: one at most.
+    // Only for the press light (opt-in): with it off nothing is hooked, and a press that
+    // closes a menu goes unheard on GNOME 51 as it always did (no light to show for it).
     _hookCloser() {
         if (this._closerLater || !global.stage.is_grabbed)
             return;
+        if (!this._pressLit()) {
+            this._dropCloser();
+            return;
+        }
         this._closerLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._closerLater = 0;
             const g = global.stage.get_grab_actor?.()?.get_action?.(MENU_CLOSER) ?? null;
@@ -138,6 +144,17 @@ export class Motion {
         if (this._closer)
             this._closer.g.disconnect(this._closer.id);
         this._closer = null;
+    }
+
+    // Whether any glass lets in the light of a press (look.pressLight, opt-in).
+    _pressLit() {
+        if (!this._animate)
+            return false;
+        for (const f of followers) {
+            if ((this._look(f).pressLight ?? 0) > 0)
+                return true;
+        }
+        return false;
     }
 
     /** Where the pointer is, asked only when it moved since the last time. */
