@@ -1659,6 +1659,18 @@ class Engine:
         """`auto`: Fedora Glass applies by itself (the watcher, the update steps), so an
         extension the user switched off since stays off (see _run_actions), except in a
         part the user's own Apply left waiting for the glass (read_pending_asked)."""
+        # GNOME Shell is asked about the glass once for the whole Apply (see glass_state).
+        mine = getattr(self.env, "_glass_memo", None) is None
+        if mine:
+            self.env._glass_memo = {}
+        try:
+            return self._apply_parts(settings, only, full, progress, auto)
+        finally:
+            if mine:
+                self.env._glass_memo = None
+
+    def _apply_parts(self, settings: Settings, only: set[str] | None, full: bool,
+                     progress: Progress | None, auto: bool) -> list[Result]:
         try:
             ctx = self.context(settings, check_glass=True)
             backup = Backup(self.env)
@@ -1761,6 +1773,8 @@ class Engine:
         glass_on = any(r.target == GlassEffects.id and r.status == "applied" for r in results) \
             and (not auto or self.env.extension_on(GLASS_UUID))     # left off: it won't start
         if waiting and glass_on and not ctx.glass_running and not self.env.dry_run and self._glass_starts():
+            if (memo := getattr(self.env, "_glass_memo", None)) is not None:
+                memo.clear()    # the Shell runs the glass now: ask it again
             later = self._apply(settings, set(waiting), auto=auto)
             done = {r.target for r in later}
             results = [r for r in results if r.target not in done] + later

@@ -700,7 +700,7 @@ class Watcher:
                 _say_once("fedora-glass watch: GdkPixbuf isn't installed, so the colour follows a new "
                           "wallpaper only when you press Apply in the app", key="pixbuf")
                 return None
-            read = wallcolour.pixbuf_pixels
+            read = wallcolour.pixbuf_pixels_apart   # the picture's memory goes with the helper
         env = self._env()
         dark = env.prefers_dark() if s.scheme == "auto" else s.scheme == "dark"
         return wallcolour.rematch(s, wallcolour.wallpaper_path(env, dark), dark, read)

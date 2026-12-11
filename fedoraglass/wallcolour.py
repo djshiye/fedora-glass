@@ -2,7 +2,7 @@
 
 Shared by the app and the `fedora-glass watch` service, so it never needs Qt: the app reads
 pictures with Qt (gui/wallcolour.py, on a worker thread), the watcher with GdkPixbuf
-(pixbuf_pixels). The picture is read small (64 px). Near-black, near-white and grey
+(pixbuf_pixels, in a helper process: pixbuf_pixels_apart). The picture is read small (64 px). Near-black, near-white and grey
 pixels say nothing about the picture's colour, so they are skipped; the rest are put in
 hue buckets weighted by how saturated they are, and the fullest bucket wins. That colour is
 then softened: a tint is a pale, gentle version of it (like the default #8fa8c8), an accent
@@ -150,6 +150,41 @@ def pixbuf_pixels(path: str) -> list[tuple[int, int, int]] | None:
             i = row + x * n
             out.append((data[i], data[i + 1], data[i + 2]))
     return out
+
+
+# The watcher reads a new wallpaper in a short-lived helper process (pixbuf_pixels_apart):
+# GNOME's picture loaders hand the whole full-size picture to the process that asks, and the
+# memory it took is kept by that process afterwards. In the watcher, which runs all session,
+# one large wallpaper left 30-55 MB behind for good; in a helper it goes when the helper ends.
+HELPER_TIMEOUT_S = 60
+_HELPER = (
+    "import sys\n"
+    "sys.path.insert(0, sys.argv[1])\n"
+    "from fedoraglass.wallcolour import pixbuf_pixels\n"
+    "px = pixbuf_pixels(sys.argv[2])\n"
+    "sys.stdout.buffer.write(bytes(c for p in px for c in p) if px else b'')\n"
+    "sys.exit(0 if px else 3)\n"
+)
+
+
+def pixbuf_pixels_apart(path: str) -> list[tuple[int, int, int]] | None:
+    """pixbuf_pixels, in a helper process that ends once the picture is read (see _HELPER).
+    None when the picture can't be read, as pixbuf_pixels says."""
+    import subprocess
+    import sys
+    if not sys.executable:
+        return pixbuf_pixels(path)      # no Python to start a helper with (embedded)
+    here = str(Path(__file__).resolve().parent.parent)
+    try:
+        # -I: the helper imports only this Fedora Glass and the system's own modules.
+        p = subprocess.run([sys.executable, "-I", "-c", _HELPER, here, path], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=HELPER_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    data = p.stdout
+    if p.returncode != 0 or not data or len(data) % 3 or len(data) > SAMPLE * SAMPLE * 3:
+        return None
+    return [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data), 3)]
 
 
 def colours_of(path: str, read: Callable[[str], list[tuple[int, int, int]] | None] = pixbuf_pixels) -> dict:

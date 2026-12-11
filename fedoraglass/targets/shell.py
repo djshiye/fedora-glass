@@ -270,6 +270,21 @@ _RUNNING, _ERROR, _OUT_OF_DATE = 1.0, 3.0, 4.0
 
 
 def glass_state(env: Env) -> GlassState:
+    """What GNOME Shell says about the glass now. Within one Apply (env._glass_memo set) it is
+    asked once: the answer is kept for as long as GNOME's lists of switched-on and switched-off
+    extensions stay as they were, and Env.run forgets it when an extension is switched on or off."""
+    memo = getattr(env, "_glass_memo", None)
+    if memo is None:
+        return _glass_state(env)
+    key = tuple(env.gsettings_get("org.gnome.shell", k)
+                for k in ("enabled-extensions", "disabled-extensions", "disable-user-extensions"))
+    if key not in memo:
+        memo.clear()
+        memo[key] = _glass_state(env)
+    return memo[key]
+
+
+def _glass_state(env: Env) -> GlassState:
     if env.extensions_switched_off():
         return GlassState("off")
     r = env.run(["gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell",

@@ -146,15 +146,15 @@ msgstr ""
 msgid "Backup"
 msgstr ""
 
-#: fedoraglass/engine.py:1669
+#: fedoraglass/engine.py:1681
 msgid "Couldn't start: {error}"
 msgstr ""
 
-#: fedoraglass/engine.py:1756
+#: fedoraglass/engine.py:1768
 msgid "Colours for other apps"
 msgstr ""
 
-#: fedoraglass/engine.py:1922
+#: fedoraglass/engine.py:1936
 msgid "missing setting {schema} {key}"
 msgstr ""
 
@@ -5873,24 +5873,24 @@ msgstr ""
 msgid "Left as it is: the glass effects hit an error, and this part needs them."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:425
+#: fedoraglass/targets/shell.py:440
 msgid "Sets Dash to Panel's colours, border and hover effect so your panel looks like glass."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:428
+#: fedoraglass/targets/shell.py:443
 msgid "Turns the panel into glass, floating or docked, with matching hover highlights and running-app dots."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:461
+#: fedoraglass/targets/shell.py:476
 msgid "Sets ArcMenu's colours and corners so the menu and its button look like glass."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:464
-#: fedoraglass/targets/shell.py:484
+#: fedoraglass/targets/shell.py:479
+#: fedoraglass/targets/shell.py:499
 msgid "Turns the start menu and its button into glass, with matching colours, corners, search box and hover highlights."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:481
+#: fedoraglass/targets/shell.py:496
 msgid "Sets Spawn's colours and corners so the menu and its button look like glass."
 msgstr ""
 

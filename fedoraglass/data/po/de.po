@@ -146,15 +146,15 @@ msgstr "Fedora Glass kann seinen Ordner {folder} nicht verwenden ({error}). Es w
 msgid "Backup"
 msgstr "Sicherung"
 
-#: fedoraglass/engine.py:1669
+#: fedoraglass/engine.py:1681
 msgid "Couldn't start: {error}"
 msgstr "Start nicht möglich: {error}"
 
-#: fedoraglass/engine.py:1756
+#: fedoraglass/engine.py:1768
 msgid "Colours for other apps"
 msgstr "Farben für andere Apps"
 
-#: fedoraglass/engine.py:1922
+#: fedoraglass/engine.py:1936
 msgid "missing setting {schema} {key}"
 msgstr "Einstellung fehlt: {schema} {key}"
 
@@ -5873,24 +5873,24 @@ msgstr "Unverändert gelassen: Diese Version von Fedora Glass unterstützt Ihre 
 msgid "Left as it is: the glass effects hit an error, and this part needs them."
 msgstr "Unverändert gelassen: Die Glaseffekte sind auf einen Fehler gestoßen, und dieser Teil braucht sie."
 
-#: fedoraglass/targets/shell.py:425
+#: fedoraglass/targets/shell.py:440
 msgid "Sets Dash to Panel's colours, border and hover effect so your panel looks like glass."
 msgstr "Setzt Farben, Rand und Hover-Effekt von Dash to Panel, damit Ihre Leiste wie Glas aussieht."
 
-#: fedoraglass/targets/shell.py:428
+#: fedoraglass/targets/shell.py:443
 msgid "Turns the panel into glass, floating or docked, with matching hover highlights and running-app dots."
 msgstr "Macht die Leiste zu Glas, schwebend oder angedockt, mit passender Hervorhebung unter dem Zeiger und passenden Punkten für laufende Apps."
 
-#: fedoraglass/targets/shell.py:461
+#: fedoraglass/targets/shell.py:476
 msgid "Sets ArcMenu's colours and corners so the menu and its button look like glass."
 msgstr "Setzt Farben und Ecken von ArcMenu, damit Menü und Schaltfläche wie Glas aussehen."
 
-#: fedoraglass/targets/shell.py:464
-#: fedoraglass/targets/shell.py:484
+#: fedoraglass/targets/shell.py:479
+#: fedoraglass/targets/shell.py:499
 msgid "Turns the start menu and its button into glass, with matching colours, corners, search box and hover highlights."
 msgstr "Macht das Startmenü und seinen Knopf zu Glas, mit passenden Farben, Ecken, Suchfeld und Hervorhebung unter dem Zeiger."
 
-#: fedoraglass/targets/shell.py:481
+#: fedoraglass/targets/shell.py:496
 msgid "Sets Spawn's colours and corners so the menu and its button look like glass."
 msgstr "Setzt Farben und Ecken von Spawn, damit Menü und Schaltfläche wie Glas aussehen."
 
