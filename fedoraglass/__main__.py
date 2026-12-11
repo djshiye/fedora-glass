@@ -576,6 +576,7 @@ class Watcher:
         # times the slides), or None.
         self.wall_clock = time.time
         self.slide_at: float | None = None
+        self._settings_stamp = self._stamp()
 
     def start(self) -> None:
         """At login: take the look for the style GNOME shows now, bring the look up to this
@@ -631,6 +632,8 @@ class Watcher:
             return
         if retry:
             self.retry_pending()
+        # What this looks at (a save after it shows as a change at the next poll).
+        self._settings_stamp = self._stamp()
         if (s := _auto_settings()) is None:
             return
         scheme = SCHEME in got and s.scheme == "auto"
@@ -770,7 +773,21 @@ class Watcher:
             # suspend). Looking at it plans the next one.
             self.slide_at = None
             _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
+        elif self.slide_at is None and self._stamp() != self._settings_stamp:
+            # settings.json was saved since (the app's Apply turned "match my wallpaper" on,
+            # say): a slideshow shown now is followed from here, not from the next login. A
+            # picture already taken is not read again.
+            _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         return None
+
+    @staticmethod
+    def _stamp():
+        """settings.json as it is now, by a stat: (change time, size, inode), or None."""
+        try:
+            st = settings_mod.settings_path().stat()
+        except OSError:
+            return None
+        return st.st_mtime_ns, st.st_size, st.st_ino
 
 
 def _gio():

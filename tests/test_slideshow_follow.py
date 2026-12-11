@@ -182,3 +182,40 @@ def test_after_restore_original_the_slides_are_left_alone(slideshow):
     w.poll()
     assert _tint() == wallcolour.as_tint(RED) and len(eng.applied) == 1
     assert w.slide_at is None, "no more looks until something changes"
+
+
+def test_matching_turned_on_in_the_app_follows_the_slideshow_from_then_on(slideshow):
+    """The watcher started with a look that didn't follow the wallpaper, so it planned
+    nothing. Then the app's Apply turns "match my wallpaper" on (and takes the picture
+    shown then): the slides are followed from the next poll, not from the next login."""
+    from dataclasses import replace
+    clock, eng, w = slideshow
+    settings_mod.save(replace(settings_mod.load_checked().settings, tint_from_wallpaper=False))
+    w = cli.Watcher(eng)
+    w.wall_clock = clock.time
+    w.read_pixels = _reader({"red.png": RED, "blue.png": BLUE})
+    w.start()
+    assert w.slide_at is None and eng.applied == []
+    on = replace(settings_mod.load_checked().settings, tint_from_wallpaper=True)
+    settings_mod.save(replace(on, tint=wallcolour.as_tint(RED),
+                              wallpaper_match=wallcolour.mark(wallcolour.picture_key(
+                                  wallcolour.wallpaper_path(eng.env, True)), True)))
+    w.poll()
+    assert eng.applied == [], "the app took the picture shown: nothing to read or apply"
+    assert w.slide_at == pytest.approx(clock.now + 1801)
+    clock.now += 1801
+    w.poll()
+    assert _tint() == wallcolour.as_tint(BLUE)
+
+
+def test_a_poll_with_nothing_saved_reads_nothing(slideshow, monkeypatch):
+    clock, eng, w = slideshow
+    plain = settings_mod.load_checked().settings
+    settings_mod.save(plain.__class__(**{**plain.__dict__, "tint_from_wallpaper": False}))
+    w = cli.Watcher(eng)
+    w.start()
+    looked = []
+    monkeypatch.setattr(w, "changed", lambda got, **k: looked.append(got))
+    for _ in range(5):
+        w.poll()
+    assert looked == [], "a stat a minute, nothing more"

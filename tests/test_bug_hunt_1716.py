@@ -16,7 +16,6 @@ from fedoraglass.engine import WAITING, Backup, Engine, _marked
 from fedoraglass.env import RunResult
 from fedoraglass.render import gtk4
 from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
 from fedoraglass.targets.base import Command, ListEdit, Target
 from tests.test_backup_safety import IFACE, SHELL, gtk_engine
 from tests.test_wait_for_glass import BLUR_PANEL, GLASS, desktop, shell_starts_glass_after, statuses
