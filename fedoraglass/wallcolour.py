@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import colorsys
 import os
+import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -66,6 +67,11 @@ def as_accent(rgb: tuple[int, int, int]) -> str:
     return _hex(*colorsys.hls_to_rgb(h, light, min(0.75, max(0.5, s))))
 
 
+# The characters settings.json never keeps in wallpaper_match (settings._CONTROL): left in a
+# key, the saved key would never equal it again, and every event would read the picture anew.
+_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
+
+
 def picture_key(path: str) -> str:
     """Which picture this is, as it is now: its path, change time and size. "" when it isn't there."""
     if not path:
@@ -74,7 +80,7 @@ def picture_key(path: str) -> str:
         st = os.stat(path)
     except OSError:
         return ""
-    return f"{path}|{st.st_mtime_ns}|{st.st_size}"
+    return _CONTROL.sub("", f"{path}|{st.st_mtime_ns}|{st.st_size}")
 
 
 SLIDESHOW_MAX = 256 * 1024

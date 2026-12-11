@@ -4117,10 +4117,10 @@ class Backend(QObject):
 
     # ---- colours from the wallpaper ----------------------------------------------------
     def _match_path(self, s: Settings | None = None, dark: bool | None = None) -> str:
-        """The picture GNOME shows with this look's style (picture-uri-dark in dark)."""
-        s = s or self._s
+        """The picture GNOME shows (picture-uri-dark in its dark style). GNOME picks it by its
+        own style, also when the look's Style is a fixed Dark or Light."""
         if dark is None:
-            dark = self._system_dark if s.scheme == "auto" else s.scheme == "dark"
+            dark = self._system_dark
         url = self._wallpaper_for(dark)
         return QUrl(url).toLocalFile() if url else ""
 
@@ -4219,8 +4219,7 @@ class Backend(QObject):
         return True
 
     def _match_dark(self, s: Settings | None = None) -> bool:
-        s = s or self._s
-        return self._system_dark if s.scheme == "auto" else s.scheme == "dark"
+        return self._system_dark       # GNOME's own style picks the picture (see _match_path)
 
     def _get_tint_from_wallpaper(self) -> bool:
         return self._s.tint_from_wallpaper

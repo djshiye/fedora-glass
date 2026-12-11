@@ -68,8 +68,23 @@ LINK_LEFT = N_("Left alone: {folder} is a link to a folder outside your home fol
 MARKERS = (b"Fedora Glass", b"Liquid Glass")
 
 
-def _marked(head: bytes) -> bool:
-    return any(m in head for m in MARKERS)
+# A file whose own name, or a folder just above it, carries our name (the Fedora Glass Shell
+# theme folder, the glass extension's folder, fedora-glass.toml): the name in its header is
+# enough. Files with plain names other themes use too (gtk.css, gtk-dark.css) count as ours only
+# with our generated header: the name on the first line, and one of the words it always carries.
+# Another theme that mentions the name ("based on the Liquid Glass theme") is not ours, and
+# Restore must never delete it as one of our own (Backup.record_file keeps no copy of ours).
+_OWN_NAME = re.compile(r"fedora[- ]?glass|liquid[- ]?glass", re.IGNORECASE)
+_GENERATED = (b"Generated", b"generated", b"Written by", b"do not edit", b"Restore original")
+
+
+def _marked(head: bytes, path: Path | None = None) -> bool:
+    if not any(m in head for m in MARKERS):
+        return False
+    if path is None or any(_OWN_NAME.search(part) for part in path.parts[-4:]):
+        return True
+    first = head.split(b"\n", 1)[0]
+    return any(m in first for m in MARKERS) and any(w in head for w in _GENERATED)
 
 
 # Files earlier versions wrote under the old name ("Liquid Glass"), which now live under
@@ -267,6 +282,15 @@ def atomic_write(path: Path, data: bytes, mode: int = 0o644, durable: bool = Fal
             os.fsync(dfd)
         finally:
             os.close(dfd)
+
+
+def _fsync(path: Path) -> None:
+    """Flush a file, or a folder's list of names, to disk."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | (os.O_DIRECTORY if path.is_dir() else 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def same_file(path: Path, data: bytes, mode: int) -> bool:
@@ -524,6 +548,34 @@ def parse_strv(text: str | None) -> list[str]:
     except (ValueError, SyntaxError):
         return []
     return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+
+
+def _extension_gone(env: Env, undo: list[str]) -> bool:
+    """For an undo that uninstalls an editor extension (`code --uninstall-extension ID`) and
+    failed: True when the editor lists its extensions and ID isn't among them. Asked by the
+    list, not by the uninstall's message, which the editor words in the user's language; and
+    only after the uninstall failed, so a list that comes back empty for some other reason
+    never leaves our theme installed."""
+    if len(undo) < 3 or undo[-2] != "--uninstall-extension":
+        return False
+    r = env.run([*undo[:-2], "--list-extensions"])
+    if not r.ok:
+        return False
+    return undo[-1].lower() not in {ln.strip().lower() for ln in r.out.splitlines()}
+
+
+def read_strv(text: str | None) -> list[str] | None:
+    """parse_strv for a list about to be written back: None when it couldn't be read or isn't
+    a list. Written back as an empty list plus our change, it would switch every other
+    extension off (enabled-extensions), so such a list is left as it is."""
+    if text is None:
+        return None
+    t = text.strip().removeprefix("@as").strip()
+    try:
+        v = ast.literal_eval(t)
+    except (ValueError, SyntaxError, MemoryError, RecursionError):
+        return None
+    return [x for x in v if isinstance(x, str)] if isinstance(v, list) else None
 
 
 def format_strv(items: list[str]) -> str:
@@ -798,7 +850,7 @@ class Backup:
             return False
         if e.get("wrote"):
             return hashlib.sha256(data).hexdigest() == e["wrote"]
-        return _marked(data[:512])
+        return _marked(data[:512], path)
 
     @staticmethod
     def _has_header(path: Path, fs: _Plain | Box = PLAIN) -> bool:
@@ -807,7 +859,7 @@ class Backup:
         try:
             if fs.is_symlink(path) or not fs.is_file(path):
                 return False
-            return _marked(fs.head(path, 512))
+            return _marked(fs.head(path, 512), path)
         except OSError:
             return False
 
@@ -969,7 +1021,12 @@ class Backup:
             os.chmod(self.root, 0o700)
             fresh = copy.with_name(copy.name + ".new")
             mode = fs.copy(path, fresh)
+            # On disk before the manifest points at it (the manifest is written durably): after
+            # a power cut a copy never flushed is an empty file, and Restore would put that
+            # over the user's own file.
+            _fsync(fresh)
             os.replace(fresh, copy)       # never a moment without a stored original
+            _fsync(copy.parent)
             entry.update(kind="file", copy=str(copy), mode=mode)
         else:
             # Folders this write will create, so revert can take them away again.
@@ -990,7 +1047,7 @@ class Backup:
             return None
         try:
             with open(copy, "rb") as f:
-                return None if _marked(f.read(512)) else copy
+                return None if _marked(f.read(512), path) else copy
         except OSError:
             return None
 
@@ -1038,6 +1095,8 @@ class Backup:
     # ---- restoring ------------------------------------------------------------
     def restore(self, target: str | None = None) -> list[str]:
         """Restore one target (or all). Returns problems, empty if clean."""
+        if self.env.dry_run:
+            return []           # a dry run changes nothing: no file, setting or command
         problems: list[str] = []
         mine = lambda e: not target or e["target"] == target  # noqa: E731
         new_dirs: set[str] = set()
@@ -1086,7 +1145,10 @@ class Backup:
             if not added and not removed:
                 continue
             schema, path, k = key.split("|", 2)
-            items = parse_strv(self.env.gsettings_get(schema, k, path or None))
+            items = read_strv(self.env.gsettings_get(schema, k, path or None))
+            if items is None:
+                problems.append(f"{schema} {k}: could not be read, so it was left as it is")
+                continue
             items = [i for i in items if i not in added]
             items += [i for i in removed if i not in items]
             r = self.env.gsettings_set(schema, k, format_strv(items), path or None)
@@ -1121,7 +1183,9 @@ class Backup:
                 del self.data["commands"][key]
                 continue
             r = self.env.run(e["undo"])
-            if r.ok:
+            if r.ok or _extension_gone(self.env, e["undo"]):
+                # (Gone: the user uninstalled our editor theme since. Nothing is left to undo,
+                # and the editor's own uninstall would fail on it at every Restore.)
                 del self.data["commands"][key]
             else:
                 problems.append(f"{' '.join(e['undo'])}: {r.err.strip()}")
@@ -1655,7 +1719,7 @@ class Engine:
             return self._apply(settings, only, full=full, progress=progress, auto=if_applied)
 
     def _apply(self, settings: Settings, only: set[str] | None, full: bool = False,
-               progress: Progress | None = None, auto: bool = False) -> list[Result]:
+               progress: Progress | None = None, auto: bool = False, again: bool = False) -> list[Result]:
         """`auto`: Fedora Glass applies by itself (the watcher, the update steps), so an
         extension the user switched off since stays off (see _run_actions), except in a
         part the user's own Apply left waiting for the glass (read_pending_asked)."""
@@ -1664,13 +1728,13 @@ class Engine:
         if mine:
             self.env._glass_memo = {}
         try:
-            return self._apply_parts(settings, only, full, progress, auto)
+            return self._apply_parts(settings, only, full, progress, auto, again)
         finally:
             if mine:
                 self.env._glass_memo = None
 
     def _apply_parts(self, settings: Settings, only: set[str] | None, full: bool,
-                     progress: Progress | None, auto: bool) -> list[Result]:
+                     progress: Progress | None, auto: bool, again: bool = False) -> list[Result]:
         try:
             ctx = self.context(settings, check_glass=True)
             backup = Backup(self.env)
@@ -1772,10 +1836,14 @@ class Engine:
         # restart. A brand-new extension still waits for the next login.
         glass_on = any(r.target == GlassEffects.id and r.status == "applied" for r in results) \
             and (not auto or self.env.extension_on(GLASS_UUID))     # left off: it won't start
-        if waiting and glass_on and not ctx.glass_running and not self.env.dry_run and self._glass_starts():
+        # `again`: this is that second pass already, which never starts a third.
+        if waiting and glass_on and not ctx.glass_running and not again and not self.env.dry_run \
+                and self._glass_starts():
             if (memo := getattr(self.env, "_glass_memo", None)) is not None:
                 memo.clear()    # the Shell runs the glass now: ask it again
-            later = self._apply(settings, set(waiting), auto=auto)
+            # The glass part too: what it hands over once the glass runs (Blur my Shell's blur
+            # off, the old Alt+Tab extension off) was left out when it was planned without it.
+            later = self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)
             done = {r.target for r in later}
             results = [r for r in results if r.target not in done] + later
         if full and not self.env.dry_run:
@@ -1809,7 +1877,10 @@ class Engine:
         while True:
             state, _err = extension_info(self.env, GLASS_UUID)
             if state == 1.0:
-                return True
+                # An older version still running (after an update, until the next login) is
+                # not this one starting: the parts that wait for it keep waiting.
+                from .targets.shell import _glass_state
+                return _glass_state(self.env).kind == "running"
             if state not in self._GLASS_STARTING or waited >= wait_s:
                 return False
             self.env.sleep(step_s)
@@ -1968,7 +2039,10 @@ class Engine:
             elif isinstance(a, ListEdit):
                 if a.key not in self.env.gsettings_keys(a.schema, a.path):
                     continue
-                items = parse_strv(self.env.gsettings_get(a.schema, a.key, a.path))
+                items = read_strv(self.env.gsettings_get(a.schema, a.key, a.path))
+                if items is None:
+                    errs.append(f"{a.schema} {a.key}: could not be read, so it was left as it is")
+                    continue
                 key = f"{a.schema}|{a.path or ''}|{a.key}"
                 rec = backup.data["lists"].get(key, {"target": tid, "added": [], "removed": []})
                 # Each item remembers its own target, so turning one target off undoes only its items.

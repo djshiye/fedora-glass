@@ -321,6 +321,10 @@ def finish_pending(eng, wait_s: float = 120.0, step_s: float = 2.0, sleep=time.s
             return False
         sleep(step_s)
         waited += step_s
+    # The settings as they are now: the user may have pressed Apply in the app while this
+    # waited for the glass (up to two minutes), and the look read before would undo that.
+    if (s := _auto_settings()) is None:
+        return False
     eng.apply(s, only=read_pending() | {"glass"}, if_applied=True)   # glass too: it hands blur over from Blur my Shell
     return not read_pending()
 
@@ -573,6 +577,9 @@ class Watcher:
         look of the style GNOME no longer shows on every part. And it is not held up by the
         wait for the glass extension."""
         _guarded("taking the look for this style", self.catch_up)
+        # A new wallpaper while nobody listened (logged out, the minute after an update, a
+        # restart of this service): its colours too. Nothing happens for the same picture.
+        _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         _guarded("updating the look after an upgrade", update_after_upgrade, self.eng)
         self.pending_left = _guarded("finishing the Shell parts", finish_pending, self.eng) is not True
         self.pending_until = self.clock() + PENDING_RETRY_S
@@ -603,9 +610,10 @@ class Watcher:
             self.pending_left = _guarded("finishing the Shell parts", finish_pending, self.eng,
                                          wait_s=0.0) is not True
 
-    def changed(self, got: set, _tries: int = 2) -> None:
+    def changed(self, got: set, _tries: int = 2, retry: bool = True) -> None:
         """GNOME switched dark/light (SCHEME), High Contrast (CONTRAST), its accent (ACCENT)
-        or the wallpaper (WALLPAPER, once settled)."""
+        or the wallpaper (WALLPAPER, once settled). `retry`: also look at the Shell parts
+        still waiting for the glass (not at login, where start() does that itself)."""
         from .engine import runs_installed_version
         if not runs_installed_version():
             # An update is on disk and this process still runs the older version (poll
@@ -613,14 +621,16 @@ class Watcher:
             # or noted either: noting the style here would tell the new watcher's catch-up
             # that this style's look is on, when the desktop still shows the other one.
             return
-        self.retry_pending()
+        if retry:
+            self.retry_pending()
         if (s := _auto_settings()) is None:
             return
         scheme = SCHEME in got and s.scheme == "auto"
         contrast = CONTRAST in got
         accent = ACCENT in got and getattr(s, "accent", "") == "system"
-        # A new picture, or a dark/light switch that shows the other one.
-        wall = (WALLPAPER in got or scheme) and wallcolour.follows(s)
+        # A new picture, or a dark/light switch that shows the other one (GNOME shows the
+        # picture of its own style, whatever the look's Style says).
+        wall = (WALLPAPER in got or SCHEME in got) and wallcolour.follows(s)
         if not (scheme or contrast or accent or wall):
             return
         # After Restore original, stay out of the way.
@@ -643,6 +653,11 @@ class Watcher:
             if (taken.tint, taken.accent) != (was.tint, was.accent):
                 accent = True       # a new tint or accent is in every part
             new = taken
+        elif wall and looked is not None:
+            # The picture shown now couldn't be read (or there is none): the look keeps the
+            # colours it was saved with, but not the note of the picture they came from, which
+            # would say they are this picture's and stop the next try (and the app's note).
+            new = was
         if new is not None:
             if _auto_settings() != s:
                 # settings.json changed while the picture was read or the look was picked:
@@ -650,7 +665,7 @@ class Watcher:
                 # from the settings before it would undo that Apply (and be applied over it),
                 # so start again from the settings as they are now.
                 if _tries:
-                    self.changed(got, _tries - 1)
+                    self.changed(got, _tries - 1, retry=False)
                 return
             what = "saving the look for this style" if looked is not None else "saving the wallpaper's colours"
             # With nothing to apply after it (the new picture gave the colours the look has,
@@ -659,10 +674,18 @@ class Watcher:
             if _guarded(what, self._save, new, kept) is None:
                 return      # not saved: applying a look settings.json doesn't hold would be lost
             s = new
+        elif wall and _auto_settings() != s:
+            # settings.json changed while the picture was read (the helper can take a while):
+            # the user pressed Apply in the app, and the look read before would undo it.
+            if _tries:
+                self.changed(got, _tries - 1, retry=False)
+            return
         if scheme or contrast or accent:
             # Another look changes every part, not only the ones that follow dark and light.
-            _guarded("Apply", self.eng.apply, s, only=None if contrast or accent or looked is not None else self.only,
-                     if_applied=True, applied_only=True)
+            done = _guarded("Apply", self.eng.apply, s, only=None if contrast or accent or looked is not None else self.only,
+                            if_applied=True, applied_only=True)
+            if done is None and scheme:
+                return      # the Apply broke off: not noted, the next login's catch-up tries again
         if scheme:
             if not runs_installed_version():
                 # The update landed while this switch was handled, so its Apply was refused:
@@ -702,7 +725,9 @@ class Watcher:
                 return None
             read = wallcolour.pixbuf_pixels_apart   # the picture's memory goes with the helper
         env = self._env()
-        dark = env.prefers_dark() if s.scheme == "auto" else s.scheme == "dark"
+        # The picture GNOME shows: it picks picture-uri-dark by its own style, also when the
+        # look's Style is a fixed Dark or Light (Apply doesn't change GNOME's style).
+        dark = env.prefers_dark()
         return wallcolour.rematch(s, wallcolour.wallpaper_path(env, dark), dark, read)
 
     @staticmethod
