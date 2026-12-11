@@ -527,6 +527,10 @@ SETTLE_MS = 150
 WALLPAPER_SETTLE_S = 2.0
 # ... but a wallpaper app that never stops writing still gets looked at this often.
 WALLPAPER_SETTLE_MAX_S = 10.0
+# A slideshow wallpaper (GNOME changes its picture itself, the keys stay the same): the next
+# picture is looked at within a minute of GNOME showing it (at poll), but never sooner than
+# this after the last one. Each new colour is an Apply, which every open app restyles for.
+SLIDE_MIN_S = 10 * 60.0
 
 SCHEME, CONTRAST, ACCENT, WALLPAPER = 0, 1, 2, 3
 WATCH_KEYS = (("org.gnome.desktop.interface", "color-scheme"), ("org.gnome.desktop.a11y.interface", "high-contrast"))
@@ -568,6 +572,10 @@ class Watcher:
         self.pending_until = clock() + PENDING_RETRY_S
         # How the wallpaper's picture is decoded: GdkPixbuf, never Qt (see wallcolour.py).
         self.read_pixels = None
+        # A slideshow's next picture: when to look at the wallpaper again (wall clock, as GNOME
+        # times the slides), or None.
+        self.wall_clock = time.time
+        self.slide_at: float | None = None
 
     def start(self) -> None:
         """At login: take the look for the style GNOME shows now, bring the look up to this
@@ -728,7 +736,19 @@ class Watcher:
         # The picture GNOME shows: it picks picture-uri-dark by its own style, also when the
         # look's Style is a fixed Dark or Light (Apply doesn't change GNOME's style).
         dark = env.prefers_dark()
-        return wallcolour.rematch(s, wallcolour.wallpaper_path(env, dark), dark, read)
+        path = wallcolour.wallpaper_path(env, dark)
+        self.plan_slide(path)
+        return wallcolour.rematch(s, path, dark, read)
+
+    def plan_slide(self, path: str) -> None:
+        """A slideshow: when to look at it again, for its next picture (see SLIDE_MIN_S).
+        Planned before its picture is read, so a slide that changes meanwhile is not missed."""
+        self.slide_at = None
+        if path.lower().endswith(".xml"):
+            now = self.wall_clock()
+            _shown, left = wallcolour.slideshow_now(path, now)
+            if left is not None:
+                self.slide_at = now + max(left + 1.0, SLIDE_MIN_S)
 
     @staticmethod
     def _save(s, applied_at: float | None = None) -> bool:
@@ -745,6 +765,11 @@ class Watcher:
             print(f"fedora-glass watch: Fedora Glass {v} was installed; starting it", file=sys.stderr)
             return 75
         self.retry_pending()
+        if self.slide_at is not None and self.wall_clock() >= self.slide_at:
+            # The slideshow shows its next picture by now (the time also jumps ahead after a
+            # suspend). Looking at it plans the next one.
+            self.slide_at = None
+            _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         return None
 
 
