@@ -105,3 +105,31 @@ def test_window_button_styles_never_run_into_each_other(qml, speaking, lang, wid
         assert left + seg.width() <= card.width() - card.property("padding") + 0.5, "the choice sticks out of its card"
     finally:
         _close(win)
+
+
+# ---------------------------------------------------------------- A-2 choices in a row
+
+PAGES = ["home", "colour", "glass", "windows", "motion", "pointer", "lock", "apps", "advanced", "about"]
+
+
+@pytest.mark.parametrize("width", [1316, 1240])
+@pytest.mark.parametrize("lang", LANGS)
+def test_no_choice_in_a_row_of_choices_is_wider_than_its_segment(qml, speaking, lang, width):
+    """Every row of choices split its room into equal parts, however long a name was. On
+    Pointer and desktop, Size: German's "Eigenen behalten" and Spanish's "Conservar el mío"
+    ran out of their part and out of the control's left edge, wider than the light thumb
+    behind them; in French "Maintenant" (Glass, Try in the preview) and "Garder le mien"
+    filled theirs edge to edge in a window a little narrower than the default."""
+    speaking(lang)
+    win = _page_window(qml, "home", width)
+    try:
+        cut = []
+        for page in PAGES:
+            win.setProperty("page", page)
+            _spin(450)
+            for seg in _walk(_find(win, page + "Page") or win.contentItem()):
+                if seg.metaObject().indexOfProperty("segWidths") >= 0 and _shown(seg):
+                    cut += [(page, seg.objectName(), *c) for c in _cut_segments(seg)]
+        assert not cut, f"{lang or 'en'} at {width} px: {cut}"
+    finally:
+        _close(win)
