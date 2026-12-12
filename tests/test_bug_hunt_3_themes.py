@@ -174,3 +174,41 @@ def test_dots_stay_grey_on_a_window_that_is_not_focused_in_gtk4():
     grey = _decls(css, "windowcontrols > button:backdrop:not(:hover) > image")["background-color"]
     assert "currentcolor" not in grey.lower(), grey
     assert "--headerbar-fg-color" in grey and "25%" in grey
+
+
+# ---- a GTK 3 theme picked after Apply gets a sheet of its own darkness at a switch ----------
+@pytest.mark.parametrize("theirs,to,want_dark", [
+    ("'Orchis-Dark'", "'default'", True),           # dark theme kept on a light desktop
+    ("'Mine'", "'prefer-dark'", False),             # a light theme (by its colours) on a dark desktop
+])
+def test_a_gtk3_theme_picked_after_apply_gets_a_sheet_of_its_darkness_at_a_switch(fake_env, theirs, to, want_dark):
+    """adw-gtk3 is installed and Apply set it; then the person picks their own GTK 3 theme in
+    Tweaks. At the next light/dark switch the watcher keeps their theme (only their own Apply
+    sets adw-gtk3 again), so the GTK 3 sheet must match that theme's darkness, as it does
+    for a theme kept without adw-gtk3. It was written for the desktop's style instead: a
+    light glass sheet with dark text over Orchis-Dark's dark tabs and entries."""
+    from fedoraglass.render import gtk3
+    from fedoraglass.targets import gtk as tg
+    iface = ("org.gnome.desktop.interface", None)
+    (fake_env.data / "themes/adw-gtk3/gtk-3.0").mkdir(parents=True)
+    mine = fake_env.home / ".themes/Mine/gtk-3.0"
+    mine.mkdir(parents=True)
+    (mine / "gtk.css").write_text("@define-color window_bg_color #fafafa;\n")
+    start = "'prefer-dark'" if to == "'default'" else "'default'"
+    fake_env.gs[iface]["color-scheme"] = start
+    eng = Engine(fake_env, [tg.Gtk3()])
+    eng.apply(Settings())
+    assert fake_env.gs[iface]["gtk-theme"] in ("'adw-gtk3-dark'", "'adw-gtk3'")
+    fake_env.gs[iface]["gtk-theme"] = theirs                       # picked in Tweaks
+    fake_env.gs[iface]["color-scheme"] = to                        # GNOME switches style
+    eng.apply(Settings(), if_applied=True, applied_only=True)     # the watcher's Apply
+    assert fake_env.gs[iface]["gtk-theme"] == theirs
+    ctx = eng.context(Settings())
+    assert ctx.tokens.dark != want_dark
+    sheet = (fake_env.config / "gtk-3.0/gtk.css").read_text()
+    t = ctx.dark if want_dark else ctx.light
+    assert sheet.startswith(gtk3.render(t, t.dark and not ctx.tokens.dark))
+    # Their own Apply still sets adw-gtk3 again, with the desktop's sheet.
+    eng.apply(Settings())
+    assert fake_env.gs[iface]["gtk-theme"] == ("'adw-gtk3'" if to == "'default'" else "'adw-gtk3-dark'")
+    assert (fake_env.config / "gtk-3.0/gtk.css").read_text().startswith(gtk3.render(ctx.tokens, False))

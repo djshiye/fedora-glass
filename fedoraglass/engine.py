@@ -1643,7 +1643,7 @@ class Engine:
             return True
         return GlassEffects.running(self.env)
 
-    def context(self, settings: Settings, check_glass: bool = False) -> Context:
+    def context(self, settings: Settings, check_glass: bool = False, auto: bool = False) -> Context:
         high_contrast = self.env.high_contrast()
         if high_contrast and not settings.reduce_transparency:
             # High Contrast asks for solid surfaces: no see-through glass anywhere, for
@@ -1659,7 +1659,7 @@ class Engine:
         return Context(settings=settings, tokens=dark if use_dark else light,
                        dark=dark, light=light, env=self.env,
                        glass_running=self.glass_running(settings) if check_glass else True,
-                       high_contrast=high_contrast)
+                       high_contrast=high_contrast, auto=auto)
 
     def plan(self, settings: Settings) -> dict[str, list[Action]]:
         ctx = self.context(settings)
@@ -1744,7 +1744,7 @@ class Engine:
     def _apply_parts(self, settings: Settings, only: set[str] | None, full: bool,
                      progress: Progress | None, auto: bool, again: bool = False) -> list[Result]:
         try:
-            ctx = self.context(settings, check_glass=True)
+            ctx = self.context(settings, check_glass=True, auto=auto)
             backup = Backup(self.env)
             backup.tidy_folders()
         except OSError as e:
