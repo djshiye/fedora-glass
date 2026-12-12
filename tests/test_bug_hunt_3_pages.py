@@ -133,3 +133,28 @@ def test_no_choice_in_a_row_of_choices_is_wider_than_its_segment(qml, speaking, 
         assert not cut, f"{lang or 'en'} at {width} px: {cut}"
     finally:
         _close(win)
+
+
+# ---------------------------------------------------------------- A-3 Motion's play hint
+
+@pytest.mark.parametrize("width", [1316, 1240])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_motion_pages_play_hint_stays_under_the_preview(qml, speaking, lang, width):
+    """Motion, beside Play again under the preview: "Pick a style to watch it play here." is
+    one line however long it is. In German, Spanish and Italian it ran past the preview's
+    right edge, and in a window a little narrower than the default the window cut it off
+    ("Wählen Sie einen Stil, um ihn hier abzuspieler")."""
+    speaking(lang)
+    win = _page_window(qml, "motion", width)
+    try:
+        page = _find(win, "motionPage")
+        side = next(it for it in _walk(page) if it.objectName() == "motionSideScroller")
+        play = next(it for it in _walk(page) if it.objectName() == "playMotion")
+        hints = [t for t in play.parentItem().childItems() if t != play and t.property("text")]
+        assert len(hints) == 1
+        hint = hints[0]
+        right = hint.mapToItem(side, 0, 0).x() + max(hint.width(), hint.property("contentWidth"))
+        assert right <= side.width() + 0.5, f"{lang or 'en'} at {width} px: ends at {right:.0f} of {side.width():.0f}"
+        assert not hint.property("truncated")
+    finally:
+        _close(win)
