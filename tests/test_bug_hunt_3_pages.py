@@ -158,3 +158,33 @@ def test_the_motion_pages_play_hint_stays_under_the_preview(qml, speaking, lang,
         assert not hint.property("truncated")
     finally:
         _close(win)
+
+
+# ---------------------------------------------------------------- A-4 Lock page's buttons
+
+@pytest.mark.parametrize("dirty", [False, True])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_lock_pages_buttons_stay_under_the_preview(qml, speaking, lang, dirty):
+    """Lock and login, under the preview: Play unlock and Lock now sat in one row however
+    long their names. In a window narrow enough to keep the preview beside the cards
+    (1200 px), French "Verrouiller maintenant" and, with a change not applied yet, German
+    "Anwenden und sperren" ran past the preview and were cut off by the window's edge."""
+    speaking(lang)
+    b = _probe(qml)
+    win = None
+    try:
+        if dirty:
+            b.setProperty("frost", 0.77)
+        win = _page_window(qml, "lock", 1200)
+        page = _find(win, "lockPage")
+        side = next(it for it in _walk(page) if it.objectName() == "lockSideScroller")
+        assert not _find(win, "lockPage").property("stacked"), "the preview is beside the cards"
+        for name in ("playUnlock", "lockNow"):
+            btn = next(it for it in _walk(page) if it.objectName() == name)
+            assert _shown(btn)
+            right = btn.mapToItem(side, 0, 0).x() + btn.width()
+            assert right <= side.width() + 0.5, f"{lang or 'en'}: {btn.property('text')} ends at {right:.0f} of {side.width():.0f}"
+    finally:
+        b.discardChanges()
+        if win is not None:
+            _close(win)
