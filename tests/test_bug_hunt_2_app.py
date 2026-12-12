@@ -231,3 +231,39 @@ def test_your_looks_are_as_wide_as_the_built_in_looks_when_those_sit_in_two_rows
                 b.deleteLook(i)
         b.discardChanges()
         _close(win)
+
+
+# ---------------------------------------------------------------- G-5 (the cut-off preview)
+
+@pytest.mark.parametrize("dtp", [False, True])
+@pytest.mark.parametrize("page,size", [("home", (1316, 856)), ("glass", (1316, 856)),
+                                       ("windows", (1316, 856)), ("home", (1036, 736)), ("glass", (1036, 736))])
+def test_the_close_up_never_cuts_through_the_files_windows_names(qml, page, size, dtp):
+    """With no start menu open in the preview (GNOME's own top bar without ArcMenu, or the
+    menu closed), the close-up looked at the middle of the desktop, so its left edge fell
+    inside the Files window: its names read "ktop", "eos" on Home, and "okumente" under a
+    header "her Ordner" in German beside the cards. The view now starts where the
+    window's content starts, or before the window."""
+    b = _probe(qml)
+    win = _window(qml)
+    was = b._targets_ready, b._has_dtp, b._has_menu
+    try:
+        b._targets_ready, b._has_dtp, b._has_menu = True, dtp, False
+        b.targetsChanged.emit()
+        win.setWidth(size[0])
+        win.setHeight(size[1])
+        win.show()
+        _spin(150)
+        win.setProperty("page", page)
+        _spin(400)
+        pane, preview = _find(win, "previewPane"), _find(win, "preview")
+        preview.setProperty("showMenu", False)
+        _spin(60)
+        assert preview.property("menuOpen") is False
+        left = pane.property("camX") / pane.property("scale_")      # on the 1920 px desktop
+        # PreviewDesktop's Files window: x 120, a 250 px sidebar, then its header and folders.
+        assert left <= 120 or abs(left - 370) < 1, left
+    finally:
+        b._targets_ready, b._has_dtp, b._has_menu = was
+        b.targetsChanged.emit()
+        _close(win)
