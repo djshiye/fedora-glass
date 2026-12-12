@@ -28,12 +28,16 @@ Card {
         width: parent.width
         spacing: 14
         Item {
+            id: head
             width: parent.width
-            height: Math.max(title.implicitHeight, addBtn.height)
+            // The title and Add app side by side while both fit. Else (French "Ajouter une
+            // application") the button goes under the words, so the title is never cut.
+            readonly property bool narrow: title.titleWidth + addBtn.width + 16 > width
+            height: narrow ? title.implicitHeight + 10 + addBtn.height : Math.max(title.implicitHeight, addBtn.height)
             SectionTitle {
                 id: title
-                width: parent.width - addBtn.width - 16
-                anchors.verticalCenter: parent.verticalCenter
+                width: head.narrow ? parent.width : parent.width - addBtn.width - 16
+                y: head.narrow ? 0 : (parent.height - height) / 2
                 text: qsTr("Apps with their own glass")
                 caption: qsTr("Choose how much glass is behind each app's windows. The app's own colours stay as they are.")
                 resetKeys: ["no_glass_apps", "app_glass"]
@@ -42,8 +46,8 @@ Card {
             LgButton {
                 id: addBtn
                 objectName: "noGlassAdd"
-                anchors.right: parent.right
-                anchors.top: parent.top
+                x: head.narrow ? 0 : parent.width - width
+                y: head.narrow ? title.height + 10 : 0
                 kind: "secondary"
                 iconName: "plus"
                 text: qsTr("Add app")

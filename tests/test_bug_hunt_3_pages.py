@@ -220,3 +220,35 @@ def test_what_a_fold_holds_is_said_whole(qml, speaking, lang, width):
         assert not cut, f"{lang or 'en'} at {width} px: {cut}"
     finally:
         _close(win)
+
+
+# ---------------------------------------------------------------- A-6 Apps with their own glass
+
+@pytest.mark.parametrize("width", [1316, 1200])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_own_glass_cards_title_is_never_cut_by_its_button(qml, speaking, lang, width):
+    """Panel and windows, Apps with their own glass: the title had only the room beside the
+    Add app button, so French "Ajouter une application" cut it to "Applications avec leur
+    pr…" at the default size, and Spanish at 1200 px. The button goes under the words when
+    both don't fit side by side, and stays inside the card either way."""
+    speaking(lang)
+    win = _page_window(qml, "windows", width)
+    try:
+        card = _find(win, "noGlassCard")
+        btn = _find(win, "noGlassAdd")
+        # The SectionTitle beside the button: the item next to it with a caption.
+        title = next(it for it in btn.parentItem().childItems()
+                     if it.metaObject().indexOfProperty("caption") >= 0)
+        texts = [t for t in _walk(title) if t.metaObject().indexOfProperty("truncated") >= 0
+                 and t.property("text") == title.property("text")]
+        assert texts, "the card's title text"
+        assert not texts[0].property("truncated"), f"{lang or 'en'}: {title.property('text')!r} is cut"
+        right = btn.mapToItem(card, 0, 0).x() + btn.width()
+        assert right <= card.width() + 0.5, f"{lang or 'en'}: the button ends at {right:.0f} of {card.width():.0f}"
+        top = title.mapToItem(card, 0, 0)
+        b = btn.mapToItem(card, 0, 0)
+        beside = b.y() < top.y() + title.height() - 1
+        if beside:
+            assert b.x() >= top.x() + title.width() - 0.5, f"{lang or 'en'}: the button covers the title"
+    finally:
+        _close(win)

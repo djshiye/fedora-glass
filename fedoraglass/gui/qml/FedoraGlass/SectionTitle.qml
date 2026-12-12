@@ -18,6 +18,9 @@ Column {
                                     && Backend.changedFromDefault.some((k) => resetKeys.indexOf(k) >= 0)
     width: parent ? parent.width : implicitWidth
     spacing: 4
+    // The width the title needs to show whole (with its Reset pill): a card that puts a
+    // button beside the title can put the button under it when it gets less.
+    readonly property real titleWidth: title.implicitWidth + (reset.visible ? reset.width + 12 : 0)
 
     Item {
         width: parent.width - root.leftPadding - root.rightPadding
