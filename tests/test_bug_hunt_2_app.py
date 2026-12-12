@@ -163,3 +163,38 @@ def test_weather_card_never_says_the_glass_is_frosted_while_there_is_no_glass(qm
         b.safeModeChanged.emit()
         b.discardChanges()
         _close(win)
+
+
+# ---------------------------------------------------------------- G-3 (leftover b)
+
+def _on_desktop(b, dtp: bool) -> None:
+    """The installed extensions are known: Dash to Panel on or not."""
+    b._targets_ready = True
+    b._has_dtp = dtp
+    b.targetsChanged.emit()
+    b.settingsChanged.emit()
+
+
+@pytest.mark.parametrize("dtp", [False, True])
+def test_an_imported_looks_dash_to_panel_settings_are_no_change_on_gnomes_own_top_bar(qml, fake_env, tmp_path, dtp):
+    """A look shared by someone with Dash to Panel carries its panel's shape. On GNOME's
+    own top bar those settings have no control and do nothing, yet picking the look said
+    "3 changes not applied yet", and See changes listed a Panel, a Panel margin and a
+    Gliding highlight that can't be found or put back anywhere in the app."""
+    import json
+    b = _backend(fake_env, tmp_path)
+    _apply(b)
+    _on_desktop(b, dtp)
+    s = b.settings()
+    shared = {**looks.pick(s), "panel_style": "docked", "panel_margin": 0, "hover_glide": not s.hover_glide}
+    src = tmp_path / "shared.json"
+    src.write_text(json.dumps({"format": looks.FORMAT, "version": 1, "name": "Shared", "settings": shared}))
+    look_id = b.importLook(str(src))
+    assert look_id
+    b.useLook(look_id)
+    keys = {r["key"] for r in b.property("changeList")}
+    if dtp:
+        assert keys == {"panel_style", "panel_margin", "hover_glide"} and b.property("dirty")
+    else:
+        assert keys == set() and not b.property("dirty") and b.property("changeCount") == 0, keys
+        assert b.settings().panel_style == "docked", "the look's own values are kept for a later Apply"

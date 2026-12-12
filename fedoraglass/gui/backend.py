@@ -272,6 +272,9 @@ def _effective(s: Settings, has_dash_to_panel: bool = True, *, as_used: bool = T
     if as_used and s.login_match_lock:
         for k in changes_mod.LOGIN_OWN:      # not used while the login screen matches the lock screen
             d[k] = getattr(Settings, k)
+    if as_used and not has_dash_to_panel:
+        for k in changes_mod.DTP_OWN:        # Dash to Panel's: nothing uses them without it
+            d[k] = getattr(Settings, k)
     return d
 
 
