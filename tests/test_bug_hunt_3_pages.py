@@ -188,3 +188,35 @@ def test_the_lock_pages_buttons_stay_under_the_preview(qml, speaking, lang, dirt
         b.discardChanges()
         if win is not None:
             _close(win)
+
+
+# ---------------------------------------------------------------- A-5 fold summaries
+
+@pytest.mark.parametrize("width", [1316, 1200])
+@pytest.mark.parametrize("lang", LANGS)
+def test_what_a_fold_holds_is_said_whole(qml, speaking, lang, width):
+    """A fold's header says what is inside it, beside its title or, when longer, on one line
+    under it, cut with "…" when that line was too short. At the default size that cut
+    Advanced's "Transparency, blur, terminal opacity, reduce transparency" in German,
+    Spanish and Portuguese ("…reducir transparenci…"), the Motion fold in French and Italian
+    and the Lock page's in French; at 1200 px in every one of these languages."""
+    speaking(lang)
+    win = _page_window(qml, "home", width)
+    try:
+        cut = []
+        for page in ("motion", "lock", "advanced", "windows", "pointer"):
+            win.setProperty("page", page)
+            _spin(450)
+            for fold in _walk(_find(win, page + "Page")):
+                if fold.metaObject().indexOfProperty("summary") < 0 or fold.metaObject().indexOfProperty("expanded") < 0:
+                    continue
+                if not _shown(fold) or not fold.property("summary"):
+                    continue
+                header = next(k for k in fold.childItems() if k.metaObject().indexOfProperty("stacked") >= 0)
+                text = next(t for t in _walk(header) if t.property("text") == fold.property("summary"))
+                bottom = text.mapToItem(header, 0, 0).y() + text.height()
+                if text.property("truncated") or bottom > header.height():
+                    cut.append((page, fold.property("summary"), text.property("truncated"), round(bottom), header.height()))
+        assert not cut, f"{lang or 'en'} at {width} px: {cut}"
+    finally:
+        _close(win)
