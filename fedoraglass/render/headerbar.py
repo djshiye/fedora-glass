@@ -219,8 +219,10 @@ def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
             out.append(f"windowcontrols > button.{cls} > image {{ color: transparent; }}")
             out.append(f"windowcontrols > button.{cls}:hover > image, windowcontrols > button.{cls}:active > image "
                        f"{{ color: {_DOT_GLYPH}; }}")
+        # Not currentColor: that is the image's own colour, transparent above, so the dots of
+        # a window that isn't focused were gone. The header bar's text colour, as in GTK 3.
         out.append("windowcontrols > button:backdrop:not(:hover) > image "
-                   "{ background-color: color-mix(in srgb, currentColor 25%, transparent); }")
+                   "{ background-color: color-mix(in srgb, var(--headerbar-fg-color) 25%, transparent); }")
     return "\n".join(out) + "\n"
 
 

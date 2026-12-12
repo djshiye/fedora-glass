@@ -152,3 +152,25 @@ def test_plan_lists_only_the_blur_my_shell_switches_this_version_has(fake_env, p
     assert listed == parts
     lines = [cli._plan_line(fake_env, a, set()) for a in plan]
     assert not any("dash-to-panel blur" in ln for ln in lines)
+
+
+# ---- "dots" window buttons stay visible on a window that isn't focused (GTK 4) ----------------
+def _decls(css: str, selector: str) -> dict[str, str]:
+    import re
+    m = re.search(r"(?:^|\n)" + re.escape(selector) + r" \{([^}]*)\}", css)
+    assert m, f"no rule for {selector}"
+    return {k.strip(): v.strip() for k, v in (d.split(":", 1) for d in m.group(1).split(";") if ":" in d)}
+
+
+def test_dots_stay_grey_on_a_window_that_is_not_focused_in_gtk4():
+    """With the "dots" style the glyph is hidden by making the image's colour transparent, so
+    a grey made from the image's own colour (currentColor) is transparent too: every window
+    that isn't focused showed no window buttons at all. They must be grey dots, as in GTK 3
+    (the header bar's text colour at 25 %)."""
+    from fedoraglass.render import headerbar
+    css = headerbar.window_buttons_css(Settings(window_buttons="dots"))
+    for cls in headerbar.DOT_COLOURS:
+        assert _decls(css, f"windowcontrols > button.{cls} > image")["color"] == "transparent"
+    grey = _decls(css, "windowcontrols > button:backdrop:not(:hover) > image")["background-color"]
+    assert "currentcolor" not in grey.lower(), grey
+    assert "--headerbar-fg-color" in grey and "25%" in grey
