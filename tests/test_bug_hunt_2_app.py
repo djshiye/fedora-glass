@@ -68,3 +68,98 @@ def test_the_watchers_day_or_night_look_clears_the_old_applys_part_note(qml, fak
     assert b.property("partialResults") == []
     b.discardChanges()
     assert b.settings().frost == pytest.approx(0.9), "Undo has nothing to undo"
+
+
+# ---------------------------------------------------------------- helpers for the window
+
+def _probe(qml):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlComponent
+    comp = QQmlComponent(qml)
+    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    obj = comp.create()
+    _keep.append((comp, obj))
+    return obj.property("b")
+
+
+def _window(qml):
+    from pathlib import Path
+
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlComponent
+
+    from fedoraglass.gui import app as gui_app
+    comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
+    win = comp.create()
+    assert win is not None, comp.errorString()
+    _keep.append(comp)
+    return win
+
+
+def _find(win, name):
+    from PySide6.QtCore import QObject
+    hit = win.findChild(QObject, name)
+    todo = [win.contentItem()]
+    while hit is None and todo:
+        it = todo.pop()
+        if it.objectName() == name:
+            hit = it
+        todo.extend(it.childItems())
+    return hit
+
+
+def _spin(ms=60):
+    from PySide6.QtCore import QCoreApplication, QElapsedTimer
+    t = QElapsedTimer()
+    t.start()
+    while t.elapsed() < ms:
+        QCoreApplication.processEvents()
+
+
+def _close(win):
+    win.setProperty("closeAnyway", True)
+    win.close()
+
+
+# ---------------------------------------------------------------- G-2 (leftover a)
+
+def test_weather_card_never_says_the_glass_is_frosted_while_there_is_no_glass(qml):
+    """Paused from Quick Settings (or turned off by safe mode) there is no glass on the
+    desktop, and the extension keeps its last reading: the card still said "It is 2 °C
+    outside: cold, so the glass is frosted."."""
+    import time
+    b = _probe(qml)
+    win = _window(qml)
+    frost, why, paused, safe = getattr(b, "_weather_frost", None), getattr(b, "_weather_state", None), b._paused, b._safe
+    try:
+        win.show()
+        win.setProperty("page", "glass")
+        _spin(300)
+        while getattr(b, "_weather_task", None) is not None:     # the look at GNOME Weather
+            _spin(20)
+        b._weather_state = "ready"
+        b.weatherChanged.emit()
+        b._weather_frost = {"status": "ok", "level": "cold", "temp": 2.0, "feels": 2.0, "at": time.time()}
+        b.setProperty("weatherFrost", True)
+        b.weatherFrostChanged.emit()
+        _spin()
+        text = _find(win, "weatherStatusText")
+        assert "frosted" in text.property("text")       # the glass runs: it is frosted
+        b._paused = True
+        b.glassPausedChanged.emit()
+        _spin()
+        said = text.property("text")
+        assert "frosted" not in said and "paused" in said, said
+        b._paused, b._safe = False, {"reason": "errors", "resetId": ""}
+        b.glassPausedChanged.emit()
+        b.safeModeChanged.emit()
+        _spin()
+        said = text.property("text")
+        assert "frosted" not in said and "turned itself off" in said, said
+    finally:
+        b._weather_frost, b._weather_state, b._paused, b._safe = frost, why, paused, safe
+        b.weatherChanged.emit()
+        b.glassPausedChanged.emit()
+        b.safeModeChanged.emit()
+        b.discardChanges()
+        _close(win)

@@ -22,6 +22,11 @@ Card {
         // Reduce transparency draws no glass at all, so nothing frosts: the switch's caption says so.
         if (!on || Backend.reduceTransparency)
             return ""
+        // No glass on the desktop now, so nothing frosts (the extension keeps its last reading).
+        if (Backend.safeMode)
+            return Backend.safeModeNote
+        if (Backend.glassPaused)
+            return qsTr("Glass is paused from Quick Settings until you resume it or log in again.")
         if (now.status === "ok")
             return reading()
         if (why === "no-app")
