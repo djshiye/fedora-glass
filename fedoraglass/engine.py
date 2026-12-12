@@ -1484,10 +1484,18 @@ def _fs_folder(grant: str) -> str:
     return "~" + folder[len("home"):] if folder.split("/", 1)[0] == "home" else folder
 
 
+FLATPAK_LINK = N_("Left alone because {file} is a link: Flatpak apps keep their own look.")
+
+
 def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> list[str]:
     """Add the grants of `a` to the user's global Flatpak override. Returns notes for the
     results: the folders the user's own rules keep apps away from, left so."""
     path = _flatpak_file(env)
+    if path.is_symlink():
+        # The user's own file kept elsewhere (dotfiles in a repo), as with an app's settings
+        # file that is a link (kvantum.kvconfig): never swapped for a plain file, nor
+        # written through.
+        return [tr(FLATPAK_LINK).format(file=_tilde(path, env.home))]
     cp = _flatpak_read(path)
     if target not in backup.data["flatpak"]:
         # Whether the file was ours to make (nothing there before, or only what another part of
@@ -1544,8 +1552,8 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
 
 def _flatpak_undo(env: Env, rec: dict) -> None:
     path = _flatpak_file(env)
-    if not path.is_file():
-        return
+    if not path.is_file() or path.is_symlink():
+        return          # gone, or the user's link (see _flatpak_apply): left as it is
     cp = _flatpak_read(path)
     _set_fs(cp, [f for f in _fs_list(cp) if f not in rec.get("filesystems", [])])
     for k, old in rec.get("env", {}).items():
