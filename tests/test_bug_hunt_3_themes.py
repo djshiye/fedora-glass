@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from fedoraglass import unmerge
 from fedoraglass.engine import Engine
 from fedoraglass.render import apps as ra
@@ -91,3 +93,36 @@ def test_a_flatpak_override_file_kept_as_a_link_stays_a_link(fake_env):
     assert eng.revert() == []
     assert f.is_symlink() and f.readlink() == repo, "Restore swapped the link for a plain file"
     assert repo.read_text() == mine
+
+
+# ---- gedit follows a GTK 3 theme of the other darkness in one Apply ----------------------------
+GEDIT = ("org.gnome.gedit.preferences.editor", None)
+_DARK_KEY, _LIGHT_KEY = "style-scheme-for-dark-theme-variant", "style-scheme-for-light-theme-variant"
+
+
+@pytest.mark.parametrize("desktop_dark, before, after, want", [
+    (True, "Orchis-Dark", "Adwaita", "'tango'"),            # dark desktop, dark theme -> light theme
+    (False, "Adwaita", "Orchis-Dark", "'solarized-dark'"),  # light desktop, light theme -> dark theme
+])
+def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_dark, before, after, want):
+    """gedit picks its scheme by the desktop's light or dark, and draws with the GTK 3 theme
+    the person kept. After they switch that theme to one of the other darkness, the next
+    Apply must give gedit the scheme for it: up to now it took a second Apply, the first one
+    left the other style's scheme (dark syntax colours on a light theme, or the reverse)."""
+    from fedoraglass.targets.gtk import Gtk3, find_adw_gtk3
+    if find_adw_gtk3(fake_env) is not None:
+        pytest.skip("adw-gtk3 is installed here: the theme is not kept")
+    iface = fake_env.gs[("org.gnome.desktop.interface", None)]
+    iface["color-scheme"] = "'prefer-dark'" if desktop_dark else "'default'"
+    fake_env.gs[GEDIT] = {_DARK_KEY: "'solarized-dark'", _LIGHT_KEY: "'tango'"}
+    scheme = "dark" if desktop_dark else "light"
+    used = _DARK_KEY if desktop_dark else _LIGHT_KEY        # the key gedit reads on this desktop
+    iface["gtk-theme"] = f"'{before}'"
+    eng = Engine(fake_env, [Gtk3()])
+    eng.apply(Settings(scheme=scheme))
+    assert fake_env.gs[GEDIT][used] != want
+    iface["gtk-theme"] = f"'{after}'"
+    eng.apply(Settings(scheme=scheme))
+    assert fake_env.gs[GEDIT][used] == want
+    assert eng.revert() == []
+    assert fake_env.gs[GEDIT] == {_DARK_KEY: "'solarized-dark'", _LIGHT_KEY: "'tango'"}

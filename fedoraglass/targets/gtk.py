@@ -93,6 +93,23 @@ GEDIT = "org.gnome.gedit.preferences.editor"
 _GEDIT_KEYS = {True: "style-scheme-for-dark-theme-variant", False: "style-scheme-for-light-theme-variant"}
 
 
+def _gedit_own(env: Env, key: str) -> str | None:
+    """gedit's own scheme in `key`. While the key still holds the scheme an earlier Apply
+    copied there (for a GTK 3 theme of the other darkness then), that is the one it had
+    before: the GReset in gedit_scheme puts it back only when the actions run, and the
+    copy made now must not be the other darkness's scheme again."""
+    now = env.gsettings_get(GEDIT, key)
+    from ..engine import Backup, BackupUnreadable     # not at the top: the engine loads the targets
+    try:
+        e = Backup(env).data["gsettings"].get(f"{GEDIT}||{key}")
+    except BackupUnreadable:
+        return now
+    if isinstance(e, dict) and e.get("target") == "gtk3" and "ours" in e and e["ours"] == now \
+            and isinstance(e.get("value"), str):
+        return e["value"]
+    return now
+
+
 def gedit_scheme(env: Env, dark: bool | None) -> list[Action]:
     """gedit picks its colour scheme by the desktop's light/dark setting, but it draws with
     the GTK 3 theme, which may stay dark on a light desktop (Orchis-Dark). It then used its
@@ -102,7 +119,7 @@ def gedit_scheme(env: Env, dark: bool | None) -> list[Action]:
     that follows the desktop) puts gedit's choice back; a choice the user makes later stays."""
     if dark is None:
         return [GReset(GEDIT, k) for k in _GEDIT_KEYS.values()]
-    want = env.gsettings_get(GEDIT, _GEDIT_KEYS[dark])
+    want = _gedit_own(env, _GEDIT_KEYS[dark])
     if not want:
         return []                   # gedit is not installed
     other = _GEDIT_KEYS[not dark]
