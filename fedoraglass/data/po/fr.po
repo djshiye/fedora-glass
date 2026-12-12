@@ -1399,7 +1399,7 @@ msgid "%1. Has its own look."
 msgstr "%1. Elle a son propre style."
 
 #: fedoraglass/gui/qml/FedoraGlass/AppPickerSheet.qml:11
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:37
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:41
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:103
 msgid "Apps with their own glass"
 msgstr "Applications avec leur propre verre"
@@ -1951,7 +1951,7 @@ msgstr "Dessiné par l’extension Shell propre à Fedora Glass. Appliquez, puis
 
 #: fedoraglass/gui/qml/FedoraGlass/GlassPage.qml:93
 #: fedoraglass/gui/qml/FedoraGlass/OverrideSlider.qml:66
-#: fedoraglass/gui/qml/FedoraGlass/SectionTitle.qml:41
+#: fedoraglass/gui/qml/FedoraGlass/SectionTitle.qml:44
 msgid "Reset"
 msgstr "Réinitialiser"
 
@@ -3296,7 +3296,11 @@ msgstr "Revenir à Vivant, à vitesse normale"
 msgid "%1 motion"
 msgstr "Animations %1"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:147
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:101
+msgid "No apps added. Every window gets glass, except the ones below."
+msgstr "Aucune application ajoutée. Toutes les fenêtres ont du verre, sauf celles ci-dessous."
+
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:151
 msgid "Glass for %1"
 msgstr "Verre pour %1"
 
@@ -3308,18 +3312,10 @@ msgstr "Un fond uni et opaque, qui ménage aussi la carte graphique"
 msgid "No glass"
 msgstr "Pas de verre"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:164
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:168
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:53
 msgid "Remove"
 msgstr "Retirer"
-
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:166
-msgid "Give %1 normal glass again (Apply to use it)"
-msgstr "Redonner à %1 un verre normal (Appliquer pour l’utiliser)"
-
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:168
-msgid "Remove %1"
-msgstr "Retirer %1"
 
 #: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:17
 #: fedoraglass/gui/changes.py:187
@@ -3330,6 +3326,14 @@ msgstr "Plus opaque"
 msgid "Thicker frost, easier to read over a busy wallpaper"
 msgstr "Givre plus épais, plus lisible sur un fond d’écran chargé"
 
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:170
+msgid "Give %1 normal glass again (Apply to use it)"
+msgstr "Redonner à %1 un verre normal (Appliquer pour l’utiliser)"
+
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:172
+msgid "Remove %1"
+msgstr "Retirer %1"
+
 #: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:18
 #: fedoraglass/gui/changes.py:187
 msgid "Clearer"
@@ -3339,37 +3343,33 @@ msgstr "Plus limpide"
 msgid "Thinner frost, more of the desktop shows through"
 msgstr "Givre plus fin, le bureau transparaît davantage"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:188
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:192
 msgid "Always without glass: %1"
 msgstr "Toujours sans verre : %1"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:38
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:42
 msgid "Choose how much glass is behind each app's windows. The app's own colours stay as they are."
 msgstr "Choisissez la quantité de verre derrière les fenêtres de chaque application. Les couleurs propres de l’application ne changent pas."
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:40
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:44
 msgid "Take every app off this list"
 msgstr "Retirer toutes les applications de cette liste"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:49
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:53
 msgid "Add app"
 msgstr "Ajouter une application"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:51
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:55
 msgid "Pick an installed app"
 msgstr "Choisir une application installée"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:53
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:57
 msgid "Add an app without glass"
 msgstr "Ajouter une application sans verre"
 
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:75
+#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:79
 msgid "Glass behind app windows is off on the Glass page, so no app gets it right now."
 msgstr "Le verre derrière les fenêtres d’applications est désactivé sur la page Verre : aucune application n’en a donc pour l’instant."
-
-#: fedoraglass/gui/qml/FedoraGlass/NoGlassCard.qml:97
-msgid "No apps added. Every window gets glass, except the ones below."
-msgstr "Aucune application ajoutée. Toutes les fenêtres ont du verre, sauf celles ci-dessous."
 
 #: fedoraglass/gui/qml/FedoraGlass/PointerPage.qml:19
 #: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:605
@@ -3932,7 +3932,7 @@ msgstr "Mettre à jour avec les réglages actuels"
 msgid "Put this card back to its defaults"
 msgstr "Remettre cette carte à ses valeurs par défaut"
 
-#: fedoraglass/gui/qml/FedoraGlass/SectionTitle.qml:42
+#: fedoraglass/gui/qml/FedoraGlass/SectionTitle.qml:45
 msgid "%1 (Apply to use them)"
 msgstr "%1 (Appliquer pour les utiliser)"
 
@@ -5697,23 +5697,23 @@ msgstr "Les styles de pointeur ne sont pas installés avec cette copie"
 msgid "The pointer style you picked is not installed, so your own pointer stays. Reinstall Fedora Glass to get it back."
 msgstr "Le style de pointeur choisi n’est pas installé : votre propre pointeur reste donc en place. Réinstallez Fedora Glass pour le retrouver."
 
-#: fedoraglass/targets/gtk.py:140
+#: fedoraglass/targets/gtk.py:155
 msgid "Older apps (GTK 3)"
 msgstr "Applications plus anciennes (GTK 3)"
 
-#: fedoraglass/targets/gtk.py:141
+#: fedoraglass/targets/gtk.py:156
 msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the light or dark style in use when you press Apply."
 msgstr "Du verre pour les anciennes applications GTK 3, par-dessus votre thème GTK 3. Elles reçoivent le style clair ou sombre en cours quand vous cliquez sur Appliquer."
 
-#: fedoraglass/targets/gtk.py:143
+#: fedoraglass/targets/gtk.py:158
 msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
 msgstr "Ajoute un fichier de style Fedora Glass pour les anciennes applications GTK 3. Votre thème GTK 3 est conservé, sauf si adw-gtk3 est installé : sa version claire ou sombre est alors choisie."
 
-#: fedoraglass/targets/gtk.py:150
+#: fedoraglass/targets/gtk.py:165
 msgid "On your current GTK 3 theme"
 msgstr "Sur votre thème GTK 3 actuel"
 
-#: fedoraglass/targets/gtk.py:151
+#: fedoraglass/targets/gtk.py:166
 msgid "adw-gtk3 found in {folder}"
 msgstr "adw-gtk3 trouvé dans {folder}"
 
@@ -5725,19 +5725,19 @@ msgstr "Certains détails GTK 3 nécessitent adw-gtk3 : {how}"
 msgid "Some GTK 3 details need the adw-gtk3 theme (github.com/lassekongo83/adw-gtk3)"
 msgstr "Certains détails GTK 3 nécessitent le thème adw-gtk3 (github.com/lassekongo83/adw-gtk3)"
 
-#: fedoraglass/targets/gtk.py:184
+#: fedoraglass/targets/gtk.py:202
 msgid "Flatpak apps"
 msgstr "Applications Flatpak"
 
-#: fedoraglass/targets/gtk.py:185
+#: fedoraglass/targets/gtk.py:203
 msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
 msgstr "Permet aux applications GTK en bac à sable de lire les fichiers de style GTK 3 et 4 de Fedora Glass."
 
-#: fedoraglass/targets/gtk.py:186
+#: fedoraglass/targets/gtk.py:204
 msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
 msgstr "Permet aux applications Flatpak de lire les fichiers de style Fedora Glass, pour qu’elles aient la même apparence. Elles peuvent les lire, pas les modifier."
 
-#: fedoraglass/targets/gtk.py:189
+#: fedoraglass/targets/gtk.py:207
 msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 msgstr "Les applications Flatpak GTK 3 ont aussi besoin de l’environnement du thème adw-gtk3 depuis Flathub : flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 
