@@ -1,0 +1,107 @@
+"""Bug hunt 3 on the settings app's pages: each test failed before its fix, for the reason
+its docstring gives."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+pytest.importorskip("PySide6.QtGui")
+pytest.importorskip("PySide6.QtQuick")
+from PySide6.QtQuick import QQuickWindow  # noqa: F401 - the window comes back as a QQuickWindow
+
+from tests.test_bug_hunt_2_app import _close, _find, _probe, _spin, _window  # noqa: E402
+
+LANGS = ["", "de", "es", "fr", "it", "pt_BR"]
+
+
+def _walk(item):
+    yield item
+    for k in item.childItems():
+        yield from _walk(k)
+
+
+def _shown(item):
+    while item is not None:
+        if not item.isVisible() or item.opacity() == 0:
+            return False
+        item = item.parentItem()
+    return True
+
+
+_warm: list = []
+
+
+@pytest.fixture
+def speaking(qml):
+    """Switches the app's language for one test, and back to English after it. The app's
+    QML is built once in English first: built for the first time with the translator in
+    place, the window never comes up in a test process (the translator is Python, and the
+    QML loader thread waits on it while the test waits on the loader)."""
+    from PySide6.QtGui import QGuiApplication
+
+    from fedoraglass import i18n
+    app = QGuiApplication.instance()
+    if not _warm:
+        _close(_window(qml))
+        _warm.append(True)
+
+    def to(lang):
+        for tr in list(getattr(app, "_fg_translators", [])):
+            app.removeTranslator(tr)
+        app._fg_translators = []
+        i18n.reset(lang)
+        i18n.install_qt(app)
+    yield to
+    to("")
+
+
+def _page_window(qml, page, width, height=856):
+    win = _window(qml)
+    win.setWidth(width)
+    win.setHeight(height)
+    win.show()
+    _spin(150)
+    win.setProperty("page", page)
+    _spin(500)
+    return win
+
+
+def _cut_segments(seg):
+    """The segments of a Segmented whose label (and icon) doesn't fit inside the segment
+    with 4 px to spare on each side: it runs into the next one, or out of the control."""
+    cut = []
+    for d in _walk(seg):
+        if d.metaObject().indexOfProperty("selected") < 0 or d.metaObject().indexOfProperty("modelData") < 0:
+            continue
+        for row in d.childItems():
+            if row.metaObject().className().startswith("QQuickRow") and row.width() + 8 > d.width():
+                cut.append((row.childItems()[-1].property("text"), round(row.width(), 1), round(d.width(), 1)))
+    return cut
+
+
+# ---------------------------------------------------------------- A-1 window buttons
+
+@pytest.mark.parametrize("width", [1316, 1240])
+@pytest.mark.parametrize("lang", LANGS)
+def test_window_button_styles_never_run_into_each_other(qml, speaking, lang, width):
+    """Panel and windows, Window buttons: the four styles sat in a quarter each of the room
+    beside the label. In German "Abgerundet" and "Quadratisch" ran into each other
+    ("AbgerundeQuadratisch"), as did the Spanish, Italian and Portuguese names, and in a
+    window a little narrower (1240 px) "Rounded" filled its quarter edge to edge in English."""
+    speaking(lang)
+    win = _page_window(qml, "windows", width)
+    try:
+        page = _find(win, "windowsPage")
+        seg = next(it for it in _walk(page) if it.objectName() == "windowButtons")
+        assert _shown(seg)
+        assert not _cut_segments(seg), f"{lang or 'en'} at {width} px: {_cut_segments(seg)}"
+        card = seg.parentItem()
+        while card is not None and card.metaObject().indexOfProperty("padding") < 0:
+            card = card.parentItem()
+        left = seg.mapToItem(card, 0, 0).x()
+        assert left + seg.width() <= card.width() - card.property("padding") + 0.5, "the choice sticks out of its card"
+    finally:
+        _close(win)

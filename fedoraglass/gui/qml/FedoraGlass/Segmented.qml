@@ -27,15 +27,19 @@ FocusScope {
     }
 
     FontMetrics { id: fm; font.pixelSize: root.compact ? 13 : Theme.fsBody; font.weight: Font.DemiBold }
+    // How wide each segment's label (and icon) is.
+    readonly property var _natural: model.map(m => (iconOnly ? 0 : fm.advanceWidth(m.label || "")) + ((m.icon || "") !== "" ? 22 : 0))
+    // The width at which every label shows whole with room on both sides: a row that puts
+    // the control beside its label can put it under the label when it gets less.
+    readonly property real neededWidth: _natural.reduce((a, b) => a + b, 0) + 16 * _natural.length + 6
     // Each segment's width and left edge, inside the 3 px track padding.
     readonly property var segWidths: {
         const avail = width - 6
         const n = Math.max(1, model.length)
         if (!fit)
             return model.map(() => avail / n)
-        const natural = model.map(m => (iconOnly ? 0 : fm.advanceWidth(m.label || "")) + ((m.icon || "") !== "" ? 22 : 0))
-        const spare = (avail - natural.reduce((a, b) => a + b, 0)) / n
-        return natural.map(w => w + spare)
+        const spare = (avail - _natural.reduce((a, b) => a + b, 0)) / n
+        return _natural.map(w => w + spare)
     }
     function segX(i) {
         let x = 3
