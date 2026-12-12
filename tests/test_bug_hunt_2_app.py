@@ -267,3 +267,30 @@ def test_the_close_up_never_cuts_through_the_files_windows_names(qml, page, size
         b._targets_ready, b._has_dtp, b._has_menu = was
         b.targetsChanged.emit()
         _close(win)
+
+
+# ---------------------------------------------------------------- G-6 (Copy bug report)
+
+def test_the_bug_report_takes_out_the_wallpaper_however_a_log_spells_it(fake_env, monkeypatch):
+    """GNOME keeps the wallpaper as a URI, with %20 for each space; a log line names the
+    file as a path, spaces and all. The report only knew the URI's spelling, so a line
+    such as "could not read ~/Pictures/Secret Holiday.jpg" went into the report with the
+    picture's name, although the button promises no file paths."""
+    import json
+    import socket
+
+    from fedoraglass import report
+    from fedoraglass.env import RunResult
+    home = fake_env.home
+    monkeypatch.setattr(report, "_user_name", lambda: "zelda")
+    monkeypatch.setattr(socket, "gethostname", lambda: "hyrule-pc")
+    uri = f"file://{home}/Pictures/Secret%20Holiday.jpg"
+    fake_env.gs[("org.gnome.desktop.background", None)] = {"picture-uri": f"'{uri}'", "picture-uri-dark": f"'{uri}'"}
+    line = json.dumps({"MESSAGE": f"liquid-glass@djshiye.github.io: could not read {home}/Pictures/Secret Holiday.jpg",
+                       "SYSLOG_IDENTIFIER": "gnome-shell", "__REALTIME_TIMESTAMP": "1700000000000000"})
+    real_run = fake_env.run
+    fake_env.run = lambda argv, timeout=30: (RunResult(0, line + "\n", "") if argv[0] == "journalctl"
+                                             else real_run(argv, timeout))
+    text = report.build(fake_env)
+    assert "could not read" in text
+    assert "Secret" not in text and "Holiday" not in text, text
