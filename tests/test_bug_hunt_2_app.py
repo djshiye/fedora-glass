@@ -198,3 +198,36 @@ def test_an_imported_looks_dash_to_panel_settings_are_no_change_on_gnomes_own_to
     else:
         assert keys == set() and not b.property("dirty") and b.property("changeCount") == 0, keys
         assert b.settings().panel_style == "docked", "the look's own values are kept for a later Apply"
+
+
+# ---------------------------------------------------------------- G-4 (leftover d)
+
+def test_your_looks_are_as_wide_as_the_built_in_looks_when_those_sit_in_two_rows(qml):
+    """In a small window (or German) the five built-in looks sit 3 and 2, so every name is
+    whole; the saved looks under them kept a fifth of the row, two tile sizes on one card,
+    and cut their names short ("Abendl…", "Evenin…")."""
+    b = _probe(qml)
+    win = _window(qml)
+    ids = []
+    try:
+        for name in ("Abendlicht warm", "Evening blue"):
+            ids.append(b.saveLook(name))
+        # Narrow enough for the English names to sit 3 and 2, as the German ones do in the
+        # smallest window (the test runs in English).
+        win.setWidth(900)
+        win.setHeight(736)
+        win.show()
+        _spin(150)
+        win.setProperty("page", "home")
+        _spin(500)
+        row = _find(win, "presetRow")
+        assert row.property("narrow") is True, "the built-in looks sit in two rows here"
+        tile = _find(win, "savedLook_" + ids[0])
+        assert tile is not None and tile.property("visible")
+        assert abs(tile.width() - row.property("tileW")) < 0.5, (tile.width(), row.property("tileW"))
+    finally:
+        for i in ids:
+            if i:
+                b.deleteLook(i)
+        b.discardChanges()
+        _close(win)

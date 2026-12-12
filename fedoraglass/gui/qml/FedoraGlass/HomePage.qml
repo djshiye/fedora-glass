@@ -162,7 +162,7 @@ SettingsPage {
             SavedLooks {
                 id: savedLooks
                 width: parent.width
-                tileW: presetRow.rowTileW
+                tileW: presetRow.tileW      // as wide as the looks above, also when they sit 3 and 2
             }
         }
     }
