@@ -875,7 +875,14 @@ def _copy_without_ours(src: str, dest: str) -> None:
             full = os.path.join(folder, name)
             if name == OUR_FILE or not os.path.isfile(full):
                 continue
-            data = _read(full, MAX_SMALL * 16)
+            try:
+                data = _read(full, MAX_SMALL * 16)
+            except PermissionError:
+                if os.geteuid() == 0:
+                    raise
+                # `status`, as the person: an admin's file only root may read (written under
+                # a strict umask) is left out of this look; root reads it before any change.
+                continue
             with open(os.path.join(dest, sub, name), "wb") as f:
                 f.write(data or b"")
 

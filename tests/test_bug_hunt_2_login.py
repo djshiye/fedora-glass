@@ -33,3 +33,36 @@ def test_painted_glass_state_stays_readable_whatever_the_umask(tmp_path, monkeyp
     for name in (ls.STATE, ls.BACKUP):
         assert stat.S_IMODE(os.stat(state / name).st_mode) == 0o644, name
     assert ls.status(str(shell), str(state)) == "on"
+
+
+# ---- the glass login screen's helper (login_glass.py) -----------------------------------------
+
+from fedoraglass import login_glass as lg  # noqa: E402
+from tests.test_login_glass import make_system, needs_dconf  # noqa: E402
+
+
+@needs_dconf
+def test_status_as_the_person_is_not_stopped_by_an_admin_keyfile_only_root_can_read(tmp_path, monkeypatch):
+    """`status` runs as the person (no root). An administrator's own GDM setting written
+    under a strict umask (sudo keeps 077: a 0600 file in /etc/dconf/db/gdm.d) could not be
+    read, and the app said the glass login screen was not available, "the permission it
+    needs is missing (installing Fedora Glass again brings it back)": it is not, and
+    reinstalling never helped. Root's own check (on, the guard) still reads every file."""
+    paths = make_system(tmp_path / "root", "fedora")
+    admin = Path(paths.root) / "etc/dconf/db/gdm.d/00-admin"
+    admin.write_text("[org/gnome/login-screen]\nbanner-message-enable=true\n")
+    admin.chmod(0o600)
+    real_read = lg._read
+
+    def read(path, limit=lg.MAX_SMALL):
+        if Path(path) == admin:
+            raise PermissionError(13, "Permission denied", str(path))   # as the person sees it
+        return real_read(path, limit)
+    monkeypatch.setattr(lg, "_read", read)
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    s = lg.status(paths)
+    assert (s["available"], s["why"]) == (True, "")
+    # Root that cannot read an admin's file still fails closed.
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    with lg.Scratch(paths, look_only=True) as work:
+        assert lg.assess(paths, None, work).why == "policy"
