@@ -235,9 +235,12 @@ SettingsPage {
     side: [
         Item { id: slot; objectName: "motionPreviewSlot"; width: parent.width; height: page.previewH },
         Row {
+            width: parent.width
             spacing: 10
             LgButton {
+                id: playBtn
                 objectName: "playMotion"
+                anchors.verticalCenter: parent.verticalCenter
                 kind: "secondary"
                 implicitHeight: 32
                 leftPadding: 12; rightPadding: 14
@@ -246,8 +249,11 @@ SettingsPage {
                 enabled: Backend.motionStyle !== "off"
                 onClicked: page.play()
             }
+            // Wraps beside the button when it is longer than the room left (German, Spanish).
             Text {
+                width: parent.width - playBtn.width - 10
                 anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.WordWrap
                 text: qsTr("Pick a style to watch it play here.")
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall + 1

@@ -2,7 +2,7 @@
 
 Shared by the app and the `fedora-glass watch` service, so it never needs Qt: the app reads
 pictures with Qt (gui/wallcolour.py, on a worker thread), the watcher with GdkPixbuf
-(pixbuf_pixels). The picture is read small (64 px). Near-black, near-white and grey
+(pixbuf_pixels, in a helper process: pixbuf_pixels_apart). The picture is read small (64 px). Near-black, near-white and grey
 pixels say nothing about the picture's colour, so they are skipped; the rest are put in
 hue buckets weighted by how saturated they are, and the fullest bucket wins. That colour is
 then softened: a tint is a pale, gentle version of it (like the default #8fa8c8), an accent
@@ -16,7 +16,10 @@ the picture GNOME shows now, the same way the app does at Apply.
 from __future__ import annotations
 
 import colorsys
+import math
 import os
+import re
+import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -66,55 +69,129 @@ def as_accent(rgb: tuple[int, int, int]) -> str:
     return _hex(*colorsys.hls_to_rgb(h, light, min(0.75, max(0.5, s))))
 
 
-def picture_key(path: str) -> str:
-    """Which picture this is, as it is now: its path, change time and size. "" when it isn't there."""
+# The characters settings.json never keeps in wallpaper_match (settings._CONTROL): left in a
+# key, the saved key would never equal it again, and every event would read the picture anew.
+_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
+
+
+def picture_key(path: str, now: float | None = None) -> str:
+    """Which picture this is, as it is now: its path, change time and size. "" when it isn't
+    there. A slideshow's key also names the picture it shows `now` (see slideshow_now), so
+    each new slide counts as a new picture."""
     if not path:
         return ""
     try:
         st = os.stat(path)
     except OSError:
         return ""
-    return f"{path}|{st.st_mtime_ns}|{st.st_size}"
+    key = f"{path}|{st.st_mtime_ns}|{st.st_size}"
+    if path.lower().endswith(".xml"):
+        shown, _left = slideshow_now(path, now)
+        key += "|" + picture_key(shown)     # never another slideshow (see _picture)
+    return _CONTROL.sub("", key)
 
 
 SLIDESHOW_MAX = 256 * 1024
 
 
-def slideshow_picture(path: str) -> str:
-    """The first picture of a GNOME slideshow (.xml wallpaper), or "" when there is none.
-    The file is read only up to SLIDESHOW_MAX bytes, and only a plain picture file is taken
-    (never another slideshow)."""
+def _picture(el) -> str:
+    """The picture a slide names in <file>, <from> or <to>: its text, or the largest of its
+    <size width=.. height=..> entries. Only a plain picture file counts (never a slideshow)."""
+    if el is None:
+        return ""
+
+    def area(s) -> int:
+        try:
+            return int(s.get("width", 0)) * int(s.get("height", 0))
+        except ValueError:
+            return 0
+    sizes = [s for s in el.findall("size") if s.text and s.text.strip()]
+    pic = (max(sizes, key=area).text if sizes else el.text or "").strip()
+    return pic if os.path.isabs(pic) and not pic.lower().endswith(".xml") else ""
+
+
+def _number(el, kind=float):
+    try:
+        v = kind((el.text or "").strip()) if el is not None else 0
+    except (ValueError, OverflowError):
+        return 0
+    return v if math.isfinite(v) else 0
+
+
+def _slideshow(path: str) -> tuple[float, list[tuple[float, str, str]]] | None:
+    """A GNOME slideshow (.xml wallpaper): its start time, and its slides in order as
+    (seconds, picture, picture after): a <static> slide shows one picture (the two are the
+    same), a <transition> fades from one to the other. None when it can't be read. Read only
+    up to SLIDESHOW_MAX bytes."""
     import xml.etree.ElementTree as ET
     try:
         with open(path, "rb") as f:
             data = f.read(SLIDESHOW_MAX + 1)
         if len(data) > SLIDESHOW_MAX:
-            return ""
+            return None
         root = ET.fromstring(data)
     except (OSError, ET.ParseError, ValueError):
-        return ""
-    def area(el) -> int:
-        try:
-            return int(el.get("width", 0)) * int(el.get("height", 0))
-        except ValueError:
-            return 0
+        return None
+    start = 0.0
+    slides = []
+    for el in root:
+        if el.tag == "starttime":
+            # Local time, as GNOME reads it (mktime).
+            f = [_number(el.find(k), int) for k in ("year", "month", "day", "hour", "minute", "second")]
+            try:
+                start = time.mktime((*f, 0, 0, -1))
+            except (OverflowError, ValueError):
+                start = 0.0
+        elif el.tag == "static":
+            pic = _picture(el.find("file"))
+            slides.append((_number(el.find("duration")), pic, pic))
+        elif el.tag == "transition":
+            slides.append((_number(el.find("duration")), _picture(el.find("from")), _picture(el.find("to"))))
+    return start, slides
 
-    for el in root.iter():
-        if el.tag == "file" and el.find("size") is not None:
-            # <file><size width=.. height=..>/path</size>…</file>: the largest one
-            sizes = [s for s in el.findall("size") if s.text and s.text.strip()]
-            if not sizes:
-                return ""
-            pic = max(sizes, key=area).text.strip()
-            if os.path.isabs(pic) and not pic.lower().endswith(".xml") and Path(pic).is_file():
-                return pic
-            return ""
-        if el.tag in ("file", "from") and el.text:
-            pic = el.text.strip()
-            if os.path.isabs(pic) and not pic.lower().endswith(".xml") and Path(pic).is_file():
-                return pic
-            return ""
-    return ""
+
+def slideshow_picture(path: str) -> str:
+    """The first picture of a GNOME slideshow (.xml wallpaper), or "" when there is none."""
+    show = _slideshow(path)
+    pic = show[1][0][1] if show and show[1] else ""
+    return pic if pic and Path(pic).is_file() else ""
+
+
+def slideshow_now(path: str, now: float | None = None) -> tuple[str, float | None]:
+    """The picture a GNOME slideshow shows at `now` (seconds since the epoch; now when None),
+    and the seconds until it shows another one (None: never). GNOME loops the slides from
+    the start time; a fade counts as its first picture until half way, then as the next one.
+    ("", None) when it can't be read; "" for a picture that isn't there."""
+    show = _slideshow(path)
+    if show is None:
+        return "", None
+    start, slides = show
+    phases: list[tuple[float, str]] = []        # (seconds, picture), in order
+    for secs, a, b in slides:
+        if secs <= 0:
+            continue                            # GNOME never shows it
+        phases += [(secs, a)] if a == b else [(secs / 2, a), (secs / 2, b)]
+    total = sum(s for s, _ in phases)
+    if not phases or not math.isfinite(total):
+        return slideshow_picture(path), None
+    t = math.fmod((time.time() if now is None else now) - start, total)
+    if t < 0:
+        t += total
+    i, at = 0, 0.0
+    for i, (secs, _pic) in enumerate(phases):
+        if at + secs > t:
+            break
+        at += secs
+    shown = phases[i][1]
+    left = at + phases[i][0] - t
+    for k in range(1, len(phases)):
+        secs, pic = phases[(i + k) % len(phases)]
+        if pic != shown:
+            break
+        left += secs
+    else:
+        left = None                             # one picture all along
+    return (shown if shown and Path(shown).is_file() else ""), left
 
 
 def pixbuf_pixels(path: str) -> list[tuple[int, int, int]] | None:
@@ -152,14 +229,50 @@ def pixbuf_pixels(path: str) -> list[tuple[int, int, int]] | None:
     return out
 
 
+# The watcher reads a new wallpaper in a short-lived helper process (pixbuf_pixels_apart):
+# GNOME's picture loaders hand the whole full-size picture to the process that asks, and the
+# memory it took is kept by that process afterwards. In the watcher, which runs all session,
+# one large wallpaper left 30-55 MB behind for good; in a helper it goes when the helper ends.
+HELPER_TIMEOUT_S = 60
+_HELPER = (
+    "import sys\n"
+    "sys.path.insert(0, sys.argv[1])\n"
+    "from fedoraglass.wallcolour import pixbuf_pixels\n"
+    "px = pixbuf_pixels(sys.argv[2])\n"
+    "sys.stdout.buffer.write(bytes(c for p in px for c in p) if px else b'')\n"
+    "sys.exit(0 if px else 3)\n"
+)
+
+
+def pixbuf_pixels_apart(path: str) -> list[tuple[int, int, int]] | None:
+    """pixbuf_pixels, in a helper process that ends once the picture is read (see _HELPER).
+    None when the picture can't be read, as pixbuf_pixels says."""
+    import subprocess
+    import sys
+    if not sys.executable:
+        return pixbuf_pixels(path)      # no Python to start a helper with (embedded)
+    here = str(Path(__file__).resolve().parent.parent)
+    try:
+        # -I: the helper imports only this Fedora Glass and the system's own modules.
+        p = subprocess.run([sys.executable, "-I", "-c", _HELPER, here, path], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=HELPER_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    data = p.stdout
+    if p.returncode != 0 or not data or len(data) % 3 or len(data) > SAMPLE * SAMPLE * 3:
+        return None
+    return [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data), 3)]
+
+
 def colours_of(path: str, read: Callable[[str], list[tuple[int, int, int]] | None] = pixbuf_pixels) -> dict:
     """{"key", "tint", "accent", "unreadable"} for the picture at `path`, decoded by `read`.
     Tint and accent are "" when there is no colour to take; "unreadable" says that was
     because the picture can't be read at all, not because it has hardly any colour."""
-    key = picture_key(path)
+    now = time.time()
+    key = picture_key(path, now)
     pic = path
     if key and path.lower().endswith(".xml"):
-        pic = slideshow_picture(path)       # a slideshow: its first picture
+        pic, _left = slideshow_now(path, now)   # a slideshow: the picture it shows now
     pixels = read(pic) if key and pic and Path(pic).is_file() else None
     if pixels is None:
         return {"key": key, "tint": "", "accent": "", "unreadable": True}

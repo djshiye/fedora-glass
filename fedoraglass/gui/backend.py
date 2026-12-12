@@ -272,6 +272,9 @@ def _effective(s: Settings, has_dash_to_panel: bool = True, *, as_used: bool = T
     if as_used and s.login_match_lock:
         for k in changes_mod.LOGIN_OWN:      # not used while the login screen matches the lock screen
             d[k] = getattr(Settings, k)
+    if as_used and not has_dash_to_panel:
+        for k in changes_mod.DTP_OWN:        # Dash to Panel's: nothing uses them without it
+            d[k] = getattr(Settings, k)
     return d
 
 
@@ -687,6 +690,8 @@ class Backend(QObject):
         self._saved = new
         if self._good is old:
             self._good = new
+        # The parts that didn't change were the last Apply's, with a look that is gone now.
+        self._set_partial([])
         at = settings_mod.applied_at(self._path)
         if at > 0:
             self._saved_at = at
@@ -4117,10 +4122,10 @@ class Backend(QObject):
 
     # ---- colours from the wallpaper ----------------------------------------------------
     def _match_path(self, s: Settings | None = None, dark: bool | None = None) -> str:
-        """The picture GNOME shows with this look's style (picture-uri-dark in dark)."""
-        s = s or self._s
+        """The picture GNOME shows (picture-uri-dark in its dark style). GNOME picks it by its
+        own style, also when the look's Style is a fixed Dark or Light."""
         if dark is None:
-            dark = self._system_dark if s.scheme == "auto" else s.scheme == "dark"
+            dark = self._system_dark
         url = self._wallpaper_for(dark)
         return QUrl(url).toLocalFile() if url else ""
 
@@ -4219,8 +4224,7 @@ class Backend(QObject):
         return True
 
     def _match_dark(self, s: Settings | None = None) -> bool:
-        s = s or self._s
-        return self._system_dark if s.scheme == "auto" else s.scheme == "dark"
+        return self._system_dark       # GNOME's own style picks the picture (see _match_path)
 
     def _get_tint_from_wallpaper(self) -> bool:
         return self._s.tint_from_wallpaper

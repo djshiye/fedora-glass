@@ -321,6 +321,10 @@ def finish_pending(eng, wait_s: float = 120.0, step_s: float = 2.0, sleep=time.s
             return False
         sleep(step_s)
         waited += step_s
+    # The settings as they are now: the user may have pressed Apply in the app while this
+    # waited for the glass (up to two minutes), and the look read before would undo that.
+    if (s := _auto_settings()) is None:
+        return False
     eng.apply(s, only=read_pending() | {"glass"}, if_applied=True)   # glass too: it hands blur over from Blur my Shell
     return not read_pending()
 
@@ -523,6 +527,10 @@ SETTLE_MS = 150
 WALLPAPER_SETTLE_S = 2.0
 # ... but a wallpaper app that never stops writing still gets looked at this often.
 WALLPAPER_SETTLE_MAX_S = 10.0
+# A slideshow wallpaper (GNOME changes its picture itself, the keys stay the same): the next
+# picture is looked at within a minute of GNOME showing it (at poll), but never sooner than
+# this after the last one. Each new colour is an Apply, which every open app restyles for.
+SLIDE_MIN_S = 10 * 60.0
 
 SCHEME, CONTRAST, ACCENT, WALLPAPER = 0, 1, 2, 3
 WATCH_KEYS = (("org.gnome.desktop.interface", "color-scheme"), ("org.gnome.desktop.a11y.interface", "high-contrast"))
@@ -564,6 +572,11 @@ class Watcher:
         self.pending_until = clock() + PENDING_RETRY_S
         # How the wallpaper's picture is decoded: GdkPixbuf, never Qt (see wallcolour.py).
         self.read_pixels = None
+        # A slideshow's next picture: when to look at the wallpaper again (wall clock, as GNOME
+        # times the slides), or None.
+        self.wall_clock = time.time
+        self.slide_at: float | None = None
+        self._settings_stamp = self._stamp()
 
     def start(self) -> None:
         """At login: take the look for the style GNOME shows now, bring the look up to this
@@ -573,6 +586,9 @@ class Watcher:
         look of the style GNOME no longer shows on every part. And it is not held up by the
         wait for the glass extension."""
         _guarded("taking the look for this style", self.catch_up)
+        # A new wallpaper while nobody listened (logged out, the minute after an update, a
+        # restart of this service): its colours too. Nothing happens for the same picture.
+        _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         _guarded("updating the look after an upgrade", update_after_upgrade, self.eng)
         self.pending_left = _guarded("finishing the Shell parts", finish_pending, self.eng) is not True
         self.pending_until = self.clock() + PENDING_RETRY_S
@@ -603,9 +619,10 @@ class Watcher:
             self.pending_left = _guarded("finishing the Shell parts", finish_pending, self.eng,
                                          wait_s=0.0) is not True
 
-    def changed(self, got: set, _tries: int = 2) -> None:
+    def changed(self, got: set, _tries: int = 2, retry: bool = True) -> None:
         """GNOME switched dark/light (SCHEME), High Contrast (CONTRAST), its accent (ACCENT)
-        or the wallpaper (WALLPAPER, once settled)."""
+        or the wallpaper (WALLPAPER, once settled). `retry`: also look at the Shell parts
+        still waiting for the glass (not at login, where start() does that itself)."""
         from .engine import runs_installed_version
         if not runs_installed_version():
             # An update is on disk and this process still runs the older version (poll
@@ -613,14 +630,18 @@ class Watcher:
             # or noted either: noting the style here would tell the new watcher's catch-up
             # that this style's look is on, when the desktop still shows the other one.
             return
-        self.retry_pending()
+        if retry:
+            self.retry_pending()
+        # What this looks at (a save after it shows as a change at the next poll).
+        self._settings_stamp = self._stamp()
         if (s := _auto_settings()) is None:
             return
         scheme = SCHEME in got and s.scheme == "auto"
         contrast = CONTRAST in got
         accent = ACCENT in got and getattr(s, "accent", "") == "system"
-        # A new picture, or a dark/light switch that shows the other one.
-        wall = (WALLPAPER in got or scheme) and wallcolour.follows(s)
+        # A new picture, or a dark/light switch that shows the other one (GNOME shows the
+        # picture of its own style, whatever the look's Style says).
+        wall = (WALLPAPER in got or SCHEME in got) and wallcolour.follows(s)
         if not (scheme or contrast or accent or wall):
             return
         # After Restore original, stay out of the way.
@@ -643,6 +664,11 @@ class Watcher:
             if (taken.tint, taken.accent) != (was.tint, was.accent):
                 accent = True       # a new tint or accent is in every part
             new = taken
+        elif wall and looked is not None:
+            # The picture shown now couldn't be read (or there is none): the look keeps the
+            # colours it was saved with, but not the note of the picture they came from, which
+            # would say they are this picture's and stop the next try (and the app's note).
+            new = was
         if new is not None:
             if _auto_settings() != s:
                 # settings.json changed while the picture was read or the look was picked:
@@ -650,7 +676,7 @@ class Watcher:
                 # from the settings before it would undo that Apply (and be applied over it),
                 # so start again from the settings as they are now.
                 if _tries:
-                    self.changed(got, _tries - 1)
+                    self.changed(got, _tries - 1, retry=False)
                 return
             what = "saving the look for this style" if looked is not None else "saving the wallpaper's colours"
             # With nothing to apply after it (the new picture gave the colours the look has,
@@ -659,10 +685,18 @@ class Watcher:
             if _guarded(what, self._save, new, kept) is None:
                 return      # not saved: applying a look settings.json doesn't hold would be lost
             s = new
+        elif wall and _auto_settings() != s:
+            # settings.json changed while the picture was read (the helper can take a while):
+            # the user pressed Apply in the app, and the look read before would undo it.
+            if _tries:
+                self.changed(got, _tries - 1, retry=False)
+            return
         if scheme or contrast or accent:
             # Another look changes every part, not only the ones that follow dark and light.
-            _guarded("Apply", self.eng.apply, s, only=None if contrast or accent or looked is not None else self.only,
-                     if_applied=True, applied_only=True)
+            done = _guarded("Apply", self.eng.apply, s, only=None if contrast or accent or looked is not None else self.only,
+                            if_applied=True, applied_only=True)
+            if done is None and scheme:
+                return      # the Apply broke off: not noted, the next login's catch-up tries again
         if scheme:
             if not runs_installed_version():
                 # The update landed while this switch was handled, so its Apply was refused:
@@ -700,10 +734,24 @@ class Watcher:
                 _say_once("fedora-glass watch: GdkPixbuf isn't installed, so the colour follows a new "
                           "wallpaper only when you press Apply in the app", key="pixbuf")
                 return None
-            read = wallcolour.pixbuf_pixels
+            read = wallcolour.pixbuf_pixels_apart   # the picture's memory goes with the helper
         env = self._env()
-        dark = env.prefers_dark() if s.scheme == "auto" else s.scheme == "dark"
-        return wallcolour.rematch(s, wallcolour.wallpaper_path(env, dark), dark, read)
+        # The picture GNOME shows: it picks picture-uri-dark by its own style, also when the
+        # look's Style is a fixed Dark or Light (Apply doesn't change GNOME's style).
+        dark = env.prefers_dark()
+        path = wallcolour.wallpaper_path(env, dark)
+        self.plan_slide(path)
+        return wallcolour.rematch(s, path, dark, read)
+
+    def plan_slide(self, path: str) -> None:
+        """A slideshow: when to look at it again, for its next picture (see SLIDE_MIN_S).
+        Planned before its picture is read, so a slide that changes meanwhile is not missed."""
+        self.slide_at = None
+        if path.lower().endswith(".xml"):
+            now = self.wall_clock()
+            _shown, left = wallcolour.slideshow_now(path, now)
+            if left is not None:
+                self.slide_at = now + max(left + 1.0, SLIDE_MIN_S)
 
     @staticmethod
     def _save(s, applied_at: float | None = None) -> bool:
@@ -720,7 +768,26 @@ class Watcher:
             print(f"fedora-glass watch: Fedora Glass {v} was installed; starting it", file=sys.stderr)
             return 75
         self.retry_pending()
+        if self.slide_at is not None and self.wall_clock() >= self.slide_at:
+            # The slideshow shows its next picture by now (the time also jumps ahead after a
+            # suspend). Looking at it plans the next one.
+            self.slide_at = None
+            _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
+        elif self.slide_at is None and self._stamp() != self._settings_stamp:
+            # settings.json was saved since (the app's Apply turned "match my wallpaper" on,
+            # say): a slideshow shown now is followed from here, not from the next login. A
+            # picture already taken is not read again.
+            _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         return None
+
+    @staticmethod
+    def _stamp():
+        """settings.json as it is now, by a stat: (change time, size, inode), or None."""
+        try:
+            st = settings_mod.settings_path().stat()
+        except OSError:
+            return None
+        return st.st_mtime_ns, st.st_size, st.st_ino
 
 
 def _gio():

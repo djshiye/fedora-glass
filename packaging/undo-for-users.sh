@@ -93,7 +93,9 @@ getent passwd | while IFS=: read -r name _pw uid _gid _gecos home _shell; do
     { [ "$uid" -ge "$uid_min" ] && [ "$uid" -lt 60000 ]; } || { [ "$uid" -ge 60001 ] && [ "$uid" -le 60513 ]; } || continue
     case "$home" in /*) ;; *) continue ;; esac
     # The *.conf is spread by their shell, not root's; no such files just gives nothing.
-    conf=$(as_person sh -c 'cat -- "$1"/.config/environment.d/*.conf' sh "$home")
+    # Only the first 64 KiB, cut here as root: a file of theirs that never ends (a link to
+    # /dev/urandom, a pipe) must not fill root's memory.
+    conf=$(as_person sh -c 'cat -- "$1"/.config/environment.d/*.conf' sh "$home" | head -c 65536)
     xs=$(env_value "$conf" "$home" XDG_STATE_HOME)
     xc=$(env_value "$conf" "$home" XDG_CONFIG_HOME)
     xk=$(env_value "$conf" "$home" XDG_CACHE_HOME)

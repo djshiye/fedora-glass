@@ -94,7 +94,7 @@ def test_stored_copy_without_a_record_is_the_original(fake_env):
     g4, _ = user_files(fake_env)
     b = Backup(fake_env)
     b.record_file("t", g4, generated=True)       # the copy is stored, the record never saved
-    g4.write_text("/* Fedora Glass */\nwindow {}\n")
+    g4.write_text("/* Fedora Glass for GTK 4 and libadwaita. Generated, edits are overwritten. */\nwindow {}\n")
     eng = gtk_engine(fake_env)
     eng.apply(Settings())
     assert eng.revert() == []

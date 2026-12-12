@@ -15,11 +15,12 @@
 // and put ours back when it stops, after we stopped. So our versions stay harmless
 // when left behind: switched off, they only call the method they replaced.
 
+import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 
-let ours = null;    // {select, timeout, initial, keys, was: {...}} while ours are in place
+let ours = null;    // {select, timeout, initial, keys, scroll, was: {...}} while ours are in place
 let on = false;     // whether a left-behind copy of ours still hides the previews
 
 // Alt+` and Shift+Alt+` (or whatever keys the user gave "switch windows of an app").
@@ -34,7 +35,7 @@ function install() {
     if (ours || typeof proto?._select !== 'function' || typeof proto._timeoutPopupThumbnails !== 'function')
         return false;
     const was = {select: proto._select, timeout: proto._timeoutPopupThumbnails,
-        initial: proto._initialSelection, keys: proto._keyPressHandler};
+        initial: proto._initialSelection, keys: proto._keyPressHandler, scroll: proto._scrollHandler};
     const select = function (app, window, forceAppFocus) {
         // The app, never one of its windows: unless Alt+` asked for this app's windows
         // in this popup (see windowsAsked), then GNOME's own choice.
@@ -61,13 +62,24 @@ function install() {
             this._fgWindows = true;
         return was.keys.call(this, keysym, action, ...rest);
     } : null;
+    // The mouse wheel: GNOME's steps into the windows of an app that has more than one,
+    // which select above turns back into that app, so up to 1.7.16 the wheel stopped at
+    // the first such app for good. From app to app instead, as GNOME's other switchers do.
+    const scroll = typeof was.scroll === 'function' ? function (direction, ...rest) {
+        const S = Clutter.ScrollDirection;
+        if (!on || this._fgWindows || !S || (direction !== S.UP && direction !== S.DOWN))
+            return was.scroll.call(this, direction, ...rest);
+        return this._select(direction === S.UP ? this._previous() : this._next());
+    } : null;
     proto._select = select;
     proto._timeoutPopupThumbnails = timeout;
+    if (scroll)
+        proto._scrollHandler = scroll;
     if (initial)
         proto._initialSelection = initial;
     if (keys)
         proto._keyPressHandler = keys;
-    ours = {select, timeout, initial, keys, was};
+    ours = {select, timeout, initial, keys, scroll, was};
     return true;
 }
 
@@ -86,6 +98,8 @@ function uninstall() {
         proto._initialSelection = ours.was.initial;
     if (ours.keys && proto._keyPressHandler === ours.keys)
         proto._keyPressHandler = ours.was.keys;
+    if (ours.scroll && proto._scrollHandler === ours.scroll)
+        proto._scrollHandler = ours.was.scroll;
     ours = null;
 }
 

@@ -52,6 +52,10 @@ class Env:
     # so a detect outside one always looks at the folders as they are now.
     _appimages: list | None = field(default=None, repr=False, compare=False)
     _keep_appimages: bool = field(default=False, repr=False, compare=False)
+    # What GNOME Shell said about the glass extension, kept for one Apply (Engine._apply sets
+    # it, see targets/shell.glass_state); None = ask every time. A dark/light switch asked
+    # 4-5 times, and while the Shell restyles each answer waits for it (about 0.3 s each).
+    _glass_memo: dict | None = field(default=None, repr=False, compare=False)
 
     def forget_cache(self) -> None:
         self._appimages = None    # AppImages added or removed since are seen again
@@ -81,6 +85,8 @@ class Env:
         return shutil.which(name)
 
     def run(self, argv: list[str], timeout: float = 30) -> RunResult:
+        if self._glass_memo and len(argv) > 8 and argv[8].endswith(("EnableExtension", "DisableExtension")):
+            self._glass_memo.clear()    # an extension switched on or off: ask the Shell again
         if (r := self._shell_call_here(argv, timeout)) is not None:
             return r
         try:
