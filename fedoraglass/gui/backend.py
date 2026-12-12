@@ -687,6 +687,8 @@ class Backend(QObject):
         self._saved = new
         if self._good is old:
             self._good = new
+        # The parts that didn't change were the last Apply's, with a look that is gone now.
+        self._set_partial([])
         at = settings_mod.applied_at(self._path)
         if at > 0:
             self._saved_at = at
