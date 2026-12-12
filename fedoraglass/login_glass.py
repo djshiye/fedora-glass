@@ -582,8 +582,8 @@ def parse_profile(text: str) -> list[tuple[str, str]]:
     """A dconf profile's lines as (kind, value). Anything this does not understand fails."""
     out = []
     for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
+        line = raw.split("#", 1)[0].strip()       # dconf ends a line at a '#', as here
+        if not line:
             continue
         kind, sep, value = line.partition(":")
         value = value.strip()

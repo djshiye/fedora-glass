@@ -66,3 +66,16 @@ def test_status_as_the_person_is_not_stopped_by_an_admin_keyfile_only_root_can_r
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     with lg.Scratch(paths, look_only=True) as work:
         assert lg.assess(paths, None, work).why == "policy"
+
+
+@needs_dconf
+def test_a_dconf_profile_with_a_comment_after_a_line_is_read_as_dconf_reads_it(tmp_path):
+    """dconf ends a profile line at a '#' (a comment after the db's name). The helper took
+    the comment for part of the name, so the glass login screen was "not available" (policy)
+    on a system whose GDM profile says `system-db:gdm  # the admin's settings`."""
+    paths = make_system(tmp_path / "root", "fedora")
+    profile = Path(paths.root) / "usr/share/dconf/profile/gdm"
+    profile.write_text("user-db:user\nsystem-db:gdm  # the admin's settings\n"
+                       "file-db:/usr/share/gdm/greeter-dconf-defaults\n")
+    assert lg.parse_profile(profile.read_text())[1] == ("system-db", "gdm")
+    assert lg.available(paths) == (True, "")
