@@ -79,3 +79,34 @@ def test_a_dconf_profile_with_a_comment_after_a_line_is_read_as_dconf_reads_it(t
                        "file-db:/usr/share/gdm/greeter-dconf-defaults\n")
     assert lg.parse_profile(profile.read_text())[1] == ("system-db", "gdm")
     assert lg.available(paths) == (True, "")
+
+
+@needs_dconf
+@pytest.mark.parametrize("picture", ["glow", "system"])
+def test_an_off_on_a_full_disk_is_finished_at_the_next_boot_never_undone(tmp_path, monkeypatch, picture):
+    """A full disk has no room for the leaving flag, nor for the db compiled again: the off
+    stops half way and keeps state.json. Without the flag, the guard at the next boot (space
+    freed) read state.json as "on" and put the glass login screen back, with a new trial.
+    The flag is now a second name for state.json, which needs no room."""
+    import errno
+    from tests.test_login_glass import UUID, effective, guard, on
+    paths = make_system(tmp_path / "root", "fedora")
+    assert on(paths, picture=picture)[0] == 0
+    broken = Path(paths.root) / "etc/dconf/db/gdm.d/50-broken"
+    broken.write_text("not a keyfile\n")                   # the db cannot be compiled again
+
+    def full(*a, **kw):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    monkeypatch.setattr(lg, "write_atomic", full)
+    problems = lg.turn_off(paths)
+    assert any(p.startswith("still there") for p in problems)
+    assert os.path.lexists(paths.leaving) and os.path.exists(paths.state)
+    assert lg.status(paths)["leaving"]
+    monkeypatch.undo()                                     # space freed
+    broken.unlink()
+    assert guard(paths) == "off: leaving"
+    assert UUID not in effective(paths)
+    assert lg.switch_gone(paths) == []
+    assert not os.path.lexists(paths.leaving) and not os.path.exists(paths.state)
+    assert not os.path.exists(paths.trial)
+    assert lg.status(paths)["state"] == "off"

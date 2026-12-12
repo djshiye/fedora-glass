@@ -1698,7 +1698,30 @@ def _leaving_dbs(paths: Paths) -> set[str]:
 
 def _mark_leaving(paths: Paths, dbs: set[str]) -> None:
     _make_state_dirs(paths)
-    write_atomic(paths.leaving, (json.dumps({"dbs": sorted(dbs)}) + "\n").encode())
+    try:
+        write_atomic(paths.leaving, (json.dumps({"dbs": sorted(dbs)}) + "\n").encode())
+    except OSError:
+        # A full disk has no room for a new file, but a second name for state.json takes
+        # none: the flag is there all the same, so the guard finishes this off at the next
+        # boot instead of reading state.json as "on". Its dbs then come from state.json,
+        # which stays until the off is finished.
+        if not _second_name(paths.state, paths.leaving):
+            raise
+
+
+def _second_name(path: str, name: str) -> bool:
+    """`name` made a hard link to the plain file `path` (never to a link); False when not made."""
+    try:
+        if os.path.lexists(name) or not stat.S_ISREG(os.lstat(path).st_mode):
+            return False
+        os.link(path, name, follow_symlinks=False)
+    except OSError:
+        return False
+    try:
+        _fsync_dir(os.path.dirname(name))
+    except OSError:
+        pass                                      # made: a clean restart still writes it out
+    return True
 
 
 def _off_locked(paths: Paths, reason: str | None, keep_stopped: bool = False) -> list[str]:
