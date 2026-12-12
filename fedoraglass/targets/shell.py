@@ -163,9 +163,12 @@ class GlassEffects(Target):
         acts.append(WriteFile(self.config_path(env), rg.render_config(self.resolved(ctx), ctx.tokens)))
         acts.append(ListEdit("org.gnome.shell", "enabled-extensions", add=(rg.UUID,), off_key="disabled-extensions"))
         acts.append(ListEdit("org.gnome.shell", "disabled-extensions", remove=(rg.UUID,)))
-        # Blur my Shell keeps blurring until our glass is there to take over.
+        # Blur my Shell keeps blurring until our glass is there to take over. Only the switches
+        # its version has (Dash to Panel's part has none, older versions no pop-up part):
+        # Apply leaves out the others, so the plan and "Show changes" must not list them.
         if ctx.glass_running and env.extension_path(BLUR) is not None:
-            acts += [GSet(f"{self.BLUR_SCHEMA}.{part}", "blur", "false") for part in self.BLUR_OVERLAP]
+            acts += [GSet(f"{self.BLUR_SCHEMA}.{part}", "blur", "false") for part in self.BLUR_OVERLAP
+                     if "blur" in env.gsettings_keys(f"{self.BLUR_SCHEMA}.{part}")]
         # The separate Alt+Tab extension is switched off once ours runs and does the same.
         # Only a user's own Apply does it (not one by itself), and Restore switches it on again.
         if ctx.glass_running and self.resolved(ctx).alt_tab_no_previews and env.extension_on(OLD_ALT_TAB):

@@ -126,3 +126,29 @@ def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_d
     assert fake_env.gs[GEDIT][used] == want
     assert eng.revert() == []
     assert fake_env.gs[GEDIT] == {_DARK_KEY: "'solarized-dark'", _LIGHT_KEY: "'tango'"}
+
+
+# ---- `fedora-glass plan` lists only the Blur my Shell switches this version has ----------------
+@pytest.mark.parametrize("parts", [
+    # Blur my Shell 77: Dash to Panel's own part has no "blur" switch (only blur-original-panel).
+    {"panel", "popup", "overview", "appfolder", "applications", "dash-to-dock"},
+    # Versions before the pop-up part.
+    {"panel", "overview", "appfolder", "applications", "dash-to-dock"},
+])
+def test_plan_lists_only_the_blur_my_shell_switches_this_version_has(fake_env, parts):
+    """Apply leaves out a Blur my Shell switch its version doesn't have, so the plan (and
+    "Show changes") must not list it as a change either."""
+    from fedoraglass import __main__ as cli
+    from fedoraglass.targets import shell as ts
+    from fedoraglass.targets.base import GSet
+    from test_shell import install
+    install(fake_env, ts.BLUR)
+    schema = ts.GlassEffects.BLUR_SCHEMA
+    fake_env.gs[(f"{schema}.dash-to-panel", None)] = {"blur-original-panel": "true"}
+    for part in parts:
+        fake_env.gs[(f"{schema}.{part}", None)] = {"blur": "true"}
+    plan = Engine(fake_env, ts.TARGETS).plan(Settings())["glass"]
+    listed = {a.schema.rsplit(".", 1)[1] for a in plan if isinstance(a, GSet) and a.schema.startswith(schema)}
+    assert listed == parts
+    lines = [cli._plan_line(fake_env, a, set()) for a in plan]
+    assert not any("dash-to-panel blur" in ln for ln in lines)
