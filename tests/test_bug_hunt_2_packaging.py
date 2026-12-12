@@ -80,3 +80,84 @@ def test_removal_reads_only_a_little_of_a_persons_environment_d(tmp_path, shell)
     assert out.returncode == 0, out.stderr[-500:]
     assert ran == ["mallory", "dino"], out.stderr[-500:]
     assert took < 8
+
+
+# ---- the rpm's scriptlets ---------------------------------------------------------------
+
+# What systemd-rpm-macros writes for these two (systemd's own macros.systemd): the helper
+# takes the unit off for everyone, and stops it in every running session (disable --now).
+SYSTEMD_USER_MACROS = {
+    "%systemd_user_preun": 'if [ $1 -eq 0 ] && [ -x "@HELPER@" ]; then\n'
+                           '    @HELPER@ remove-user-units {units} || :\nfi',
+    "%systemd_user_post": 'if [ $1 -eq 1 ] && [ -x "@HELPER@" ]; then\n'
+                          '    @HELPER@ install-user-units {units} || :\nfi',
+}
+
+
+def _spec_section(header: str) -> str:
+    """One scriptlet of the spec, with the spec's own %define macros written out."""
+    import re
+    text = (ROOT / "packaging/fedora-glass.spec").read_text()
+    for name, body in re.findall(r"^%define (\w+) \\\n(.*?)^%\{nil\}\n", text, re.M | re.S):
+        text = text.replace("%{" + name + "}", "\n".join(re.sub(r" \\$", "", x) for x in body.splitlines()))
+    head = re.search(rf"^{re.escape(header)}$", text, re.M)
+    assert head, header
+    rest = text[head.end():]
+    nxt = re.search(r"^%(?:package|description|prep|build|install|check|pre|post|preun|postun|posttrans|"
+                    r"trigger\w*|files|changelog)\b", rest, re.M)
+    return rest[:nxt.start()] if nxt else rest
+
+
+def _run_scriptlet(tmp_path, header: str, arg: str, fedora_glass_there: bool) -> list[str]:
+    """Runs one scriptlet as rpm would (sh -e, $1 = arg) with stand-ins for every program it
+    calls; returns what they were asked, in order."""
+    import re
+    log = tmp_path / "log"
+    stand_ins = tmp_path / "libexec"
+    stand_ins.mkdir()
+    helper = tmp_path / "systemd-update-helper"
+    for f in (helper, *(stand_ins / n for n in ("fedora-glass-undo-for-users", "liquid-glass-login-screen",
+                                                "fedora-glass-login", "fedora-glass-bytecode"))):
+        f.write_text(f'#!/bin/sh\necho "{f.name} $*" >> {log}\n')
+        f.chmod(0o755)
+    mark = tmp_path / "usr-lib-fedora-glass/main-package"
+    if fedora_glass_there:
+        mark.parent.mkdir()
+        mark.write_text("x\n")
+    body = _spec_section(header)
+    for macro, text in SYSTEMD_USER_MACROS.items():
+        body = re.sub(rf"^{macro} (.+)$", lambda m, t=text: t.format(units=m.group(1)), body, flags=re.M)
+    body = (body.replace("@HELPER@", str(helper)).replace("%{_libexecdir}", str(stand_ins))
+            .replace("%{_prefix}/lib/fedora-glass/main-package", str(mark))
+            .replace("/var/lib/", str(tmp_path / "var-lib") + "/"))
+    assert "%" not in body and "/usr/" not in body, body
+    r = subprocess.run(["sh", "-e", "-c", body, "sh", arg], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return [x.strip() for x in log.read_text().splitlines()] if log.exists() else []
+
+
+@pytest.mark.parametrize("fedora_glass_there, stops", [(True, False), (False, True)])
+def test_the_old_name_package_stops_the_watcher_only_when_it_is_removed_alone(tmp_path, fedora_glass_there, stops):
+    """The second `dnf upgrade` after Liquid Glass replaces the old-name package with
+    fedora-glass. The old package's removal step took the watcher unit off for everyone and
+    stopped it in every running session (systemd's remove-user-units: disable --now), and
+    nothing started it again: until they logged out, nobody's desktop followed dark and
+    light any more, and the look was not brought up to the new version. When fedora-glass
+    takes over (its marker file is there), the watcher is left on and running."""
+    calls = _run_scriptlet(tmp_path, "%preun -n liquid-glass", "0", fedora_glass_there)
+    stopped = "systemd-update-helper remove-user-units liquid-glass-watch.service" in calls
+    assert stopped == stops, calls
+    # Removed alone, everything is undone as before, after the watcher is off.
+    if stops:
+        assert calls[0].startswith("systemd-update-helper remove-user-units")
+        assert "fedora-glass-undo-for-users" in calls
+
+
+def test_an_upgrade_of_the_old_name_package_stops_nothing(tmp_path):
+    assert _run_scriptlet(tmp_path, "%preun -n liquid-glass", "1", False) == []
+
+
+def test_removing_fedora_glass_still_stops_the_watcher_first(tmp_path):
+    calls = _run_scriptlet(tmp_path, "%preun", "0", True)
+    assert calls[0] == "systemd-update-helper remove-user-units liquid-glass-watch.service"
+    assert "fedora-glass-undo-for-users" in calls
