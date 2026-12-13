@@ -363,16 +363,11 @@ class Backend(QObject):
                  settings_path: Path | None = None, ui_dark: bool | None = None,
                  start: bool = True, parent: QObject | None = None):
         super().__init__(parent)
-        # Worked out once per change (see _memo_get). Connected first, so the old values are
-        # gone before anything else hears of a change and reads them again.
+        # Worked out once per change (see _memo_get).
         self._memo: dict[str, Any] = {}
         self._memo_inputs: tuple = ()
-        for sig in (self.settingsChanged, self.savedChanged, self.targetsChanged, self.targetStatesChanged,
-                    self.looksChanged, self.partialChanged, self.tokensChanged, self.previewChanged,
-                    self.uiChanged, self.systemAccentChanged, self.installedAppsChanged):
-            sig.connect(self._forget)
-        # The rows of See changes name apps, so they are worked out again when the settings change and
-        # when the installed apps arrive (connected after _forget, which drops the rows kept so far).
+        # The rows of See changes name apps, so they are read again when the settings change and
+        # when the installed apps arrive.
         self.settingsChanged.connect(self.changeListChanged)
         self.installedAppsChanged.connect(self.changeListChanged)
         self._env = env or Env()
@@ -864,16 +859,19 @@ class Backend(QObject):
     # ---- worked out once per change ------------------------------------------------
     # The unapplied changes, the saved look the editor holds and the like are read by many
     # bindings on every slider tick (the sidebar's dots, the footer, each look tile). Each
-    # is worked out once after a change and kept until the next: any signal they hang on
-    # forgets them all, and so does a new editor look, applied look, part list or accent
-    # even before its signal goes out.
-    @Slot()
+    # is worked out once after a change and kept until the next. Everything they are worked
+    # out from is a new object after a change (the editor's look, the applied look, the
+    # parts and Dash to Panel, the accent, the installed apps, the saved looks), so a new
+    # one among those is what forgets them, even before its signal goes out. Never a slot
+    # on a change signal: QML hears a signal before any slot connected to it, so its
+    # bindings have worked the values out for the new look by then, and a slot dropping
+    # them made every slider tick work the list of changes out twice.
     def _forget(self) -> None:
         self._memo.clear()
 
     def _memo_inputs_now(self) -> tuple:
         return (self._s, self._saved, self._targets, self._targets_ready, self._has_dtp,
-                self._system_accent, self._looks)
+                self._system_accent, self._apps, self._looks_version)
 
     def _memo_get(self, name: str, work: Callable[[], Any]) -> Any:
         now = self._memo_inputs_now()
@@ -881,8 +879,7 @@ class Backend(QObject):
             self._memo.clear()
         if name not in self._memo:
             self._memo[name] = work()
-        # Read after the work: the saved looks are only read from disk when first wanted.
-        self._memo_inputs = self._memo_inputs_now()
+        self._memo_inputs = now
         value = self._memo[name]
         return list(value) if isinstance(value, list) else value
 
@@ -3748,6 +3745,9 @@ class Backend(QObject):
     def _init_looks(self) -> None:
         self._library = looks_mod.Library(looks_mod.looks_dir(self._path))
         self._looks: list[dict] | None = None       # read when first asked for, then kept
+        # One more each time the saved looks change. Not when they are first read: that is
+        # no change for what is worked out from them (see _memo_get).
+        self._looks_version = 0
         self._look_values: dict[str, dict] = {}     # each look's values, normalized once
         self._cursors_here: dict[str, bool] = {}    # pointer style -> installed here
         # When the look applied last was applied, or 0 for none yet. Not simply settings.json's
@@ -3774,6 +3774,7 @@ class Backend(QObject):
 
     def _looks_changed(self) -> None:
         self._looks = None
+        self._looks_version += 1
         self._cursors_here = {}      # a pointer style may have been installed since
         self.looksChanged.emit()
 
