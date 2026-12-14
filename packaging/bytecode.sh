@@ -45,6 +45,10 @@ find "$dir" -type f -path '*/__pycache__/*.pyc' ! -name "*.$tag.pyc" ! -name "*.
 
 if [ "$1" = drop ]; then
     find "$dir" -depth -type d -name __pycache__ -exec rmdir {} + 2>/dev/null
+    # A code folder an update dropped stays when byte code made here was in it (the package
+    # manager takes only its own files): emptied above, it goes too, or the removal would
+    # leave the whole code folder behind. Only empty folders, deepest first.
+    find "$dir" -mindepth 1 -depth -type d -empty -exec rmdir {} \; 2>/dev/null
     exit 0
 fi
 
