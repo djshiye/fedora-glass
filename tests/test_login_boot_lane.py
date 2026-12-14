@@ -456,7 +456,7 @@ class _FakeGuest:
                  addon_confirm_after=0, update_keeps_token=False, watcher="stops", stop_after=2,
                  shell_journal=(), gdm_retries=0, leaves_a_lock=False, guard_condition="yes", prompt_says=None,
                  journal_exit=0, clock=True, greeter_helpers="skipped", user_helpers="both", helpers_after=0,
-                 manager_journal_exit=0, manager_journal_cut=False, helpers_ran_before=False):
+                 manager_journal_exit=0, manager_journal_cut=False, helpers_ran_before=False, said_after=0):
         # What each service manager (systemd --user) says about Fedora Glass's two helpers: the
         # login screen's own ("skipped" by the units' ExecCondition, "ran" as before the fix,
         # "silent": no line of its own at all), and the person's after a login ("both",
@@ -471,6 +471,8 @@ class _FakeGuest:
         # What the add-on says in GNOME Shell's journal once a user is picked on the glass login
         # screen (once for each time the login screen is built), and what it said in this boot.
         self.prompt_says = [_place_line()] if prompt_says is None else list(prompt_says)
+        # said_after: s until the journal has what the add-on said (a busy VM).
+        self.said_after = said_after
         self.said, self.looked, self.journal_exit, self.pictures, self.clock = [], False, journal_exit, [], clock
         self.watcher, self.stop_after, self.on_since = watcher, stop_after, None
         self.addon_confirm_after, self.update_keeps_token = addon_confirm_after, update_keeps_token
@@ -508,7 +510,7 @@ class _FakeGuest:
             self.typed = ""
             if self.glass and not self.looked:              # the prompt shows: the add-on looks at its place
                 self.looked = True
-                self.said += [(lb.time.time(), line) for line in self.prompt_says]
+                self.said += [(lb.time.time(), line, lb.time.monotonic() + self.said_after) for line in self.prompt_says]
 
     def type_text(self, text):
         self.typed += text
@@ -580,7 +582,8 @@ class _FakeGuest:
             out, code = (str(int(lb.time.time())), 0) if self.clock else ("", 255)
         elif cmd.startswith("sudo journalctl -b _COMM=gnome-shell") and cmd.endswith(" --no-pager -o cat"):
             since = re.search(r'--since "@(\d+)"', cmd)                 # without it: all of this boot
-            out = "\n".join(self.shell_journal + [line for at, line in self.said if not since or at >= int(since[1])])
+            out = "\n".join(self.shell_journal + [line for at, line, there in self.said
+                                                   if (not since or at >= int(since[1])) and lb.time.monotonic() >= there])
             code = self.journal_exit
             if code:
                 out = ""
@@ -1105,6 +1108,30 @@ def test_an_addon_that_says_nothing_about_the_prompt_fails_the_login_step(monkey
     out = capsys.readouterr().out
     assert "FAIL the add-on said where the password prompt stands" in out
     assert "gnome-shell journal since the step began: 0 lines" in out
+    # Waited for, but not for ever.
+    assert f"waited {lb.PROMPT_SAID_WITHIN} s for the add-on's line on the prompt's place to reach the journal: it never came" in out
+
+
+def test_a_line_on_the_prompt_that_reaches_the_journal_late_is_waited_for(monkeypatch, tmp_path, capsys):
+    # A busy VM: the journal has the line a while after the login. Read once, 2 s after the
+    # login, an Arch VM had no line of GNOME Shell's at all since the step began.
+    guest = _FakeGuest(said_after=12)
+    lane = _lane(monkeypatch, tmp_path, guest)
+    assert lane.run(LOGIN), lane.notes
+    assert lane.notes["login"] == "prompt +0 px from its place at the first look"
+    out = capsys.readouterr().out
+    waited = re.search(r"waited (\d+) s for the add-on's line on the prompt's place to reach the journal\n", out)
+    assert waited and 0 < int(waited[1]) <= 12, out
+    assert "ok   the add-on said where the password prompt stands" in out
+    # A line there at once is read once, with no wait.
+    plain = _FakeGuest()
+    assert _lane(monkeypatch, tmp_path, plain).run(LOGIN)
+    assert "for the add-on's line on the prompt's place" not in capsys.readouterr().out
+    assert plain.cmds.count(next(c for c in plain.cmds if c.startswith("sudo journalctl -b _COMM=gnome-shell"))) == 1
+    # Later than the lane waits: the add-on counts as silent.
+    late = _lane(monkeypatch, tmp_path, _FakeGuest(said_after=lb.PROMPT_SAID_WITHIN + 30))
+    assert not late.run(LOGIN)
+    assert late.notes["login"] == "the add-on said where the password prompt stands"
 
 
 def test_a_line_on_the_prompt_that_the_lane_cannot_read_fails_the_login_step(monkeypatch, tmp_path, capsys):

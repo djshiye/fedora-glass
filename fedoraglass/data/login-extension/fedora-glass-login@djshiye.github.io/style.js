@@ -141,20 +141,26 @@ const sel = (list, state = '') => list.map(s => s + state).join(',\n');
 // ---- where the password prompt stands ----
 // The card belongs in the middle of the screen, as on the lock screen. GNOME puts its
 // prompt higher: on GNOME 51.0 its top is fixed FIXED_TOP stage px above the middle, on
-// GNOME 50 it is centred with the room it keeps under the field for messages, and on
-// GNOME 51.1 its theme makes it a fixed height that is centred, OFFSET stage px lower.
-// A margin above it (a style, nothing is moved by hand) sets it right in all three.
+// GNOME 50 it is centred with the room it keeps under the field for messages, on GNOME
+// 51.1 its theme makes it a fixed height that is centred, OFFSET stage px lower, and on
+// GNOME 51.2 the bottom of its header (the avatar and the name) stands at the middle.
+// A margin above it (a style, nothing is moved by hand) sets it right in all four.
 export const FIXED_TOP = 275;
 export const OFFSET = 50;
 // What the prompt shows, from the avatar's top to the field's bottom, in px: the avatar
 // (128) and the gap under it (16) as set below, and the name and the field's row, which
 // grow with the font (px at the usual 11pt font, times the text scaling factor). Under
-// the field GNOME keeps room for its messages (the same way). GNOME 51.1 keeps 9 px more
-// above the field (its input well's margin).
-const PROMPT_FIXED = {fixedTop: 144, centred: 144, offset: 153};
-const PROMPT_TEXT = {fixedTop: 96, centred: 92, offset: 96};
-const PROMPT_ROOM = {fixedTop: 74, centred: 67, offset: 74};
-// The room GNOME 51.0's own theme keeps above its prompt, in px (GNOME 50 and 51.1: none).
+// the field GNOME keeps room for its messages (the same way). GNOME 51.1 and 51.2 keep
+// 9 px more above the field (their input well's margin).
+const PROMPT_FIXED = {fixedTop: 144, centred: 144, offset: 153, aligned: 153};
+const PROMPT_TEXT = {fixedTop: 96, centred: 92, offset: 96, aligned: 96};
+const PROMPT_ROOM = {fixedTop: 74, centred: 67, offset: 74, aligned: 74};
+// GNOME 51.2's header, from the avatar's top to the bottom of its user well: the avatar and
+// the gap under it, and the name with the room under it (45 px at the usual font, as a real
+// GNOME 51.2 login screen showed it, times the text scaling factor).
+const HEADER_FIXED = 144;
+const HEADER_TEXT = 45;
+// The room GNOME 51.0's own theme keeps above its prompt, in px (GNOME 50, 51.1 and 51.2: none).
 const OWN_MARGIN = 80;
 
 /**
@@ -162,10 +168,11 @@ const OWN_MARGIN = 80;
  * {margin (px as in a stylesheet), content (how tall that is, the same px), top (where it
  * then begins, stage px from the screen's top)}.
  *
- * fixedTop: GNOME places the prompt's top at a fixed height (GNOME 51.0). height:
- * otherwise, the fixed height (px) GNOME's theme gives the prompt, which it then centres
- * OFFSET stage px lower (GNOME 51.1); 0 for none (GNOME 50). scale: the theme's scale
- * factor. textScale: the text scaling factor. screen: the screen's height in stage px.
+ * fixedTop: GNOME places the prompt's top at a fixed height (GNOME 51.0). aligned:
+ * otherwise, GNOME puts the bottom of the prompt's header at the screen's middle (GNOME
+ * 51.2). height: otherwise, the fixed height (px) GNOME's theme gives the prompt, which it
+ * then centres OFFSET stage px lower (GNOME 51.1); 0 for none (GNOME 50). scale: the theme's
+ * scale factor. textScale: the text scaling factor. screen: the screen's height in stage px.
  * above: stage px to keep free above it (the big clock on a short screen): then it
  * stands lower than the middle, as long as GNOME's messages under the field still fit
  * on the screen.
@@ -177,19 +184,20 @@ const OWN_MARGIN = 80;
  * place is higher, so more fits under the field; login.js asks for it when what GNOME
  * shows there would end below the screen. top is then only a guess (for the clock).
  */
-export function promptPlace({fixedTop = true, height = 0, scale = 1, textScale = 1, screen = 1080, above = 0,
-    own = false, content: seen = null} = {}) {
+export function promptPlace({fixedTop = true, aligned = false, height = 0, scale = 1, textScale = 1, screen = 1080,
+    above = 0, own = false, content: seen = null} = {}) {
     scale = unit(scale, 1, 4);
     textScale = unit(textScale, 0.5, 3);
     screen = unit(screen, 200, 20000);
     above = unit(above, 0, 20000);
     height = unit(height, 0, 20000);
-    const way = fixedTop ? 'fixedTop' : height > 0 ? 'offset' : 'centred';
+    const way = fixedTop ? 'fixedTop' : aligned ? 'aligned' : height > 0 ? 'offset' : 'centred';
     const content = Math.round(seen === null ? PROMPT_FIXED[way] + PROMPT_TEXT[way] * textScale : unit(seen, 1, 20000));
     // GNOME 51.1: the prompt is as tall as its theme says, or as tall as what is in it.
     // Under the field, GNOME's room for messages (on GNOME 51.1 the rest of the box is empty).
     const room = PROMPT_ROOM[way] * textScale;
     const box = Math.max(height, content + room);
+    const header = HEADER_FIXED + HEADER_TEXT * textScale;
     const middle = screen / 2;
     // Where what the prompt shows begins with a margin of m px above it (stage px), as
     // GNOME lays it out. GNOME 51.0: its fixed top and the margin. GNOME 50: the prompt
@@ -197,11 +205,16 @@ export function promptPlace({fixedTop = true, height = 0, scale = 1, textScale =
     // GNOME 51.1: the same with its fixed height, and OFFSET lower (rounded down, as there);
     // but it gives the prompt no more than the screen's height, the margin included: cut
     // so, the box begins OFFSET under the screen's top, and every px of margin lowers it by 1.
+    // GNOME 51.2: the prompt and its margin centred as on GNOME 50 (rounded down) and then
+    // moved so that its header ends at that centre: every px of margin lowers it by 1.
     const cut = m => (box + m) * scale > screen;
+    const given = m => Math.min((box + m) * scale, screen);
+    const headerTop = m => Math.max(0, Math.floor(Math.floor(middle - given(m) / 2) + given(m) / 2 - header * scale));
     const at = {
         fixedTop: m => middle - FIXED_TOP + m * scale,
         centred: m => middle + (m - content - room) * scale / 2,
-        offset: m => Math.floor(middle - Math.min((box + m) * scale, screen) / 2) + OFFSET + m * scale,
+        offset: m => Math.floor(middle - given(m) / 2) + OFFSET + m * scale,
+        aligned: m => headerTop(m) + m * scale,
     }[way];
     // ...and the margin that makes it begin at top.
     const centredBox = top => 2 * (top - middle - OFFSET) / scale + box;
@@ -210,11 +223,10 @@ export function promptPlace({fixedTop = true, height = 0, scale = 1, textScale =
         centred: top => 2 * (top - middle) / scale + content + room,
         offset: top => cut(centredBox(top)) ? (top - OFFSET - Math.floor(middle - screen / 2)) / scale
             : centredBox(top),
+        aligned: top => (top - Math.max(0, Math.floor(middle - header * scale))) / scale,
     }[way];
-    if (own) {
-        return {margin: null, content, top: Math.round(fixedTop ? middle - FIXED_TOP + OWN_MARGIN * scale
-            : way === 'offset' ? at(0) : middle - (content + room) * scale / 2)};
-    }
+    if (own)
+        return {margin: null, content, top: Math.round(fixedTop ? middle - FIXED_TOP + OWN_MARGIN * scale : at(0))};
     let top = middle - content * scale / 2;
     if (above > top && above + (content + room + 16) * scale <= screen)
         top = above;

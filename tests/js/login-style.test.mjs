@@ -275,6 +275,49 @@ test('GNOME 51.1 cuts its prompt\'s box to the screen\'s height, the margin incl
     assert.deepEqual(S.promptPlace({fixedTop: false, height: 550, screen: 500, own: true}), {margin: null, content: 249, top: 50});
 });
 
+test('GNOME 51.2 puts the bottom of the prompt\'s header at the middle: every px of margin lowers it by 1', () => {
+    // As GNOME 51.2 lays it out (_getAuthPromptAllocation): the prompt and the margin centred
+    // (rounded down), then moved up so that its header ends at that centre (rounded down, never
+    // above the screen's top); what it shows begins under the margin. Its header: the avatar,
+    // the gap and the name, 144 px and 45 per unit of text scale.
+    const gnome512 = (screen, margin, {scale = 1, text = 1, box = 249 + 74} = {}) => {
+        const given = Math.min((box + margin) * scale, screen);
+        const centre = Math.floor(screen / 2 - given / 2) + given / 2;
+        return Math.max(0, Math.floor(centre - (144 + 45 * text) * scale)) + margin * scale;
+    };
+    const aligned = {fixedTop: false, aligned: true};
+    for (const screen of [1080, 1152, 1440]) {
+        const p = S.promptPlace({...aligned, screen});
+        assert.deepEqual([p.margin, p.content], [65, 249], `${screen}`);
+        assert.equal(p.top, gnome512(screen, p.margin));
+        assert.ok(Math.abs(p.top + p.content / 2 - screen / 2) <= 1, `${screen}: in the middle`);
+    }
+    // A real GNOME 51.2 login screen, 800 px under the big clock: the margin of GNOME 50's
+    // way (169) put what it shows at 380, 47 px under the clock's 333. This one does it.
+    const real = S.promptPlace({...aligned, screen: 800, above: 333});
+    assert.deepEqual(real, {margin: 122, content: 249, top: 332});
+    assert.equal(gnome512(800, 169), 380, 'as that screen showed it');
+    assert.equal(real.top, gnome512(800, real.margin));
+    // Large text: the name and the field grow, and the header with the name.
+    const large = S.promptPlace({...aligned, textScale: 1.25});
+    assert.equal(large.top, gnome512(1080, large.margin, {text: 1.25, box: 273 + 92.5}));
+    assert.ok(Math.abs(large.top + large.content / 2 - 540) <= 1, JSON.stringify(large));
+    // A scale factor of 2: GNOME's px are stage px, a stylesheet's are doubled.
+    const two = S.promptPlace({...aligned, scale: 2, screen: 2160});
+    assert.equal(two.top, gnome512(2160, two.margin, {scale: 2}));
+    assert.ok(Math.abs(two.top + two.content - 1080) <= 2, JSON.stringify(two));
+    // A fixed height from a theme on top moves nothing but GNOME's rounding.
+    const tall = S.promptPlace({...aligned, height: 550});
+    assert.equal(tall.top, gnome512(1080, tall.margin, {box: 550}));
+    assert.ok(Math.abs(tall.top + tall.content / 2 - 540) <= 1, JSON.stringify(tall));
+    // What was seen to show sets it as before: 30 px more begin 15 px higher, with 15 px less margin.
+    assert.deepEqual(S.promptPlace({...aligned, content: 279}), {margin: 50, content: 279, top: 400});
+    // GNOME's own place: no margin, the header ending at the middle.
+    assert.deepEqual(S.promptPlace({...aligned, own: true}), {margin: null, content: 249, top: gnome512(1080, 0)});
+    // A fixed top (GNOME 51.0) still goes first.
+    assert.deepEqual(S.promptPlace({fixedTop: true, aligned: true}), S.promptPlace({fixedTop: true}));
+});
+
 test('GNOME\'s own place for the prompt: no margin of ours, and a guess of where it then begins', () => {
     // GNOME 51: its fixed top (275 px above the middle) and its theme's 80 px.
     assert.deepEqual(S.promptPlace({own: true}), {margin: null, content: 240, top: 345});

@@ -404,9 +404,12 @@ export class LoginGlass {
         const clockH = this._clockBox ? this._clockBox.get_preferred_height(-1)[1] : 0;
         const above = clockH ? this._topLeast() + clockH + TOP_GAP + (this._card ? PROMPT_PAD : 0) + 4 : 0;
         const fixedTop = this._fixedTop = typeof this._dialog._getFixedTopActorAllocation === 'function';
+        // GNOME 51.2 puts the bottom of the prompt's header (the avatar and the name) at the
+        // middle, whatever height its theme gives the prompt.
+        const aligned = this._aligned = !fixedTop && typeof this._dialog._getAuthPromptAllocation === 'function';
         const height = this._boxHeight = fixedTop ? 0 : this._promptHeight();
         return promptPlace({
-            fixedTop, height,
+            fixedTop, aligned, height,
             scale: this._context.scale_factor, textScale, screen: m?.height ?? global.stage.height, above, own, content,
         });
     }
@@ -985,10 +988,10 @@ export class LoginGlass {
             this._notePlace(top, want.top, tall, true);
             return;
         }
-        // Every px of margin lowers it by one (a fixed top, or a fixed height GNOME cut to the
-        // screen's) or by half (centred).
+        // Every px of margin lowers it by one (a fixed top, a header at the middle, or a fixed
+        // height GNOME cut to the screen's) or by half (centred).
         const cut = this._boxHeight && box[3] < this._boxHeight * scale - 1;
-        const gain = this._fixedTop || cut ? scale : scale / 2;
+        const gain = this._fixedTop || this._aligned || cut ? scale : scale / 2;
         const margin = Math.round(Math.max(0, Math.min(600, this._place.margin - off / gain)));
         if (this._placeTries >= PLACE_TRIES || margin === this._place.margin) {
             // It does not follow: the closest place seen, and no more tries.
@@ -1017,7 +1020,7 @@ export class LoginGlass {
      * keep the two alike).
      */
     _notePlace(top, wanted, tall, follows) {
-        const way = this._fixedTop ? 'fixedTop' : this._boxHeight ? 'offset' : 'centred';
+        const way = this._fixedTop ? 'fixedTop' : this._aligned ? 'aligned' : this._boxHeight ? 'offset' : 'centred';
         const screen = Main.layoutManager.primaryMonitor?.height ?? 0;
         console.log(`Fedora Glass login: the prompt stands ${top} px down the screen, wanted ${wanted}` +
             `${follows ? '' : ', and does not follow the margin'} (${tall} px tall, margin ${this._place.margin}, ` +
