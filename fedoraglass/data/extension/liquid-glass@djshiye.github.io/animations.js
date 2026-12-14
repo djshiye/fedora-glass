@@ -697,6 +697,11 @@ class WindowAnimations {
                 this._stock(kind, shellwm, actor, choice === 'gnome');
                 return;
             }
+            // A genie copy still playing over the window (closed or minimized while it
+            // opens with the genie) lands first: under it the window is at opacity 0,
+            // and the next animation starts from what the window shows.
+            if (guards.has(actor))
+                stop(actor, true);
             const ev = kind === 'unminimize' ? 'minimize' : kind;
             const m = this.motion[ev];
             this[`_${kind}`](shellwm, actor, m);
