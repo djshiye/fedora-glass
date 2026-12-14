@@ -576,6 +576,9 @@ class Watcher:
         # times the slides), or None.
         self.wall_clock = time.time
         self.slide_at: float | None = None
+        # The same moment by this process's own clock, which a clock set back (a dual-boot
+        # PC put right after login, a time set by hand) doesn't move back.
+        self.slide_mono: float | None = None
         self._settings_stamp = self._stamp()
 
     def start(self) -> None:
@@ -746,12 +749,13 @@ class Watcher:
     def plan_slide(self, path: str) -> None:
         """A slideshow: when to look at it again, for its next picture (see SLIDE_MIN_S).
         Planned before its picture is read, so a slide that changes meanwhile is not missed."""
-        self.slide_at = None
+        self.slide_at = self.slide_mono = None
         if path.lower().endswith(".xml"):
             now = self.wall_clock()
             _shown, left = wallcolour.slideshow_now(path, now)
             if left is not None:
-                self.slide_at = now + max(left + 1.0, SLIDE_MIN_S)
+                wait = max(left + 1.0, SLIDE_MIN_S)
+                self.slide_at, self.slide_mono = now + wait, self.clock() + wait
 
     @staticmethod
     def _save(s, applied_at: float | None = None) -> bool:
@@ -768,10 +772,11 @@ class Watcher:
             print(f"fedora-glass watch: Fedora Glass {v} was installed; starting it", file=sys.stderr)
             return 75
         self.retry_pending()
-        if self.slide_at is not None and self.wall_clock() >= self.slide_at:
+        if self.slide_at is not None and (self.wall_clock() >= self.slide_at or self.clock() >= self.slide_mono):
             # The slideshow shows its next picture by now (the time also jumps ahead after a
-            # suspend). Looking at it plans the next one.
-            self.slide_at = None
+            # suspend; after a clock set back, the wait is over by this process's own clock).
+            # Looking at it plans the next one.
+            self.slide_at = self.slide_mono = None
             _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         elif self.slide_at is None and self._stamp() != self._settings_stamp:
             # settings.json was saved since (the app's Apply turned "match my wallpaper" on,
