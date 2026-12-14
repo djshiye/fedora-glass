@@ -2,7 +2,8 @@
 
 It says what a helper needs (versions, session, extensions, a summary of the settings, the
 last lines Fedora Glass wrote to the log) and nothing that names the person: the user name,
-the host name, e-mail addresses, the home folder (written as ~) and the wallpaper's path are
+the host name, e-mail addresses, the home folder (written as ~), the names of the folders and
+files in it (but for apps' own dot folders) and the wallpaper's path are
 taken out of everything it prints, whatever the log happens to contain. Read-only; every
 outside command has a time limit and may fail without spoiling the rest.
 """
@@ -28,6 +29,13 @@ _CHOICES = ("scheme", "glass_quality", "panel_style", "lock_clock", "lock_clock_
             "lock_widget_style", "login_clock", "login_picture", "cursor_theme")
 _WALLPAPER_KEYS = ("picture-uri", "picture-uri-dark")
 _IMAGE_PATH = re.compile(r"(?:file://)?/[^\s'\"<>]*\.(?:jpe?g|png|webp|bmp|gif|svg|tiff?|jxl|avif|heic|xml)\b", re.I)
+# Where a path under a home folder ends, in a log line that may have spaces in its names:
+# at a quote, a bracket, "<" or ">" (a name already taken out), ": " (what went wrong
+# follows), a space before another path, or the end of the line; or, sooner, right after
+# a file name's extension (".jpg" and then a space, a comma or the end).
+_PATH_END = re.compile(r"""['"<>()\[\]{}\n]|: |\s(?=[/~])|$""")
+_EXT_END = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,4}(?=[\s,;]|$)")
+_PICTURE_EXT = re.compile(r"\.(?:jpe?g|png|webp|bmp|gif|svg|tiff?|jxl|avif|heic)$", re.I)
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 
 
@@ -44,6 +52,10 @@ class Scrubber:
         self.keep = sorted({k for k in keep if k}, key=len, reverse=True)
         self.kept = [self._names(k) for k in self.keep]
         self.wallpapers = sorted({w for w in wallpapers if w and len(w) > 1}, key=len, reverse=True)
+        homes = [re.escape(self.home)] if self.home and self.home != "/" else []
+        homes += [r"/var/home/[^/\s'\"]+", r"/home/[^/\s'\"]+", r"/run/media/[^/\s'\"]+", r"/media/[^/\s'\"]+",
+                  r"(?<![^\s'\"(=:])~"]
+        self._home_path = re.compile(r"(?:file://)?(?:" + "|".join(homes) + r")(?=/)")
 
     def __call__(self, text: str) -> str:
         for n, k in enumerate(self.keep):
@@ -61,9 +73,36 @@ class Scrubber:
             text = re.sub(re.escape(h), "<host>", text, flags=re.I)
         return text
 
+    def _home_paths(self, text: str) -> str:
+        """Every path under a home folder (the person's, anyone's in /home, a disk of theirs
+        in /run/media or /media), however many spaces its names have: a picture becomes
+        <picture>, the files apps keep in a dot folder (~/.config/gtk-4.0/gtk.css) stay as
+        they say what went wrong, and anything else becomes ~/<path>: the folder and file
+        names in it are the person's own (~/Pictures/Family Trip/...)."""
+        out, at = [], 0
+        while (m := self._home_path.search(text, at)) is not None:
+            start = m.end()                       # at the "/" after the home
+            end = _PATH_END.search(text, start + 1).start()
+            ext = _EXT_END.search(text, start + 1, end)
+            if ext is not None:
+                end = ext.end()
+            path = text[start:end].rstrip(" .,;")
+            end = start + len(path)
+            if _PICTURE_EXT.search(path):
+                new = "<picture>"
+            elif path.startswith("/.") and not any(c.isspace() for c in path):
+                new = "~" + path
+            else:
+                new = "~/<path>"
+            out.append(text[at:m.start()] + new)
+            at = end
+        out.append(text[at:])
+        return "".join(out)
+
     def _scrub(self, text: str) -> str:
         for w in self.wallpapers:
             text = text.replace(w, "<wallpaper>")
+        text = self._home_paths(text)
         text = _IMAGE_PATH.sub(lambda m: "<picture>" if not m.group(0).lower().endswith(".xml") else m.group(0), text)
         text = _EMAIL.sub("<email>", text)
         if self.home and self.home != "/":

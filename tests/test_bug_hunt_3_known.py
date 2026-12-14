@@ -284,3 +284,43 @@ def test_removal_checks_each_person_once_however_they_were_found(tmp_path):
     out, ran = _undo(tmp_path, {"gina": (1002, True, home, True)}, logged_in=[1002], owners={str(home): 1002})
     assert ran == ["gina"]
     assert out.count("checking the look for gina") == 1
+
+
+# ---- the bug report takes out every path under a home, spaces and all --------------------------
+
+from fedoraglass import report  # noqa: E402
+
+
+@pytest.mark.parametrize("line, want", [
+    # The picture of 1.7.17's known bug: its folder names stayed.
+    ("could not read /home/zelda/Pictures/Family Trip/beach.jpg: gone", "could not read <picture>: gone"),
+    ("[Errno 2] No such file or directory: '/home/zelda/Documents/Tax Return 2025/notes.txt'",
+     "[Errno 2] No such file or directory: '~/<path>'"),
+    ("/run/media/zelda/USB Stick/pic.png moved", "<picture> moved"),
+    ("/media/zelda/Backup Disk/docs/a.pdf, done", "~/<path>, done"),
+    ("~/.local/share/backgrounds/Wedding Day.jpg set", "<picture> set"),
+    ("file:///home/zelda/Music/My%20Song.ogg in (x)", "~/<path> in (x)"),
+    ("a v1.2 path /home/zelda/Docs/v1.2 notes/a.txt here", "a v1.2 path ~/<path> here"),
+    ("loading /var/home/zelda/Pictures/Holiday Snaps", "loading ~/<path>"),
+    # Two paths on one line stay two; the files apps keep in dot folders still say what failed.
+    ("wrote /home/zelda/.config/gtk-4.0/gtk.css (ok) and /home/zelda/Work Stuff/a.txt",
+     "wrote ~/.config/gtk-4.0/gtk.css (ok) and ~/<path>"),
+    ("/home/zelda/.config/x /home/other/y", "~/.config/x ~/<path>"),
+])
+def test_the_bug_report_takes_out_every_path_under_a_home(line, want):
+    s = report.Scrubber(Path("/home/zelda"), "zelda", "hyrule-pc")
+    assert s(line) == want
+
+
+def test_the_bug_report_names_no_folder_of_a_picture_that_is_not_the_wallpaper(fake_env, monkeypatch):
+    import socket
+    from fedoraglass.env import RunResult
+    home = fake_env.home
+    monkeypatch.setattr(report, "_user_name", lambda: "zelda")
+    monkeypatch.setattr(socket, "gethostname", lambda: "hyrule-pc")
+    msg = f"liquid-glass: could not read {home}/Pictures/Family Trip/beach.jpg: gone"
+    entry = json.dumps({"MESSAGE": msg, "SYSLOG_IDENTIFIER": "gnome-shell", "__REALTIME_TIMESTAMP": "1700000000000000"})
+    real_run = fake_env.run
+    fake_env.run = lambda argv, timeout=30: RunResult(0, entry + "\n", "") if argv[0] == "journalctl" else real_run(argv, timeout)
+    text = report.build(fake_env)
+    assert "Family" not in text and "Trip" not in text and "could not read <picture>: gone" in text
