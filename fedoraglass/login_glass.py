@@ -1379,6 +1379,49 @@ def read_notes(paths: Paths) -> list[dict]:
     return notes
 
 
+NOTE_NAME = re.compile(r"(health|run)\.json(\.[A-Za-z0-9]{6})?")   # GLib's temporaries too
+
+
+def remove_notes(paths: Paths) -> None:
+    """Takes the login screen's own notes (health.json, run.json) away once the glass is
+    off, with their folder when nothing else is in it. Walked as read_notes walks them:
+    no link is followed at any level, and only those names are unlinked, relative to the
+    folder that was opened. Tidying only: whatever fails is left as it is."""
+    for wd in paths.gdm_dirs:
+        try:
+            fd_wd = _open_dir(wd, None)
+        except OSError:
+            continue
+        try:
+            try:
+                seats = sorted(n for n in os.listdir(fd_wd) if SEAT.fullmatch(n))[:16]
+            except OSError:
+                seats = []
+            for seat in seats:
+                fds = []
+                try:
+                    fds.append(_open_dir(seat, fd_wd))
+                    fds.append(_open_dir("state", fds[-1]))
+                    fds.append(_open_dir("fedora-glass-login", fds[-1]))
+                    for name in os.listdir(fds[-1])[:64]:
+                        if NOTE_NAME.fullmatch(name):
+                            try:
+                                os.unlink(name, dir_fd=fds[-1])
+                            except OSError:
+                                pass
+                    try:
+                        os.rmdir("fedora-glass-login", dir_fd=fds[-2])
+                    except OSError:
+                        pass                      # something else is in it: left
+                except OSError:
+                    pass
+                finally:
+                    for fd in fds:
+                        os.close(fd)
+        finally:
+            os.close(fd_wd)
+
+
 def boot_id(paths: Paths) -> str:
     try:
         text = (_read(paths.boot_id, 256) or b"").decode().strip()
@@ -1773,6 +1816,12 @@ def _off_locked(paths: Paths, reason: str | None, keep_stopped: bool = False) ->
         # would read as "on" again.
         if not os.path.lexists(paths.state):
             _step(problems, "the leaving flag", _unlink, paths.leaving)
+        # The login screen's own notes: they would never be read again (a new look has a
+        # new token), and nothing else ever takes them away. Never a problem of the off.
+        try:
+            remove_notes(paths)
+        except Exception:  # noqa: BLE001 - tidying only
+            pass
     return problems
 
 
