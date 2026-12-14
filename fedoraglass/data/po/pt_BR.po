@@ -133,32 +133,32 @@ msgstr "A pasta {folder} foi mantida porque tem arquivos que você adicionou. Se
 msgid "Couldn't restore your {folder} link to {owner}: {reason}."
 msgstr "Não foi possível restaurar seu link de {folder} para {owner}: {reason}."
 
-#: fedoraglass/engine.py:1476
+#: fedoraglass/engine.py:1507
 msgid "Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep their own look there. Left as you set it."
 msgstr "Suas próprias configurações do Flatpak mantêm os apps longe de {folder}, então os apps Flatpak mantêm a própria aparência ali. Deixado como você configurou."
 
-#: fedoraglass/engine.py:1487
+#: fedoraglass/engine.py:1518
 msgid "Left alone because {file} is a link: Flatpak apps keep their own look."
 msgstr "Deixado como está porque {file} é um link: os apps Flatpak mantêm o próprio visual."
 
-#: fedoraglass/engine.py:1626
+#: fedoraglass/engine.py:1660
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
 msgstr "O Fedora Glass não consegue usar a pasta {folder} ({error}). Nada foi alterado. Verifique se a pasta pertence a você."
 
-#: fedoraglass/engine.py:1695
-#: fedoraglass/engine.py:1717
+#: fedoraglass/engine.py:1729
+#: fedoraglass/engine.py:1751
 msgid "Backup"
 msgstr "Backup"
 
-#: fedoraglass/engine.py:1753
+#: fedoraglass/engine.py:1787
 msgid "Couldn't start: {error}"
 msgstr "Não foi possível iniciar: {error}"
 
-#: fedoraglass/engine.py:1840
+#: fedoraglass/engine.py:1874
 msgid "Colours for other apps"
 msgstr "Cores para outros apps"
 
-#: fedoraglass/engine.py:2015
+#: fedoraglass/engine.py:2049
 msgid "missing setting {schema} {key}"
 msgstr "configuração ausente: {schema} {key}"
 
