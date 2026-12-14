@@ -131,6 +131,13 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.17" date="2026-12-14">
+      <description>
+        <p>Apply is about four times faster, switching between dark and light is much quicker, and the service that follows your wallpaper keeps much less memory.</p>
+        <p>Slideshow wallpapers, like Fedora's own that change through the day, now tint the glass with each picture as it shows.</p>
+        <p>Many fixes: Restore never deletes a gtk.css of your own, an extension list that can't be read is left alone instead of switching other extensions off, the mouse wheel in Alt+Tab goes past apps with several windows, no text in the app runs into other text or gets cut off in any of its languages, the glass login screen's password field stands inside its glass card again on GNOME 51.2, and turning the glass login screen off finishes even after a full disk.</p>
+      </description>
+    </release>
     <release version="1.7.16" date="2026-12-10">
       <description>
         <p>The app now asks you to log out instead of restarting your PC. Its "Log out now" button opens GNOME's own log out dialog, which asks first so you can save your work, and it works on PCs whose system menu has no Log Out item.</p>

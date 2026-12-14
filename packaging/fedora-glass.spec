@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.16
+Version:        1.7.17
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -403,6 +403,17 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Mon Dec 14 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.17-1
+- Apply is about four times faster, and switching between dark and light is much quicker
+- The wallpaper watcher reads new pictures in a short-lived helper and keeps much less memory
+- Slideshow wallpapers, like Fedora's own, tint the glass with each picture as it shows
+- Restore never deletes a gtk.css of your own that only mentions the theme's name
+- An extension list that can't be read is left alone instead of switching other extensions off
+- The mouse wheel in Alt+Tab goes past apps with several windows
+- No text in the app runs into other text or gets cut off, in any of its languages
+- The glass login screen's password field stands inside its glass card again on GNOME 51.2
+- Turning the glass login screen off finishes even after it ran into a full disk
+- Many smaller fixes in the app, the theme writers, the login screen and the packages
 * Thu Dec 10 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.16-1
 - The app asks you to log out instead of restarting your PC to finish
 - Its Log out now button opens GNOME's own log out dialog, also without Log Out in the system menu
