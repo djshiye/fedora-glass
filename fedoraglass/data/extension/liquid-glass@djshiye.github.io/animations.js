@@ -1248,10 +1248,12 @@ class PanelAnimations {
                 reset(t);
                 continue;
             }
-            // Land softly from wherever the hop is.
+            // Land softly from wherever the hop is; an icon still under the pointer (its
+            // click started the app) then goes back to its hover lift.
             const fns = moveFns(t, visual(t), {sx: 1, sy: 1, tx: 0, ty: 0}, C.spring(0.3), () => 0, null);
             delete fns.opacity;
-            animate(t, C.hoverOutDuration(this.motion.launch.speed) * 1.4, fns, () => reset(t));
+            animate(t, C.hoverOutDuration(this.motion.launch.speed) * 1.4, fns,
+                () => (this._watched.has(icon) ? this._hover(icon) : reset(t)));
         }
     }
 
