@@ -36,7 +36,8 @@ Item {
         // The summary's full width against the room beside the title.
         readonly property bool stacked: root.summary.length > 0
             && summaryText.implicitWidth > width - (14 + 16 + 10 + titleText.implicitWidth + 16 + 14)
-        height: (root.card ? 54 : 46) + (stacked ? 14 : 0)
+        // Under the title, a summary longer than the line wraps: the header grows a line for each.
+        height: (root.card ? 54 : 46) + (stacked ? 14 + summaryText.height * (1 - 1 / Math.max(1, summaryText.lineCount)) : 0)
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: root.expanded = !root.expanded
@@ -86,6 +87,7 @@ Item {
                 horizontalAlignment: header.stacked ? Text.AlignLeft : Text.AlignRight
                 textFormat: Text.PlainText
                 text: root.summary
+                wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall + 1

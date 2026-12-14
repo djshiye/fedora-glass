@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
+import subprocess
+import sys
 import zipfile
 
 import pytest
@@ -168,22 +171,34 @@ def test_obsidian_plan(fake_env, tmp_path):
 
 
 # ---- qBittorrent and Prism ----------------------------------------------------------------------------
+# Run in a Python of its own: an app test earlier in the same process (the GUI job mixes
+# them) leaves a QGuiApplication, which cannot hold widgets, and Qt aborts the whole process.
+_QT_OK = """
+import json, sys
+from PySide6 import QtWidgets as qtw
+from PySide6.QtCore import qInstallMessageHandler
+msgs = []
+qInstallMessageHandler(lambda t, c, m: msgs.append(m))
+app = qtw.QApplication([])
+w = qtw.QWidget()
+lay = qtw.QVBoxLayout(w)
+for kind in (qtw.QPushButton, qtw.QLineEdit, qtw.QComboBox, qtw.QTabBar, qtw.QProgressBar, qtw.QMenuBar):
+    lay.addWidget(kind())
+w.setStyleSheet(sys.stdin.read())
+w.show()
+app.processEvents()
+qInstallMessageHandler(None)
+print(json.dumps([m for m in msgs if "parse" in m.lower()]))
+"""
+
+
 def _qt_ok(qss: str) -> list[str]:
     """Polish real widgets with the sheet; Qt warns "Could not parse stylesheet" on bad syntax."""
-    qtw = pytest.importorskip("PySide6.QtWidgets")
-    from PySide6.QtCore import qInstallMessageHandler
-    msgs: list[str] = []
-    qInstallMessageHandler(lambda t, c, m: msgs.append(m))
-    app = qtw.QApplication.instance() or qtw.QApplication([])
-    w = qtw.QWidget()
-    lay = qtw.QVBoxLayout(w)
-    for kind in (qtw.QPushButton, qtw.QLineEdit, qtw.QComboBox, qtw.QTabBar, qtw.QProgressBar, qtw.QMenuBar):
-        lay.addWidget(kind())
-    w.setStyleSheet(qss)
-    w.show()
-    app.processEvents()
-    qInstallMessageHandler(None)
-    return [m for m in msgs if "parse" in m.lower()]
+    pytest.importorskip("PySide6.QtWidgets")
+    r = subprocess.run([sys.executable, "-I", "-c", _QT_OK], input=qss, capture_output=True, text=True,
+                       timeout=120, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+    assert r.returncode == 0, r.stderr[-2000:]
+    return json.loads(r.stdout.strip().splitlines()[-1])
 
 
 @pytest.mark.parametrize("dark,frost", CASES)

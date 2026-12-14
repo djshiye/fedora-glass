@@ -72,15 +72,23 @@ def conf_del(text: str, key: str) -> str:
                    if not ((m := _CONF.match(ln.rstrip("\r\n"))) and m.group(1) == key))
 
 
-_OUR_NAMES = ("fedora-glass", "fedora glass", "fedoraglass", "liquid-glass", "liquid glass",
-              "liquidglass")
+# The values Apply sets in another app's settings, now and under the old name (Liquid Glass):
+# VS Code's "Fedora Glass Dark" and "Fedora Glass Light", Ptyxis's palette "Fedora Glass",
+# Kvantum's FedoraGlass, the fedora-glass of btop, micro and Prism, Vencord's
+# liquid-glass.theme.css, and qBittorrent's theme in our own folder.
+_OURS = re.compile(r"(fedora|liquid)[- ]?glass( dark| light)?(\.theme)?(\.css)?", re.IGNORECASE)
+_OUR_FILE = re.compile(r".*/(fedora|liquid)-glass/qbittorrent/config\.json")
 
 
 def _names_us(value) -> bool:
     """A value that points at our own theme. Before 1.5.7 a second Apply could store a copy
-    that already held our keys as the original; such a value never goes back."""
-    text = value if isinstance(value, str) else json.dumps(value)
-    return any(n in text.lower() for n in _OUR_NAMES)
+    that already held our keys as the original; such a value never goes back. Only the whole
+    value counts: a theme of the user's that merely carries the name (someone else's
+    "Liquid Glass Pro") is theirs, and goes back."""
+    if not isinstance(value, str):
+        return False
+    text = value.strip().strip("'\"").strip()
+    return bool(_OURS.fullmatch(text) or _OUR_FILE.fullmatch(text))
 
 
 def unmerge(current: str, original: str | None, spec) -> str | None:

@@ -633,6 +633,9 @@ def _forget(state_dir: str) -> None:
 
 
 def main(argv: list[str]) -> int:
+    # pkexec and sudo keep the caller's umask: under 077 the state folder came out 0700, and
+    # the app (which reads it as the person) said the glass was off while it was on.
+    os.umask(0o022)
     cmd = argv[1] if len(argv) > 1 else ""
     try:
         if cmd == "status" and len(argv) == 2:

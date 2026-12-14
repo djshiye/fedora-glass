@@ -312,11 +312,15 @@ fi
 %systemd_user_post liquid-glass-watch.service
 
 %preun -n liquid-glass
+# When fedora-glass replaces this package, nothing is taken off: the look, the login
+# screen glass and the watcher stay (systemd's step would turn the watcher off for everyone
+# and stop it in every running session, and nothing starts it again before a log out).
+# The file below is only in the fedora-glass package, whose files are installed before
+# this runs. Without it, this package is simply being removed, and it undoes everything
+# the same way fedora-glass does.
+if [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then
 %systemd_user_preun liquid-glass-watch.service
-# When fedora-glass replaces this package, nothing is taken off: the look and the login
-# screen glass stay. The file below is only in the fedora-glass package, whose files are
-# installed before this runs. Without it, this package is simply being removed, and it
-# undoes everything the same way fedora-glass does.
+fi
 if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then
 %{fg_remove_steps}
 fi

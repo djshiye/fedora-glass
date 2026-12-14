@@ -16,6 +16,7 @@ import platform
 import re
 import socket
 from pathlib import Path
+from urllib.parse import unquote
 
 from . import __version__
 
@@ -144,6 +145,8 @@ def _wallpaper_paths(env) -> list[str]:
                 out.append(v)
                 if v.startswith("file://"):
                     out.append(v[len("file://"):])
+                    # As a log writes the path: GNOME keeps a URI, with %20 for each space.
+                    out.append(unquote(v[len("file://"):]))
     return out
 
 

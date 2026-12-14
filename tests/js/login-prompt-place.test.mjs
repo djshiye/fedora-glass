@@ -1,5 +1,5 @@
 // Where the glass login card stands on each GNOME's own layout of the password prompt
-// (50, 51.0 and 51.1, as the fake greeter lays it out), with GNOME's theme and with a theme
+// (50, 51.0, 51.1 and 51.2, as the fake greeter lays it out), with GNOME's theme and with a theme
 // of someone else's on top: the card in the middle of the screen, and the big clock staying
 // where it is when a user is picked.
 import assert from 'node:assert/strict';
@@ -134,8 +134,38 @@ test('GNOME 51.1: the card stands in the middle of the screen, and the clock sta
     g.ext.disable();
 });
 
+test('GNOME 51.2: the bottom of the name at the middle: the card stands in the middle, and the clock stays when a user is picked', async () => {
+    for (const [screen, textScale] of [[1080, 1], [1152, 1], [1440, 1], [1152, 1.25], [1080, 1.5]]) {
+        const what = `${screen} px, text ${textScale}`;
+        const g = await started({gnome: '51.2', screen, textScale});
+        const listClock = g.top.y;
+        const seen = g.pick();
+        assert.ok(Math.abs(seen.cardMiddle - screen / 2) <= 1, `${what}: card middle ${seen.cardMiddle}`);
+        assert.equal(seen.clock, listClock, `${what}: the clock stays`);
+        assert.equal(g.back(), listClock, `${what}: and stays going back`);
+        assert.equal(g.loads(), 1, `${what}: GNOME's own theme: nothing to set again`);
+        assert.deepEqual(logged, []);
+        const p = place();
+        assert.deepEqual([p.top - p.wanted, p.follows, p.again, p.first, p.way, p.screen, p.scale, p.text],
+            [0, true, 0, 0, 'aligned', screen, 1, textScale], `${what}: ${said[0]}`);
+        assert.equal(String(p.margin), margin(g.fake), `${what}: the margin said is the one in the stylesheet`);
+        g.ext.disable();
+    }
+    // As short as the screen of the real-boot check (800 px), where GNOME 50's way (all this
+    // add-on knew) put the prompt 47 px too low and set it again 4 times in vain: right at the
+    // first look, and clear of the clock.
+    const g = await started({gnome: '51.2', screen: 800});
+    const listClock = g.top.y;
+    assert.equal(g.pick().clock, listClock, 'the clock stays');
+    assert.equal(g.loads(), 1, 'nothing to set again');
+    const p = place();
+    assert.deepEqual([p.top - p.wanted, p.follows, p.again, p.first, p.way], [0, true, 0, 0, 'aligned'], said[0]);
+    assert.ok(p.top >= g.top.y + g.top.height, `under the clock: ${said[0]}`);
+    g.ext.disable();
+});
+
 test('a theme of someone else\'s: what is seen sets the place, the card is in the middle and the clock stays from then on', async () => {
-    for (const gnome of ['51.1', '51.0', '50']) {
+    for (const gnome of ['51.2', '51.1', '51.0', '50']) {
         for (const [screen, textScale] of [[1080, 1], [1152, 1], [1152, 1.25]]) {
             const what = `GNOME ${gnome}, ${screen} px, text ${textScale}`;
             const g = await started({gnome, screen, textScale, foreign: true});
@@ -149,7 +179,8 @@ test('a theme of someone else\'s: what is seen sets the place, the card is in th
             assert.deepEqual(logged, []);
             // Said once, after it was set again: where it stands now is where it is wanted.
             const p = place();
-            assert.deepEqual([p.follows, p.again, p.way], [true, 1, {'51.1': 'offset', '51.0': 'fixedTop', '50': 'centred'}[gnome]],
+            assert.deepEqual([p.follows, p.again, p.way],
+                [true, 1, {'51.2': 'aligned', '51.1': 'offset', '51.0': 'fixedTop', '50': 'centred'}[gnome]],
                 `${what}: ${said[0]}`);
             assert.ok(Math.abs(p.top - p.wanted) <= 1, `${what}: ${said[0]}`);
             // ...and how far off it stood at the first look: that tells a theme's own sizes (a
@@ -181,7 +212,7 @@ test('GNOME 50 and 51.0 with their own theme: today\'s margins, and nothing set 
 test('the field comes a moment after the prompt, when GDM asks its question: looked at only then, and nothing set again', async () => {
     // On a real login screen the back button stands alone in the field's row at first, and it
     // is shorter than the field; GNOME 51's row is taller than both. Neither sets the place.
-    for (const gnome of ['51.1', '51.0', '50']) {
+    for (const gnome of ['51.2', '51.1', '51.0', '50']) {
         for (const textScale of [1, 1.25]) {
             const what = `GNOME ${gnome}, text ${textScale}`;
             const g = await started({gnome, textScale});
@@ -204,7 +235,7 @@ test('the field comes a moment after the prompt, when GDM asks its question: loo
 });
 
 test('a theme of someone else\'s with the field coming later: the place is set once the field is there', async () => {
-    for (const gnome of ['51.1', '51.0', '50']) {
+    for (const gnome of ['51.2', '51.1', '51.0', '50']) {
         const what = `GNOME ${gnome}`;
         const g = await started({gnome, foreign: true});
         g.pick({ask: false});

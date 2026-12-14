@@ -8,6 +8,7 @@ version does, and are written back on save, so going back a version loses nothin
 from __future__ import annotations
 
 import contextlib
+import errno
 import fcntl
 import json
 import math
@@ -371,7 +372,9 @@ class Settings:
         s.tint_own = s.tint_own if _is_hex(s.tint_own) else ""
         if not (s.accent_own in ("", "system") or s.accent_own in GNOME_ACCENTS or _is_hex(s.accent_own)):
             s.accent_own = ""
-        s.wallpaper_match = _CONTROL.sub("", s.wallpaper_match)[:4096] if isinstance(s.wallpaper_match, str) else ""
+        # A picture's key is its path and more (wallcolour.picture_key has no control characters
+        # either): a path can be 4096 bytes long, so the cap leaves room for the rest.
+        s.wallpaper_match = _CONTROL.sub("", s.wallpaper_match)[:8192] if isinstance(s.wallpaper_match, str) else ""
         # ---- day and night looks ----
         for k in ("look_for_light", "look_for_dark"):
             if not is_look_id(getattr(s, k)):
@@ -658,7 +661,17 @@ def _read(path: Path) -> dict | None:
 def _locked(path: Path) -> Iterator[None]:
     """One writer of settings.json at a time: save() and the step that moves a damaged file
     aside (the app and the watcher both do that). Plain reads don't take it."""
-    fd = os.open(path.with_name(f".{path.name}.lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    lock = path.with_name(f".{path.name}.lock")
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
+    try:
+        fd = os.open(lock, flags, 0o600)
+    except OSError as e:
+        if e.errno != errno.ELOOP:
+            raise
+        # A link in its place (a dotfiles tool) is never the lock, and was never ours to
+        # follow: it goes and a file of our own takes its place, as with Apply's own lock.
+        lock.unlink()
+        fd = os.open(lock, flags, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         yield
@@ -820,7 +833,7 @@ def _from_dict(raw: dict) -> Settings:
     data = {k: v for k, v in raw.items() if k in known}
     try:
         return Settings(**data).normalized()
-    except (TypeError, ValueError, OverflowError):
+    except (TypeError, ValueError, OverflowError, RecursionError):
         pass
     # One damaged value (a hand edit, a half-written file) costs only that setting, not all
     # of them: the next Apply would otherwise save the defaults over the user's choices.
@@ -828,7 +841,7 @@ def _from_dict(raw: dict) -> Settings:
     for k, v in data.items():
         try:
             Settings(**{**good, k: v}).normalized()
-        except (TypeError, ValueError, OverflowError):
+        except (TypeError, ValueError, OverflowError, RecursionError):
             continue
         good[k] = v
     return Settings(**good).normalized()
@@ -854,7 +867,7 @@ def _keep_newer(out: dict, before: dict) -> dict:
         raw, default = before[k], getattr(Settings, k)
         try:
             read_as = getattr(Settings(**{k: raw}).normalized(), k)
-        except (TypeError, ValueError, OverflowError):
+        except (TypeError, ValueError, OverflowError, RecursionError):
             continue
         if isinstance(raw, (str, int)) and not isinstance(raw, bool) and raw != default and \
                 read_as == default and out.get(k) == default:

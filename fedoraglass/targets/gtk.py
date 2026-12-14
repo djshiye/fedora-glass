@@ -89,8 +89,40 @@ def kept_theme_is_dark(env: Env) -> bool | None:
     return None
 
 
+_GTK_THEME = "org.gnome.desktop.interface||gtk-theme"
+
+
+def _picked_since_apply(env: Env) -> bool:
+    """Whether the GTK 3 theme in use is one the user picked (in Tweaks) after an Apply set
+    adw-gtk3. An automatic Apply leaves it (own_apply_only, see Gtk3.plan), as the engine
+    tells: the theme differs from the one Fedora Glass set last."""
+    from ..engine import Backup, BackupUnreadable     # not at the top: the engine loads the targets
+    try:
+        e = Backup(env).data["gsettings"].get(_GTK_THEME)
+    except BackupUnreadable:
+        return False
+    return isinstance(e, dict) and Backup.changed_since(env, _GTK_THEME, e)
+
+
 GEDIT = "org.gnome.gedit.preferences.editor"
 _GEDIT_KEYS = {True: "style-scheme-for-dark-theme-variant", False: "style-scheme-for-light-theme-variant"}
+
+
+def _gedit_own(env: Env, key: str) -> str | None:
+    """gedit's own scheme in `key`. While the key still holds the scheme an earlier Apply
+    copied there (for a GTK 3 theme of the other darkness then), that is the one it had
+    before: the GReset in gedit_scheme puts it back only when the actions run, and the
+    copy made now must not be the other darkness's scheme again."""
+    now = env.gsettings_get(GEDIT, key)
+    from ..engine import Backup, BackupUnreadable     # not at the top: the engine loads the targets
+    try:
+        e = Backup(env).data["gsettings"].get(f"{GEDIT}||{key}")
+    except BackupUnreadable:
+        return now
+    if isinstance(e, dict) and e.get("target") == "gtk3" and "ours" in e and e["ours"] == now \
+            and isinstance(e.get("value"), str):
+        return e["value"]
+    return now
 
 
 def gedit_scheme(env: Env, dark: bool | None) -> list[Action]:
@@ -102,7 +134,7 @@ def gedit_scheme(env: Env, dark: bool | None) -> list[Action]:
     that follows the desktop) puts gedit's choice back; a choice the user makes later stays."""
     if dark is None:
         return [GReset(GEDIT, k) for k in _GEDIT_KEYS.values()]
-    want = env.gsettings_get(GEDIT, _GEDIT_KEYS[dark])
+    want = _gedit_own(env, _GEDIT_KEYS[dark])
     if not want:
         return []                   # gedit is not installed
     other = _GEDIT_KEYS[not dark]
@@ -138,7 +170,10 @@ class Gtk3(Target):
 
     def plan(self, ctx: Context) -> list[Action]:
         t = ctx.tokens
-        if (kept := find_adw_gtk3(ctx.env) is None):
+        # Kept: no adw-gtk3 to set, or a theme the user picked after Apply that an automatic
+        # Apply (the watcher's light/dark switch) leaves; up to 1.7.16 that one got the
+        # desktop's sheet, a light glass sheet on Orchis-Dark after a switch to light.
+        if (kept := find_adw_gtk3(ctx.env) is None or (ctx.auto and _picked_since_apply(ctx.env))):
             # The user's own GTK 3 theme stays selected and keeps drawing tabs, entries and
             # the rest, so our sheet must match its darkness, not the desktop's light/dark.
             if (dark := kept_theme_is_dark(ctx.env)) is not None:

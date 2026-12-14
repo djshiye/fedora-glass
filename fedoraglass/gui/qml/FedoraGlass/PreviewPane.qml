@@ -53,8 +53,15 @@ Item {
         const pop = sc === "quicksettings" || sc === "calendar" ? preview.partItem(sc) : null
         // The start menu sits at the left edge: show it whole, the windows beside it.
         const fx = pop ? (pop.x + pop.width / 2) / Math.max(0.01, preview.s)
-                 : preview.menuOpen ? 0 : 1000
+                 : preview.menuOpen ? 0 : sc === "desktop" ? deskX : 1000
         return Qt.point(fx, preview.topBar ? 0 : 1080)
+    }
+    // Else the middle of the desktop, but with the view's left edge never inside the Files
+    // window's names ("ktop", "okumente"): it starts where the window's content starts (x 370:
+    // the window is at x 120 with a 250 px sidebar), or before the window when it would cut the sidebar.
+    readonly property real deskX: {
+        const half = viewW / 2 / scale_, left = 1000 - half
+        return (left > 370 ? 370 : left > 100 ? 100 : left) + half
     }
     // Dragging moves the view by this much (preview px), until the next scene or zoom.
     property real panX: 0

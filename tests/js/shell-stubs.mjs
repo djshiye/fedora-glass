@@ -29,7 +29,7 @@ const STUBS = {
         KeyBindingAction: {SWITCH_GROUP: 27, SWITCH_GROUP_BACKWARD: 28, SWITCH_APPLICATIONS: 25, SWITCH_APPLICATIONS_BACKWARD: 26},
         WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4}};`,
     'gi/Clutter': `export default {EVENT_PROPAGATE: false, ActorAlign: {START: 1, CENTER: 3}, Orientation: {HORIZONTAL: 0, VERTICAL: 1},
-        EventType: {MOTION: 3, ENTER: 4, LEAVE: 5, BUTTON_PRESS: 6},
+        EventType: {MOTION: 3, ENTER: 4, LEAVE: 5, BUTTON_PRESS: 6}, ScrollDirection: {UP: 0, DOWN: 1, LEFT: 2, RIGHT: 3, SMOOTH: 4},
         Event: {add_filter: (_stage, fn) => globalThis.fake.filters.add(fn),
             remove_filter: id => globalThis.fake.filters.remove(id)},
         ActorBox: class { constructor(b) { Object.assign(this, b); } },

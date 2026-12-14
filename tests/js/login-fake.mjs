@@ -262,17 +262,22 @@ export function makeTimers() {
 
 // What GNOME's prompt shows with its own theme (as the add-on's promptPlace counts it, px at
 // the usual text size and per unit of text scale), the room it keeps under the field, and
-// the fixed height GNOME 51.1's theme gives it.
+// the fixed height GNOME 51.1's theme gives it. GNOME 51.2's theme makes that a most, not a
+// height; its header is the user well (the avatar, the gap under it and the name with the
+// room under the name), as tall as real GNOME 51.2 login screens showed it (188 px at the
+// usual text size).
 const PROMPT = {
     '50': {fixed: 144, text: 92, room: 67},
     '51.0': {fixed: 144, text: 96, room: 74},
     '51.1': {fixed: 153, text: 96, room: 74, height: 550},
+    '51.2': {fixed: 153, text: 96, room: 74, header: {fixed: 144, text: 44}},
 };
 
 /**
  * A fresh greeter. dialog: false = the login dialog is not made yet. gnome: whose login
- * dialog, '51.0' (a fixed top for the prompt), '50' (centred: also gnome50) or '51.1'
- * (centred by the fixed height its theme gives the prompt, 50 px lower).
+ * dialog, '51.0' (a fixed top for the prompt), '50' (centred: also gnome50), '51.1'
+ * (centred by the fixed height its theme gives the prompt, 50 px lower) or '51.2' (the
+ * bottom of the prompt's header, the user well, at the middle).
  *
  * layout: the prompt is laid out as that GNOME does, each time a stylesheet comes or goes
  * (and fake.relayout()), with the margin our stylesheet asks for; otherwise it stays where
@@ -385,6 +390,12 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
             _bannerView: null});
         if (gnome === '51.0')
             d._getFixedTopActorAllocation = () => null;
+        if (gnome === '51.2') {
+            // As loginDialog.js and authPrompt.js of GNOME 51.2 have them (the add-on only
+            // asks whether they are there: layOut does what they do).
+            d._getAuthPromptAllocation = () => null;
+            prompt.getYAlignmentOffset = () => prompt._userWell.height;
+        }
         if (PROMPT[gnome].height)
             prompt.themeHeight = PROMPT[gnome].height * ctx.scale_factor;
         d._userList._box = new Actor();
@@ -417,9 +428,11 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
  * Where GNOME puts its prompt and what is in it, with the margin of our stylesheet (when it
  * is loaded), as loginDialog.js of that GNOME does: 51.0 from a fixed top 275 px above the
  * middle; 50 centred by its natural height, the margin included; 51.1 centred by the theme's
- * fixed height (or more, should what it shows need more) and the margin, 50 px lower. GNOME
- * rounds down and gives a centred prompt no more than the screen's height; St puts the
- * margin on the actor, and Clutter lays it out under the margin.
+ * fixed height (or more, should what it shows need more) and the margin, 50 px lower; 51.2
+ * centred by its natural height and the margin as 50, and then moved so that the bottom of
+ * its header (the user well, right under the margin) stands at that centre, never above the
+ * screen's top. GNOME rounds down and gives a centred prompt no more than the screen's height;
+ * St puts the margin on the actor, and Clutter lays it out under the margin.
  */
 function layOut(fake, d, gnome, {foreign, ignoreMargin}) {
     const prompt = d._authPrompt, g = PROMPT[gnome], s = fake.themeContext.scale_factor;
@@ -437,8 +450,18 @@ function layOut(fake, d, gnome, {foreign, ignoreMargin}) {
     const box = Math.max((g.height ?? 0) * s, content + room);
     // Centred, GNOME gives it no more than the screen's height, the margin included.
     const given = Math.min(placed + box, m.height);
-    const top = gnome === '51.0' ? Math.floor(mid - 275) + placed
-        : Math.floor(mid - given / 2) + (gnome === '51.1' ? 50 : 0) + placed;
+    // GNOME 51.2's header: the avatar, the gap under it and the name (a theme of someone
+    // else's: a smaller avatar and a bigger name).
+    const header = g.header ? (g.header.fixed + g.header.text * ts + (foreign ? 26 - 16 : 0)) * s : 0;
+    let top;
+    if (gnome === '51.0') {
+        top = Math.floor(mid - 275) + placed;
+    } else if (gnome === '51.2') {
+        const centre = Math.floor(mid - given / 2) + given / 2;
+        top = Math.max(m.y, Math.floor(centre - header)) + placed;
+    } else {
+        top = Math.floor(mid - given / 2) + (gnome === '51.1' ? 50 : 0) + placed;
+    }
     const set = (a, y, height) => Object.assign(a, {y, height});
     // The field's row. GNOME 51's theme makes it 4em tall whatever is in it and keeps the
     // field in its middle: half an em of the row (7 px at the usual text size) above the
@@ -449,7 +472,7 @@ function layOut(fake, d, gnome, {foreign, ignoreMargin}) {
     const fieldTop = top + content - field;
     prompt.margin_top = M;
     set(prompt, top, gnome === '51.0' ? box : given - placed);
-    set(prompt._userWell, top, content - field - 16 * s);
+    set(prompt._userWell, top, gnome === '51.2' ? header : content - field - 16 * s);
     set(prompt._userWell.get_first_child(), top, avatar);
     set(prompt._inputWell, fieldTop - half, half + field + room);
     set(prompt._mainBox, fieldTop - half, half + field + half);

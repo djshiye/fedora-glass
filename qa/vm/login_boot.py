@@ -70,6 +70,10 @@ PROMPT_FIRST_OFF_AT_MOST = 8
 # ...and this many px once the add-on has set it right. Where it wants the prompt is the add-on's
 # own word: this only says that it got the prompt there.
 PROMPT_OFF_AT_MOST = 4
+# The add-on says so as the user is picked, but a busy VM's journal can have the line only a
+# while later (an Arch VM, read 2 s after the login, had no line of GNOME Shell's at all since
+# the step began). Looked for this many seconds more before the add-on counts as silent.
+PROMPT_SAID_WITHIN = 20
 
 # Fedora Glass's two background helpers for a person's own session: the watcher that follows
 # dark and light, and the step that brings the glass up to date before GNOME Shell starts.
@@ -1371,6 +1375,7 @@ class Lane:
         """Where GNOME's password prompt stood under the glass card at this login, in the
         add-on's own words from the greeter's journal: it looks once each time the login
         screen is built, when the field shows, and a user who logged in has seen the field.
+        A line not in the journal yet is waited for, PROMPT_SAID_WITHIN s at most.
         The step fails when the add-on said nothing, or something this cannot read; when it
         gave the prompt GNOME's own place back; when the prompt stood more than
         PROMPT_FIRST_OFF_AT_MOST px off at a first look; when it stands more than
@@ -1378,8 +1383,16 @@ class Lane:
         add-on in the journal. On a pass the Note column says how often it was set again."""
         step = self.cur_step or "login"
         journal = self.shell_journal()
-        errs = self.addon_errors_in(journal)
         places, unread = prompt_places(journal)
+        start = time.monotonic()
+        while not (places or unread) and time.monotonic() - start < PROMPT_SAID_WITHIN:
+            time.sleep(2)
+            journal = self.shell_journal()
+            places, unread = prompt_places(journal)
+        if time.monotonic() > start:
+            log(f"  waited {int(time.monotonic() - start)} s for the add-on's line on the prompt's place to reach the journal"
+                + ("" if places or unread else ": it never came"))
+        errs = self.addon_errors_in(journal)
         for line in unread:
             log(f"  the add-on says, and this cannot read it: {line[:300]}")
         for p in places:

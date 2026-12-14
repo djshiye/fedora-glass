@@ -91,22 +91,28 @@ Card {
         // Minimize, maximize and close: the same style in every app, GNOME's frames for X11
         // apps and this app's own window.
         Item {
+            id: buttonsRow
             width: parent.width
-            height: 44
+            // Beside the label while every style's name fits there with room around it; under
+            // the label when not (German, Spanish, a narrower window), so no name runs into the next.
+            readonly property bool stacked: buttonsChoice.neededWidth > width - 170
+            height: stacked ? buttonsLabel.height + 8 + buttonsChoice.height : 44
             Text {
-                width: 170 - 12
+                id: buttonsLabel
+                y: buttonsRow.stacked ? 0 : (parent.height - height) / 2
+                width: buttonsRow.stacked ? parent.width : 170 - 12
                 text: qsTr("Window buttons")
                 color: Theme.text
                 font.pixelSize: Theme.fsBody
                 font.weight: Font.Medium
                 elide: Text.ElideRight
-                anchors.verticalCenter: parent.verticalCenter
             }
             Segmented {
+                id: buttonsChoice
                 objectName: "windowButtons"
-                x: 170
-                width: parent.width - 170
-                anchors.verticalCenter: parent.verticalCenter
+                x: buttonsRow.stacked ? 0 : 170
+                y: buttonsRow.stacked ? buttonsLabel.height + 8 : (parent.height - height) / 2
+                width: parent.width - x
                 compact: true
                 value: Backend.windowButtons
                 model: [

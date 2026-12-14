@@ -549,7 +549,9 @@ def test_the_old_name_package_undoes_only_when_it_is_removed_alone(tmp_path, arg
     spec = _spec()
     bodies = []
     for header in ("%preun -n liquid-glass", "%postun -n liquid-glass"):
-        text = "\n".join(x for x in _section(spec, header).splitlines() if not x.startswith(("%systemd", "#")))
+        # systemd's macros stand as a no-op (tests/test_bug_hunt_2_packaging.py runs them)
+        text = "\n".join(":" if x.startswith("%systemd") else x for x in _section(spec, header).splitlines()
+                         if not x.startswith("#"))
         bodies.append(_expand(text))
     log = tmp_path / "log"
     libexec, var, mark = tmp_path / "libexec", tmp_path / "var", tmp_path / "usr-lib-fedora-glass/main-package"

@@ -486,7 +486,9 @@ SettingsPage {
             width: pills.width
             height: visible ? pills.height : 0
         },
-        Row {
+        // Lock now goes under Play unlock when both don't fit beside each other (French, German).
+        Flow {
+            width: parent.width
             spacing: 8
             LgButton {
                 objectName: "playUnlock"

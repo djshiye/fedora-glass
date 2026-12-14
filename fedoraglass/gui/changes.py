@@ -328,6 +328,9 @@ def _target_rows(now: Settings, was: Settings, names: dict[str, str]) -> list[di
 # into them, and switching it back on left "2 changes not applied yet" up to 1.7.8).
 LOGIN_OWN = ("login_blur", "login_dim", "login_tint", "login_card", "login_clock", "login_battery",
              "login_message")
+# Dash to Panel's own: without it they have no control in the app and change nothing, so a
+# look shared from a PC with Dash to Panel doesn't bring changes nobody can see or put back.
+DTP_OWN = ("panel_style", "panel_margin", "hover_glide")
 
 
 def change_rows(now: Settings, was: Settings, *, has_dash_to_panel: bool = True,
@@ -343,6 +346,8 @@ def change_rows(now: Settings, was: Settings, *, has_dash_to_panel: bool = True,
             continue
         if k in LOGIN_OWN and now.login_match_lock and was.login_match_lock:
             continue        # the login screen takes the lock screen's: its own values do nothing
+        if k in DTP_OWN and not has_dash_to_panel:
+            continue
         a, b = getattr(now, k), getattr(was, k)
         if k == "start_on_desktop":
             a, b = now.start_on_desktop_for(has_dash_to_panel), was.start_on_desktop_for(has_dash_to_panel)

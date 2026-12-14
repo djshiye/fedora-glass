@@ -428,11 +428,34 @@ def test_a_slideshow_gives_only_a_plain_picture_file(tmp_path):
 
 def test_wallpaper_settings_are_normalized():
     s = Settings(tint_from_wallpaper="yes", accent_from_wallpaper=1, tint_own="red", accent_own="javascript:",
-                 wallpaper_match="/a\nb|1|2" + "x" * 5000).normalized()
+                 wallpaper_match="/a\nb|1|2" + "x" * 9000).normalized()
     assert s.tint_from_wallpaper is True and s.accent_from_wallpaper is True
     assert s.tint_own == "" and s.accent_own == ""
-    assert "\n" not in s.wallpaper_match and len(s.wallpaper_match) == 4096
+    assert "\n" not in s.wallpaper_match and len(s.wallpaper_match) == 8192
     assert asdict(Settings().normalized())["tint_from_wallpaper"] is False
+
+
+def test_the_key_of_a_picture_with_the_longest_path_is_kept_whole(tmp_path):
+    """A path can be 4096 bytes long: its key (path, change time, size) must survive a save,
+    or the watcher would read the picture anew on every event and never see it as matched."""
+    deep = tmp_path
+    while len(str(deep)) + 201 < 4070:
+        deep = deep / ("d" * 200)
+    deep = deep / ("d" * (4070 - len(str(deep)) - 1))
+    deep.mkdir(parents=True)
+    pic = deep / "picture.png"        # 4082 bytes: the key is longer than 4096
+    pic.write_bytes(b"x")
+    key = wallcolour.picture_key(str(pic))
+    assert len(key) > 4096
+    assert Settings(wallpaper_match=key).normalized().wallpaper_match == key
+
+
+def test_a_picture_key_holds_no_character_a_save_would_drop(tmp_path):
+    pic = tmp_path / "line\nbreak\u2028.png"
+    pic.write_bytes(b"x")
+    key = wallcolour.picture_key(str(pic))
+    assert key and "\n" not in key and "\u2028" not in key
+    assert Settings(wallpaper_match=key).normalized().wallpaper_match == key
 
 
 def test_export_works_where_chmod_is_refused(tmp_path, monkeypatch):

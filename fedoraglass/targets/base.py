@@ -130,6 +130,9 @@ class Context:
     glass_running: bool = True
     # GNOME's High Contrast switch is on (see Engine.context).
     high_contrast: bool = False
+    # Fedora Glass applies by itself (the watcher's light/dark switch, the update steps), not
+    # the user's own Apply: settings set only by their own Apply (own_apply_only) stay as is.
+    auto: bool = False
 
     def switching(self) -> tuple["Tokens", "Tokens"]:
         """(dark, light) for output that switches by itself with GNOME's light/dark setting

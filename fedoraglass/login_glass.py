@@ -582,8 +582,8 @@ def parse_profile(text: str) -> list[tuple[str, str]]:
     """A dconf profile's lines as (kind, value). Anything this does not understand fails."""
     out = []
     for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
+        line = raw.split("#", 1)[0].strip()       # dconf ends a line at a '#', as here
+        if not line:
             continue
         kind, sep, value = line.partition(":")
         value = value.strip()
@@ -875,7 +875,14 @@ def _copy_without_ours(src: str, dest: str) -> None:
             full = os.path.join(folder, name)
             if name == OUR_FILE or not os.path.isfile(full):
                 continue
-            data = _read(full, MAX_SMALL * 16)
+            try:
+                data = _read(full, MAX_SMALL * 16)
+            except PermissionError:
+                if os.geteuid() == 0:
+                    raise
+                # `status`, as the person: an admin's file only root may read (written under
+                # a strict umask) is left out of this look; root reads it before any change.
+                continue
             with open(os.path.join(dest, sub, name), "wb") as f:
                 f.write(data or b"")
 
@@ -1691,7 +1698,30 @@ def _leaving_dbs(paths: Paths) -> set[str]:
 
 def _mark_leaving(paths: Paths, dbs: set[str]) -> None:
     _make_state_dirs(paths)
-    write_atomic(paths.leaving, (json.dumps({"dbs": sorted(dbs)}) + "\n").encode())
+    try:
+        write_atomic(paths.leaving, (json.dumps({"dbs": sorted(dbs)}) + "\n").encode())
+    except OSError:
+        # A full disk has no room for a new file, but a second name for state.json takes
+        # none: the flag is there all the same, so the guard finishes this off at the next
+        # boot instead of reading state.json as "on". Its dbs then come from state.json,
+        # which stays until the off is finished.
+        if not _second_name(paths.state, paths.leaving):
+            raise
+
+
+def _second_name(path: str, name: str) -> bool:
+    """`name` made a hard link to the plain file `path` (never to a link); False when not made."""
+    try:
+        if os.path.lexists(name) or not stat.S_ISREG(os.lstat(path).st_mode):
+            return False
+        os.link(path, name, follow_symlinks=False)
+    except OSError:
+        return False
+    try:
+        _fsync_dir(os.path.dirname(name))
+    except OSError:
+        pass                                      # made: a clean restart still writes it out
+    return True
 
 
 def _off_locked(paths: Paths, reason: str | None, keep_stopped: bool = False) -> list[str]:

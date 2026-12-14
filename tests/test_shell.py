@@ -360,8 +360,17 @@ def test_glass_target_installs_extension_and_config(fake_env):
     assert not [a for a in acts if isinstance(a, GSet)]
 
 
+def blur_my_shell_keys(env):
+    """The "blur" switches of Blur my Shell's parts that overlap our glass, as Blur my Shell
+    77 has them (Dash to Panel's part has only blur-original-panel)."""
+    for part in ts.GlassEffects.BLUR_OVERLAP:
+        keys = {"blur-original-panel": "true"} if part == "dash-to-panel" else {"blur": "true"}
+        env.gs.setdefault((f"{ts.GlassEffects.BLUR_SCHEMA}.{part}", None), {}).update(keys)
+
+
 def test_glass_target_switches_off_overlapping_blur_my_shell_parts(fake_env):
     install(fake_env, ts.BLUR)
+    blur_my_shell_keys(fake_env)
     acts = ts.GlassEffects().plan(context(fake_env))
     offs = {a.schema.rsplit(".", 1)[1] for a in acts if isinstance(a, GSet) and a.key == "blur" and a.value == "false"}
     assert {"panel", "popup", "overview", "applications"} <= offs
@@ -530,6 +539,7 @@ def test_spawns_own_stylesheet_does_not_beat_the_glass_rim_and_shadow(fake_env):
 def seeded_env(env):
     """A fake gsettings store that knows every key the shell targets set."""
     install(env, ts.USER_THEME, ts.BLUR, ts.DASH_TO_PANEL, ts.ARCMENU, ts.SPAWN)
+    blur_my_shell_keys(env)
     ctx = context(env)
     for t in ts.TARGETS:
         for a in t.plan(ctx):
