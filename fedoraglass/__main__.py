@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -210,10 +211,35 @@ def cmd_revert(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+class _NoControl:
+    """A text stream that passes on no terminal control characters (lines and tabs stay)."""
+    _CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+    def __init__(self, out):
+        self._out = out
+
+    def write(self, text: str) -> int:
+        return self._out.write(self._CONTROL.sub("?", text))
+
+    def __getattr__(self, name):
+        return getattr(self._out, name)
+
+
 def cmd_on_remove(args: argparse.Namespace) -> int:
     """Run by `dnf remove fedora-glass`, as each person with a look applied (never as root),
     before the app's files go: Restore original, unless they turned that off in the app.
-    It reads the settings and changes none of them: a damaged file stays where it is."""
+    It reads the settings and changes none of them: a damaged file stays where it is.
+    What it says goes to root's terminal (undo-for-users.sh), and a problem can quote this
+    person's own files (a name in their backup's manifest): never as control sequences."""
+    out, err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = _NoControl(out), _NoControl(err)
+    try:
+        return _on_remove()
+    finally:
+        sys.stdout, sys.stderr = out, err
+
+
+def _on_remove() -> int:
     s = settings_mod.load(fix=False)
     if not s.undo_on_remove:
         print("Fedora Glass: your look stays as it is (you turned off undo on removal).")

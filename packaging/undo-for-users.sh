@@ -9,7 +9,8 @@
 #
 # Each person's run is detached from root's terminal (setsid: a new session with no
 # terminal, input from /dev/null), so nothing running as them can type into root's
-# terminal (TIOCSTI on older kernels). Its output still shows here.
+# terminal (TIOCSTI on older kernels). Its output still shows here, as plain text: on-remove
+# passes on no control characters from their files (a crafted backup manifest).
 #
 # Someone who moved their XDG folders (XDG_STATE_HOME and so on, set in
 # ~/.config/environment.d/*.conf, which is how GNOME applications get them) keeps the
