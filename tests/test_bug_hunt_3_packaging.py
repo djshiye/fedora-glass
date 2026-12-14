@@ -28,3 +28,42 @@ def test_a_code_folder_an_update_dropped_goes_with_the_removal(tree):  # noqa: F
     _run(script, "drop", str(code))         # %preun of the removal
     assert not gone.exists()
     assert _snapshot(code) == shipped, "nothing the package ships goes"
+
+
+def _uninstall(tmp_path: Path, package: str | None):
+    """./uninstall.sh in an empty home; `package`: the package manager that says the
+    fedora-glass package is installed (rpm, dpkg-query or pacman), or None."""
+    import shutil
+    bash = shutil.which("bash")
+    if bash is None or not Path("/usr/bin/python3").exists():
+        pytest.skip("the copy's own command runs /usr/bin/python3")
+    home = tmp_path / "home"
+    home.mkdir()
+    fake_bin = tmp_path / "fakebin"
+    fake_bin.mkdir()
+    (fake_bin / "systemctl").write_text("#!/bin/sh\nexit 0\n")
+    for tool in ("rpm", "dpkg-query", "pacman"):
+        said = "install ok installed" if tool == "dpkg-query" else ""
+        (fake_bin / tool).write_text(f"#!/bin/sh\nprintf '{said}'\nexit {0 if tool == package else 1}\n")
+    for p in fake_bin.iterdir():
+        p.chmod(0o755)
+    return subprocess.run([bash, str(ROOT / "uninstall.sh")], env={"HOME": str(home), "PATH": f"{fake_bin}:/usr/bin:/bin"},
+                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+
+
+@pytest.mark.parametrize("package, remove", [("rpm", "sudo dnf remove fedora-glass"),
+                                             ("dpkg-query", "sudo apt remove fedora-glass"),
+                                             ("pacman", "sudo pacman -R fedora-glass")])
+def test_uninstall_sh_says_the_package_is_still_there(tmp_path, package, remove):
+    """./uninstall.sh takes away a copy installed from the source (next to the package with
+    --alongside-package, say). The package stays, with its app and watcher: "Fedora Glass is
+    removed" alone was untrue then."""
+    r = _uninstall(tmp_path, package)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "package is still installed" in r.stdout and remove in r.stdout
+
+
+def test_uninstall_sh_without_the_package_says_it_is_removed(tmp_path):
+    r = _uninstall(tmp_path, None)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Fedora Glass is removed." in r.stdout and "still installed" not in r.stdout
