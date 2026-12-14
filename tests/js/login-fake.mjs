@@ -264,13 +264,13 @@ export function makeTimers() {
 // the usual text size and per unit of text scale), the room it keeps under the field, and
 // the fixed height GNOME 51.1's theme gives it. GNOME 51.2's theme makes that a most, not a
 // height; its header is the user well (the avatar, the gap under it and the name with the
-// room under the name), as tall as a real GNOME 51.2 login screen showed it (189 px at the
+// room under the name), as tall as real GNOME 51.2 login screens showed it (188 px at the
 // usual text size).
 const PROMPT = {
     '50': {fixed: 144, text: 92, room: 67},
     '51.0': {fixed: 144, text: 96, room: 74},
     '51.1': {fixed: 153, text: 96, room: 74, height: 550},
-    '51.2': {fixed: 153, text: 96, room: 74, header: {fixed: 144, text: 45}},
+    '51.2': {fixed: 153, text: 96, room: 74, header: {fixed: 144, text: 44}},
 };
 
 /**

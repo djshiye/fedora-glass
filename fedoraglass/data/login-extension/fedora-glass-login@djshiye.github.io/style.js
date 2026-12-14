@@ -156,10 +156,11 @@ const PROMPT_FIXED = {fixedTop: 144, centred: 144, offset: 153, aligned: 153};
 const PROMPT_TEXT = {fixedTop: 96, centred: 92, offset: 96, aligned: 96};
 const PROMPT_ROOM = {fixedTop: 74, centred: 67, offset: 74, aligned: 74};
 // GNOME 51.2's header, from the avatar's top to the bottom of its user well: the avatar and
-// the gap under it, and the name with the room under it (45 px at the usual font, as a real
-// GNOME 51.2 login screen showed it, times the text scaling factor).
+// the gap under it, and the name with the room under it (44 px at the usual font, times the
+// text scaling factor). Real GNOME 51.2 login screens put what the prompt shows 212 px less
+// than the margin under the middle (211 where GNOME's rounding goes the other way): 188.
 const HEADER_FIXED = 144;
-const HEADER_TEXT = 45;
+const HEADER_TEXT = 44;
 // The room GNOME 51.0's own theme keeps above its prompt, in px (GNOME 50, 51.1 and 51.2: none).
 const OWN_MARGIN = 80;
 
