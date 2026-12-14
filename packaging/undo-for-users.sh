@@ -23,6 +23,12 @@
 # expanded and anything else with a $, a backtick or a control character, or a value
 # that is not an absolute path, is ignored.
 #
+# People are found three ways, as one source alone misses some: everyone the system lists
+# (getent), everyone logged in now (loginctl), and the owner of each home folder. Domain
+# users (SSSD, winbind) are not listed by default, so they are found the other two ways.
+# A systemd-homed person who is logged out has a locked home: nothing of theirs can be
+# read or put back, and root is told so.
+#
 # It never stops the removal: a problem is reported and the backup is kept.
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 LC_ALL=C
@@ -30,7 +36,7 @@ export LC_ALL
 app=/usr/bin/fedora-glass
 [ -x "$app" ] || exit 0
 for tool in runuser setsid; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "Fedora Glass: $tool is missing, so your look was left as it is. Run: fedora-glass revert"; exit 0; }
+    command -v "$tool" >/dev/null 2>&1 || { echo "Fedora Glass: $tool is missing, so everyone's look was left as it is. Before removing Fedora Glass, each person can run: fedora-glass revert"; exit 0; }
 done
 
 # Run "$@" as the person $name, apart from root's terminal and with a time limit. Used for
@@ -86,12 +92,62 @@ env_value() {
 
 uid_min=$(awk '$1 == "UID_MIN" { print $2 }' /etc/login.defs 2>/dev/null)
 case "$uid_min" in ''|*[!0-9]*) uid_min=1000 ;; esac
+homes="/home /var/home"         # where home folders are looked for (see people)
 
-getent passwd | while IFS=: read -r name _pw uid _gid _gecos home _shell; do
-    case "$uid" in ''|*[!0-9]*) continue ;; esac
-    # People, not system users or nobody (65534). systemd-homed gives its people 60001 to 60513.
-    { [ "$uid" -ge "$uid_min" ] && [ "$uid" -lt 60000 ]; } || { [ "$uid" -ge 60001 ] && [ "$uid" -le 60513 ]; } || continue
-    case "$home" in /*) ;; *) continue ;; esac
+# Whether the number $1 is a person's: not a system user, not nobody (65534), not one of
+# systemd's dynamic users (61184 to 65519) or the numbers around them, nor "no user"
+# (4294967294, 4294967295). systemd-homed gives its people 60001 to 60513; domain users
+# (SSSD, winbind) are given numbers far above 65535.
+is_person() {
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$1" -ge "$uid_min" ] || return 1
+    if [ "$1" -ge 60000 ] && [ "$1" -le 65535 ]; then
+        [ "$1" -ge 60001 ] && [ "$1" -le 60513 ]
+        return
+    fi
+    [ "$1" -lt 4294967294 ]
+}
+
+# The person with number $1 as "name:uid:home", or nothing (asked by number, so a domain
+# user who is not listed is found too).
+person() {
+    is_person "$1" || return 0
+    getent passwd "$1" 2>/dev/null | awk -F: -v u="$1" '$3 == u { print $1 ":" $3 ":" $6; exit }'
+}
+
+# Everyone to check, one "name:uid:home" line each, each person once.
+people() {
+    {
+        getent passwd | while IFS=: read -r name _pw uid _gid _gecos home _shell; do
+            is_person "$uid" && printf '%s:%s:%s\n' "$name" "$uid" "$home"
+        done
+        # Logged in now (a domain user the list above leaves out).
+        if command -v loginctl >/dev/null 2>&1; then
+            timeout 10 loginctl list-users --no-legend --no-pager 2>/dev/null | while read -r uid _rest; do
+                person "$uid"
+            done
+        fi
+        # The owner of each home folder (a domain user who is logged out): only the folder
+        # itself is looked at, never into it. A folder of root's (/home/DOMAIN) is looked
+        # into once, for domain users kept a level deeper.
+        for top in $homes; do
+            [ -d "$top" ] || continue
+            for d in "$top"/* "$top"/*/*; do
+                if [ ! -d "$d" ] || [ -L "$d" ]; then continue; fi
+                case $d in "$top"/*/*) [ "$(stat -c %u -- "${d%/*}" 2>/dev/null)" = 0 ] || continue ;; esac
+                person "$(stat -c %u -- "$d" 2>/dev/null)"
+            done
+        done
+    } | awk -F: '$3 ~ /^\// && $3 != "/" && !seen[$1]++'
+}
+
+people | while IFS=: read -r name uid home; do
+    # A systemd-homed home is locked while its person is logged out: nothing in it can be
+    # read, so their look can't be put back now.
+    if [ "$uid" -ge 60001 ] && [ "$uid" -le 60513 ] && ! as_person test -d "$home"; then
+        echo "Fedora Glass: $name is logged out and their home is locked, so their look stays. Their backup is kept: installing Fedora Glass again and choosing Restore original puts it back."
+        continue
+    fi
     # The *.conf is spread by their shell, not root's; no such files just gives nothing.
     # Only the first 64 KiB, cut here as root: a file of theirs that never ends (a link to
     # /dev/urandom, a pipe) must not fill root's memory.
@@ -120,7 +176,7 @@ getent passwd | while IFS=: read -r name _pw uid _gid _gecos home _shell; do
             ${xs:+"XDG_STATE_HOME=$xs"} ${xc:+"XDG_CONFIG_HOME=$xc"} ${xk:+"XDG_CACHE_HOME=$xk"} ${xd:+"XDG_DATA_HOME=$xd"} \
             PATH=/usr/bin:/bin dbus-run-session -- "$app" on-remove </dev/null 2>/dev/null   # the private bus is chatty
     else
-        echo "Fedora Glass: $name is not logged in and dbus-run-session is missing; their look stays. They can run: fedora-glass revert"
+        echo "Fedora Glass: $name is not logged in and dbus-run-session is missing, so their look stays. Their backup is kept: installing Fedora Glass again and choosing Restore original puts it back."
         continue
     fi || echo "Fedora Glass: some of $name's look could not be put back; their backup is kept"
 done

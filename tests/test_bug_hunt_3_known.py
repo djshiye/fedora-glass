@@ -188,3 +188,99 @@ def test_a_linked_overrides_folder_of_your_own_still_gets_the_look(fake_env, tmp
     eng.apply(Settings())
     assert (other / "global").is_file() and "[Context]" in (other / "global").read_text()
     assert eng.revert() == []
+
+
+# ---- removal undoes the look of domain users and tells of locked homed homes ------------------
+
+import subprocess  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKUP = ".local/state/liquid-glass/backup/manifest.json"
+
+
+def _undo(tmp_path, people, logged_in=(), owners=None):
+    """Runs packaging/undo-for-users.sh. people: {name: (uid, listed, home or None, backup)}:
+    `listed` says whether `getent passwd` lists them (a domain user is not listed, but is
+    found by number); home None: under tmp/home/<name>; a home that is not made (backup None)
+    stands for a locked systemd-homed home. logged_in: numbers loginctl shows. owners:
+    {folder: uid} as stat says, for the home folder scan. Returns (output, people run for)."""
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    listed, every = [], []
+    for name, (uid, is_listed, home, backup) in people.items():
+        home = home or tmp_path / "home" / name
+        if backup is not None:
+            home.mkdir(parents=True, exist_ok=True)
+            if backup:
+                (home / BACKUP).parent.mkdir(parents=True)
+                (home / BACKUP).write_text("{}")
+        line = f"{name}:x:{uid}:{uid}::{home}:/bin/bash"
+        every.append(line)
+        if is_listed:
+            listed.append(line)
+    (tmp_path / "listed").write_text("\n".join(listed) + "\n")
+    (tmp_path / "every").write_text("\n".join(every) + "\n")
+    log = tmp_path / "log"
+    (bin_ / "getent").write_text(
+        "#!/bin/sh\n"
+        f'if [ -z "$2" ]; then cat {tmp_path}/listed; exit 0; fi\n'
+        f"awk -F: -v k=\"$2\" '$1 == k || $3 == k' {tmp_path}/every\n")
+    (bin_ / "loginctl").write_text("#!/bin/sh\n" + "".join(f"echo '{u} someone'\n" for u in logged_in))
+    owners = owners or {}
+    (tmp_path / "owners").write_text("".join(f"{p} {u}\n" for p, u in owners.items()))
+    (bin_ / "stat").write_text("#!/bin/sh\n"
+                               f"awk -v p=\"$4\" '$1 == p {{ print $2; f = 1 }} END {{ if (!f) print 0 }}' {tmp_path}/owners\n")
+    (bin_ / "runuser").write_text("#!/bin/sh\n"
+                                  "case $4 in cat|sh|test) shift 3; exec \"$@\" ;; esac\n"
+                                  f"echo \"$2\" >> {log}\n")
+    (bin_ / "dbus-run-session").write_text("#!/bin/sh\nexit 0\n")
+    for f in bin_.iterdir():
+        f.chmod(0o755)
+    script = (ROOT / "packaging/undo-for-users.sh").read_text()
+    for old, new in (("PATH=/usr/sbin:/usr/bin:/sbin:/bin", f"PATH={bin_}:/usr/bin:/bin"),
+                     ("app=/usr/bin/fedora-glass", f"app={bin_}/getent"),
+                     ('homes="/home /var/home"', f'homes="{tmp_path}/home"')):
+        assert old in script
+        script = script.replace(old, new)
+    run = tmp_path / "undo.sh"
+    run.write_text(script)
+    out = subprocess.run(["sh", str(run)], capture_output=True, text=True, timeout=60,
+                         env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    assert out.returncode == 0, out.stderr
+    return out.stdout, (log.read_text().split() if log.exists() else [])
+
+
+def test_removal_puts_back_the_look_of_a_logged_in_domain_user(tmp_path):
+    """SSSD and winbind don't list their users, and their numbers are far above 60513: a
+    domain user's look stayed after removal and nobody was told."""
+    out, ran = _undo(tmp_path, {"alice": (1000, True, None, True),
+                                "bob@corp": (1234500001, False, None, True)}, logged_in=[1234500001])
+    assert sorted(ran) == ["alice", "bob@corp"]
+
+
+def test_removal_finds_a_logged_out_domain_user_by_their_home_folder(tmp_path):
+    home = tmp_path / "home/CORP/carol"
+    out, ran = _undo(tmp_path, {"carol": (1234500002, False, home, True)},
+                     owners={str(tmp_path / "home/CORP"): 0, str(home): 1234500002})
+    assert ran == ["carol"]
+
+
+def test_removal_tells_root_whose_homed_home_is_locked(tmp_path):
+    out, ran = _undo(tmp_path, {"dana": (60010, True, None, None), "erin": (60011, True, None, True)})
+    assert ran == ["erin"]
+    assert "dana is logged out and their home is locked" in out
+    assert "erin" not in out.replace("checking the look for erin", "")
+
+
+def test_removal_never_runs_for_nobody_or_systemds_own_users(tmp_path):
+    out, ran = _undo(tmp_path, {"nobody": (65534, True, None, True), "dyn": (61200, True, None, True),
+                                "sys": (500, True, None, True), "frank": (1001, True, None, True)},
+                     logged_in=[65534, 61200, 0])
+    assert ran == ["frank"]
+
+
+def test_removal_checks_each_person_once_however_they_were_found(tmp_path):
+    home = tmp_path / "home/gina"
+    out, ran = _undo(tmp_path, {"gina": (1002, True, home, True)}, logged_in=[1002], owners={str(home): 1002})
+    assert ran == ["gina"]
+    assert out.count("checking the look for gina") == 1
