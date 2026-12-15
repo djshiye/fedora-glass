@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.17
+Version:        1.7.18
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,18 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Tue Dec 15 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.18-1
+- With High Contrast on, the lock screen is GNOME's own, and follows the switch as you flip it
+- A Flatpak override kept as a link to your own file (dotfiles) gets the look, and stays a link
+- Turning the glass login screen off also takes away the notes it left in GDM's folder
+- Removing Fedora Glass also puts back the look of logged-in and domain users, and says whose locked home it could not reach
+- The bug report takes out every folder and file name in your home, spaces, quotes and brackets included
+- A window closed while it is still opening with the genie is seen going
+- A taskbar icon still under the pointer after its launch bounce is lifted again
+- Paused glass keeps the Dash to Panel taskbar solid after GNOME restarts Dash to Panel
+- A slideshow wallpaper's tint follows the next picture after the clock is set back
+- Byte code for a new Python is made after a Fedora upgrade, so the app starts quickly again
+- Safer and tidier removal
 * Mon Dec 14 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.17-1
 - Apply is about four times faster, and switching between dark and light is much quicker
 - The wallpaper watcher reads new pictures in a short-lived helper and keeps much less memory
