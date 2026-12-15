@@ -358,3 +358,54 @@ def test_the_bug_report_takes_out_paths_with_quotes_brackets_and_dots_in_their_n
     there, and the rest of the names went into the report."""
     from fedoraglass.report import Scrubber
     assert Scrubber(Path("/home/alice"), user="alice", host="box")(line) == want
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="needs root to make a folder of someone else's")
+def test_a_flatpak_override_link_in_someone_elses_folder_never_edits_your_files(fake_env, tmp_path):
+    """Review of bug hunt 3: with Flatpak's overrides folder a link into a folder someone else
+    owns, a `global` link there back into one of your own files had Apply edit that file."""
+    # overrides folder is a link into someone else's folder; in it 'global' links back
+    # into a file of the victim's own in their home.
+    other = tmp_path / "other/overrides"
+    other.mkdir(parents=True)
+    victim = fake_env.home / ".config/some.ini"
+    victim.parent.mkdir(parents=True)
+    victim.write_text("[General]\nx=1\n")
+    (other / "global").symlink_to(victim)
+    os.lchown(other / "global", 4242, 4242)
+    os.chown(other, 4242, 4242)
+    d = fake_env.data / "flatpak"
+    d.mkdir(parents=True)
+    (d / "overrides").symlink_to(other)
+    _flatpak_engine(fake_env).apply(Settings())
+    assert victim.read_text() == "[General]\nx=1\n"
+
+
+def test_restore_keeps_the_flatpak_record_when_the_link_now_leads_somewhere_unsafe(fake_env, tmp_path):
+    """Review of bug hunt 3: after Apply wrote through a linked override and the person moved
+    the repo out of their home, Restore said nothing, forgot what Apply added and left the
+    grants (and Qt's Kvantum override) in every Flatpak app."""
+    repo = fake_env.home / "dotfiles/global"
+    repo.parent.mkdir(parents=True)
+    repo.write_text(MINE)
+    f = fake_env.data / "flatpak/overrides/global"
+    f.parent.mkdir(parents=True)
+    f.symlink_to(repo)
+    eng = _flatpak_engine(fake_env)
+    eng.apply(Settings())
+    applied = repo.read_text()
+    assert applied != MINE
+    # the person moves the dotfiles repo to another disk and relinks
+    moved = tmp_path / "disk/dotfiles/global"
+    moved.parent.mkdir(parents=True)
+    os.rename(repo, moved)
+    f.unlink(); f.symlink_to(moved)
+    probs = eng.revert()
+    assert probs and "Restore original" in probs[0]
+    assert moved.read_text() == applied
+    # Put back where it can be followed: the next Restore does it.
+    os.rename(moved, repo)
+    f.unlink()
+    f.symlink_to(repo)
+    assert eng.revert() == []
+    assert repo.read_text() == MINE

@@ -133,32 +133,36 @@ msgstr "La cartella {folder} è stata mantenuta perché contiene file aggiunti d
 msgid "Couldn't restore your {folder} link to {owner}: {reason}."
 msgstr "Impossibile ripristinare il collegamento di {folder} a {owner}: {reason}."
 
-#: fedoraglass/engine.py:1507
+#: fedoraglass/engine.py:1510
 msgid "Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep their own look there. Left as you set it."
 msgstr "Le tue impostazioni Flatpak tengono le app lontane da {folder}, quindi lì le app Flatpak mantengono il loro aspetto. Lasciato come l'hai impostato."
 
-#: fedoraglass/engine.py:1518
+#: fedoraglass/engine.py:1521
 msgid "Left alone because {file} is a link: Flatpak apps keep their own look."
 msgstr "Lasciato com'è perché {file} è un collegamento: le app Flatpak mantengono il loro aspetto."
 
-#: fedoraglass/engine.py:1660
+#: fedoraglass/engine.py:1523
+msgid "Not put back yet: {file} is a link that can't be followed safely now. Fix the link, then choose Restore original again."
+msgstr "Non ancora ripristinato: {file} è un collegamento che ora non si può seguire in modo sicuro. Sistema il collegamento, poi scegli di nuovo «Ripristina originale»."
+
+#: fedoraglass/engine.py:1672
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
 msgstr "Fedora Glass non può usare la sua cartella {folder} ({error}). Non è stato modificato nulla. Controlla che la cartella ti appartenga."
 
-#: fedoraglass/engine.py:1729
-#: fedoraglass/engine.py:1751
+#: fedoraglass/engine.py:1741
+#: fedoraglass/engine.py:1763
 msgid "Backup"
 msgstr "Backup"
 
-#: fedoraglass/engine.py:1787
+#: fedoraglass/engine.py:1799
 msgid "Couldn't start: {error}"
 msgstr "Impossibile avviare: {error}"
 
-#: fedoraglass/engine.py:1874
+#: fedoraglass/engine.py:1886
 msgid "Colours for other apps"
 msgstr "Colori per le altre app"
 
-#: fedoraglass/engine.py:2049
+#: fedoraglass/engine.py:2061
 msgid "missing setting {schema} {key}"
 msgstr "impostazione mancante {schema} {key}"
 

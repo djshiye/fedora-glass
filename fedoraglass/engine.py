@@ -1380,12 +1380,6 @@ def _flatpak_real(env: Env) -> Path | None:
     path = _flatpak_file(env)
     try:
         uid = os.getuid()
-        if path.is_symlink():
-            real = path.resolve(strict=True)
-            st = real.lstat()
-            if not stat.S_ISREG(st.st_mode) or st.st_uid != uid or not real.is_relative_to(env.home.resolve()):
-                return None
-            return real
         d = path.parent
         while not d.exists() and d != d.parent:
             if d.is_symlink():
@@ -1394,6 +1388,15 @@ def _flatpak_real(env: Env) -> Path | None:
         lands = d.resolve(strict=True)
         if lands != d.absolute() and lands.stat().st_uid != uid:
             return None
+        if path.is_symlink():
+            real = path.resolve(strict=True)
+            st = real.lstat()
+            # The folder it lands in must be the person's own too: whoever owns that folder
+            # could otherwise pick which of their files Apply edits.
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid != uid or not real.is_relative_to(env.home.resolve())
+                    or real.parent.stat().st_uid != uid):
+                return None
+            return real
         return path
     except (OSError, RuntimeError):
         return None
@@ -1516,6 +1519,8 @@ def _fs_folder(grant: str) -> str:
 
 
 FLATPAK_LINK = N_("Left alone because {file} is a link: Flatpak apps keep their own look.")
+# Restore could not reach a file Apply wrote through a link (the link was moved since).
+FLATPAK_LINK_KEPT = N_("Not put back yet: {file} is a link that can't be followed safely now. Fix the link, then choose Restore original again.")
 
 
 def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> list[str]:
@@ -1585,8 +1590,15 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
 def _flatpak_undo(env: Env, rec: dict) -> None:
     link = _flatpak_file(env)
     path = _flatpak_real(env)
-    if path is None or not path.is_file():
-        return          # gone, or a link that isn't safe to follow (see _flatpak_real): left as it is
+    if path is None:
+        if not os.path.lexists(link) or not (rec.get("filesystems") or rec.get("env")):
+            return      # gone, with whatever Apply put in it: nothing to put back
+        # Apply wrote through a link that now leads somewhere unsafe (the repo it led to was
+        # moved): what Apply added is still in the file it led to. Said, and the record is
+        # kept for the next Restore, rather than forgotten with the grants left in place.
+        raise ValueError(tr(FLATPAK_LINK_KEPT).format(file=_tilde(link, env.home)))
+    if not path.is_file():
+        return          # gone: nothing to put back
     cp = _flatpak_read(path)
     _set_fs(cp, [f for f in _fs_list(cp) if f not in rec.get("filesystems", [])])
     for k, old in rec.get("env", {}).items():
