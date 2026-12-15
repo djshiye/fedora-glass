@@ -214,7 +214,7 @@ def _section(spec: str, header: str) -> str:
     assert head, header
     rest = spec[head.end():]
     nxt = re.search(r"^%(?:package|description|prep|build|install|check|pre|post|preun|postun|posttrans|"
-                    r"trigger\w*|files|changelog)\b", rest, re.M)
+                    r"trigger\w*|filetrigger\w*|transfiletrigger\w*|files|changelog)\b", rest, re.M)
     return rest[:nxt.start()] if nxt else rest
 
 

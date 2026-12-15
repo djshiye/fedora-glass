@@ -7,7 +7,8 @@
 // session behind the lock (windows, the panel, notifications) is ever copied.
 // The panes take no input, no key focus and no grab. GNOME's own lock screen
 // background stays where it is, under the glass, so if anything here fails the
-// lock screen is simply GNOME's own.
+// lock screen is simply GNOME's own. With High Contrast on it is GNOME's own too:
+// no glass at all, as on the glass login screen.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -51,6 +52,11 @@ export function springCurve(bounce) {
     return [[0.3, -0.5 * b], [0.2, 1]];
 }
 
+/** High Contrast is on: solid surfaces, so no glass on the lock screen. */
+export function highContrast() {
+    return Boolean(St.Settings.get()?.high_contrast);
+}
+
 export class LockGlass {
     constructor(cfg) {
         this.cfg = cfg.lock;
@@ -80,6 +86,10 @@ export class LockGlass {
                     });
                 });
             }
+            // High Contrast switched on or off while locked: away, or back.
+            const st = St.Settings.get();
+            if (st)
+                this._signals.on(st, 'notify::high-contrast', () => this._safe(() => this._contrastChanged()));
             // GNOME swaps the Shell theme as the screen locks; keep the stylesheet in the one in use.
             this._signals.on(St.ThemeContext.get_for_stage(global.stage), 'changed', () => this._safe(() => this._loadStyle()));
             // A screen plugged in, taken away, woken up or rescaled while locked: one sheet
@@ -97,6 +107,15 @@ export class LockGlass {
         });
     }
 
+    _contrastChanged() {
+        if (this._ended)
+            return;
+        if (highContrast())
+            this._detach();
+        else
+            this._attach();
+    }
+
     _rebuild() {
         if (this._ended || !this._dialog)
             return;
@@ -112,7 +131,7 @@ export class LockGlass {
         const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
         // Only into the theme of the locked screen: as it unlocks, GNOME puts the user's
         // theme back, and that one must never keep this stylesheet.
-        const want = !this._ended && this.cfg.enabled && theme && Main.sessionMode.isLocked;
+        const want = !this._ended && this.cfg.enabled && theme && Main.sessionMode.isLocked && !highContrast();
         if (want && theme === this._theme)
             return;
         this._unloadStyle();
@@ -156,7 +175,8 @@ export class LockGlass {
 
     _attach() {
         const dialog = Main.screenShield?._dialog;
-        if (this._ended || !this.cfg.enabled || !dialog || dialog === this._dialog || !dialog._backgroundGroup)
+        if (this._ended || !this.cfg.enabled || !dialog || dialog === this._dialog || !dialog._backgroundGroup ||
+            highContrast())
             return;
         this._detach();
         this._dialog = dialog;

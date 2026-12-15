@@ -123,6 +123,17 @@ export class LockWidgets {
                     });
                 });
             }
+            // High Contrast switched on or off while locked: the widgets again, in the
+            // look that goes with it.
+            const st = St.Settings.get();
+            if (st) {
+                this._signals.on(st, 'notify::high-contrast', () => this._safe(() => {
+                    if (!this._dialog || this._ended)
+                        return;
+                    this._detach({keepHidden: this.cfg.hideNotifications});
+                    this._attach();
+                }));
+            }
             this._attach();
         });
     }
@@ -171,7 +182,8 @@ export class LockWidgets {
         // First, before any widget: one that fails can then not leave them showing.
         if (this.cfg.hideNotifications)
             this._hideNotifications(dialog);
-        const style = STYLES[this.cfg.style] ?? STYLES.chips;
+        // High Contrast: plain text, no see-through boxes behind it.
+        const style = St.Settings.get()?.high_contrast ? STYLES.plain : STYLES[this.cfg.style] ?? STYLES.chips;
         const add = (actor, index) => {
             clock.insert_child_at_index(actor, index);
             this._actors.push(actor);

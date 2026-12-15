@@ -53,7 +53,7 @@ const STUBS = {
         signal_handler_block: (obj, id) => globalThis.fake.gobject.block(obj, id),
         signal_handler_unblock: (obj, id) => globalThis.fake.gobject.unblock(obj, id),
     };`,
-    'gi/Graphene': 'export default {Point3D: class {}};',
+    'gi/Graphene': 'export default {Point3D: class {}, Point: class { constructor(p = {}) { Object.assign(this, p); } }};',
     'gi/Gio': `
         const fs = () => globalThis.fake.fs;
         class File {
@@ -61,6 +61,7 @@ const STUBS = {
             get_path() { return this.path; }
             get_basename() { return this.path.split('/').pop(); }
             get_child(name) { return new File(this.path + '/' + name); }
+            get_parent() { return new File(this.path.split('/').slice(0, -1).join('/')); }
             query_info() {
                 const f = fs().get(this.path);
                 if (!f) throw new Error('No such file');
@@ -91,7 +92,7 @@ const STUBS = {
             }
         }
         export default {
-            File: {new_for_path: p => new File(p)},
+            File: {new_for_path: p => new File(p), new_for_uri: u => new File(u)},
             FileQueryInfoFlags: {NOFOLLOW_SYMLINKS: 1}, FileType: {REGULAR: 1}, FileMonitorFlags: {WATCH_MOVES: 8},
             FileCreateFlags: {PRIVATE: 1, REPLACE_DESTINATION: 2}, FileCopyFlags: {OVERWRITE: 1},
             Settings: globalThis.fake?.Settings ?? class {},

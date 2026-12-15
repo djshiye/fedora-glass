@@ -1368,6 +1368,40 @@ def _flatpak_file(env: Env) -> Path:
     return env.data / "flatpak/overrides/global"
 
 
+def _flatpak_real(env: Env) -> Path | None:
+    """The file to read and write for the global override, or None to leave it alone.
+
+    Plain (or not there yet): itself. A link to the person's own file (dotfiles kept in a
+    repo in their home): the file it leads to, which is written in its own folder, so the
+    link stays a link. A link that leads nowhere, round in a loop, out of the home, to
+    something that isn't a plain file or to someone else's file: None. A folder on the way
+    that is a link (Flatpak's data moved to another disk) is followed only to a folder of
+    the person's own; never into someone else's."""
+    path = _flatpak_file(env)
+    try:
+        uid = os.getuid()
+        d = path.parent
+        while not d.exists() and d != d.parent:
+            if d.is_symlink():
+                return None                       # a link that leads nowhere
+            d = d.parent
+        lands = d.resolve(strict=True)
+        if lands != d.absolute() and lands.stat().st_uid != uid:
+            return None
+        if path.is_symlink():
+            real = path.resolve(strict=True)
+            st = real.lstat()
+            # The folder it lands in must be the person's own too: whoever owns that folder
+            # could otherwise pick which of their files Apply edits.
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid != uid or not real.is_relative_to(env.home.resolve())
+                    or real.parent.stat().st_uid != uid):
+                return None
+            return real
+        return path
+    except (OSError, RuntimeError):
+        return None
+
+
 def _flatpak_read(path: Path) -> configparser.RawConfigParser:
     cp = configparser.RawConfigParser(delimiters=("=",), comment_prefixes=("#",), strict=False)
     cp.optionxform = str  # keys are case-sensitive
@@ -1485,17 +1519,20 @@ def _fs_folder(grant: str) -> str:
 
 
 FLATPAK_LINK = N_("Left alone because {file} is a link: Flatpak apps keep their own look.")
+# Restore could not reach a file Apply wrote through a link (the link was moved since).
+FLATPAK_LINK_KEPT = N_("Not put back yet: {file} is a link that can't be followed safely now. Fix the link, then choose Restore original again.")
 
 
 def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) -> list[str]:
     """Add the grants of `a` to the user's global Flatpak override. Returns notes for the
     results: the folders the user's own rules keep apps away from, left so."""
-    path = _flatpak_file(env)
-    if path.is_symlink():
-        # The user's own file kept elsewhere (dotfiles in a repo), as with an app's settings
-        # file that is a link (kvantum.kvconfig): never swapped for a plain file, nor
-        # written through.
-        return [tr(FLATPAK_LINK).format(file=_tilde(path, env.home))]
+    link = _flatpak_file(env)
+    path = _flatpak_real(env)
+    if path is None:
+        # A link that leads nowhere, or out of the home, or to someone else's file: never
+        # swapped for a plain file, nor written through. (A link to the person's own file,
+        # dotfiles kept in a repo, is written through and stays a link: see _flatpak_real.)
+        return [tr(FLATPAK_LINK).format(file=_tilde(link, env.home))]
     cp = _flatpak_read(path)
     if target not in backup.data["flatpak"]:
         # Whether the file was ours to make (nothing there before, or only what another part of
@@ -1551,9 +1588,17 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
 
 
 def _flatpak_undo(env: Env, rec: dict) -> None:
-    path = _flatpak_file(env)
-    if not path.is_file() or path.is_symlink():
-        return          # gone, or the user's link (see _flatpak_apply): left as it is
+    link = _flatpak_file(env)
+    path = _flatpak_real(env)
+    if path is None:
+        if not os.path.lexists(link) or not (rec.get("filesystems") or rec.get("env")):
+            return      # gone, with whatever Apply put in it: nothing to put back
+        # Apply wrote through a link that now leads somewhere unsafe (the repo it led to was
+        # moved): what Apply added is still in the file it led to. Said, and the record is
+        # kept for the next Restore, rather than forgotten with the grants left in place.
+        raise ValueError(tr(FLATPAK_LINK_KEPT).format(file=_tilde(link, env.home)))
+    if not path.is_file():
+        return          # gone: nothing to put back
     cp = _flatpak_read(path)
     _set_fs(cp, [f for f in _fs_list(cp) if f not in rec.get("filesystems", [])])
     for k, old in rec.get("env", {}).items():
@@ -1566,7 +1611,8 @@ def _flatpak_undo(env: Env, rec: dict) -> None:
     if rec.get("absent") is True:
         # No file before Apply, and nothing left in it now: take it away rather than leave 0 bytes.
         try:
-            empty = path.is_file() and not path.is_symlink() and not path.read_bytes().strip()
+            # Never a linked file: the person's own, wherever it leads.
+            empty = path == link and path.is_file() and not path.is_symlink() and not path.read_bytes().strip()
         except OSError:
             empty = False
         if empty:

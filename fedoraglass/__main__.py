@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
 import time
+import traceback
 from dataclasses import asdict, replace
 
 from . import __version__, settings as settings_mod, wallcolour
@@ -210,10 +212,44 @@ def cmd_revert(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+class _NoControl:
+    """A text stream that passes on no terminal control characters (lines and tabs stay)."""
+    # Lone surrogates too: under surrogateescape (no UTF-8 locale) one is written as the raw
+    # byte it stands for, and 0x80-0x9f are control characters on an 8-bit terminal.
+    _CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
+
+    def __init__(self, out):
+        self._out = out
+
+    def write(self, text: str) -> int:
+        return self._out.write(self._CONTROL.sub("?", text))
+
+    def writelines(self, lines) -> None:
+        for line in lines:
+            self.write(line)
+
+    def __getattr__(self, name):
+        return getattr(self._out, name)
+
+
 def cmd_on_remove(args: argparse.Namespace) -> int:
     """Run by `dnf remove fedora-glass`, as each person with a look applied (never as root),
     before the app's files go: Restore original, unless they turned that off in the app.
-    It reads the settings and changes none of them: a damaged file stays where it is."""
+    It reads the settings and changes none of them: a damaged file stays where it is.
+    What it says goes to root's terminal (undo-for-users.sh), and a problem can quote this
+    person's own files (a name in their backup's manifest): never as control sequences."""
+    out, err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = _NoControl(out), _NoControl(err)
+    try:
+        return _on_remove()
+    except Exception:  # noqa: BLE001 - told here, while control characters are still taken out
+        traceback.print_exc()
+        return 1
+    finally:
+        sys.stdout, sys.stderr = out, err
+
+
+def _on_remove() -> int:
     s = settings_mod.load(fix=False)
     if not s.undo_on_remove:
         print("Fedora Glass: your look stays as it is (you turned off undo on removal).")
@@ -576,6 +612,9 @@ class Watcher:
         # times the slides), or None.
         self.wall_clock = time.time
         self.slide_at: float | None = None
+        # The same moment by this process's own clock, which a clock set back (a dual-boot
+        # PC put right after login, a time set by hand) doesn't move back.
+        self.slide_mono: float | None = None
         self._settings_stamp = self._stamp()
 
     def start(self) -> None:
@@ -746,12 +785,13 @@ class Watcher:
     def plan_slide(self, path: str) -> None:
         """A slideshow: when to look at it again, for its next picture (see SLIDE_MIN_S).
         Planned before its picture is read, so a slide that changes meanwhile is not missed."""
-        self.slide_at = None
+        self.slide_at = self.slide_mono = None
         if path.lower().endswith(".xml"):
             now = self.wall_clock()
             _shown, left = wallcolour.slideshow_now(path, now)
             if left is not None:
-                self.slide_at = now + max(left + 1.0, SLIDE_MIN_S)
+                wait = max(left + 1.0, SLIDE_MIN_S)
+                self.slide_at, self.slide_mono = now + wait, self.clock() + wait
 
     @staticmethod
     def _save(s, applied_at: float | None = None) -> bool:
@@ -768,10 +808,11 @@ class Watcher:
             print(f"fedora-glass watch: Fedora Glass {v} was installed; starting it", file=sys.stderr)
             return 75
         self.retry_pending()
-        if self.slide_at is not None and self.wall_clock() >= self.slide_at:
+        if self.slide_at is not None and (self.wall_clock() >= self.slide_at or self.clock() >= self.slide_mono):
             # The slideshow shows its next picture by now (the time also jumps ahead after a
-            # suspend). Looking at it plans the next one.
-            self.slide_at = None
+            # suspend; after a clock set back, the wait is over by this process's own clock).
+            # Looking at it plans the next one.
+            self.slide_at = self.slide_mono = None
             _guarded("taking the wallpaper's colours", self.changed, {WALLPAPER}, retry=False)
         elif self.slide_at is None and self._stamp() != self._settings_stamp:
             # settings.json was saved since (the app's Apply turned "match my wallpaper" on,

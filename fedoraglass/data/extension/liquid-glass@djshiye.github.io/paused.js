@@ -73,12 +73,14 @@ export class PausedStyle {
         this._dtp = null;
         this._dtpId = 0;
         // Dash to Panel switched off and on again is a new object with new panels, which
-        // nothing else here would notice until the next Apply.
+        // nothing else here would notice until the next Apply. GNOME also restarts it with
+        // no state change of its own when an extension started before it is switched off
+        // (rebase): then only that other extension's change says so.
         this._managerId = 0;
         this._manager = Main.extensionManager ?? null;
         try {
             this._managerId = this._manager?.connect('extension-state-changed', (_m, ext) => {
-                if (ext?.uuid === DASH_TO_PANEL && ext.state === ACTIVE)
+                if (ext?.uuid === DASH_TO_PANEL ? ext.state === ACTIVE : this._dtpRestarted())
                     this._liftPanels();
             }) ?? 0;
         } catch {
@@ -125,6 +127,18 @@ export class PausedStyle {
             glide?.destroy();
         } catch (e) {
             console.error(`Fedora Glass: removing the gliding highlight: ${e}`);
+        }
+    }
+
+    // A running Dash to Panel with an object other than the one followed: GNOME restarted it.
+    _dtpRestarted() {
+        const dtp = global.dashToPanel;
+        if (!dtp || dtp === this._dtp)
+            return false;
+        try {
+            return this._manager?.lookup?.(DASH_TO_PANEL)?.state === ACTIVE;
+        } catch {
+            return false;
         }
     }
 

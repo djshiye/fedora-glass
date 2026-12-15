@@ -73,9 +73,9 @@ def test_unmerge_keeps_values_that_only_carry_our_name_and_drops_our_own():
 # ---- a Flatpak override file kept as a link stays a link --------------------------------------
 def test_a_flatpak_override_file_kept_as_a_link_stays_a_link(fake_env):
     """Dotfiles kept in a repo: ~/.local/share/flatpak/overrides/global links to the person's
-    own file there. Like every app settings file of theirs that is a link (kvantum.kvconfig,
-    Ptyxis's keyfile, btop.conf), it is left alone: Apply and Restore never swap the link for
-    a plain file, nor write through it, and the part says why."""
+    own file there. Apply and Restore never swap the link for a plain file. Since bug hunt 3
+    the file it leads to (theirs, in their home) gets the look and gives it back, so Flatpak
+    apps match too; up to then the part was left out."""
     from fedoraglass.targets.gtk import Flatpak, Gtk3
     repo = fake_env.home / "dotfiles/flatpak/global"
     repo.parent.mkdir(parents=True)
@@ -87,9 +87,9 @@ def test_a_flatpak_override_file_kept_as_a_link_stays_a_link(fake_env):
     eng = Engine(fake_env, [Gtk3(), Flatpak()])
     results = eng.apply(Settings())
     assert f.is_symlink() and f.readlink() == repo, "Apply swapped the link for a plain file"
-    assert repo.read_text() == mine
+    assert repo.read_text() != mine and "xdg-download:ro;" in repo.read_text()
     res = next(r for r in results if r.target == "flatpak")
-    assert res.status == "info" and "link" in res.message
+    assert "link" not in res.message
     assert eng.revert() == []
     assert f.is_symlink() and f.readlink() == repo, "Restore swapped the link for a plain file"
     assert repo.read_text() == mine

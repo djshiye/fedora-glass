@@ -300,6 +300,12 @@ fi
 %{_libexecdir}/fedora-glass-bytecode fit >/dev/null 2>&1 || :
 :
 
+%transfiletriggerin -- %{_bindir}/python3
+# A new Python came in (a Fedora upgrade, 44 to 45): byte code for it, as %%posttrans makes
+# at an update of this package, or the app and the watcher compile in memory at every start
+# until the next Fedora Glass release. Does nothing while the shipped byte code fits.
+%{_libexecdir}/fedora-glass-bytecode fit >/dev/null 2>&1 || :
+
 %triggerpostun -- liquid-glass < %{fg_evr}
 # The watcher unit kept its name, so removing liquid-glass (when fedora-glass replaces
 # it) turns the unit off after fedora-glass has turned it on: turn it on again, the same

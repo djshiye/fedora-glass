@@ -133,32 +133,36 @@ msgstr "Ihr Ordner {folder} wurde behalten, weil er Dateien enthält, die Sie hi
 msgid "Couldn't restore your {folder} link to {owner}: {reason}."
 msgstr "Ihr Verweis von {folder} auf {owner} konnte nicht wiederhergestellt werden: {reason}."
 
-#: fedoraglass/engine.py:1476
+#: fedoraglass/engine.py:1510
 msgid "Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep their own look there. Left as you set it."
 msgstr "Ihre eigenen Flatpak-Einstellungen halten Apps von {folder} fern, daher behalten Flatpak-Apps dort ihr eigenes Aussehen. So belassen, wie Sie es eingestellt haben."
 
-#: fedoraglass/engine.py:1487
+#: fedoraglass/engine.py:1521
 msgid "Left alone because {file} is a link: Flatpak apps keep their own look."
 msgstr "Unverändert gelassen, weil {file} ein Verweis ist: Flatpak-Apps behalten ihr eigenes Aussehen."
 
-#: fedoraglass/engine.py:1626
+#: fedoraglass/engine.py:1523
+msgid "Not put back yet: {file} is a link that can't be followed safely now. Fix the link, then choose Restore original again."
+msgstr "Noch nicht zurückgesetzt: {file} ist ein Verweis, dem gerade nicht sicher gefolgt werden kann. Reparieren Sie den Verweis und wählen Sie dann erneut „Original wiederherstellen“."
+
+#: fedoraglass/engine.py:1672
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
 msgstr "Fedora Glass kann seinen Ordner {folder} nicht verwenden ({error}). Es wurde nichts geändert. Prüfen Sie, ob der Ordner Ihnen gehört."
 
-#: fedoraglass/engine.py:1695
-#: fedoraglass/engine.py:1717
+#: fedoraglass/engine.py:1741
+#: fedoraglass/engine.py:1763
 msgid "Backup"
 msgstr "Sicherung"
 
-#: fedoraglass/engine.py:1753
+#: fedoraglass/engine.py:1799
 msgid "Couldn't start: {error}"
 msgstr "Start nicht möglich: {error}"
 
-#: fedoraglass/engine.py:1840
+#: fedoraglass/engine.py:1886
 msgid "Colours for other apps"
 msgstr "Farben für andere Apps"
 
-#: fedoraglass/engine.py:2015
+#: fedoraglass/engine.py:2061
 msgid "missing setting {schema} {key}"
 msgstr "Einstellung fehlt: {schema} {key}"
 

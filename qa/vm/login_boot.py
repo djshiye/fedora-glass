@@ -1384,12 +1384,14 @@ class Lane:
         step = self.cur_step or "login"
         journal = self.shell_journal()
         places, unread = prompt_places(journal)
-        start = time.monotonic()
+        start, slept = time.monotonic(), False
         while not (places or unread) and time.monotonic() - start < PROMPT_SAID_WITHIN:
             time.sleep(2)
+            slept = True
             journal = self.shell_journal()
             places, unread = prompt_places(journal)
-        if time.monotonic() > start:
+        # Only when it waited: reading the journal itself takes time on a real VM.
+        if slept:
             log(f"  waited {int(time.monotonic() - start)} s for the add-on's line on the prompt's place to reach the journal"
                 + ("" if places or unread else ": it never came"))
         errs = self.addon_errors_in(journal)

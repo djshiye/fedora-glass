@@ -1134,6 +1134,21 @@ def test_a_line_on_the_prompt_that_reaches_the_journal_late_is_waited_for(monkey
     assert late.notes["login"] == "the add-on said where the password prompt stands"
 
 
+def test_a_line_on_the_prompt_there_at_once_says_no_wait_with_a_real_clock(monkeypatch, tmp_path, capsys):
+    # A real clock moves on between any two looks at it: 1.7.17's lane then said "waited 0 s
+    # for the add-on's line" at every pass, though it never waited.
+    lane = _lane(monkeypatch, tmp_path, _FakeGuest())
+    clock = lb.time
+    real = clock.monotonic
+
+    def ticking():
+        clock.now += 0.001
+        return real()
+    monkeypatch.setattr(clock, "monotonic", ticking)
+    assert lane.run(LOGIN), lane.notes
+    assert "for the add-on's line on the prompt's place" not in capsys.readouterr().out
+
+
 def test_a_line_on_the_prompt_that_the_lane_cannot_read_fails_the_login_step(monkeypatch, tmp_path, capsys):
     old = PLACE_LINE.replace(", at first: 0 px off", "")          # the add-on's line changed, the lane's reading did not
     lane = _lane(monkeypatch, tmp_path, _FakeGuest(prompt_says=[old]))
