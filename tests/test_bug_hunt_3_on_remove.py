@@ -43,3 +43,28 @@ def test_on_remove_says_on_stderr_without_control_characters(fake_env, monkeypat
     out = capsys.readouterr()
     assert "/x/" in out.err and "\x1b" not in out.err + out.out and "\x9b" not in out.err + out.out
     assert cli.sys.stdout is not None and not isinstance(cli.sys.stderr, cli._NoControl), "put back after"
+
+
+def test_on_remove_takes_out_lone_surrogates_and_tells_a_crash_without_control_characters(fake_env, monkeypatch, capsys):
+    """Review of bug hunt 3: without a UTF-8 locale a lone surrogate (from a manifest's JSON or
+    a file name that isn't UTF-8) is written as the raw byte, 0x9b an 8-bit CSI; and an error
+    escaping on-remove was printed after the plain streams were put back."""
+    bad = json.loads('"x\\udc9b2J"')
+
+    class Eng:
+        def is_applied(self):
+            return True
+
+        def revert(self):
+            raise RuntimeError(f"broken at {bad} {ESC}")
+
+    monkeypatch.setattr(cli, "_engine", Eng)
+    assert cli.cmd_on_remove(argparse.Namespace()) == 1
+    out = capsys.readouterr()
+    text = out.out + out.err
+    assert "broken at" in text
+    assert not any(ord(c) < 32 and c not in "\n" or 0x7f <= ord(c) <= 0x9f or 0xd800 <= ord(c) <= 0xdfff
+                   for c in text), repr(text)
+    w = cli._NoControl(__import__("io").StringIO())
+    w.writelines([ESC, bad])
+    assert "\x1b" not in w._out.getvalue() and "\udc9b" not in w._out.getvalue()

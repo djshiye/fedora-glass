@@ -22,6 +22,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from dataclasses import asdict, replace
 
 from . import __version__, settings as settings_mod, wallcolour
@@ -213,13 +214,19 @@ def cmd_revert(args: argparse.Namespace) -> int:
 
 class _NoControl:
     """A text stream that passes on no terminal control characters (lines and tabs stay)."""
-    _CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+    # Lone surrogates too: under surrogateescape (no UTF-8 locale) one is written as the raw
+    # byte it stands for, and 0x80-0x9f are control characters on an 8-bit terminal.
+    _CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
 
     def __init__(self, out):
         self._out = out
 
     def write(self, text: str) -> int:
         return self._out.write(self._CONTROL.sub("?", text))
+
+    def writelines(self, lines) -> None:
+        for line in lines:
+            self.write(line)
 
     def __getattr__(self, name):
         return getattr(self._out, name)
@@ -235,6 +242,9 @@ def cmd_on_remove(args: argparse.Namespace) -> int:
     sys.stdout, sys.stderr = _NoControl(out), _NoControl(err)
     try:
         return _on_remove()
+    except Exception:  # noqa: BLE001 - told here, while control characters are still taken out
+        traceback.print_exc()
+        return 1
     finally:
         sys.stdout, sys.stderr = out, err
 
