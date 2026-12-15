@@ -130,19 +130,25 @@ people() {
         fi
         # The owner of each home folder (a domain user who is logged out): only the folder
         # itself is looked at, never into it. A folder of root's (/home/DOMAIN) is looked
-        # into once, for domain users kept a level deeper.
+        # into once, for domain users kept a level deeper. Links are never followed, and
+        # the whole look has a time limit: a dead network home must not hold up removal.
         for top in $homes; do
-            [ -d "$top" ] || continue
-            for d in "$top"/* "$top"/*/*; do
-                if [ ! -d "$d" ] || [ -L "$d" ]; then continue; fi
-                case $d in "$top"/*/*) [ "$(stat -c %u -- "${d%/*}" 2>/dev/null)" = 0 ] || continue ;; esac
-                person "$(stat -c %u -- "$d" 2>/dev/null)"
-            done
+            if [ ! -d "$top" ] || [ -L "$top" ]; then continue; fi
+            timeout -k 2 10 find -P "$top" -mindepth 1 -maxdepth 2 -type d -printf '%U\n' ! -uid 0 -prune 2>/dev/null
+        done | sort -un | while read -r uid; do
+            person "$uid"
         done
-    } | awk -F: '$3 ~ /^\// && $3 != "/" && !seen[$1]++'
+    } | awk -F: '$3 ~ /^\// && $3 != "/" && !seen[$2]++'
 }
 
 people | while IFS=: read -r name uid home; do
+    # Every run below goes by name (runuser), and a name can lead to another account than
+    # the number it was found by (a domain user named like a local system account, local
+    # files being asked first): only when the name leads back to this number.
+    if [ "$(getent passwd "$name" 2>/dev/null | awk -F: -v n="$name" '$1 == n { print $3; exit }')" != "$uid" ]; then
+        echo "Fedora Glass: the name $name does not lead to one person only, so their look was left as it is"
+        continue
+    fi
     # A systemd-homed home is locked while its person is logged out: nothing in it can be
     # read, so their look can't be put back now.
     if [ "$uid" -ge 60001 ] && [ "$uid" -le 60513 ] && ! as_person test -d "$home"; then

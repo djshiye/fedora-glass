@@ -198,15 +198,17 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKUP = ".local/state/liquid-glass/backup/manifest.json"
 
 
-def _undo(tmp_path, people, logged_in=(), owners=None):
+def _undo(tmp_path, people, logged_in=(), owners=None, local=()):
     """Runs packaging/undo-for-users.sh. people: {name: (uid, listed, home or None, backup)}:
     `listed` says whether `getent passwd` lists them (a domain user is not listed, but is
     found by number); home None: under tmp/home/<name>; a home that is not made (backup None)
     stands for a locked systemd-homed home. logged_in: numbers loginctl shows. owners:
-    {folder: uid} as stat says, for the home folder scan. Returns (output, people run for)."""
+    {folder: uid} as stat says, for the home folder scan. local: passwd lines of local
+    accounts that getent finds by name or number but does not list. Returns (output, people
+    run for)."""
     bin_ = tmp_path / "bin"
     bin_.mkdir()
-    listed, every = [], []
+    listed, every = [], list(local)
     for name, (uid, is_listed, home, backup) in people.items():
         home = home or tmp_path / "home" / name
         if backup is not None:
@@ -228,8 +230,13 @@ def _undo(tmp_path, people, logged_in=(), owners=None):
     (bin_ / "loginctl").write_text("#!/bin/sh\n" + "".join(f"echo '{u} someone'\n" for u in logged_in))
     owners = owners or {}
     (tmp_path / "owners").write_text("".join(f"{p} {u}\n" for p, u in owners.items()))
-    (bin_ / "stat").write_text("#!/bin/sh\n"
-                               f"awk -v p=\"$4\" '$1 == p {{ print $2; f = 1 }} END {{ if (!f) print 0 }}' {tmp_path}/owners\n")
+    # find -P TOP -mindepth 1 -maxdepth 2 ... ! -uid 0 -prune: the owner of each folder right
+    # under TOP, and of each folder a level deeper under one of root's.
+    (bin_ / "find").write_text("#!/bin/sh\n"
+                               f"awk -v t=\"$2\" '{{ o[$1] = $2 }} END {{ for (p in o) {{ if (index(p, t \"/\") != 1) continue;"
+                               " r = substr(p, length(t) + 2); n = split(r, a, \"/\");"
+                               " if (n == 1 || (n == 2 && o[t \"/\" a[1]] == 0)) print o[p] } }'"
+                               f" {tmp_path}/owners\n")
     (bin_ / "runuser").write_text("#!/bin/sh\n"
                                   "case $4 in cat|sh|test) shift 3; exec \"$@\" ;; esac\n"
                                   f"echo \"$2\" >> {log}\n")
@@ -324,3 +331,13 @@ def test_the_bug_report_names_no_folder_of_a_picture_that_is_not_the_wallpaper(f
     fake_env.run = lambda argv, timeout=30: RunResult(0, entry + "\n", "") if argv[0] == "journalctl" else real_run(argv, timeout)
     text = report.build(fake_env)
     assert "Family" not in text and "Trip" not in text and "could not read <picture>: gone" in text
+
+
+def test_removal_never_runs_a_person_under_a_name_that_leads_to_another_account(tmp_path):
+    """Review of bug hunt 3: people are now found by number (loginctl, home folders), but
+    every run goes by name. A domain user named like a local system account (postgres) would
+    have had their on-remove run as that local account, with a home and backup they chose."""
+    out, ran = _undo(tmp_path, {"postgres": (1500001, False, None, True)}, logged_in=[1500001],
+                     local=["postgres:x:26:26::/var/lib/pgsql:/bin/bash"])
+    assert ran == []
+    assert "does not lead to one person only" in out
