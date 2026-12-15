@@ -341,3 +341,20 @@ def test_removal_never_runs_a_person_under_a_name_that_leads_to_another_account(
                      local=["postgres:x:26:26::/var/lib/pgsql:/bin/bash"])
     assert ran == []
     assert "does not lead to one person only" in out
+
+
+@pytest.mark.parametrize("line, want", [
+    ("could not read /home/alice/Mom's Recipes/Grandma Rose secret.txt", "could not read ~/<path>"),
+    ("could not read /home/alice/Taxes (2025)/Smith Divorce.txt: denied", "could not read ~/<path>: denied"),
+    ("could not read /home/alice/Dr.Who fan fiction/notes.txt is missing", "could not read ~/<path> is missing"),
+    ("skip [~/Secret Stuff/a] now", "skip [~/<path>] now"),
+    ("open '/home/alice/It's mine/x.doc' failed", "open '~/<path>' failed"),
+    ("(~/Taxes (2025)/Smith.txt) next", "(~/<path>) next"),
+    ("theme „~/My Themes/t“ gone", "theme „~/<path>“ gone"),
+    ("/mnt/data/Family Trip/notes.odt: bad", "~/<path>: bad"),
+])
+def test_the_bug_report_takes_out_paths_with_quotes_brackets_and_dots_in_their_names(line, want):
+    """Review of bug hunt 3: a quote, a bracket or a dot inside a folder's name ended the path
+    there, and the rest of the names went into the report."""
+    from fedoraglass.report import Scrubber
+    assert Scrubber(Path("/home/alice"), user="alice", host="box")(line) == want

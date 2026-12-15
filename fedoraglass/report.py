@@ -29,14 +29,38 @@ _CHOICES = ("scheme", "glass_quality", "panel_style", "lock_clock", "lock_clock_
             "lock_widget_style", "login_clock", "login_picture", "cursor_theme")
 _WALLPAPER_KEYS = ("picture-uri", "picture-uri-dark")
 _IMAGE_PATH = re.compile(r"(?:file://)?/[^\s'\"<>]*\.(?:jpe?g|png|webp|bmp|gif|svg|tiff?|jxl|avif|heic|xml)\b", re.I)
-# Where a path under a home folder ends, in a log line that may have spaces in its names:
-# at a quote, a bracket, "<" or ">" (a name already taken out), ": " (what went wrong
-# follows), a space before another path, or the end of the line; or, sooner, right after
-# a file name's extension (".jpg" and then a space, a comma or the end).
-_PATH_END = re.compile(r"""['"<>()\[\]{}\n]|: |\s(?=[/~])|$""")
+# Where a path under a home folder ends, in a log line that may have spaces, quotes and
+# brackets in its names. A path right after an opening quote or bracket ends at the one that
+# closes it. Any other path ends at ": " (what went wrong follows), a space before another
+# path, a newline or the end of the line; or, sooner, right after the extension of its last
+# file name (".jpg" and then a space, a comma or the end). Too much taken out is safe; a
+# folder name left in is not.
+_CLOSE = {"'": "'", '"': '"', "(": ")", "[": "]", "{": "}", "<": ">", "\u201e": "\u201c", "\u201c": "\u201d",
+          "\u00ab": "\u00bb", "\u2018": "\u2019"}
+_PATH_END = re.compile(r"""\n|: |\s(?=[/~])|$""")
 _EXT_END = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,4}(?=[\s,;]|$)")
 _PICTURE_EXT = re.compile(r"\.(?:jpe?g|png|webp|bmp|gif|svg|tiff?|jxl|avif|heic)$", re.I)
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+
+
+def _closing(text: str, at: int, opener: str, close: str) -> int:
+    """Where the quote or bracket that `opener` started closes, from `at` on in its line: a
+    bracket counts the pairs inside (~/Taxes (2025)/x), a quote must be followed by no
+    letter (~/It's mine/x). The end of the line when it never closes."""
+    depth = 0
+    for i in range(at, len(text)):
+        c = text[i]
+        if c == "\n":
+            return i
+        if c == close and depth == 0:
+            if opener != close or i + 1 == len(text) or not text[i + 1].isalnum():
+                return i
+        elif opener != close:
+            if c == opener:
+                depth += 1
+            elif c == close:
+                depth -= 1
+    return len(text)
 
 
 class Scrubber:
@@ -54,7 +78,7 @@ class Scrubber:
         self.wallpapers = sorted({w for w in wallpapers if w and len(w) > 1}, key=len, reverse=True)
         homes = [re.escape(self.home)] if self.home and self.home != "/" else []
         homes += [r"/var/home/[^/\s'\"]+", r"/home/[^/\s'\"]+", r"/run/media/[^/\s'\"]+", r"/media/[^/\s'\"]+",
-                  r"(?<![^\s'\"(=:])~"]
+                  r"/mnt/[^/\s'\"]+", r"(?<![^\s'\"(\[{<=:\u201e\u201c\u00ab\u2018])~"]
         self._home_path = re.compile(r"(?:file://)?(?:" + "|".join(homes) + r")(?=/)")
 
     def __call__(self, text: str) -> str:
@@ -82,10 +106,17 @@ class Scrubber:
         out, at = [], 0
         while (m := self._home_path.search(text, at)) is not None:
             start = m.end()                       # at the "/" after the home
-            end = _PATH_END.search(text, start + 1).start()
-            ext = _EXT_END.search(text, start + 1, end)
-            if ext is not None:
-                end = ext.end()
+            opener = text[m.start() - 1] if m.start() else ""
+            if opener in _CLOSE:
+                end = _closing(text, start + 1, opener, _CLOSE[opener])
+            else:
+                end = _PATH_END.search(text, start + 1).start()
+                # The last extension in the last file name: a dot in a folder's name
+                # (~/Dr.Who fan fiction/notes.txt) is not one.
+                last = text.rfind("/", start, end)
+                exts = list(_EXT_END.finditer(text, last + 1, end))
+                if exts:
+                    end = exts[-1].end()
             path = text[start:end].rstrip(" .,;")
             end = start + len(path)
             if _PICTURE_EXT.search(path):
