@@ -330,14 +330,14 @@ DROP = "/usr/libexec/fedora-glass-bytecode drop >/dev/null 2>&1 || :"
 def _spec_sections():
     from tests.test_login_packaging import _section, _spec, _expand
     spec = _spec()
-    names = re.findall(r"^(%(?:pre|post|preun|postun|posttrans|trigger\w*)(?: .*)?)$", spec, re.M)
+    names = re.findall(r"^(%(?:pre|post|preun|postun|posttrans|trigger\w*|transfiletrigger\w*)(?: .*)?)$", spec, re.M)
     return {n: _expand(_section(spec, n)) for n in names}
 
 
 def test_rpm_fits_after_every_install_and_drops_only_on_a_removal():
     secs = _spec_sections()
     for name, body in secs.items():
-        if name in ("%posttrans", "%posttrans -n liquid-glass"):
+        if name in ("%posttrans", "%posttrans -n liquid-glass", "%transfiletriggerin -- %{_bindir}/python3"):
             assert body.count(FIT) == 1 and "bytecode drop" not in body, name
         elif name in ("%preun", "%preun -n liquid-glass"):
             # inside the removal-only block, after the undo and the login screen's off

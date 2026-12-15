@@ -101,3 +101,12 @@ def test_uninstall_sh_names_the_old_liquid_glass_package(tmp_path):
                          env={"HOME": str(home), "PATH": f"{fake_bin}:/usr/bin:/bin"},
                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
     assert "sudo dnf remove liquid-glass" in out.stdout, out.stdout + out.stderr
+
+
+def test_the_rpm_makes_byte_code_when_a_new_python_comes_in():
+    """Bug hunt 3: after a Fedora upgrade (a new Python) there was no fitting byte code until
+    the next Fedora Glass release: the app and the watcher compiled in memory at every start."""
+    spec = (ROOT / "packaging/fedora-glass.spec").read_text()
+    head, _, body = spec.partition("%transfiletriggerin -- %{_bindir}/python3\n")
+    assert body, "no file trigger on the system's Python"
+    assert "fedora-glass-bytecode fit" in body.split("\n\n", 1)[0]
