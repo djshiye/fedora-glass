@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.18" date="2026-12-15">
+      <description>
+        <p>With High Contrast on, the lock screen is GNOME's own. A Flatpak override kept as a link to your own file now gets the look, and removing Fedora Glass also puts back the look of logged-in and domain users.</p>
+        <p>Fixes: the bug report takes out every folder and file name in your home, a window closed while it opens with the genie is seen going, a taskbar icon under the pointer lifts again after its launch bounce, paused glass keeps the Dash to Panel taskbar solid after Dash to Panel restarts, a slideshow tint follows after the clock is set back, and the app starts quickly again after a Fedora upgrade.</p>
+      </description>
+    </release>
     <release version="1.7.17" date="2026-12-14">
       <description>
         <p>Apply is about four times faster, switching between dark and light is much quicker, and the service that follows your wallpaper keeps much less memory.</p>
