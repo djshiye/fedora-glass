@@ -67,3 +67,37 @@ def test_uninstall_sh_without_the_package_says_it_is_removed(tmp_path):
     r = _uninstall(tmp_path, None)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Fedora Glass is removed." in r.stdout and "still installed" not in r.stdout
+
+
+@pytest.mark.skipif(not os.access(PY, os.X_OK), reason="no /usr/bin/python3 here")
+def test_drop_leaves_an_empty_folder_the_package_ships(tree):  # noqa: F811
+    """Review of bug hunt 3: drop removed every empty folder, and on Arch it runs after every
+    install and update, so an empty folder the package shipped would have gone too."""
+    code, script = tree
+    _retag(code, OTHER)
+    shipped = code / "fedoraglass/data/empty"
+    shipped.mkdir(parents=True)
+    _run(script, "drop", str(code))
+    assert shipped.is_dir()
+
+
+def test_uninstall_sh_names_the_old_liquid_glass_package(tmp_path):
+    """Review of bug hunt 3: with only the old liquid-glass rpm installed it said to run
+    `sudo dnf remove fedora-glass`, which removes nothing."""
+    import shutil
+    if shutil.which("bash") is None or not Path("/usr/bin/python3").exists():
+        pytest.skip("the copy's own command runs /usr/bin/python3")
+    home = tmp_path / "home"
+    home.mkdir()
+    fake_bin = tmp_path / "fakebin"
+    fake_bin.mkdir()
+    (fake_bin / "systemctl").write_text("#!/bin/sh\nexit 0\n")
+    (fake_bin / "rpm").write_text('#!/bin/sh\n[ "$2" = liquid-glass ]\n')
+    for tool in ("dpkg-query", "pacman"):
+        (fake_bin / tool).write_text("#!/bin/sh\nexit 1\n")
+    for p in fake_bin.iterdir():
+        p.chmod(0o755)
+    out = subprocess.run([shutil.which("bash"), str(ROOT / "uninstall.sh")],
+                         env={"HOME": str(home), "PATH": f"{fake_bin}:/usr/bin:/bin"},
+                         capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+    assert "sudo dnf remove liquid-glass" in out.stdout, out.stdout + out.stderr

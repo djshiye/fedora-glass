@@ -44,11 +44,18 @@ find "$dir" -type f -path '*/__pycache__/*.pyc' ! -name "*.$tag.pyc" ! -name "*.
     -exec rm -f {} + 2>/dev/null
 
 if [ "$1" = drop ]; then
-    find "$dir" -depth -type d -name __pycache__ -exec rmdir {} + 2>/dev/null
     # A code folder an update dropped stays when byte code made here was in it (the package
-    # manager takes only its own files): emptied above, it goes too, or the removal would
-    # leave the whole code folder behind. Only empty folders, deepest first.
-    find "$dir" -mindepth 1 -depth -type d -empty -exec rmdir {} \; 2>/dev/null
+    # manager takes only its own files): emptied of that, it goes too, or the removal would
+    # leave the whole code folder behind. Only folders that held such a cache and nothing
+    # else: drop also runs after every Arch install, and an empty folder the package ships
+    # must stay.
+    find "$dir" -depth -type d -name __pycache__ -print 2>/dev/null | while IFS= read -r d; do
+        rmdir -- "$d" 2>/dev/null || continue
+        up=${d%/*}
+        while [ "$up" != "$dir" ] && [ "${up#"$dir"/}" != "$up" ] && rmdir -- "$up" 2>/dev/null; do
+            up=${up%/*}
+        done
+    done
     exit 0
 fi
 

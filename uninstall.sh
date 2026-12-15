@@ -52,8 +52,10 @@ read -r -p "Also delete your Fedora Glass settings ($config/liquid-glass)? [y/N]
 # This takes away the copy installed from here. The fedora-glass package (next to which
 # ./install.sh --alongside-package put it) stays, with its app and watcher: say so.
 pkg=""
-if command -v rpm >/dev/null && { rpm -q fedora-glass || rpm -q liquid-glass; } >/dev/null 2>&1; then
+if command -v rpm >/dev/null && rpm -q fedora-glass >/dev/null 2>&1; then
   pkg="sudo dnf remove fedora-glass"
+elif command -v rpm >/dev/null && rpm -q liquid-glass >/dev/null 2>&1; then
+  pkg="sudo dnf remove liquid-glass"      # the package's name before the rename
 elif command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' fedora-glass 2>/dev/null | grep -q 'ok installed'; then
   pkg="sudo apt remove fedora-glass"
 elif command -v pacman >/dev/null && pacman -Q fedora-glass >/dev/null 2>&1; then
