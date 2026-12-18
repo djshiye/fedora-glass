@@ -1508,6 +1508,27 @@ const QUIET_COPIES = (parseInt(PACKAGE_VERSION) || 0) >= 51;
 // the wallpaper behind it once more. Cheap enough to follow a video behind the glass at
 // its own frame rate, where the copies were held to RERENDER_HZ.
 const SCREEN_READ = QUIET_COPIES && typeof Clutter.BlitNode?.new === 'function';
+
+// Not on software rendering (llvmpipe and the like: a virtual machine without 3D, a
+// broken graphics driver), where the processor does the graphics card's work: following
+// every frame of a video behind a menu took the test desktop from 59 to 41 frames a second
+// there, where the copies (held to RERENDER_HZ) keep it smooth. Mutter asks the driver
+// once, at start. The test desktop renders in software: qaScreenRead lets it read anyway.
+let hardware = null;
+let readsInSoftware = false;    // see qaScreenRead
+function screenReadOn() {
+    if (!SCREEN_READ)
+        return false;
+    if (hardware === null) {
+        try {
+            hardware = global.backend.is_rendering_hardware_accelerated() === true;
+        } catch {
+            hardware = false;   // cannot tell: keep the copies, as before
+        }
+    }
+    return hardware || readsInSoftware;
+}
+
 const WindowCopy = GObject.registerClass(
 class FedoraGlassWindowCopy extends Clutter.Clone {
     vfunc_get_paint_volume(_volume) {
@@ -2688,6 +2709,25 @@ export function qaCatchUpStep() {
     return hold.step()?.name ?? 'done';
 }
 
+// For QA: let menu glass read the screen on software rendering too (on), as the test
+// desktop needs to test it, or not (off, as it ships; see screenReadOn). Returns how
+// many panes read the screen now. Others follow when their menu opens (setReadable).
+export function qaScreenRead(on) {
+    readsInSoftware = Boolean(on);
+    let n = 0;
+    const walk = a => {
+        if (a instanceof GlassPane) {
+            a._syncReads();
+            if (a._reads)
+                n++;
+        }
+        for (const c of a.get_children())
+            walk(c);
+    };
+    walk(global.stage);
+    return n;
+}
+
 /** Hold the glass for `key` (a window actor) until releasePanes(key), at most HOLD_LIMIT_MS. */
 export function holdPanes(key) {
     hold.hold(key);
@@ -2786,7 +2826,8 @@ class FedoraGlassPane extends Clutter.Actor {
         this._inner = null;         // [x, y, w, h] of the glass inside the pane, when smaller (see place)
         this._innerKey = '';
         this._clones = new Map();   // source actor -> clone
-        this._reads = false;        // see setReadable
+        this._reads = false;        // see setReadable: reads the screen now
+        this._readable = false;     // may read it (when screenReadOn)
         this._placed = '';
         this._edges = '';
         this.setEdges([false, false, false, false]);
@@ -2856,10 +2897,15 @@ class FedoraGlassPane extends Clutter.Actor {
      * on: this pane shows what is really behind it on screen (a menu's glass), so it may
      * read that from the screen (see SCREEN_READ). Not for glass that shows something
      * else: the wallpaper alone, the overview's dash, a docked panel that leaves out the
-     * windows beside it.
+     * windows beside it. It reads only where that is cheap (see screenReadOn).
      */
     setReadable(on) {
-        on = Boolean(on);
+        this._readable = Boolean(on);
+        this._syncReads();
+    }
+
+    _syncReads() {
+        const on = this._readable && screenReadOn();
         if (on === this._reads)
             return;
         this._reads = on;

@@ -71,14 +71,14 @@ function windowAt(x, y, w = 300, h = 200) {
 }
 
 let uiGroup, anchor, target, f;
-function follow() {
+function follow(behind = 'windows', opts = {}) {
     uiGroup = new Actor();
     uiGroup.transform_stage_point = (x, y) => [true, x, y];
     anchor = new Actor();
     uiGroup.add_child(anchor);
     target = new Surface();
     anchor.add_child(target);
-    f = new Follower(target, anchor, {enabled: true, behind: 'windows', look: {}}, () => {});
+    f = new Follower(target, anchor, {enabled: true, behind, look: {}}, () => {}, opts);
     f.pane.pad = 8;
     laters.run();
     return f;
@@ -170,4 +170,21 @@ test('a menu that condensed gets its own pivot point back', () => {
     f.destroy();
     assert.deepEqual(target.pivot, [0.2, 0.9]);
     assert.deepEqual(target.scale, [1, 1]);
+});
+
+test('a menu\'s glass reads the screen only when it shows what is really behind it there', () => {
+    windows = [windowAt(450, 450)];
+    const reads = (behind, opts) => {
+        follow(behind, opts);
+        let on = null;
+        f.pane.setReadable = v => { on = v; };
+        f.top.setReadable = () => assert.fail('the reflections show the menu itself');
+        f.sync();
+        f.destroy();
+        return on;
+    };
+    assert.equal(reads('windows'), true, 'a menu over the windows');
+    assert.equal(reads('wallpaper'), false, 'the wallpaper alone (the lightest quality)');
+    assert.equal(reads('windows', {onlyBehind: true}), false, 'a docked panel leaves out the windows beside it');
+    assert.equal(reads('windows', {sources: () => []}), false, 'glass that shows something else (the overview\'s dash)');
 });
