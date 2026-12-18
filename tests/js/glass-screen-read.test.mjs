@@ -152,6 +152,57 @@ test('a window behind with a new picture asks a reading menu for all of it, at o
     assert.equal(asks(), 0, 'nor once it no longer reads (its copies follow the window)');
 });
 
+function windowBehind(pane) {
+    const win = new Window();
+    win.meta_window = {get_buffer_rect: () => ({x: 0, y: 0, width: 800, height: 600})};
+    pane.setSources([win]);
+    return () => {      // the window has a new picture: did the menu ask for all of itself?
+        const before = pane.queued();
+        win.emit('damaged');
+        return pane.queued() - before;
+    };
+}
+
+test('a window whose changes land away from the menu soon stops asking for all of it', () => {
+    const pane = menu();
+    frame(pane, views[0]);
+    const change = windowBehind(pane);
+    let asked = 0;
+    for (let i = 0; i < 50; i++, T += 16667)
+        asked += change();
+    assert.equal(asked, 50, 'at first every change asks, so a video behind is read in its own frame');
+    T += 300e3;     // a second on
+    assert.equal(change(), 0, 'one change goes by unasked');
+    // GNOME draws nothing of the menu for it: the window changes elsewhere (a chat beside it).
+    for (let i = 0; i < 120; i++, T += 16667)
+        assert.equal(change(), 0);
+    assert.ok(pane.unasked >= 121);
+    // A change of it lands on the menu after all: GNOME draws that part (the menu keeps its
+    // picture and asks for all of itself, see the frame that redraws only part of it).
+    frame(pane, views[0], {whole: false});
+    assert.equal(change(), 1, 'its changes ask again');
+});
+
+test('a window whose changes reach the menu keeps asking, and checks ever more seldom', () => {
+    const pane = menu();
+    frame(pane, views[0]);
+    const change = windowBehind(pane);
+    const t0 = T, unasked = [];
+    // A video behind the menu, 60 frames a second for 40 s: each frame redraws part of it.
+    for (let i = 0; i < 2400; i++) {
+        const t = T, asked = change();
+        if (!asked)
+            unasked.push((t - t0) / 1e6);
+        frame(pane, views[0], {whole: asked > 0});
+    }
+    assert.equal(unasked.length, 5, `one frame shown late, at ${unasked.map(t => t.toFixed(2))} s`);
+    const gaps = unasked.slice(1).map((t, i) => t - unasked[i]);
+    for (const [gap, want] of gaps.map((g, i) => [g, [2, 4, 8, 16][i]]))
+        assert.ok(Math.abs(gap - want) < 0.1, `checks ${gaps.map(g => g.toFixed(2))} s apart`);
+    assert.ok(Math.abs(unasked[0] - 1) < 0.1);
+    assert.equal(pane._glass.reads, 1 + 2400 - 5, 'every other frame read in its own frame');
+});
+
 test('a reading menu keeps its samples on its own screen', () => {
     // Mostly on the right screen, 60 px over the seam onto the left one.
     const pane = menu(2500, 100, 400, 200);

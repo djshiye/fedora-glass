@@ -1516,6 +1516,11 @@ const SCREEN_READ = QUIET_COPIES && typeof Clutter.BlitNode?.new === 'function';
 // once, at start. The test desktop renders in software: qaScreenRead lets it read anyway.
 let hardware = null;
 let readsInSoftware = false;    // see qaScreenRead
+// How often a window's change goes by a reading pane unasked, to see whether its changes
+// reach the pane (see GlassPane._windowChanged): after a second, then twice as long each
+// time they still do (a video behind the menu shows one frame late, ever more seldom).
+const PROBE_US = 1e6;
+const PROBE_MOST_US = 16e6;
 function screenReadOn() {
     if (!SCREEN_READ)
         return false;
@@ -1714,6 +1719,7 @@ class FedoraGlassEffect extends Clutter.Effect {
     _init() {
         super._init();
         this._frame = '';
+        this.paints = 0;        // times GNOME drew the pane (see GlassPane._windowChanged)
         this._renderedAt = 0;
         this._catchUp = 0;
         this._radius = 0;
@@ -2143,6 +2149,7 @@ class FedoraGlassEffect extends Clutter.Effect {
             return;
         }
         enterPaint(paintContext);
+        this.paints++;      // see GlassPane._windowChanged
         // No picture yet (new, resized, or let go of while hidden): render now.
         // Worked out once per paint (it looks up the pane's place and the screens).
         // The pane's size: asked once per paint (it was asked three times).
@@ -2828,6 +2835,7 @@ class FedoraGlassPane extends Clutter.Actor {
         this._clones = new Map();   // source actor -> clone
         this._reads = false;        // see setReadable: reads the screen now
         this._readable = false;     // may read it (when screenReadOn)
+        this._changes = new Map();  // window behind -> where its changes land (see _windowChanged)
         this._placed = '';
         this._edges = '';
         this.setEdges([false, false, false, false]);
@@ -2911,6 +2919,46 @@ class FedoraGlassPane extends Clutter.Actor {
         this._reads = on;
         if (this._placed)
             this._applyValid();
+    }
+
+    /**
+     * A window behind this pane has a new picture ('damaged'). Reading the screen, the pane
+     * asks for all of itself in the frame that shows it, so it reads the change in that same
+     * frame (see SCREEN_READ). But the change may land away from the pane: a chat streaming
+     * text beside the menu, a video elsewhere in a browser it covers a corner of. Asked
+     * anyway, the pane would read the same picture again for every frame of it, where the
+     * copies (held to RERENDER_HZ, and left alone by a frame that does not reach the pane)
+     * cost nothing. A window's change does not say where it lands, so the pane finds out:
+     * now and then (PROBE_US, waiting twice as long each time the changes still reach it, up
+     * to PROBE_MOST_US) it lets one change go by without asking. If GNOME drew the pane for
+     * that frame, the window's changes reach it: they ask again (that one change shows a
+     * frame late). If not, they don't, and ask for nothing until one is drawn over the pane
+     * again (which shows a frame late, see vfunc_paint_node, and has them ask again).
+     */
+    _windowChanged(src) {
+        if (!this._reads || !this.mapped || frozen.has(src))
+            return;
+        const now = GLib.get_monotonic_time();
+        let c = this._changes.get(src);
+        if (!c)
+            this._changes.set(src, c = {reach: true, seen: -1, next: now + PROBE_US, wait: PROBE_US});
+        const paints = this._glass.paints;
+        if (c.seen >= 0) {
+            // A change went by without asking: was the pane drawn since?
+            const drawn = paints !== c.seen;
+            if (drawn && c.reach)
+                c.wait = Math.min(2 * c.wait, PROBE_MOST_US);
+            if (drawn)
+                c.next = now + c.wait;
+            c.reach = drawn;
+            c.seen = -1;
+        }
+        if (c.reach && now < c.next) {
+            this.queueFull();
+            return;
+        }
+        this.unasked = (this.unasked ?? 0) + 1;     // read by the QA tools
+        c.seen = paints;
     }
 
     vfunc_paint(ctx) {
@@ -3005,7 +3053,7 @@ class FedoraGlassPane extends Clutter.Actor {
                 // reads it in that same frame. ('damaged' comes as the app's new picture
                 // arrives, before the frame that shows it is drawn.)
                 else if (SCREEN_READ && GObject.signal_lookup('damaged', src.constructor.$gtype))
-                    ids.push(src.connect('damaged', () => this._reads && this.mapped && !frozen.has(src) && this.queueFull()));
+                    ids.push(src.connect('damaged', () => this._windowChanged(src)));
                 // A source made in the same frame (the wallpaper, right after the
                 // extension is turned on) has no place yet: copy it once it has one
                 // (and see _lookAgain for when that is still too early).
@@ -3019,6 +3067,7 @@ class FedoraGlassPane extends Clutter.Actor {
                 clone.connect('destroy', () => {
                     if (this._clones.get(src) === clone)
                         this._clones.delete(src);
+                    this._changes.delete(src);
                     for (const id of ids) {
                         try {
                             src.disconnect(id);
