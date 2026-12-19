@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.18
+Version:        1.7.19
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,9 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sat Dec 19 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.19-1
+- Smoother glass, a new switch on the Glass page, off unless you turn it on: video and motion behind an open menu play smoothly through the glass (GNOME 51 and a graphics card)
+- The calendar menu stays still while the weather loads, instead of jumping taller
 * Tue Dec 15 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.18-1
 - With High Contrast on, the lock screen is GNOME's own, and follows the switch as you flip it
 - A Flatpak override kept as a link to your own file (dotfiles) gets the look, and stays a link

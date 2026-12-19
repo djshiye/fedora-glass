@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.7.19" date="2026-12-19">
+      <description>
+        <p>Smoother glass, a new switch on the Glass page, off unless you turn it on: video and motion behind an open menu play smoothly through the glass. It needs GNOME 51 and a graphics card.</p>
+        <p>The calendar menu stays still while the weather loads, instead of jumping taller.</p>
+      </description>
+    </release>
     <release version="1.7.18" date="2026-12-15">
       <description>
         <p>With High Contrast on, the lock screen is GNOME's own. A Flatpak override kept as a link to your own file now gets the look, and removing Fedora Glass also puts back the look of logged-in and domain users.</p>
