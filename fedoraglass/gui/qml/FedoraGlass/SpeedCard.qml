@@ -55,6 +55,14 @@ Card {
         if (pick === "full") return qsTr("Full glass is the best fit for this PC.")
         return pick === "lighter" ? qsTr("Lighter glass is the best fit for this PC.") : qsTr("Lightest glass is the best fit for this PC.")
     }
+    // Why Smoother glass can do nothing here, or "": this desktop can't read the screen
+    // behind a menu (Backend.screenRead, from the glass), or the menus show no windows.
+    readonly property string smoothWhy: Backend.screenRead === "old" ? qsTr("Needs GNOME 51 or newer.")
+        : Backend.screenRead === "software" ? qsTr("Needs a graphics card. This PC draws the desktop without one.")
+        : !Backend.glassMenus ? qsTr("Needs glass on menus, which is off.")
+        : !Backend.glassSeeWindows ? qsTr("Needs See windows through: without it, menus show only the wallpaper.")
+        : Backend.glassQuality === "lightest" ? qsTr("Lightest glass shows only the wallpaper behind menus. Pick another quality to use this.")
+        : ""
     readonly property string failText: {
         if (checkState === "noanswer")
             return qsTr("The desktop didn't answer. Make sure Fedora Glass is turned on, then try again.")
@@ -86,11 +94,11 @@ Card {
                     Text { objectName: "speedTitle"; text: qsTr("Glass quality"); color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     ResetButton {
                         objectName: "cardReset"
-                        readonly property var keys: ["glass_quality", "lighter_on_battery"]
+                        readonly property var keys: ["glass_quality", "lighter_on_battery", "smooth_glass"]
                         visible: Backend.changedFromDefault.some((k) => keys.indexOf(k) >= 0)
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Reset")
-                        tip: qsTr("Back to Auto, and lighter glass on battery (Apply to use them)")
+                        tip: qsTr("Back to Auto, lighter glass on battery and Smoother glass off (Apply to use them)")
                         onClicked: Backend.resetSettings(keys)
                     }
                 }
@@ -156,6 +164,28 @@ Card {
             checked: Backend.lighterOnBattery
             tip: qsTr("Saves battery. Lighter glass is hard to tell apart from full glass. It is never heavier than the quality you picked.")
             onToggled: (on) => Backend.lighterOnBattery = on
+        }
+        // Opt-in: menus read the screen behind them instead of redrawing each window there,
+        // so video behind an open menu keeps its own frame rate (glass.js setSmoothGlass).
+        SwitchRow {
+            objectName: "smoothGlass"
+            label: qsTr("Smoother glass")
+            caption: qsTr("Video and motion behind menus play smoothly through the glass. Uses a little more power while a menu is open.")
+            checked: Backend.smoothGlass
+            // Off where it can do nothing; once on, it can always be turned off again.
+            enabled: Backend.smoothGlass || root.smoothWhy === ""
+            tip: qsTr("Menus copy what is on screen behind them, up to 120 times a second, instead of drawing the windows behind them again about 10 times a second. Off is lighter. Needs GNOME 51 or newer and a graphics card.")
+            onToggled: (on) => Backend.smoothGlass = on
+        }
+        // Why it does nothing here, said out loud instead of only on hover.
+        Text {
+            objectName: "smoothGlassWhy"
+            visible: root.smoothWhy !== ""
+            width: parent.width
+            wrapMode: Text.WordWrap
+            color: Theme.textFaint
+            font.pixelSize: Theme.fsSmall
+            text: root.smoothWhy
         }
         Text {
             objectName: "speedStatus"

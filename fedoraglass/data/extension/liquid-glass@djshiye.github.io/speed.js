@@ -18,6 +18,11 @@
 // auto picked, and back to that once the PC is on mains again. The status then says
 // why ("battery"), so the app can tell the user.
 //
+// The app's Smoother glass switch (speed.smooth) lets menus read the screen behind them
+// (glass.js setSmoothGlass). The status says whether they can here ("screenRead": "old"
+// before GNOME 51, "software" without a graphics card, else "yes"), so the app can say
+// why the switch would do nothing.
+//
 // Nothing here runs while the screen is locked: the extension destroys it then.
 
 import Gio from 'gi://Gio';
@@ -26,7 +31,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {collect} from './gcsweep.js';
-import {setQuality, glassRenders, stirAllPanes, shownPanes, tellOfPaints, holdPaints} from './glass.js';
+import {setQuality, setSmoothGlass, screenReadState, glassRenders, stirAllPanes, shownPanes, tellOfPaints, holdPaints} from './glass.js';
 import {GrabMove} from './grabmove.js';
 import {PowerWatch} from './power.js';
 import {CHECK_METHOD, LEVELS, Tuner, checkStands, cleanQuality, deepestFor, frameLate, scorePhase, pickLevel} from './tuning.js';
@@ -93,6 +98,8 @@ export class Speed {
         this._writeReason = undefined;
         this._level = this._wanted();
         setQuality(this._level);
+        this._smooth = cfg?.speed?.smooth === true;
+        setSmoothGlass(this._smooth);
 
         this._cacheDir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'liquid-glass']);
         // The last finished check, kept apart from the last check (which may have
@@ -180,6 +187,12 @@ export class Speed {
     }
 
     update(cfg) {
+        const smooth = cfg?.speed?.smooth === true;
+        if (smooth !== this._smooth) {
+            this._smooth = smooth;
+            setSmoothGlass(smooth);
+            this._writeStatus();
+        }
         const q = cleanQuality(cfg?.speed);
         const battery = cfg?.speed?.lighterOnBattery !== false;
         if (q === this._quality && battery === this._lighterOnBattery)
@@ -578,6 +591,8 @@ export class Speed {
             check: this._result,
             lastDone: this._done,
             drag: this._lastDrag,
+            smooth: this._smooth,
+            screenRead: screenReadState(),
         };
         try {
             GLib.mkdir_with_parents(this._cacheDir, 0o700);
@@ -634,6 +649,7 @@ export class Speed {
         this._powerWatch = null;
         this._views.clear();
         setQuality(0);
+        setSmoothGlass(false);
         this._onLevel = null;
     }
 }

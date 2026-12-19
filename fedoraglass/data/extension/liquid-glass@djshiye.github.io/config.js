@@ -228,9 +228,11 @@ export function parse(text) {
         // And, opt-in, its glass melts out of the panel's as it grows (follower.js melt).
         melt: !!(raw.grow && typeof raw.grow === 'object' && raw.grow.melt === true)};
     // Glass quality: auto, full, lighter or lightest (speed.js), and at most lighter on
-    // battery or in Power Saver unless the app's switch for that is off.
+    // battery or in Power Saver unless the app's switch for that is off. Smoother glass
+    // (menus read the screen behind them, glass.js setSmoothGlass): off unless turned on.
     const speed = raw.speed && typeof raw.speed === 'object' ? raw.speed : {};
-    cfg.speed = {quality: cleanQuality(raw.speed), lighterOnBattery: speed.lighterOnBattery !== false};
+    cfg.speed = {quality: cleanQuality(raw.speed), lighterOnBattery: speed.lighterOnBattery !== false,
+        smooth: speed.smooth === true};
     // The "Glass" tile in Quick Settings that pauses the glass (quicktoggle.js); on unless it says off.
     cfg.quickToggle = {enabled: !(raw.quickToggle && typeof raw.quickToggle === 'object' && raw.quickToggle.enabled === false)};
     // Weather frost (frost.js): off unless the user turned it on.

@@ -1,5 +1,5 @@
-"""Shell features in the app: lighter glass on battery (Speed card), apps without glass
-(Panel and windows page, with the app picker), the Glass switch in Quick Settings
+"""Shell features in the app: lighter glass on battery and Smoother glass (Speed card), apps
+without glass (Panel and windows page, with the app picker), the Glass switch in Quick Settings
 (Glass page). Backend first, then the QML controls."""
 from __future__ import annotations
 
@@ -60,6 +60,28 @@ def test_battery_switch_is_a_setting_with_a_default(make_backend):
     b.setProperty("lighterOnBattery", False)
     assert b.settings().lighter_on_battery is False and b.property("dirty")
     assert "lighter_on_battery" in b.property("changedFromDefault")
+
+
+# ---- Smoother glass: backend -------------------------------------------------------------
+def test_smoother_glass_is_an_opt_in_setting(make_backend):
+    b = make_backend()
+    assert b.property("smoothGlass") is False
+    assert b.property("defaults")["smooth_glass"] is False
+    b.setProperty("smoothGlass", True)
+    assert b.settings().smooth_glass is True and b.property("dirty")
+    assert "smooth_glass" in b.property("changedFromDefault")
+
+
+def test_speed_status_says_whether_menus_can_read_the_screen(make_backend, home, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(home / "cache"))
+    b = make_backend()
+    assert b.property("screenRead") == ""
+    p = home / "cache/liquid-glass/speed.json"
+    p.parent.mkdir(parents=True)
+    for said, want in (("yes", "yes"), ("old", "old"), ("software", "software"), ("maybe", ""), (1, ""), (None, "")):
+        p.write_text(json.dumps({"level": "full", "screenRead": said}))
+        b._on_speed_file()
+        assert b.property("screenRead") == want
 
 
 def test_speed_status_says_battery_or_power_saver(make_backend, home, monkeypatch):
@@ -225,6 +247,65 @@ def test_speed_card_battery_switch_and_reason(qml):
         win.close()
 
 
+def test_speed_card_smoother_glass_switch_and_why_it_does_nothing(qml):
+    b = _probe(qml)
+    win = _window(qml)
+    saved = b._speed_status
+    try:
+        win.show()
+        _spin(150)
+        _page(win, "glass")
+        row = _find(win, "smoothGlass")
+        why = _find(win, "smoothGlassWhy")
+        assert row is not None and row.property("visible")
+        assert row.property("label") == "Smoother glass"
+        assert row.property("caption") == ("Video and motion behind menus play smoothly through the glass. "
+                                           "Uses a little more power while a menu is open.")
+        assert "GNOME 51" in row.property("tip")
+        assert row.property("checked") is False, "off until the user turns it on"
+        assert row.property("enabled") and not why.property("visible")
+        row.toggled.emit(True)
+        assert b.property("smoothGlass") is True
+        _spin()
+        assert row.property("checked") is True
+        # The Glass quality card's Reset turns it off with the rest of the card.
+        reset = [r for r in _items(_find(win, "speedCard")) if r.objectName() == "cardReset"][0]
+        assert "smooth_glass" in _js(reset.property("keys"))
+        b.resetSettings(["smooth_glass"])
+        _spin()
+        assert row.property("checked") is False
+        # Where it can do nothing, it is greyed out and says why under it.
+        cases = (({"screenRead": "old"}, {}, "Needs GNOME 51 or newer."),
+                 ({"screenRead": "software"}, {}, "Needs a graphics card. This PC draws the desktop without one."),
+                 ({"screenRead": "yes"}, {"glassMenus": False}, "Needs glass on menus, which is off."),
+                 ({"screenRead": "yes"}, {"glassSeeWindows": False},
+                  "Needs See windows through: without it, menus show only the wallpaper."),
+                 ({}, {"glassQuality": "lightest"},
+                  "Lightest glass shows only the wallpaper behind menus. Pick another quality to use this."))
+        for status, settings, text in cases:
+            b._speed_status = status
+            b.speedChanged.emit()
+            for k, v in settings.items():
+                b.setProperty(k, v)
+            _spin()
+            assert why.property("visible") and why.property("text") == text
+            assert not row.property("enabled"), text
+            # Turned on before (a saved settings file): it can still be turned off.
+            b.setProperty("smoothGlass", True)
+            _spin()
+            assert row.property("enabled") and row.property("checked")
+            b.resetSettings(["smooth_glass", "glass_menus", "glass_see_windows", "glass_quality"])
+        b._speed_status = {"screenRead": "yes"}
+        b.speedChanged.emit()
+        _spin()
+        assert row.property("enabled") and not why.property("visible")
+    finally:
+        b._speed_status = saved
+        b.speedChanged.emit()
+        b.resetSettings(["smooth_glass", "glass_menus", "glass_see_windows", "glass_quality"])
+        win.close()
+
+
 def test_quick_settings_switch_on_the_glass_page(qml):
     b = _probe(qml)
     win = _window(qml)
@@ -332,6 +413,8 @@ def test_search_finds_the_new_controls(qml):
         assert "noGlassCard" in found("apps without glass")
         assert "quickToggle" in found("quick settings")
         assert "quickToggle" in found("pause")
+        assert "smoothGlass" in found("smoother")
+        assert "smoothGlass" in found("choppy video")
     finally:
         field.setProperty("text", "")
         win.close()

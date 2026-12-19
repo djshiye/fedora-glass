@@ -50,7 +50,8 @@ globalThis.global = {stage, display: {get_n_monitors: () => 2, get_monitor_geome
     compositor: {get_laters: () => ({add: () => 1, remove() {}})},
     backend: {is_rendering_hardware_accelerated: () => { asked++; return false; }}};
 
-const {GlassPane, qaScreenRead} = await loadGlass({paint: true, version: '51.0'});
+const {GlassPane, qaScreenRead, setSmoothGlass, screenReadState} = await loadGlass({paint: true, version: '51.0'});
+setSmoothGlass(true);   // the user turned Smoother glass on
 
 // Mostly on the right screen, 60 px over the seam onto the left one.
 function menu(readable = true) {
@@ -68,6 +69,7 @@ test('on software rendering a menu keeps to the copies, as before', () => {
     assert.equal(validX0(pane), 0, 'its samples reach across the seam, as before');
     menu();
     assert.equal(asked, 1, 'the driver is asked once');
+    assert.equal(screenReadState(), 'software', 'so the app can say why Smoother glass does nothing here');
 });
 
 test('the test desktop can let menus read anyway, and take that back', () => {
@@ -85,4 +87,14 @@ test('the test desktop can let menus read anyway, and take that back', () => {
     assert.equal(pane._reads, false);
     assert.equal(later._reads, false);
     assert.equal(validX0(pane), 0);
+});
+
+test('the test desktop\'s switch does nothing while Smoother glass is off', () => {
+    const pane = menu();
+    setSmoothGlass(false);
+    assert.equal(qaScreenRead(true), 0);
+    assert.equal(pane._reads, false);
+    setSmoothGlass(true);
+    assert.equal(pane._reads, true, 'Smoother glass on: it reads');
+    assert.equal(qaScreenRead(false), 0);
 });

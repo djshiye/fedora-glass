@@ -1514,6 +1514,10 @@ const QUIET_COPIES = (parseInt(PACKAGE_VERSION) || 0) >= 51;
 // its own frame rate, where the copies were held to RERENDER_HZ.
 const SCREEN_READ = QUIET_COPIES && typeof Clutter.BlitNode?.new === 'function';
 
+// Only with the Smoother glass setting on (speed.smooth in the config, off unless the user
+// turns it on in the app; see setSmoothGlass): it costs a menu a little more while video
+// or motion behind it keeps changing.
+let smoothGlass = false;
 // Not on software rendering (llvmpipe and the like: a virtual machine without 3D, a
 // broken graphics driver), where the processor does the graphics card's work: following
 // every frame of a video behind a menu took the test desktop from 59 to 41 frames a second
@@ -1541,9 +1545,7 @@ function readGap(q) {
     const every = readEvery(q);
     return every > 1 ? (every - 0.5) * 1e6 / q.hz : 0;
 }
-function screenReadOn() {
-    if (!SCREEN_READ)
-        return false;
+function onHardware() {
     if (hardware === null) {
         try {
             hardware = global.backend.is_rendering_hardware_accelerated() === true;
@@ -1551,7 +1553,21 @@ function screenReadOn() {
             hardware = false;   // cannot tell: keep the copies, as before
         }
     }
-    return hardware || readsInSoftware;
+    return hardware;
+}
+function screenReadOn() {
+    return SCREEN_READ && smoothGlass && (onHardware() || readsInSoftware);
+}
+
+/**
+ * Whether menus can read the screen on this desktop, for the app (speed.js writes it in its
+ * status): 'yes', 'old' (GNOME before 51) or 'software' (no graphics card in use). Says
+ * nothing of the setting.
+ */
+export function screenReadState() {
+    if (!SCREEN_READ)
+        return 'old';
+    return onHardware() || readsInSoftware ? 'yes' : 'software';
 }
 
 const WindowCopy = GObject.registerClass(
@@ -2774,11 +2790,9 @@ export function qaCatchUpStep() {
     return hold.step()?.name ?? 'done';
 }
 
-// For QA: let menu glass read the screen on software rendering too (on), as the test
-// desktop needs to test it, or not (off, as it ships; see screenReadOn). Returns how
-// many panes read the screen now. Others follow when their menu opens (setReadable).
-export function qaScreenRead(on) {
-    readsInSoftware = Boolean(on);
+// Every pane on the stage takes up whether it may read the screen now (see screenReadOn).
+// Returns how many do. Others follow when their menu opens (setReadable).
+function syncReads() {
     let n = 0;
     const walk = a => {
         if (a instanceof GlassPane) {
@@ -2791,6 +2805,26 @@ export function qaScreenRead(on) {
     };
     walk(global.stage);
     return n;
+}
+
+/**
+ * The Smoother glass setting (speed.smooth in the config): with it on, menus that show the
+ * windows behind them read the screen where they can (see SCREEN_READ), so video behind an
+ * open menu stays smooth. Open menus take it up at once.
+ */
+export function setSmoothGlass(on) {
+    if ((on === true) === smoothGlass)
+        return;
+    smoothGlass = on === true;
+    syncReads();
+}
+
+// For QA: let menu glass read the screen on software rendering too (on), as the test
+// desktop needs to test it, or not (off, as it ships; see screenReadOn). Menus still read
+// only with Smoother glass on. Returns how many panes read the screen now.
+export function qaScreenRead(on) {
+    readsInSoftware = Boolean(on);
+    return syncReads();
 }
 
 /** Hold the glass for `key` (a window actor) until releasePanes(key), at most HOLD_LIMIT_MS. */

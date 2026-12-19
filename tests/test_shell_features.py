@@ -35,6 +35,13 @@ def test_lighter_on_battery_is_on_and_reads_a_hand_edit_as_meant():
     assert Settings(lighter_on_battery="maybe").normalized().lighter_on_battery is True
 
 
+def test_smoother_glass_is_off_and_reads_a_hand_edit_as_meant():
+    assert Settings().smooth_glass is False
+    assert Settings(smooth_glass="true").normalized().smooth_glass is True
+    assert Settings(smooth_glass="maybe").normalized().smooth_glass is False
+    assert Settings(smooth_glass=1).normalized().smooth_glass is True
+
+
 def test_quick_toggle_is_on_and_reads_a_hand_edit_as_meant():
     assert Settings().quick_toggle is True
     assert Settings(quick_toggle=0).normalized().quick_toggle is False
@@ -73,8 +80,17 @@ def test_a_damaged_list_costs_only_that_setting(tmp_path):
 
 # ---- shell-glass.json ----------------------------------------------------------------
 def test_lighter_on_battery_is_rendered():
-    assert cfg()["speed"] == {"quality": "auto", "lighterOnBattery": True}
-    assert cfg(lighter_on_battery=False, glass_quality="full")["speed"] == {"quality": "full", "lighterOnBattery": False}
+    assert cfg()["speed"] == {"quality": "auto", "lighterOnBattery": True, "smooth": False}
+    assert cfg(lighter_on_battery=False, glass_quality="full")["speed"] == \
+        {"quality": "full", "lighterOnBattery": False, "smooth": False}
+
+
+def test_smoother_glass_is_rendered():
+    assert cfg(smooth_glass=True)["speed"]["smooth"] is True
+    # It only says what the user picked: the glass itself reads the screen only where it can
+    # (GNOME 51, a graphics card, menus that show the windows behind them).
+    assert cfg(smooth_glass=True, glass_see_windows=False)["speed"]["smooth"] is True
+    assert cfg(smooth_glass="true")["speed"]["smooth"] is True
 
 
 def test_quick_settings_switch_is_rendered():

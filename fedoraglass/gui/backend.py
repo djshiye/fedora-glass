@@ -1074,6 +1074,7 @@ class Backend(QObject):
     hoverGlide = _p("hover_glide", bool)
     # ---- Shell features: lighter glass on battery, the Quick Settings switch ----
     lighterOnBattery = _p("lighter_on_battery", bool)
+    smoothGlass = _p("smooth_glass", bool)
     quickToggle = _p("quick_toggle", bool)
     # Weather frost (more of it under weatherCool below).
     weatherFrost = _p("weather_frost", bool)
@@ -1356,6 +1357,13 @@ class Backend(QObject):
             return _("Last window drag: about {fps} frames a second, a little uneven.").format(fps=n)
         return _("Last window drag: about {fps} frames a second, slow.").format(fps=n)
 
+    def _get_screen_read(self) -> str:
+        """Whether menus can read the screen behind them on this desktop, which Smoother glass
+        needs, as the extension found it (speed.js): "yes", "old" (GNOME before 51) or
+        "software" (no graphics card in use); "" before the glass has said."""
+        v = self._speed_status.get("screenRead")
+        return v if v in ("yes", "old", "software") else ""
+
     def _get_speed_state(self) -> str:
         return self._speed_state
 
@@ -1366,6 +1374,7 @@ class Backend(QObject):
     speedReason = Property(str, _get_speed_reason, notify=speedChanged)
     speedPower = Property(str, _get_speed_power, notify=speedChanged)
     speedDrag = Property(str, _get_speed_drag, notify=speedChanged)
+    screenRead = Property(str, _get_screen_read, notify=speedChanged)
     speedState = Property(str, _get_speed_state, notify=speedChanged)
     speedResult = Property("QVariantMap", _get_speed_result, notify=speedChanged)
 

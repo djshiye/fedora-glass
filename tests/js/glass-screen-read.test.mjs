@@ -59,7 +59,7 @@ globalThis.global = {stage, display: {get_n_monitors: () => 2, get_monitor_geome
     compositor: {get_laters: () => ({add: () => 1, remove() {}})},
     backend: {is_rendering_hardware_accelerated: () => { asked++; return true; }}};
 
-const {GlassPane} = await loadGlass({paint: true, version: '51.0'});
+const {GlassPane, setSmoothGlass, screenReadState} = await loadGlass({paint: true, version: '51.0'});
 const DIRTY = 1;
 const IN = 0, PART = 2;     // Mtk.RegionOverlap
 const root = () => ({kids: [], add_child(c) { this.kids.push(c); }});
@@ -90,10 +90,39 @@ function menu(x = 100, y = 100, w = 400, h = 200) {
     return pane;
 }
 
+test('with Smoother glass off (as it ships) a menu keeps to the copies, and the card is not asked', () => {
+    const pane = menu();
+    assert.equal(pane._reads, false);
+    const blits = made('BlitNode');
+    frame(pane, views[0]);
+    assert.equal(made('BlitNode') - blits, 0, 'no read');
+    assert.equal(asked, 0, 'nothing asked of the driver for a setting that is off');
+    pane.destroy();
+    stage._kids = stage._kids.filter(k => k !== pane);
+});
+
+test('turned on, a menu already open reads the screen at once; turned off, it goes back to the copies', () => {
+    const pane = menu();
+    assert.equal(pane._reads, false);
+    setSmoothGlass(true);
+    assert.equal(pane._reads, true, 'the open menu took it up');
+    const blits = made('BlitNode');
+    frame(pane, views[0]);
+    assert.equal(made('BlitNode') - blits, 1, 'and reads in its next frame');
+    setSmoothGlass(false);
+    assert.equal(pane._reads, false);
+    setSmoothGlass(true);       // on for the tests below
+    assert.equal(pane._reads, true);
+    pane.destroy();
+    stage._kids = stage._kids.filter(k => k !== pane);
+});
+
 test('on a graphics card a menu reads the screen, and the card is asked only once', () => {
     const a = menu(), b = menu(300, 300);
     assert.equal(a._reads, true);
     assert.equal(b._reads, true);
+    assert.equal(asked, 1);
+    assert.equal(screenReadState(), 'yes', 'what the app is told: menus can read here');
     assert.equal(asked, 1);
 });
 
