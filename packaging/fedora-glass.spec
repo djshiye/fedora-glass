@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.19
+Version:        1.7.20
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,9 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sat Dec 19 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.20-1
+- Packages for Elite 0.2: each app installs from its own signed repository, and takes over its files from the old Elite package
+
 * Sat Dec 19 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.19-1
 - Smoother glass, a new switch on the Glass page, off unless you turn it on: video and motion behind an open menu play smoothly through the glass (GNOME 51 and a graphics card)
 - The calendar menu stays still while the weather loads, instead of jumping taller
