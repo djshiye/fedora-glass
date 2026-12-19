@@ -48,8 +48,8 @@ class Window extends Actor {
 
 let T = 1e9;     // GLib.get_monotonic_time(), in us
 const fb = () => ({get_width: () => 3200, get_height: () => 1800});
-const view = x => ({fb: fb(), get_scale: () => 1.25, get_framebuffer() { return this.fb; },
-    get_layout(r) { Object.assign(r, {x, y: 0, width: 2560, height: 1440}); }});
+const view = (x, hz = 60) => ({fb: fb(), get_scale: () => 1.25, get_framebuffer() { return this.fb; },
+    get_refresh_rate: () => hz, get_layout(r) { Object.assign(r, {x, y: 0, width: 2560, height: 1440}); }});
 const views = [view(0), view(2560)];
 let asked = 0;
 const stage = Object.assign(new Actor(), {get_size: () => [5120, 1440],
@@ -67,13 +67,15 @@ const made = n => globalThis.fake.made[n] ?? 0;
 const find = (node, kind) => node.kind === kind ? node : node.kids?.map(k => find(k, kind)).find(Boolean) ?? null;
 
 // One frame of screen v: the redraw area holds all of the menu (whole) or only part of it.
-function frame(pane, v, {whole = true, into = v.fb} = {}) {
+// dirty: whether the pane drew itself anew (asked to: queueFull); a frame that redraws part of
+// the menu for the window behind it and nothing else draws the pane as it was.
+function frame(pane, v, {whole = true, into = v.fb, us = 16667, dirty = true} = {}) {
     const node = root();
     const clip = {contains_rectangle: () => (whole ? IN : PART)};
     stage.emit('before-paint', v);
-    pane._glass.vfunc_paint_node(node, {get_redraw_clip: () => clip, get_framebuffer: () => into}, DIRTY);
+    pane._glass.vfunc_paint_node(node, {get_redraw_clip: () => clip, get_framebuffer: () => into}, dirty ? DIRTY : 0);
     stage.emit('after-paint', v);
-    T += 16667;
+    T += us;
     return node;
 }
 
@@ -212,4 +214,101 @@ test('a reading menu keeps its samples on its own screen', () => {
     assert.equal(sent('valid_x0'), 0, 'copies reach across, as before');
     pane.setReadable(true);
     assert.equal(sent('valid_x0'), 2560 - pane._stage[0]);
+});
+
+test('on a screen faster than 120 Hz a menu reads every 2nd or 3rd frame, about 120 times a second', () => {
+    const old = views[0];
+    try {
+        for (const [hz, want] of [[60, 60], [120, 120], [144, 72], [165, 83], [240, 120], [360, 120]]) {
+            views[0] = view(0, hz);     // a screen the glass has not seen: it looks the screens up again
+            const pane = menu();
+            const us = 1e6 / hz;
+            frame(pane, views[0], {us});
+            const reads = pane._glass.reads;
+            // A game behind the menu changes every frame, each frame painted a little early or late.
+            for (let i = 0; i < hz; i++)
+                frame(pane, views[0], {us: us + (i % 2 ? 0.2 : -0.2) * us});
+            const got = pane._glass.reads - reads;
+            assert.ok(Math.abs(got - want) <= 1, `${hz} Hz: ${got} reads in a second, want ${want}`);
+            if (want < hz)
+                assert.ok(pane._glass.spaced >= hz - want - 1, 'the frames between keep the picture');
+        }
+    } finally {
+        views[0] = old;
+    }
+});
+
+test('a menu that moves reads at once, also on a fast screen', () => {
+    const old = views[0];
+    try {
+        views[0] = view(0, 240);
+        const pane = menu();
+        frame(pane, views[0], {us: 4167});
+        const reads = pane._glass.reads;
+        pane.place(140, 100, 400, 200, [12, 12, 12, 12], 140, 100);
+        frame(pane, views[0], {us: 4167});
+        assert.equal(pane._glass.reads - reads, 1, 'no picture of where it was');
+    } finally {
+        views[0] = old;
+    }
+});
+
+test('on a fast screen a window behind asks for all of the menu only for the frames that read', () => {
+    const old = views[0];
+    try {
+        views[0] = view(0, 240);
+        const pane = menu();
+        const us = 1e6 / 240;
+        frame(pane, views[0], {us});
+        const change = windowBehind(pane);
+        const reads = pane._glass.reads;
+        let asked = 0, whole = 0, owed = false;
+        // A game behind the menu: a new picture before every frame.
+        for (let i = 0; i < 240; i++) {
+            const early = 300 + (i % 3) * 1700;     // its pictures come 0.3 to 3.7 ms before a frame
+            T -= early;
+            const got = change();
+            T += early;
+            asked += got;
+            owed ||= got > 0;
+            whole += owed;
+            const before = pane.queued();
+            frame(pane, views[0], {whole: owed, dirty: owed, us});
+            owed = pane.queued() > before;      // the frame asked for all of the pane in the next
+        }
+        const got = pane._glass.reads - reads;
+        assert.ok(Math.abs(got - 120) <= 2, `${got} reads in a second`);
+        assert.ok(asked <= 122, `the window asked for all of the menu ${asked} times, not for every frame`);
+        assert.ok(whole <= 122, `${whole} frames redrew all of the menu`);
+    } finally {
+        views[0] = old;
+    }
+});
+
+test('on a fast screen the last change before a pause is still read', () => {
+    const old = views[0];
+    try {
+        views[0] = view(0, 240);
+        const pane = menu();
+        const us = 1e6 / 240;
+        frame(pane, views[0], {us});
+        frame(pane, views[0], {whole: false, dirty: false, us});
+        const change = windowBehind(pane);
+        T -= 1000;
+        assert.equal(change(), 1, 'a change for the frame after next asks');
+        T += 1000;
+        frame(pane, views[0], {us});
+        const reads = pane._glass.reads;
+        // The game's last picture comes right after that read: too soon to ask for all of the menu.
+        T -= 1000;
+        assert.equal(change(), 0);
+        T += 1000;
+        const before = pane.queued();
+        frame(pane, views[0], {whole: false, dirty: false, us});
+        assert.equal(pane.queued() - before, 1, 'the frame that showed it asks for all of the next');
+        frame(pane, views[0], {us});
+        assert.equal(pane._glass.reads - reads, 1, 'and that one reads it');
+    } finally {
+        views[0] = old;
+    }
 });

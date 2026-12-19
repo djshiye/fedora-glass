@@ -1208,8 +1208,10 @@ function screenList() {
         const r = new Mtk.Rectangle();
         view.get_layout(r);
         // into: what the screen is painted into (see enterPaint); not every fake screen of the tests has one.
+        // hz: its refresh rate (see readGap), 0 when not told. frames: how many it drew while
+        // the glass was told of its paints.
         list.push({view, x: r.x, y: r.y, width: r.width, height: r.height, scale: view.get_scale(),
-            into: view.get_framebuffer?.() ?? null});
+            into: view.get_framebuffer?.() ?? null, hz: view.get_refresh_rate?.() ?? 0, frames: 0});
     }
     screens.list = list;
     screens.made++;
@@ -1273,7 +1275,10 @@ function beforePaint(_stage, view) {
     painting.frame++;
     // A screen the list doesn't know: Mutter made new ones (their scale decides
     // who keeps the finished glass, see FedoraGlassPane._syncKeep).
-    if (screens.list && !screens.list.some(q => q.view === view)) {
+    const q = screens.list?.find(o => o.view === view);
+    if (q) {
+        q.frames++;     // see FedoraGlassEffect.readsNext
+    } else if (screens.list) {
         forgetScreens();
         panes.forEach(p => p._syncKeep());
     }
@@ -1521,6 +1526,21 @@ let readsInSoftware = false;    // see qaScreenRead
 // time they still do (a video behind the menu shows one frame late, ever more seldom).
 const PROBE_US = 1e6;
 const PROBE_MOST_US = 16e6;
+
+// A menu reads at most about READS_HZ times a second: on a faster screen, every 2nd frame
+// (144 to 240 Hz) or 3rd (360 Hz), so each picture shows for 2 or 3 frames. Through the
+// blur that looks as smooth, and it keeps what a game or fast scrolling behind an open menu
+// costs on a 240 Hz screen to what it costs at 120 Hz. Spaced by frames, with half a frame
+// to spare: a frame's paint can come a little early or late.
+const READS_HZ = 120;
+function readEvery(q) {
+    const hz = q?.hz ?? 0;
+    return hz > READS_HZ * 1.05 ? Math.ceil(hz / READS_HZ - 0.05) : 1;
+}
+function readGap(q) {
+    const every = readEvery(q);
+    return every > 1 ? (every - 0.5) * 1e6 / q.hz : 0;
+}
 function screenReadOn() {
     if (!SCREEN_READ)
         return false;
@@ -1720,6 +1740,10 @@ class FedoraGlassEffect extends Clutter.Effect {
         super._init();
         this._frame = '';
         this.paints = 0;        // times GNOME drew the pane (see GlassPane._windowChanged)
+        this._readAt = 0;       // when the pane last read the screen (see readGap)
+        this._readFrame = 0;    // in which of its screen's frames (see readsNext)
+        this._owed = false;     // a change behind is still to be read (see readsNext)
+        this._readOn = null;    // the screen it may read now (see _canRead)
         this._renderedAt = 0;
         this._catchUp = 0;
         this._radius = 0;
@@ -1949,6 +1973,21 @@ class FedoraGlassEffect extends Clutter.Effect {
     }
 
     /**
+     * Whether the frame that shows a change made now may read the screen (see readGap): on
+     * a screen faster than READS_HZ, not the frames right after a read. Such a change is
+     * drawn as it falls, and the frame after reads it (see vfunc_paint_node), so nobody
+     * asks for all of the pane in a frame that would not read it.
+     */
+    readsNext(now) {
+        const q = this._readOn, every = readEvery(q);
+        if (every < 2)
+            return true;
+        // Changes come between frames: theirs is the one after the last frame drawn. (Or
+        // a long time went by: the frames drawn while the glass rested are not counted.)
+        return q.frames + 1 - this._readFrame >= every || now - this._readAt >= every * 1e6 / q.hz;
+    }
+
+    /**
      * Whether this paint can read what is behind the pane from the screen: a pane that
      * shows what is really behind it (see GlassPane.setReadable), drawn straight onto a
      * screen (not into a copy: Alt+Tab, a screenshot), whose screen is drawn at its own px.
@@ -1960,6 +1999,7 @@ class FedoraGlassEffect extends Clutter.Effect {
         const q = screenList().find(o => o.view === painting.view);
         if (!q || !fb || fb !== q.into)
             return false;
+        this._readOn = q;
         return Math.abs(fb.get_width() - q.width * q.scale) < 1.5 && Math.abs(fb.get_height() - q.height * q.scale) < 1.5;
     }
 
@@ -2169,6 +2209,14 @@ class FedoraGlassEffect extends Clutter.Effect {
             this._draw(node, a, false, want);
             return;
         }
+        // A change behind that came too soon after the last read to ask for all of the pane
+        // (see readsNext) is drawn as it falls, without asking the pane to draw itself anew:
+        // read it in the next frame, or a change that ends a video (or a game's last frame)
+        // would stay unread.
+        if (this._owed && !(flags & Clutter.EffectPaintFlags.ACTOR_DIRTY)) {
+            this._owed = false;
+            a?.queueFull?.();
+        }
         // Read from the screen (see SCREEN_READ): with all of the pane in this frame's redraw
         // area, everything behind it was just drawn, so read it now, every time something
         // behind changes. Only part of it (the video behind, not the rest): what lies outside
@@ -2176,12 +2224,22 @@ class FedoraGlassEffect extends Clutter.Effect {
         // the picture and read all of it next frame (GlassPane.setReadable asks for that
         // frame early, as soon as a window behind it changes).
         if ((flags & dirty) && this._canRead(a, paintContext)) {
-            if (readWhole(paintContext, a)) {
+            const now = GLib.get_monotonic_time();
+            // On a screen faster than READS_HZ, not every frame (see readGap): keep the
+            // picture this frame, and read all of it in the next one. A pane that moved or
+            // changed size reads at once.
+            const soon = this._picture === size && this._placedAt === (a?._placed ?? '') &&
+                now - this._readAt < readGap(this._readOn);
+            if (soon) {
+                this.spaced = (this.spaced ?? 0) + 1;    // read by the QA tools
+            } else if (readWhole(paintContext, a)) {
                 a?.dropQueuedFull?.();
                 this._full = false;
                 this._picture = size;
                 this._placedAt = a?._placed ?? '';
-                this._renderedAt = GLib.get_monotonic_time();
+                this._renderedAt = this._readAt = now;
+                this._readFrame = this._readOn.frames;
+                this._owed = false;
                 this._stale = false;
                 this._offHome = 0;
                 this.renders = (this.renders ?? 0) + 1;    // read by the QA tools
@@ -2954,7 +3012,10 @@ class FedoraGlassPane extends Clutter.Actor {
             c.seen = -1;
         }
         if (c.reach && now < c.next) {
-            this.queueFull();
+            if (this._glass.readsNext(now))
+                this.queueFull();
+            else
+                this._glass._owed = true;
             return;
         }
         this.unasked = (this.unasked ?? 0) + 1;     // read by the QA tools
