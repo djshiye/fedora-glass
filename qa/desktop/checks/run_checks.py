@@ -2987,8 +2987,9 @@ def check_smooth(ctx: Ctx) -> Check:
             return c
         s, can = said(), glass_call(sh, "m.screenReadState()")
         ok = s.get("smooth") is True and s.get("screenRead") == can
-        c.add(ok, f"The glass tells the app it is on, and whether menus can read the screen here ({can!r}; the check "
-                  "lets them)." if ok else f"The glass's status for the app is wrong (glass.js says {can!r}): {s}.")
+        why = "; the check lets them" if can == "yes" and state == "software" else ""
+        c.add(ok, f"The glass tells the app it is on, and whether menus can read the screen here ({can!r}{why})."
+              if ok else f"The glass's status for the app is wrong (glass.js says {can!r}): {s}.")
         reads, now, box = menu("on")
         if old:
             ok = reads["panes"] == 0 and reads["reads"] == 0
