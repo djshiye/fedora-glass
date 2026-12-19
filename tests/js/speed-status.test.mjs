@@ -79,6 +79,28 @@ test('the status is written at a quiet moment, once for several changes, and not
     s.destroy();
 });
 
+test('Smoother glass follows the setting, and the status says whether menus can read the screen here', () => {
+    globalThis.fake.screenRead = 'software';
+    const s = new Speed({speed: {quality: 'full', smooth: true}}, () => {});
+    assert.equal(globalThis.fake.smooth, true, 'on from the start');
+    clock.advance(0);
+    assert.equal(status().smooth, true);
+    assert.equal(status().screenRead, 'software', 'so the app can say why it does nothing here');
+    const before = writes;
+    s.update({speed: {quality: 'full', smooth: true}});
+    clock.advance(0);
+    assert.equal(writes, before, 'nothing changed, nothing written');
+    s.update({speed: {quality: 'full'}});
+    assert.equal(globalThis.fake.smooth, false, 'off unless the config says on');
+    clock.advance(0);
+    assert.equal(status().smooth, false);
+    s.update({speed: {quality: 'full', smooth: true}});
+    assert.equal(globalThis.fake.smooth, true);
+    s.destroy();
+    assert.equal(globalThis.fake.smooth, false, 'and off when the speed watch goes away');
+    delete globalThis.fake.screenRead;
+});
+
 test('a status still waiting is written when the speed watch goes away (the screen locks)', () => {
     const s = new Speed({speed: 'auto'}, () => {});
     s.destroy();

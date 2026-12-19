@@ -7,7 +7,9 @@ const EXTRA = {
     'system': 'export default {gc() {}};',
     'gi/Mtk': 'export default {Rectangle: class { constructor(p) { Object.assign(this, p); } }, RegionOverlap: {IN: 0, OUT: 1, PART: 2}};',
     'resource/config.js': "export const PACKAGE_VERSION = '50.0';",
-    'gi/GObject': `export default {registerClass: (...a) => a[a.length - 1], signal_lookup: () => 0};`,
+    // A class has the signals its fake GType lists ($gtype: {signals: ['damaged']}).
+    'gi/GObject': `export default {registerClass: (...a) => a[a.length - 1],
+        signal_lookup: (name, gtype) => (gtype?.signals?.includes?.(name) ? 1 : 0)};`,
     // An actor and an effect that run their _init, as GObject does.
     'gi/Clutter': `
         const Base = globalThis.fake.Actor;
@@ -46,11 +48,11 @@ const PAINT = {
         class Effect { constructor(...a) { this.enabled = true; this._init(...a); } _init() {}
             queue_repaint() { this.repaints = (this.repaints ?? 0) + 1; } }
         const node = n => (...a) => { made(n); return {kind: n, args: a, kids: [], add_child(c) { this.kids.push(c); },
-            add_rectangle() {}, add_texture_rectangle(...r) { this.rect = r; }}; };
+            add_rectangle() {}, add_texture_rectangle(...r) { this.rect = r; }, add_blit_rectangle(...r) { this.blit = r; }}; };
         export default {Actor: Base, Clone: Base, Effect, OffscreenEffect: Effect,
             ActorBox: class { constructor(b) { made('ActorBox'); Object.assign(this, b); } },
             EffectPaintFlags: {ACTOR_DIRTY: 1, BYPASS_EFFECT: 2},
-            ActorNode: {new: node('ActorNode')}, BlurNode: {new: node('BlurNode')},
+            ActorNode: {new: node('ActorNode')}, BlurNode: {new: node('BlurNode')}, BlitNode: {new: node('BlitNode')},
             LayerNode: {new_to_framebuffer: node('LayerNode')}, PipelineNode: {new: node('PipelineNode')},
             TransformNode: {new: node('TransformNode')}};`,
     'gi/Cogl': `
@@ -73,9 +75,11 @@ const PAINT = {
             Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace() {}})}};`,
 };
 
-export async function loadGlass({paint = false} = {}) {
+// version: GNOME's, as glass.js reads it (the GNOME 51 paths need '51.0').
+export async function loadGlass({paint = false, version = '50.0'} = {}) {
     if (paint)
         Object.assign(EXTRA, PAINT);
+    EXTRA['resource/config.js'] = `export const PACKAGE_VERSION = '${version}';`;
     // Hooks registered later run first, so these win over the stubs of shell-stubs.mjs.
     register('data:text/javascript,' + encodeURIComponent(`
 const EXTRA = ${JSON.stringify(EXTRA)};

@@ -372,7 +372,9 @@ def config(s: Settings, t: Tokens) -> dict:
         "lock": _lock_config(s, off),
         "grow": {"enabled": s.menu_grow,
                  "melt": bool(s.menu_melt and s.menu_grow and s.liquid_motion and not off)},
-        "speed": {"quality": s.glass_quality, "lighterOnBattery": s.lighter_on_battery},
+        "speed": {"quality": s.glass_quality, "lighterOnBattery": s.lighter_on_battery,
+                  # Smoother glass: menus read the screen behind them (glass.js setSmoothGlass).
+                  "smooth": s.smooth_glass},
         # The "Glass" tile in Quick Settings that pauses the glass until the next login.
         "quickToggle": {"enabled": s.quick_toggle},
         # Weather frost (frost.js): the glass frosts over when it is cold outside. Off with

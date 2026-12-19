@@ -99,3 +99,16 @@ max_see_through = 0.01
 # px may differ by more than 2 levels. Dither and float rounding stay within 1 or 2.
 max_level = 6
 max_px_over_2 = 200
+
+[smooth]
+# Smoother glass (run_checks.py check_smooth): Quick Settings over a window, its glass read
+# from the screen against the same glass drawn from window copies, as it ships. Inside the
+# menu, more than rim_px px in from its edge, no colour channel may differ by more than
+# max_level (0-255). The rim may differ a little more where the glass bends in what lies
+# just outside the menu (a read sees the panel there, the copies do not): at most
+# max_px_over_8 px of the whole menu by more than 8 levels. GNOME 51 on GitHub (first run,
+# 2026-12-19): 3 levels inside, 2070 px (in the cloud: 1 and 830): at 125 % a read lands on
+# whole px where copies sit between them. A read 24 px too high: 40 levels and 8091 px.
+rim_px = 24
+max_level = 8
+max_px_over_8 = 5000

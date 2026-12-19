@@ -2834,6 +2834,228 @@ ALL["twins"] = check_twins
 
 
 # ---------------------------------------------------------------------------------------------
+# Smoother glass: an open menu reads the screen behind it (glass.js setSmoothGlass)
+# ---------------------------------------------------------------------------------------------
+GLASS_CALL_JS = """(() => { globalThis._lgqaCall = null;
+ import(Main.extensionManager.lookup('@LG@').dir.get_uri() + '/glass.js')
+  .then(m => { globalThis._lgqaCall = String(@CALL@); }).catch(e => { globalThis._lgqaCall = 'error ' + e; });
+ return 1; })()"""
+# How many panes may read the screen now, how many times the glass has read it so far, and how
+# many shown panes show a picture they read (their last render was a read).
+READS_JS = """let panes = 0, reads = 0, shown = 0; const walk = a => { if (a._reads === true) panes++;
+ for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'FedoraGlassEffect') { reads += e.reads ?? 0;
+   if (a._reads === true && a.mapped && e._readAt !== undefined && e._readAt === e._renderedAt) shown++; }
+ for (const c of a.get_children()) walk(c); }; walk(global.stage); return {panes, reads, shown};"""
+QS_MENU = "Main.panel.statusArea.quickSettings.menu"
+# The open Quick Settings menu's box, and the work area (the screen less its panel) it is on.
+QS_BOX_JS = f"""const b = {QS_MENU}.box; if (!b?.mapped) return null;
+ const [x, y] = b.get_transformed_position(), [w, h] = b.get_transformed_size(), L = Main.layoutManager;
+ const i = L.monitors.findIndex(m => x + w / 2 >= m.x && x + w / 2 < m.x + m.width && y + h / 2 >= m.y && y + h / 2 < m.y + m.height);
+ const a = i < 0 ? null : L.getWorkAreaForMonitor(i);
+ return {{box: [x, y, w, h], area: a ? [a.x, a.y, a.width, a.height] : null}};"""
+
+
+def qs_box(sh) -> dict | None:
+    """Where the open Quick Settings menu is (QS_BOX_JS), once it has stopped growing open."""
+    last, end = None, time.monotonic() + 8
+    while time.monotonic() < end:
+        now = sh.json(QS_BOX_JS)
+        if now and now == last:
+            return now
+        last = now
+        time.sleep(0.4)
+    return last
+
+
+def glass_call(sh, call: str) -> str:
+    """Call glass.js in the running Shell (`m` is the module) and return its answer as text."""
+    sh.eval(GLASS_CALL_JS.replace("@LG@", LG).replace("@CALL@", call))
+    sh.wait_for("return globalThis._lgqaCall !== null;", 10, 0.1)
+    out = sh.eval("String(globalThis._lgqaCall)")
+    if out == "null" or out.startswith("error "):
+        raise ShellError(f"glass.js did not answer {call}: {out}")
+    return out
+
+
+def check_smooth(ctx: Ctx) -> Check:
+    lim = LIMITS["smooth"]
+    c = Check("smooth", "Smoother glass: menus read the screen behind them",
+              "Smoother glass (a setting, off as it ships) lets an open menu copy the screen behind it, up to 120 "
+              "times a second, so video behind the menu plays smoothly through the glass. Opens Quick Settings over "
+              "a window with the setting off, on and off again, each time set with Apply. Off, no menu may read the "
+              "screen. On, Quick Settings must, and its glass must look as it does when drawn from copies of the "
+              f"windows: within {lim['max_level']} levels of 255 inside the menu. GNOME before 51 cannot read the "
+              "screen: there the setting must change nothing. The test desktop draws without a graphics card, "
+              "where the glass does not read the screen by itself, so the check allows it for the test.")
+    sh = ctx.sh
+    sh.close_all()
+    lgqa.kill_apps()
+    log0 = ctx.log_lines()
+    cfg = lgqa.HOME / ".config/liquid-glass/settings.json"
+    status = lgqa.HOME / ".cache/liquid-glass/speed.json"
+    before = cfg.read_text()
+    speed = f"Main.extensionManager.lookup('{LG}').stateObj?._speed"
+    old = int(GNOME) < 51
+
+    def smooth(on: bool) -> bool:
+        """Smoother glass on or off in the settings, then Apply, as the app does it."""
+        d = json.loads(before)
+        d["smooth_glass"] = on
+        cfg.write_text(json.dumps(d, indent=2))
+        rc, out = run_lg("apply", "--only", "glass")
+        ok = rc == 0 and sh.wait_for(f"return {speed}?._smooth === {'true' if on else 'false'};", 20)
+        word = "on" if on else "off"
+        return c.add(ok, f"Smoother glass is {word}, set with Apply." if ok else
+                     f"Smoother glass did not turn {word} with Apply: {out[-300:]}")
+
+    def said() -> dict:
+        """What the glass tells the app (speed.json), once it has caught up."""
+        end, got = time.monotonic() + 10, {}
+        want = sh.eval(f"String({speed}?._smooth)") == "true"
+        while time.monotonic() < end:
+            try:
+                got = json.loads(status.read_text())
+            except (OSError, ValueError):
+                got = {}
+            if got.get("smooth") is want:
+                break
+            time.sleep(0.25)
+        return got
+
+    def menu(name: str) -> tuple[dict, np.ndarray, list]:
+        """Quick Settings opened over the window: how many panes may read the screen, how many
+        reads opening it took and whether its glass shows what it read (READS_JS), a picture of
+        it once it stands still, and its box."""
+        r0 = sh.json(READS_JS)
+        sh.eval(f"{QS_MENU}.open(); 1")
+        settle(1)
+        where = qs_box(sh)
+        mask = clock_mask(ctx, lgqa.load(sh.shot(f"smooth-{name}")).shape)
+        pic = steady_shot(sh, f"smooth-{name}", mask)
+        r = sh.json(READS_JS)
+        sh.eval(f"{QS_MENU}.close(); 1")
+        settle(1.5)
+        return {"panes": r["panes"], "reads": r["reads"] - r0["reads"], "shown": r["shown"]}, pic, (where or {}).get("box")
+
+    try:
+        sh.eval(PIN_CLOCKS_JS)
+        sh.eval(f"{QS_MENU}.open(); 1")
+        settle(1)
+        where = qs_box(sh)
+        sh.eval(f"{QS_MENU}.close(); 1")
+        settle(1)
+        if not where or not where["area"]:
+            c.add(False, "Quick Settings did not open.")
+            return c
+        # A window behind the menu with its bottom right corner in the middle of the menu, so
+        # the glass shows edges (bright green against the wallpaper) that any read from the
+        # wrong place or at the wrong size would move. It stands still (term-fill.sh hides
+        # the cursor), inside the work area so GNOME leaves it there.
+        x, y, w, h = where["box"]
+        ax, ay = where["area"][:2]
+        left, top = max(ax, x - 300), max(ay, y - 250)
+        right, bottom = x + w / 2, y + h / 2
+        lgqa.open_terminal()
+        win = sh.wait_window("ptyxis|terminal|bash", 40)
+        sh.put(win["id"], int(left), int(top), int(right - left), int(bottom - top))
+        settle(3)
+
+        state = glass_call(sh, "m.screenReadState()")
+        if old:
+            ok, text = state == "old", f"GNOME {GNOME} cannot read the screen behind a menu (the app greys the switch out)."
+        else:
+            ok = state in ("software", "yes")
+            text = f"GNOME {GNOME} can read the screen behind a menu (" + (
+                "this desktop draws without a graphics card, so the glass does not on its own)."
+                if state == "software" else "on a graphics card).")
+        c.add(ok, text if ok else f"glass.js says the screen read is {state!r} on GNOME {GNOME}.")
+        # From here on the glass reads the screen wherever Smoother glass lets it, even here.
+        glass_call(sh, "m.qaScreenRead(true)")
+
+        # 1. As it ships: off. No menu reads the screen.
+        reads, copies, box = menu("off")
+        ok = reads["panes"] == 0 and reads["reads"] == 0
+        c.add(ok, "Off (as it ships), Quick Settings does not read the screen behind it." if ok else
+              f"Off, Quick Settings still reads the screen behind it ({reads['reads']} reads, "
+              f"{reads['panes']} panes may read).", picture("smooth-off", copies))
+        if not box:
+            c.add(False, "Quick Settings did not open.")
+            return c
+
+        # 2. On.
+        if not smooth(True):
+            return c
+        s, can = said(), glass_call(sh, "m.screenReadState()")
+        ok = s.get("smooth") is True and s.get("screenRead") == can
+        why = "; the check lets them" if can == "yes" and state == "software" else ""
+        c.add(ok, f"The glass tells the app it is on, and whether menus can read the screen here ({can!r}{why})."
+              if ok else f"The glass's status for the app is wrong (glass.js says {can!r}): {s}.")
+        reads, now, box = menu("on")
+        if old:
+            ok = reads["panes"] == 0 and reads["reads"] == 0
+            c.add(ok, f"On GNOME {GNOME} it changes nothing: Quick Settings draws its glass from copies of the "
+                      "windows, as before." if ok else
+                  f"On GNOME {GNOME} Quick Settings read the screen ({reads['reads']} reads): it cannot do that there.")
+        else:
+            # It may first show glass drawn from copies, while it grows open (the picture
+            # below must then be what it read).
+            ok = reads["panes"] >= 1 and reads["reads"] >= 1 and reads["shown"] >= 1
+            n = reads["reads"]
+            c.add(ok, f"On, Quick Settings reads the screen behind it ({n} read{'' if n == 1 else 's'} as it opened), "
+                      "and its glass shows what it read." if ok else
+                  f"On, Quick Settings does not show glass read from the screen ({n} reads, {reads['panes']} panes "
+                  f"may read, {reads['shown']} show what they read).")
+        if not box or copies.shape != now.shape:
+            c.add(False, "Quick Settings did not open the second time." if not box else
+                  f"The two pictures differ in size ({copies.shape} and {now.shape}).")
+        else:
+            bx, by, bw, bh = (round(v) for v in ctx.px(box))
+            a = copies[by:by + bh, bx:bx + bw].astype(int)
+            b = now[by:by + bh, bx:bx + bw].astype(int)
+            d = np.abs(a - b).max(axis=-1)
+            rim = round(lim["rim_px"] * ctx.s)
+            inner = int(d[rim:-rim, rim:-rim].max()) if min(d.shape) > 2 * rim else 0
+            worst, over = int(d.max()), int((d > 8).sum())
+            heat = np.zeros_like(now[by:by + bh, bx:bx + bw])
+            heat[..., 0] = np.clip(d * 40, 0, 255).astype(heat.dtype)
+            ok = inner <= lim["max_level"] and over <= lim["max_px_over_8"]
+            c.add(ok, f"Its glass looks as it does when drawn from copies of the windows: inside the menu it differs "
+                      f"by at most {inner} of 255; at the rim by at most {worst} ({over} px by more than 8)." if ok else
+                  f"Its glass looks different from glass drawn from copies of the windows: inside the menu by up to "
+                  f"{inner} of 255 (limit {lim['max_level']}), and {over} px by more than 8 (limit "
+                  f"{lim['max_px_over_8']}). A read from the wrong place or at the wrong size looks like this.",
+                  triptych("smooth", copies[by:by + bh, bx:bx + bw], now[by:by + bh, bx:bx + bw], heat))
+
+        # 3. Off again: back to copies of the windows, and the app is told.
+        if not smooth(False):
+            return c
+        reads, _, _ = menu("off-again")
+        s = said()
+        ok = reads["panes"] == 0 and reads["reads"] == 0 and s.get("smooth") is False
+        c.add(ok, "Off again, Quick Settings no longer reads the screen, and the app is told." if ok else
+              f"Off again, Quick Settings still reads the screen ({reads['reads']} reads), or the app was not told "
+              f"({s.get('smooth')}).")
+    finally:
+        try:
+            glass_call(sh, "m.qaScreenRead(false)")
+        except ShellError:
+            pass
+        sh.eval(f"{QS_MENU}.close(); 1")
+        if cfg.read_text() != before:
+            cfg.write_text(before)
+            run_lg("apply", "--only", "glass")
+        sh.eval(UNPIN_CLOCKS_JS)
+        sh.close_all()
+        lgqa.kill_apps()
+    errs = ctx.our_errors(log0)
+    c.add(not errs, "No Fedora Glass errors." if not errs else f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
+    return c
+
+
+ALL["smooth"] = check_smooth
+
+
+# ---------------------------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------------------------
 def write_report(checks: list[Check], meta: dict) -> bool:

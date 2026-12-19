@@ -1132,6 +1132,35 @@ function drawnWhole(paintContext, a) {
     }
 }
 
+/**
+ * Whether all of the pane that this screen shows is in the paint's redraw area (see
+ * SCREEN_READ). Unlike drawnWhole, a part on another screen does not count when the pane
+ * is cut at its own screen's edge (a menu's glass is, see GlassPane._applyClip): that
+ * screen never shows it, and only this screen's px are read.
+ */
+function readWhole(paintContext, a) {
+    try {
+        const q = screenList().find(o => o.view === painting.view);
+        if (!q)
+            return false;
+        const e = a.get_transformed_extents();
+        const ex = e.get_x(), ey = e.get_y(), ew = e.get_width(), eh = e.get_height();
+        const inside = ex >= q.x - 0.5 && ey >= q.y - 0.5 && ex + ew <= q.x + q.width + 0.5 && ey + eh <= q.y + q.height + 0.5;
+        if (!inside && !a.has_clip)
+            return false;
+        const x1 = Math.max(Math.floor(ex), q.x), y1 = Math.max(Math.floor(ey), q.y);
+        const x2 = Math.min(Math.ceil(ex + ew), q.x + q.width), y2 = Math.min(Math.ceil(ey + eh), q.y + q.height);
+        if (x2 <= x1 || y2 <= y1)
+            return false;
+        const clip = paintContext.get_redraw_clip();
+        if (!clip)
+            return true;
+        return clip.contains_rectangle(new Mtk.Rectangle({x: x1, y: y1, width: x2 - x1, height: y2 - y1})) === Mtk.RegionOverlap.IN;
+    } catch {
+        return false;
+    }
+}
+
 function homeScreen(a) {
     try {
         return offHome(a);
@@ -1179,8 +1208,10 @@ function screenList() {
         const r = new Mtk.Rectangle();
         view.get_layout(r);
         // into: what the screen is painted into (see enterPaint); not every fake screen of the tests has one.
+        // hz: its refresh rate (see readGap), 0 when not told. frames: how many it drew while
+        // the glass was told of its paints.
         list.push({view, x: r.x, y: r.y, width: r.width, height: r.height, scale: view.get_scale(),
-            into: view.get_framebuffer?.() ?? null});
+            into: view.get_framebuffer?.() ?? null, hz: view.get_refresh_rate?.() ?? 0, frames: 0});
     }
     screens.list = list;
     screens.made++;
@@ -1244,7 +1275,10 @@ function beforePaint(_stage, view) {
     painting.frame++;
     // A screen the list doesn't know: Mutter made new ones (their scale decides
     // who keeps the finished glass, see FedoraGlassPane._syncKeep).
-    if (screens.list && !screens.list.some(q => q.view === view)) {
+    const q = screens.list?.find(o => o.view === view);
+    if (q) {
+        q.frames++;     // see FedoraGlassEffect.readsNext
+    } else if (screens.list) {
         forgetScreens();
         panes.forEach(p => p._syncKeep());
     }
@@ -1471,6 +1505,71 @@ export function paintCount() {
 // renders in full the frame after (see vfunc_paint), so its wallpaper stays whole.
 // GNOME 51 and later only: GNOME 50 still redraws the whole pane (see setSources).
 const QUIET_COPIES = (parseInt(PACKAGE_VERSION) || 0) >= 51;
+
+// A menu's glass can read what lies behind it straight from the screen being painted,
+// the way GNOME 51 blurs behind apps that ask for it (Mutter's background effect), KWin
+// and every other compositor do: everything behind the menu is already drawn when the
+// menu's glass paints, so one copy on the graphics card replaces drawing each window and
+// the wallpaper behind it once more. Cheap enough to follow a video behind the glass at
+// its own frame rate, where the copies were held to RERENDER_HZ.
+const SCREEN_READ = QUIET_COPIES && typeof Clutter.BlitNode?.new === 'function';
+
+// Only with the Smoother glass setting on (speed.smooth in the config, off unless the user
+// turns it on in the app; see setSmoothGlass): it costs a menu a little more while video
+// or motion behind it keeps changing.
+let smoothGlass = false;
+// Not on software rendering (llvmpipe and the like: a virtual machine without 3D, a
+// broken graphics driver), where the processor does the graphics card's work: following
+// every frame of a video behind a menu took the test desktop from 59 to 41 frames a second
+// there, where the copies (held to RERENDER_HZ) keep it smooth. Mutter asks the driver
+// once, at start. The test desktop renders in software: qaScreenRead lets it read anyway.
+let hardware = null;
+let readsInSoftware = false;    // see qaScreenRead
+// How often a window's change goes by a reading pane unasked, to see whether its changes
+// reach the pane (see GlassPane._windowChanged): after a second, then twice as long each
+// time they still do (a video behind the menu shows one frame late, ever more seldom).
+const PROBE_US = 1e6;
+const PROBE_MOST_US = 16e6;
+
+// A menu reads at most about READS_HZ times a second: on a faster screen, every 2nd frame
+// (144 to 240 Hz) or 3rd (360 Hz), so each picture shows for 2 or 3 frames. Through the
+// blur that looks as smooth, and it keeps what a game or fast scrolling behind an open menu
+// costs on a 240 Hz screen to what it costs at 120 Hz. Spaced by frames, with half a frame
+// to spare: a frame's paint can come a little early or late.
+const READS_HZ = 120;
+function readEvery(q) {
+    const hz = q?.hz ?? 0;
+    return hz > READS_HZ * 1.05 ? Math.ceil(hz / READS_HZ - 0.05) : 1;
+}
+function readGap(q) {
+    const every = readEvery(q);
+    return every > 1 ? (every - 0.5) * 1e6 / q.hz : 0;
+}
+function onHardware() {
+    if (hardware === null) {
+        try {
+            hardware = global.backend.is_rendering_hardware_accelerated() === true;
+        } catch {
+            hardware = false;   // cannot tell: keep the copies, as before
+        }
+    }
+    return hardware;
+}
+function screenReadOn() {
+    return SCREEN_READ && smoothGlass && (onHardware() || readsInSoftware);
+}
+
+/**
+ * Whether menus can read the screen on this desktop, for the app (speed.js writes it in its
+ * status): 'yes', 'old' (GNOME before 51) or 'software' (no graphics card in use). Says
+ * nothing of the setting.
+ */
+export function screenReadState() {
+    if (!SCREEN_READ)
+        return 'old';
+    return onHardware() || readsInSoftware ? 'yes' : 'software';
+}
+
 const WindowCopy = GObject.registerClass(
 class FedoraGlassWindowCopy extends Clutter.Clone {
     vfunc_get_paint_volume(_volume) {
@@ -1656,6 +1755,11 @@ class FedoraGlassEffect extends Clutter.Effect {
     _init() {
         super._init();
         this._frame = '';
+        this.paints = 0;        // times GNOME drew the pane (see GlassPane._windowChanged)
+        this._readAt = 0;       // when the pane last read the screen (see readGap)
+        this._readFrame = 0;    // in which of its screen's frames (see readsNext)
+        this._owed = false;     // a change behind is still to be read (see readsNext)
+        this._readOn = null;    // the screen it may read now (see _canRead)
         this._renderedAt = 0;
         this._catchUp = 0;
         this._radius = 0;
@@ -1729,8 +1833,12 @@ class FedoraGlassEffect extends Clutter.Effect {
     drop() {
         retire(this._out);
         retire(this._target);
+        retire(this._cap);
         this._out = null;
         this._target = null;
+        this._cap = null;
+        this._capPipe?.set_layer_null_texture(0);
+        this._capTex = null;
         this._targetFor = '';
         // No picture is kept any more. Up to 1.7.8 this still said the last size, so a menu
         // shown again while a window opened or closed counted as "kept": the copies of the
@@ -1880,15 +1988,121 @@ class FedoraGlassEffect extends Clutter.Effect {
         scale.add_child(Clutter.ActorNode.new(a, 255));
     }
 
+    /**
+     * Whether the frame that shows a change made now may read the screen (see readGap): on
+     * a screen faster than READS_HZ, not the frames right after a read. Such a change is
+     * drawn as it falls, and the frame after reads it (see vfunc_paint_node), so nobody
+     * asks for all of the pane in a frame that would not read it.
+     */
+    readsNext(now) {
+        const q = this._readOn, every = readEvery(q);
+        if (every < 2)
+            return true;
+        // Changes come between frames: theirs is the one after the last frame drawn. (Or
+        // a long time went by: the frames drawn while the glass rested are not counted.)
+        return q.frames + 1 - this._readFrame >= every || now - this._readAt >= every * 1e6 / q.hz;
+    }
+
+    /**
+     * Whether this paint can read what is behind the pane from the screen: a pane that
+     * shows what is really behind it (see GlassPane.setReadable), drawn straight onto a
+     * screen (not into a copy: Alt+Tab, a screenshot), whose screen is drawn at its own px.
+     */
+    _canRead(a, ctx) {
+        if (!SCREEN_READ || !a?._reads || painting.view === null)
+            return false;
+        const fb = ctx.get_framebuffer();
+        const q = screenList().find(o => o.view === painting.view);
+        if (!q || !fb || fb !== q.into)
+            return false;
+        this._readOn = q;
+        return Math.abs(fb.get_width() - q.width * q.scale) < 1.5 && Math.abs(fb.get_height() - q.height * q.scale) < 1.5;
+    }
+
+    /**
+     * Copy (and blur) what is behind the pane into its picture, read from the screen being
+     * painted. Called only when all of the pane on this screen is in the frame's redraw
+     * area (see readWhole): everything behind it there has just been drawn.
+     */
+    _read(node, a, t, ctx) {
+        const q = screenList().find(o => o.view === painting.view);
+        const fb = ctx.get_framebuffer();
+        const e = a.get_transformed_extents();
+        const ex = e.get_x(), ey = e.get_y(), ew = e.get_width(), eh = e.get_height();
+        if (!q || !(ew > 0) || !(eh > 0))
+            return false;
+        const s = q.scale;
+        const W = fb.get_width(), H = fb.get_height();
+        const x0 = Math.max(0, Math.floor((ex - q.x) * s)), y0 = Math.max(0, Math.floor((ey - q.y) * s));
+        const x1 = Math.min(W, Math.ceil((ex + ew - q.x) * s)), y1 = Math.min(H, Math.ceil((ey + eh - q.y) * s));
+        if (x1 <= x0 || y1 <= y0)
+            return false;
+        const cw = x1 - x0, ch = y1 - y0;
+        const cap = this._fit(this._cap, cw, ch, 1);
+        if (!cap)
+            return false;
+        if (cap !== this._cap) {
+            retire(this._cap);
+            this._cap = cap;
+        }
+        if (!this._capPipe) {
+            this._capPipe = Cogl.Pipeline.new(coglContext());
+            this._capPipe.set_layer_filters(0, Cogl.PipelineFilter.LINEAR, Cogl.PipelineFilter.LINEAR);
+            this._capPipe.set_layer_wrap_mode(0, Cogl.PipelineWrapMode.CLAMP_TO_EDGE);
+        }
+        if (this._capTex !== cap.tex) {
+            this._capTex = cap.tex;
+            this._capPipe.set_layer_texture(0, cap.tex);
+        }
+        // 1. The screen's px behind the pane, as just drawn.
+        const grab = Clutter.LayerNode.new_to_framebuffer(cap.fb, plainPipeline());
+        grab.set_static_name?.('Fedora Glass (read)');
+        node.add_child(grab);
+        const blit = Clutter.BlitNode.new(fb);
+        grab.add_child(blit);
+        blit.add_blit_rectangle(x0, y0, 0, 0, cw, ch);
+        // 2. Into the picture at its own scale, blurred, as _render does with the copies.
+        const w = Math.ceil(a.width), h = Math.ceil(a.height);
+        const layer = Clutter.LayerNode.new_to_framebuffer(t.fb, plainPipeline());
+        layer.set_static_name?.('Fedora Glass (picture)');
+        node.add_child(layer);
+        let into = layer;
+        if (this._radius > 0) {
+            const bw = Math.max(1, Math.ceil(w * t.s)), bh = Math.max(1, Math.ceil(h * t.s));
+            const blur = Clutter.BlurNode.new(bw, bh, this._radius * t.s);
+            blur.set_static_name?.('Fedora Glass (blur)');
+            layer.add_child(blur);
+            if (this._blurW !== bw || this._blurH !== bh) {
+                this._blurBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: bw, y2: bh});
+                this._blurW = bw;
+                this._blurH = bh;
+            }
+            blur.add_rectangle(this._blurBox);
+            into = blur;
+        }
+        // Where the px read lie on the pane (a pane scaled as its menu grows included).
+        const kx = a.width / ew * t.s, ky = a.height / eh * t.s;
+        const box = new Clutter.ActorBox({
+            x1: (x0 / s + q.x - ex) * kx, y1: (y0 / s + q.y - ey) * ky,
+            x2: (x1 / s + q.x - ex) * kx, y2: (y1 / s + q.y - ey) * ky,
+        });
+        const paint = Clutter.PipelineNode.new(this._capPipe);
+        into.add_child(paint);
+        paint.add_texture_rectangle(box, 0, 0, cw / cap.w, ch / cap.h);
+        this.reads = (this.reads ?? 0) + 1;    // read by the QA tools
+        return true;
+    }
+
     /** Draw the glass: render its picture first when asked, then the lens over it. */
-    _draw(node, a, render, want) {
+    _draw(node, a, render, want, ctx = null) {
         const t = this._ensureTarget(a, want);
         if (!t) {
             node.add_child(Clutter.ActorNode.new(a, -1));
             return;
         }
         if (render || !t.painted) {
-            this._render(node, a, t);
+            if (!ctx || !this._read(node, a, t, ctx))
+                this._render(node, a, t);
             t.painted = true;
             this._lensDirty = true;
         }
@@ -1991,6 +2205,7 @@ class FedoraGlassEffect extends Clutter.Effect {
             return;
         }
         enterPaint(paintContext);
+        this.paints++;      // see GlassPane._windowChanged
         // No picture yet (new, resized, or let go of while hidden): render now.
         // Worked out once per paint (it looks up the pane's place and the screens).
         // The pane's size: asked once per paint (it was asked three times).
@@ -2009,6 +2224,52 @@ class FedoraGlassEffect extends Clutter.Effect {
             this.held = (this.held ?? 0) + 1;    // read by the QA tools
             this._draw(node, a, false, want);
             return;
+        }
+        // A change behind that came too soon after the last read to ask for all of the pane
+        // (see readsNext) is drawn as it falls, without asking the pane to draw itself anew:
+        // read it in the next frame, or a change that ends a video (or a game's last frame)
+        // would stay unread.
+        if (this._owed && !(flags & Clutter.EffectPaintFlags.ACTOR_DIRTY)) {
+            this._owed = false;
+            a?.queueFull?.();
+        }
+        // Read from the screen (see SCREEN_READ): with all of the pane in this frame's redraw
+        // area, everything behind it was just drawn, so read it now, every time something
+        // behind changes. Only part of it (the video behind, not the rest): what lies outside
+        // that part on screen is the finished frame before, glass and menu included, so keep
+        // the picture and read all of it next frame (GlassPane.setReadable asks for that
+        // frame early, as soon as a window behind it changes).
+        if ((flags & dirty) && this._canRead(a, paintContext)) {
+            const now = GLib.get_monotonic_time();
+            // On a screen faster than READS_HZ, not every frame (see readGap): keep the
+            // picture this frame, and read all of it in the next one. A pane that moved or
+            // changed size reads at once.
+            const soon = this._picture === size && this._placedAt === (a?._placed ?? '') &&
+                now - this._readAt < readGap(this._readOn);
+            if (soon) {
+                this.spaced = (this.spaced ?? 0) + 1;    // read by the QA tools
+            } else if (readWhole(paintContext, a)) {
+                a?.dropQueuedFull?.();
+                this._full = false;
+                this._picture = size;
+                this._placedAt = a?._placed ?? '';
+                this._renderedAt = this._readAt = now;
+                this._readFrame = this._readOn.frames;
+                this._owed = false;
+                this._stale = false;
+                this._offHome = 0;
+                this.renders = (this.renders ?? 0) + 1;    // read by the QA tools
+                renderTotal++;    // read by speed.js
+                this._draw(node, a, true, want, paintContext);
+                return;
+            }
+            if (this._picture === size) {
+                this._stale = true;
+                this.deferred = (this.deferred ?? 0) + 1;    // read by the QA tools
+                a?.queueFull?.();
+                this._draw(node, a, false, want);
+                return;
+            }
         }
         // A window behind that repaints all the time (a chat app streaming text, a
         // video) would re-render this glass for every one of its frames. While the
@@ -2529,6 +2790,43 @@ export function qaCatchUpStep() {
     return hold.step()?.name ?? 'done';
 }
 
+// Every pane on the stage takes up whether it may read the screen now (see screenReadOn).
+// Returns how many do. Others follow when their menu opens (setReadable).
+function syncReads() {
+    let n = 0;
+    const walk = a => {
+        if (a instanceof GlassPane) {
+            a._syncReads();
+            if (a._reads)
+                n++;
+        }
+        for (const c of a.get_children())
+            walk(c);
+    };
+    walk(global.stage);
+    return n;
+}
+
+/**
+ * The Smoother glass setting (speed.smooth in the config): with it on, menus that show the
+ * windows behind them read the screen where they can (see SCREEN_READ), so video behind an
+ * open menu stays smooth. Open menus take it up at once.
+ */
+export function setSmoothGlass(on) {
+    if ((on === true) === smoothGlass)
+        return;
+    smoothGlass = on === true;
+    syncReads();
+}
+
+// For QA: let menu glass read the screen on software rendering too (on), as the test
+// desktop needs to test it, or not (off, as it ships; see screenReadOn). Menus still read
+// only with Smoother glass on. Returns how many panes read the screen now.
+export function qaScreenRead(on) {
+    readsInSoftware = Boolean(on);
+    return syncReads();
+}
+
 /** Hold the glass for `key` (a window actor) until releasePanes(key), at most HOLD_LIMIT_MS. */
 export function holdPanes(key) {
     hold.hold(key);
@@ -2627,6 +2925,9 @@ class FedoraGlassPane extends Clutter.Actor {
         this._inner = null;         // [x, y, w, h] of the glass inside the pane, when smaller (see place)
         this._innerKey = '';
         this._clones = new Map();   // source actor -> clone
+        this._reads = false;        // see setReadable: reads the screen now
+        this._readable = false;     // may read it (when screenReadOn)
+        this._changes = new Map();  // window behind -> where its changes land (see _windowChanged)
         this._placed = '';
         this._edges = '';
         this.setEdges([false, false, false, false]);
@@ -2690,6 +2991,69 @@ class FedoraGlassPane extends Clutter.Actor {
 
     get pad() {
         return this._pad;
+    }
+
+    /**
+     * on: this pane shows what is really behind it on screen (a menu's glass), so it may
+     * read that from the screen (see SCREEN_READ). Not for glass that shows something
+     * else: the wallpaper alone, the overview's dash, a docked panel that leaves out the
+     * windows beside it. It reads only where that is cheap (see screenReadOn).
+     */
+    setReadable(on) {
+        this._readable = Boolean(on);
+        this._syncReads();
+    }
+
+    _syncReads() {
+        const on = this._readable && screenReadOn();
+        if (on === this._reads)
+            return;
+        this._reads = on;
+        if (this._placed)
+            this._applyValid();
+    }
+
+    /**
+     * A window behind this pane has a new picture ('damaged'). Reading the screen, the pane
+     * asks for all of itself in the frame that shows it, so it reads the change in that same
+     * frame (see SCREEN_READ). But the change may land away from the pane: a chat streaming
+     * text beside the menu, a video elsewhere in a browser it covers a corner of. Asked
+     * anyway, the pane would read the same picture again for every frame of it, where the
+     * copies (held to RERENDER_HZ, and left alone by a frame that does not reach the pane)
+     * cost nothing. A window's change does not say where it lands, so the pane finds out:
+     * now and then (PROBE_US, waiting twice as long each time the changes still reach it, up
+     * to PROBE_MOST_US) it lets one change go by without asking. If GNOME drew the pane for
+     * that frame, the window's changes reach it: they ask again (that one change shows a
+     * frame late). If not, they don't, and ask for nothing until one is drawn over the pane
+     * again (which shows a frame late, see vfunc_paint_node, and has them ask again).
+     */
+    _windowChanged(src) {
+        if (!this._reads || !this.mapped || frozen.has(src))
+            return;
+        const now = GLib.get_monotonic_time();
+        let c = this._changes.get(src);
+        if (!c)
+            this._changes.set(src, c = {reach: true, seen: -1, next: now + PROBE_US, wait: PROBE_US});
+        const paints = this._glass.paints;
+        if (c.seen >= 0) {
+            // A change went by without asking: was the pane drawn since?
+            const drawn = paints !== c.seen;
+            if (drawn && c.reach)
+                c.wait = Math.min(2 * c.wait, PROBE_MOST_US);
+            if (drawn)
+                c.next = now + c.wait;
+            c.reach = drawn;
+            c.seen = -1;
+        }
+        if (c.reach && now < c.next) {
+            if (this._glass.readsNext(now))
+                this.queueFull();
+            else
+                this._glass._owed = true;
+            return;
+        }
+        this.unasked = (this.unasked ?? 0) + 1;     // read by the QA tools
+        c.seen = paints;
     }
 
     vfunc_paint(ctx) {
@@ -2779,6 +3143,12 @@ class FedoraGlassPane extends Clutter.Actor {
                 // read black), at most as often as the re-render limit allows.
                 if (!QUIET_COPIES && GObject.signal_lookup('damaged', src.constructor.$gtype))
                     ids.push(src.connect('damaged', () => frozen.has(src) || this._glass.behindChanged()));
+                // A pane that reads the screen (setReadable): a window behind it changed, so
+                // the frame about to show that change redraws all of the pane, and the pane
+                // reads it in that same frame. ('damaged' comes as the app's new picture
+                // arrives, before the frame that shows it is drawn.)
+                else if (SCREEN_READ && GObject.signal_lookup('damaged', src.constructor.$gtype))
+                    ids.push(src.connect('damaged', () => this._windowChanged(src)));
                 // A source made in the same frame (the wallpaper, right after the
                 // extension is turned on) has no place yet: copy it once it has one
                 // (and see _lookAgain for when that is still too early).
@@ -2792,6 +3162,7 @@ class FedoraGlassPane extends Clutter.Actor {
                 clone.connect('destroy', () => {
                     if (this._clones.get(src) === clone)
                         this._clones.delete(src);
+                    this._changes.delete(src);
                     for (const id of ids) {
                         try {
                             src.disconnect(id);
@@ -2986,9 +3357,16 @@ class FedoraGlassPane extends Clutter.Actor {
     // The part of the pane that lies on the stage: the shader keeps its samples inside it.
     _applyValid() {
         const [W, H] = global.stage.get_size();
+        let [x0, y0, x1, y1] = [0, 0, W, H];
+        // Glass that reads the screen (setReadable) reads only its own screen: its samples
+        // stay on it (they used to reach the wallpaper copy across the seam, where the glass
+        // is cut off anyway, see _applyClip).
+        const m = this._reads ? monitorFor(this._stage[0], this._stage[1], this._size[0], this._size[1]) : null;
+        if (m)
+            [x0, y0, x1, y1] = [Math.max(0, m.x), Math.max(0, m.y), Math.min(W, m.x + m.width), Math.min(H, m.y + m.height)];
         this._glass.setFloats({
-            valid_x0: Math.max(0, -this._stage[0]), valid_y0: Math.max(0, -this._stage[1]),
-            valid_x1: Math.min(this._size[0], W - this._stage[0]), valid_y1: Math.min(this._size[1], H - this._stage[1]),
+            valid_x0: Math.max(0, x0 - this._stage[0]), valid_y0: Math.max(0, y0 - this._stage[1]),
+            valid_x1: Math.min(this._size[0], x1 - this._stage[0]), valid_y1: Math.min(this._size[1], y1 - this._stage[1]),
         });
     }
 

@@ -153,6 +153,7 @@ FIELDS: dict[str, tuple[str, str, str, Callable[[Any], str]]] = {
     "accent_from_wallpaper": (N_("Accent matches the wallpaper"), "colour", "wallpaperAccent", onoff),
     # Shell features
     "lighter_on_battery": (N_("Lighter glass on battery"), "glass", "lighterOnBattery", onoff),
+    "smooth_glass": (N_("Smoother glass"), "glass", "smoothGlass", onoff),
     "quick_toggle": (N_("Glass switch in Quick Settings"), "glass", "quickToggle", onoff),
     "no_glass_apps": (N_("Apps without glass"), "windows", "noGlassCard", lambda v: _no_glass_apps(v)),
     "app_glass": (N_("Glass strength for apps"), "windows", "noGlassCard", lambda v: _app_glass(v)),

@@ -335,6 +335,8 @@ export class Follower {
         const still = !room || !gok;
         const reach = this._onlyBehind ? 0 : p;
         this._copying = true;
+        // What is behind on screen is what this glass shows: it may read it from there.
+        pane.setReadable?.(!this._sources && !this._onlyBehind && this.settings.behind === 'windows');
         if (this._sources) {
             this._seen = null;
             pane.setSources(this._sources());

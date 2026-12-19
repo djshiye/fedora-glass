@@ -30,10 +30,16 @@ def test_window_copies_add_no_redraw_area_of_their_own():
 def test_a_window_behind_changing_forces_a_full_render_only_on_gnome_50():
     # 'damaged' -> queueFull() re-rendered every pane that copied the window, wherever in
     # the window the change was. GNOME 50 redraws the whole pane anyway, so it keeps it there.
+    # On GNOME 51 only glass that reads the screen (a menu's, see setReadable) asks for its
+    # whole area on 'damaged', so that its read lands in the frame that shows the change,
+    # and only for a window whose changes reach it (see _windowChanged).
     g = glass()
     assert "if (!QUIET_COPIES && GObject.signal_lookup('damaged', src.constructor.$gtype))" in g
     assert "frozen.has(src) || this._glass.behindChanged()" in g
-    assert g.count("'damaged'") == 2
+    assert "else if (SCREEN_READ && GObject.signal_lookup('damaged', src.constructor.$gtype))" in g
+    assert "ids.push(src.connect('damaged', () => this._windowChanged(src)));" in g
+    assert "if (!this._reads || !this.mapped || frozen.has(src))" in g
+    assert g.count("connect('damaged'") == 2    # no other hook on a window's new pictures
 
 
 def test_a_source_that_never_stops_is_followed_at_half_rate():

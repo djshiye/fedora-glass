@@ -225,6 +225,10 @@ class Settings:
     # On battery or in Power Saver, the glass draws at most at the lighter level (never
     # heavier than glass_quality or auto picked); back on mains it goes back.
     lighter_on_battery: bool = True
+    # Smoother glass (opt-in): menus that show the windows behind them read the screen
+    # instead of redrawing those windows, so video and motion behind an open menu stay
+    # smooth (up to 120 updates a second, not about 10). GNOME 51 and a graphics card only.
+    smooth_glass: bool = False
     # The user's own apps whose windows get no glass, as the ids the extension matches a
     # window by (desktop id without ".desktop", WM class, app id). The built-in ones
     # (render/glass.py WINDOW_SKIP and windows.js NO_GLASS) always apply on top.
@@ -362,7 +366,7 @@ class Settings:
         for k in OPT_IN_TARGETS & set(s.targets):
             s.targets[k] = raw.get(k) is True
         # ---- Shell features (lighter glass on battery, apps without glass, Quick Settings switch) ----
-        for k in ("lighter_on_battery", "quick_toggle"):
+        for k in ("lighter_on_battery", "quick_toggle", "smooth_glass"):
             setattr(s, k, _bool(getattr(s, k), getattr(Settings, k)))
         s.no_glass_apps = clean_app_ids(s.no_glass_apps)
         s.app_glass = clean_app_glass(s.app_glass)

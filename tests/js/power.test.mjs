@@ -280,6 +280,13 @@ test('shell-glass.json: the switch is on unless it says false', () => {
     assert.equal(parse('{"speed": {"quality": "full", "lighterOnBattery": false}}').speed.lighterOnBattery, false);
 });
 
+test('shell-glass.json: Smoother glass is off unless it says true', () => {
+    assert.equal(parse('{}').speed.smooth, false);
+    assert.equal(parse('{"speed": {"quality": "full"}}').speed.smooth, false);
+    assert.equal(parse('{"speed": {"quality": "full", "smooth": "yes"}}').speed.smooth, false);
+    assert.equal(parse('{"speed": {"quality": "full", "smooth": true}}').speed.smooth, true);
+});
+
 test('unlocking on battery starts at the lighter glass at once (1.7.1 drew full, then switched)', () => {
     bus.run(UPOWER, {OnBattery: true});
     let s = speed({speed: {quality: 'auto'}});
