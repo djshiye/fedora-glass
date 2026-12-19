@@ -2951,7 +2951,8 @@ def check_smooth(ctx: Ctx) -> Check:
         # the glass shows edges (bright green against the wallpaper) that any read from the
         # wrong place or at the wrong size would move. It stands still (term-fill.sh hides
         # the cursor), inside the work area so GNOME leaves it there.
-        (x, y, w, h), (ax, ay, aw, ah) = where["box"], where["area"]
+        x, y, w, h = where["box"]
+        ax, ay = where["area"][:2]
         left, top = max(ax, x - 300), max(ay, y - 250)
         right, bottom = x + w / 2, y + h / 2
         lgqa.open_terminal()
