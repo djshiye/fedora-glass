@@ -970,10 +970,11 @@ void main() {
     }
     // A thick lens is darker inside on its far side, where the light inside it
     // leaves through the edge instead of reaching the eye: a soft shade across
-    // the middle of the far bevel, inside the caustic's bright band.
+    // the middle of the far bevel, inside the caustic's bright band. Much less on light
+    // glass, where the same shade is a dirty grey band inside the edge.
     if (shadow > OFF && x > 0.0) {
         float away = smoothstep(-0.1, 0.6, dot(-n, L));
-        col.rgb *= 1.0 - 0.08 * away * smoothstep(0.0, 0.6, x) * smoothstep(1.0, 0.7, x);
+        col.rgb *= 1.0 - (0.08 - 0.06 * light_glass) * away * smoothstep(0.0, 0.6, x) * smoothstep(1.0, 0.7, x);
     }
     // The line of light at the very edge: the backdrop's own reflection mixed most
     // of the way to white, at most a little brighter than the glass around it, so
