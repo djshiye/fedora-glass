@@ -193,6 +193,18 @@ def day_night(current: Settings, dark: bool, library: "Library",
     return s
 
 
+def settings_for_other_style(current: Settings, dark: bool, library: "Library | None" = None) -> Settings:
+    """The settings the style GNOME does not show now (`dark` says which that is) will have
+    once GNOME switches to it: `current` with the look picked for that style, else `current`.
+    For the files that hold both styles: an open app switches by itself, before the watcher
+    can write them again, so both looks have to be in them already. Never raises: a look
+    that can't be read must not stop an Apply, which then uses the one look for both."""
+    try:
+        return day_night(current, dark, library or Library(looks_dir())) or current
+    except Exception:  # noqa: BLE001 (whatever is wrong with a look file)
+        return current
+
+
 def look_values(look: dict, cursor_installed: Callable[[str], bool] = lambda _id: True) -> dict:
     """The values a look sets, normalized once, to hold editor settings against with
     `holds` (worked out once per look, not on every slider tick). Keys the look leaves out,

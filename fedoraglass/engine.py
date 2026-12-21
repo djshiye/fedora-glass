@@ -28,7 +28,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import __version__, palette
+from . import __version__, looks, palette
 from .env import Env, RunResult
 from .i18n import _, N_, gettext as tr
 from .settings import Settings, config_dir
@@ -1696,14 +1696,22 @@ class Engine:
             # as long as it is on. The user's own setting is left as it is.
             settings = dataclasses.replace(settings, reduce_transparency=True)
         accent = self.env.system_accent()
-        dark = palette.build(settings, dark=True, system_accent=accent)
-        light = palette.build(settings, dark=False, system_accent=accent)
         if settings.scheme == "auto":
             use_dark = self.env.prefers_dark()
         else:
             use_dark = settings.scheme == "dark"
+        by_style = {True: settings, False: settings}
+        if settings.scheme == "auto":
+            # Day and night looks: the other style gets the look picked for it.
+            other = looks.settings_for_other_style(settings, not use_dark)
+            if high_contrast:
+                other = dataclasses.replace(other, reduce_transparency=True)    # a look has its own say on it
+            by_style[not use_dark] = other
+        dark = palette.build(by_style[True], dark=True, system_accent=accent)
+        light = palette.build(by_style[False], dark=False, system_accent=accent)
         return Context(settings=settings, tokens=dark if use_dark else light,
                        dark=dark, light=light, env=self.env,
+                       dark_settings=by_style[True], light_settings=by_style[False],
                        glass_running=self.glass_running(settings) if check_glass else True,
                        high_contrast=high_contrast, auto=auto)
 

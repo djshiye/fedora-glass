@@ -344,8 +344,10 @@ def _discord_vars(t: Tokens) -> str:
     return "\n".join(f"  {k}: {v};" for k, v in rows.items())
 
 
-def discord_css(dark: Tokens, light: Tokens) -> str:
-    sc = scale(dark.radius)
+def discord_css(dark: Tokens, light: Tokens, shown: Tokens | None = None) -> str:
+    """Both styles' colours. The corner radii are there once: those of `shown`, the look on
+    the desktop now (day and night looks can differ in them)."""
+    sc = scale((shown or dark).radius)
     return f"""/**
  * @name Fedora Glass
  * @description Translucent glass surfaces that follow the Fedora Glass settings.
@@ -487,8 +489,14 @@ def _obsidian_vars(t: Tokens) -> str:
     return "\n".join(f"  {k}: {v};" for k, v in rows.items())
 
 
-def obsidian_css(dark: Tokens, light: Tokens) -> str:
-    sc = scale(dark.radius)
+def obsidian_css(dark: Tokens, light: Tokens, shown: Tokens | None = None) -> str:
+    """Both styles' colours. The corner radii are there once: those of `shown`, the look on
+    the desktop now (day and night looks can differ in them)."""
+    shown = shown or dark
+    sc = scale(shown.radius)
+    # One accent hue for the body, and, when the day and night looks differ in it, each style's own.
+    hues = [_hsl_h(dark.accent), _hsl_h(light.accent)]
+    dark_hue, light_hue = [f"  --accent-h: {h};\n" if hues[0] != hues[1] else "" for h in hues]
     return f"""/* Fedora Glass for Obsidian. Colours come from the Fedora Glass tokens. */
 body {{
   --radius-s: {sc["xs"]}px;
@@ -497,16 +505,16 @@ body {{
   --radius-xl: {sc["l"]}px;
   --input-radius: {sc["s"]}px;
   --button-radius: {sc["s"]}px;
-  --accent-h: {_hsl_h(dark.accent)};
+  --accent-h: {_hsl_h(shown.accent)};
 }}
 .theme-dark {{
 {_obsidian_vars(dark)}
   --lg-rim: {dark.highlight.css};
-}}
+{dark_hue}}}
 .theme-light {{
 {_obsidian_vars(light)}
   --lg-rim: {light.highlight.css};
-}}
+{light_hue}}}
 .workspace-tab-header-container, .workspace-ribbon, .nav-header, .mod-left-split .workspace-tabs,
 .mod-right-split .workspace-tabs {{
   box-shadow: inset 0 1px 0 var(--lg-rim);

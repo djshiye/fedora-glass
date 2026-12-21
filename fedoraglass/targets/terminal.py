@@ -110,8 +110,9 @@ class Ptyxis(Target):
         return names[0] if names else None
 
     def _titlebars(self, ctx: Context, opacity: float) -> dict:
-        return {name: headerbar.ptyxis_titlebar(ctx.settings, t, opacity)
-                for name, t in zip(("dark", "light"), ctx.switching())}
+        # The palette holds both styles; the window's opacity is one value, of the look shown now.
+        return {name: headerbar.ptyxis_titlebar(s, t, opacity)
+                for name, s, t in zip(("dark", "light"), ctx.switching_settings(), ctx.switching())}
 
     def plan(self, ctx: Context) -> list[Action]:
         opacity = window_opacity(ctx)
