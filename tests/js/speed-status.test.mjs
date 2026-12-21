@@ -36,7 +36,9 @@ const stage = new Emitter();
 const display = new Emitter();
 globalThis.global = {stage, display, get_window_actors: () => []};
 const SPEED = '/home/u/.cache/liquid-glass/speed.json';
-const {Speed} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/speed.js');
+const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const {Speed} = await import(`${EXT}/speed.js`);
+const {menuWatch} = await import(`${EXT}/common.js`);
 
 let clock, writes;
 beforeEach(() => {
@@ -368,4 +370,68 @@ test('a check made now is marked as made the fair way', () => {
     assert.equal(st.check.method, 2);
     assert.equal(st.lastDone.method, 2);
     s.destroy();
+});
+
+test("the last menu's frame times and our part's name go to the status, only while a menu is open", () => {
+    globalThis.fake.heldPaints = 0;
+    const s = new Speed({speed: 'full'}, () => {});
+    clock.advance(0);
+    const menu = {};
+    assert.equal(globalThis.fake.heldPaints, 0, 'nothing asked for while no menu is open');
+    menuWatch.current(menu, 'calendar', true);
+    assert.equal(globalThis.fake.heldPaints, 1);
+    for (let i = 0; i < 20; i++)
+        frame(5);
+    menuWatch.current({}, 'arcmenu', false);    // some other menu closing
+    menuWatch.current(menu, 'calendar', false);
+    assert.equal(globalThis.fake.heldPaints, 0);
+    clock.advance(0);
+    const m = status().menu;
+    assert.deepEqual(Object.keys(m).sort(),
+        ['at', 'first_ms', 'frames', 'median_ms', 'p95_ms', 'part', 'refresh', 'windows']);
+    assert.deepEqual([m.part, m.frames, m.median_ms, m.first_ms], ['calendar', 20, 12, 12]);
+    s.destroy();
+    assert.equal(menuWatch.current, null);
+    const again = new Speed({speed: 'full'}, () => {});
+    again._writeStatus();
+    clock.advance(0);
+    assert.equal(status().menu.part, 'calendar', 'kept over a restart');
+    again.destroy();
+});
+
+test('a drag whose end never comes ends when nothing has moved for a while', () => {
+    const s = new Speed({speed: 'full'}, () => {});
+    clock.advance(0);
+    const win = new Emitter();
+    display.emit('grab-op-begin', win);
+    win.emit('position-changed');
+    for (let i = 0; i < 30; i++)
+        frame(5);
+    usNow += 6e6;
+    clock.advance(5000);
+    clock.advance(0);
+    assert.equal(status().drag.frames, 30);
+    for (let i = 0; i < 50; i++)
+        frame(5);
+    display.emit('grab-op-end', win);
+    clock.advance(0);
+    assert.equal(status().drag.frames, 30, 'nothing after it counts');
+    s.destroy();
+});
+
+test('popups.js tells of a menu opening and closing, and of one that goes while open', async () => {
+    const {Popups} = await import(`${EXT}/popups.js`);
+    const told = [];
+    menuWatch.current = (_s, part, open) => told.push([part, open]);
+    const popups = {_menus: new Map(), _starting: false};
+    const surface = Object.assign(new Emitter(), {mapped: true});
+    Popups.prototype._tellMenu.call(popups, surface, 'arcmenu');
+    surface.mapped = false;
+    surface.emit('notify::mapped');
+    surface.mapped = true;
+    surface.emit('notify::mapped');
+    Popups.prototype._forgetMenu.call(popups, surface, 'arcmenu');
+    assert.deepEqual(told, [['arcmenu', true], ['arcmenu', false], ['arcmenu', true], ['arcmenu', false]]);
+    assert.equal(surface.count, 0);
+    menuWatch.current = null;
 });

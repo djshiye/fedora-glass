@@ -20,7 +20,7 @@ test('RGBeast and Wheelguard are known by the ids the Shell sees', () => {
         assert.deepEqual(clientCard([id]), {app: clientCard([id]).app, margin: 14, radius: 15});
     for (const id of ['io.github.djshiye.Wheelguard', 'wheelguard-settings'])
         assert.equal(clientCard([id]).radius, 18);
-    for (const id of ['org.gnome.Nautilus', 'io.github.djshiye.RGBeastly', 'ptyxis', 'io.github.djshiye.LiquidGlass'])
+    for (const id of ['org.gnome.Nautilus', 'io.github.djshiye.RGBeastly', 'ptyxis', 'io.github.djshiye.LiquidGlassy'])
         assert.equal(clientCard([id]), null);
 });
 

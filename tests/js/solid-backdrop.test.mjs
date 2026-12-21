@@ -136,7 +136,8 @@ test('who gets what: the user\'s own apps solid, the built-in ones glass behind 
         [...c.solid, 'org.mozilla.firefox']), 'title', 'one of its ids is built in');
     assert.equal(windowKind(['steam'], c.skip, c.solid), 'none', 'Steam: no title bar of ours');
     assert.equal(windowKind(['mpv'], c.skip, c.solid), 'none', 'a video player');
-    assert.equal(windowKind(['io.github.djshiye.LiquidGlass'], c.skip, c.solid), 'none', 'draws its own glass');
+    assert.equal(windowKind(['io.github.djshiye.LiquidGlass'], c.skip, c.solid), 'none', 'listed: nothing at all');
+    assert.equal(windowKind(['io.github.djshiye.LiquidGlass'], config([]).windows.skip, []), 'glass');
     // A file from before (no solidFrom): the whole list counts as built in.
     const old = parse(JSON.stringify({windows: {skip: ['steam', 'org.gnome.gedit']}})).windows;
     assert.deepEqual(old.solid, []);

@@ -337,3 +337,9 @@ test('no texture2DLod outside a GLSL version check (NVIDIA rejects it)', () => {
         });
     }
 });
+
+test("the far side's shade is faint on light glass, where 0.08 was a grey band, and as ever on dark", () => {
+    const m = code('glass.js').match(/col\.rgb \*= 1\.0 - \((\S+) - (\S+) \* light_glass\) \* away/);
+    assert.ok(m, 'the shade depends on how light the glass is');
+    assert.deepEqual([Number(m[1]), Number((m[1] - m[2]).toFixed(3))], [0.08, 0.02]);
+});

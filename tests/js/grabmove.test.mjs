@@ -4,7 +4,23 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {GrabMove} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/grabmove.js';
+let usNow = 0;
+const timers = new Map();
+let nextTimer = 1;
+globalThis.fake = {now: () => usNow, timeouts: {
+    add: (_ms, fn) => { timers.set(nextTimer, fn); return nextTimer++; },
+    remove: id => timers.delete(id),
+}};
+// `s` seconds later the idle check runs.
+function later(s) {
+    usNow += s * 1e6;
+    for (const [id, fn] of [...timers]) {
+        if (!fn())
+            timers.delete(id);
+    }
+}
+
+const {GrabMove} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/grabmove.js');
 
 class Emitter {
     constructor() {
@@ -96,4 +112,46 @@ test('destroy lets go of the display and the window without calling back', () =>
     assert.equal(display.handlers, 0);
     assert.equal(win.handlers, 0);
     assert.deepEqual(calls, [true]);
+});
+
+test('the window closes while moving and no grab-op-end comes: the move ends', () => {
+    const {display, calls} = setup();
+    const win = new Emitter();
+    display.emit('grab-op-begin', win, 1);
+    win.emit('position-changed');
+    win.emit('unmanaged');
+    assert.deepEqual(calls, [true, false]);
+    assert.equal(win.handlers, 0);
+    assert.equal(timers.size, 0);
+});
+
+test('a new grab ends a move whose end never came', () => {
+    const {display, calls, g} = setup();
+    const win = new Emitter(), next = new Emitter();
+    display.emit('grab-op-begin', win, 1);
+    win.emit('position-changed');
+    display.emit('grab-op-begin', next, 1);
+    assert.deepEqual(calls, [true, false]);
+    assert.equal(win.handlers, 0);
+    g.destroy();
+});
+
+test('nothing moved for some seconds: over, and on again with the next step', () => {
+    const {display, calls, g} = setup();
+    const win = new Emitter();
+    display.emit('grab-op-begin', win, 1);
+    win.emit('position-changed');
+    usNow += 4e6;
+    win.emit('position-changed');
+    later(2);
+    assert.deepEqual(calls, [true], 'still moving two seconds ago');
+    later(5);
+    assert.deepEqual(calls, [true, false]);
+    assert.equal(timers.size, 0, 'nothing left ticking');
+    win.emit('position-changed');
+    assert.deepEqual(calls, [true, false, true]);
+    display.emit('grab-op-end', win, 1);
+    assert.deepEqual(calls, [true, false, true, false]);
+    assert.equal(timers.size, 0);
+    g.destroy();
 });

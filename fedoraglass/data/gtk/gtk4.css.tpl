@@ -363,7 +363,10 @@ dialog-host > dialog.alert sheet { border-radius: $r_l; }
 dialog-host > dialog.alert sheet button { min-height: 38px; }
 dialog-host > dialog sheet headerbar { background: transparent; }
 window.dialog-window headerbar, window.messagedialog headerbar { box-shadow: none; }
-bottom-sheet > dimming, dialog-host > dialog > dimming, dialog-host > dialog.floating > dimming { background-color: rgba(0, 0, 0, 0.28); }
+/* libadwaita 1.10 puts the dimming under the sheet itself (floating-sheet, bottom-sheet). Left to it, it
+   paints --shade-color there, which is light in dark glass, and the window behind turned milky. */
+floating-sheet > dimming, bottom-sheet > dimming, dialog-host > dialog > dimming,
+dialog-host > dialog.floating > dimming { background-color: rgba(0, 0, 0, 0.34); }
 
 /* ---- tooltips, toasts, banners, OSD ---------------------------------------- */
 tooltip.background {
@@ -450,6 +453,10 @@ NautilusViewCell, .nautilus-grid-view > child { border-radius: $r_m; }
    and two layers of view fill read as solid black. Only the outer one is filled. */
 .nautilus-window .view .view, window.nautilus .view .view, .nautilus-window .view statuspage,
 window.nautilus .view statuspage, .nautilus-window statuspage.view, window.nautilus statuspage.view { background-color: transparent; }
+/* The lists inside a Preferences row and in the side bar's "Copying ..." pop-up are views too: the view
+   fill above put a dark box in them. */
+.nautilus-window row.combo listview.inline, .nautilus-window row.combo listview.inline.view { background: none; }
+.nautilus-window .nautilus-progress-indicator listview, window.nautilus .nautilus-progress-indicator listview { background: none; }
 .floating-bar, .nautilus-floating-bar { border-radius: 999px; background-color: var(--popover-bg-color); box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge), 0 4px 14px 0 var(--lg-shadow); }
 .nautilus-grid-view > child:selected { background-color: var(--lg-selection); box-shadow: var(--lg-tile-shadow); }
 

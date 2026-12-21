@@ -10,7 +10,7 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 
-import {Signals, grow, motion} from './common.js';
+import {Signals, grow, menuWatch, motion} from './common.js';
 import {report} from './safety.js';
 import {Follower} from './follower.js';
 
@@ -186,6 +186,7 @@ export class Popups {
         this._laters = new Map();      // pending later -> [child, its destroy handler]
         this._switchers = new Map();   // Alt+Tab pop-up -> [signal ids]
         this._tints = new Map();       // Dash to Panel's window previews -> PreviewTint
+        this._menus = new Map();       // a menu's surface -> its handler for the speed log
         // What is on screen as the glass starts (the Glass tile switched back on under the open
         // Quick Settings): the glass comes in under it, the menu does not open again.
         this._starting = true;
@@ -349,7 +350,10 @@ export class Popups {
     _makeFollower(surface, anchor, part, source = null) {
         let f;
         try {
-            f = new Follower(surface, anchor, this._settings(part), () => this._followers.delete(surface));
+            f = new Follower(surface, anchor, this._settings(part), () => {
+                this._followers.delete(surface);
+                this._forgetMenu(surface, part);
+            });
         } catch (e) {
             report('menu shown without glass', e);
             return null;
@@ -367,7 +371,28 @@ export class Popups {
             };
         f.source = source;
         this._followers.set(surface, f);
+        if (source)
+            this._tellMenu(surface, part);    // only menus have a button they open from
         return f;
+    }
+
+    // The speed log notes how smoothly the last menu drew (speed.js), by our part's name only.
+    _tellMenu(surface, part) {
+        const tell = () => menuWatch.current?.(surface, part, surface.mapped);
+        this._menus.set(surface, surface.connect('notify::mapped', tell));
+        if (surface.mapped && !this._starting)
+            tell();     // made as it first opens
+    }
+
+    _forgetMenu(surface, part) {
+        const id = this._menus.get(surface);
+        if (!id)
+            return;
+        this._menus.delete(surface);
+        try {
+            surface.disconnect(id);
+        } catch {}   // already gone
+        menuWatch.current?.(surface, part, false);
     }
 
     _settings(part) {
