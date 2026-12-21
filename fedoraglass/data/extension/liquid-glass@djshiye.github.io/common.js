@@ -51,6 +51,10 @@ export function dtpPanels() {
     });
 }
 
+// Told as a glass menu opens and closes: menuWatch.current(surface, part, open), set by the
+// speed watch (speed.js) and called by popups.js.
+export const menuWatch = {current: null};
+
 export const HOLD_MAX_MS = 100;   // a menu waits at most this long for its glass
 const CORNERS = [St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMRIGHT, St.Corner.BOTTOMLEFT];
 export const MOVES = ['notify::allocation', 'notify::visible', 'notify::opacity', 'notify::translation-x',
