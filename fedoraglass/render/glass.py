@@ -8,6 +8,8 @@ from the tokens, and follows changes to that file live.
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -65,8 +67,47 @@ def solid_window_color(t: Tokens) -> str:
     return t.window.with_alpha(1).hex6
 
 
-def extension_files() -> dict[str, str]:
+# metadata.json keys that change with every release, or are the fingerprint itself: they say
+# nothing about what the glass does, so glass_id leaves them out.
+_NOT_THE_GLASS = ("version", "version-name", "glass-id")
+
+
+def glass_id(files: dict[str, str]) -> str:
+    """A fingerprint of the glass extension's own files, the same for two releases that ship
+    the same glass. GNOME Shell loads the extension's code at login and hands back the
+    metadata.json it loaded then, so the fingerprint written there says which glass runs,
+    where the version number alone asked for a log out after every update, also one that
+    didn't touch the glass."""
+    own: dict = dict(files)
+    meta = json.loads(own["metadata.json"])
+    own["metadata.json"] = {k: v for k, v in meta.items() if k not in _NOT_THE_GLASS}
+    return hashlib.sha256(json.dumps(own, sort_keys=True).encode()).hexdigest()[:16]
+
+
+# Kept by the files' content: worked out once per process, and never stale when they change.
+@functools.lru_cache(maxsize=1)
+def _glass_id_of(items: tuple[tuple[str, str], ...]) -> str:
+    return glass_id(dict(items))
+
+
+def _source_files() -> dict[str, str]:
     return {name: (SOURCE / name).read_text(encoding="utf-8") for name in FILES}
+
+
+def own_glass_id() -> str:
+    """The fingerprint of the glass this app ships."""
+    return _glass_id_of(tuple(_source_files().items()))
+
+
+def extension_files() -> dict[str, str]:
+    """The files Apply writes: the ones shipped, with the fingerprint added to metadata.json."""
+    files = _source_files()
+    mark = _glass_id_of(tuple(files.items()))
+    # Added as a last line by hand: written anew by json.dumps, the file's lists would spread
+    # over many lines, and every diff against the shipped one would be noise.
+    body, brace, end = files["metadata.json"].rpartition("\n}")
+    files["metadata.json"] = f'{body},\n  "glass-id": "{mark}"{brace}{end}'
+    return files
 
 
 def liquid_factor(strength: float) -> float:

@@ -206,8 +206,8 @@ class GlassEffects(Target):
     @staticmethod
     def running(env: Env) -> bool:
         """Whether the Shell runs this version's glass extension. It only finds new ones at
-        login, and keeps running the code it started with: after an upgrade the older
-        version runs until the next login, and the Shell parts wait for the new one."""
+        login, and keeps running the code it started with: after an upgrade that changed the
+        glass, the older one runs until the next login, and the Shell parts wait for the new one."""
         return glass_state(env).kind == "running"
 
 
@@ -233,8 +233,8 @@ GLASS_BLOCKED_PART = {
 @dataclass(frozen=True)
 class GlassState:
     """What GNOME Shell says about the glass extension. kind:
-    "running"      this version runs
-    "old"          an older version is loaded (GNOME only loads new code at the next login)
+    "running"      this version's glass runs (maybe loaded from an older release with the same glass)
+    "old"          an older, different glass is loaded (GNOME only loads new code at the next login)
     "off"          extensions are switched off in GNOME altogether
     "out-of-date"  GNOME won't start it: this GNOME isn't in its shell-version list
     "error"        it failed to start (`error` has GNOME's text)
@@ -268,6 +268,18 @@ def older_than_app(version: str) -> bool:
     return have is not None and want is not None and have < want
 
 
+def _is_own_glass(glass_id: str | None) -> bool:
+    """Whether the loaded extension's fingerprint (rg.glass_id) is the one of the glass this
+    app ships: the same files, so there is nothing a log out would bring. A version from
+    before the fingerprint hands back none, and counts as different."""
+    if not glass_id:
+        return False
+    try:
+        return glass_id == rg.own_glass_id()
+    except (OSError, ValueError):     # the app's files being replaced by an update just now
+        return False
+
+
 # GNOME's extension states (ExtensionState): 1 running, 3 error, 4 out of date.
 _RUNNING, _ERROR, _OUT_OF_DATE = 1.0, 3.0, 4.0
 
@@ -297,7 +309,8 @@ def _glass_state(env: Env) -> GlassState:
     m = re.search(r"'state': <([\d.]+)>", r.out)
     state = float(m.group(1)) if m else None
     version = _gvariant_str(r.out, "version-name") or ""
-    if state in (_RUNNING, _ERROR, _OUT_OF_DATE) and older_than_app(version):
+    if state in (_RUNNING, _ERROR, _OUT_OF_DATE) and older_than_app(version) \
+            and not _is_own_glass(_gvariant_str(r.out, "glass-id")):
         # The older version's code, or its list of GNOME versions: the next login
         # loads this version, which may well start.
         return GlassState("old", version)
