@@ -17,53 +17,11 @@ Card {
             resetKeys: ["header_height", "header_opacity", "window_buttons", "terminal_colors", "terminal_follows_style", "qt_gnome_titlebars"]
             caption: qsTr("The bar along the top of Files, Terminal, Settings and other GNOME apps")
         }
-        // After Apply: open apps keep the old bars, and Files keeps running in the background.
-        Rectangle {
+        // After Apply: open apps keep the old look, and Files keeps running in the background.
+        FilesNote {
             objectName: "headerNote"
-            visible: Backend.headerNote !== ""
-            width: parent.width
-            height: noteCol.implicitHeight + 24
-            radius: Theme.rS
-            color: Theme.well
-            Column {
-                id: noteCol
-                readonly property bool done: Backend.headerNote === "restarted"
-                x: 14; y: 12
-                width: parent.width - 28
-                spacing: 10
-                Row {
-                    width: parent.width
-                    spacing: 10
-                    Icon {
-                        name: noteCol.done ? "okCircle" : "info"
-                        color: noteCol.done ? Theme.good : Theme.accentText
-                        size: 18
-                    }
-                    Text {
-                        width: parent.width - 28
-                        wrapMode: Text.WordWrap
-                        color: Theme.textDim
-                        font.pixelSize: Theme.fsSmall
-                        lineHeight: 1.15
-                        textFormat: Text.PlainText
-                        text: noteCol.done ? qsTr("Files shows the new bars the next time you open it. Terminal does once all its windows are closed.")
-                                           : qsTr("Open apps keep the old bars until reopened. Terminal updates once all its windows are closed. Files keeps running in the background, so restart it here.")
-                    }
-                }
-                LgButton {
-                    objectName: "restartFiles"
-                    visible: !noteCol.done && Backend.canRestartFiles
-                    x: 28
-                    kind: "secondary"
-                    implicitHeight: 32
-                    leftPadding: 14; rightPadding: 14
-                    tipBelow: true
-                    text: qsTr("Restart Files")
-                    iconName: "refresh"
-                    tip: qsTr("Closes all open Files windows so Files starts fresh with the new bars. Terminal is left alone.")
-                    onClicked: Backend.restartFiles()
-                }
-            }
+            fallback: Backend.headerNote === "pending" && !Backend.staleKnown
+            visible: shown
         }
         LabeledSlider {
             objectName: "headerHeight"

@@ -28,6 +28,9 @@ Sheet {
     // The glass runs but shows nothing now: paused from Quick Settings, or off in safe mode.
     // The look is saved and shows once the glass is back, so the sheet doesn't say it's on.
     readonly property bool glassOff: Backend.glassLive && (Backend.glassPaused || Backend.safeMode)
+    // Open apps that still show the old look, or what became of the restart of Files. Not while a
+    // log out is due: that reopens every app anyway.
+    readonly property bool appsBox: !needsRestart && (Backend.staleApps.length > 0 || Backend.filesState !== "")
     title: failedCount > 0 ? (failedCount === 1 ? qsTr("Applied, with 1 problem") : qsTr("Applied, with %1 problems").arg(failedCount))
          : results.length === 0 ? qsTr("Settings saved")
          : needsRestart ? qsTr("Applied. Log out to finish")
@@ -40,11 +43,29 @@ Sheet {
             : Backend.glassBlocked ? Backend.glassProblemNote
             : glassOff && Backend.glassPaused && !needsRestart ? qsTr("Glass is paused from Quick Settings, so your desktop shows the new look once you resume it.")
             : glassOff && Backend.safeMode && !needsRestart ? qsTr("Glass is off right now, so your desktop shows the new look once you turn it back on.")
+            : appsBox ? qsTr("Your desktop has the new look.")
             : qsTr("Open apps pick up the new look when you reopen them.")
     iconName: failedCount > 0 || Backend.glassBlocked ? "alert" : "okCircle"
     iconColor: failedCount > 0 || Backend.glassBlocked ? Theme.warn : Theme.good
     // A stray Enter must never log you out: with a log out pending, the sheet opens on "Later".
     initialFocusItem: needsRestart ? laterButton : null
+    leading: [
+        // The way back, right after an Apply: the look from before it (and then forward again).
+        LgButton {
+            objectName: "resultsGoBack"
+            readonly property bool forward: Backend.previousIsForward
+            visible: Backend.hasPrevious && !Backend.busy && sheet.appliedCount > 0
+            text: forward ? qsTr("Go forward") : qsTr("Go back")
+            iconName: forward ? "forward" : "back"
+            kind: "flat"
+            leftPadding: 12; rightPadding: 14
+            tip: forward ? qsTr("Applies the look you just went back from") : qsTr("Puts back the look you had before this Apply")
+            onClicked: {
+                sheet.close()
+                Backend.goToPrevious()
+            }
+        }
+    ]
     buttons: [
         LgButton {
             objectName: "resultsResume"
@@ -238,6 +259,11 @@ Sheet {
                     }
                 }
             }
+        }
+
+        FilesNote {
+            objectName: "resultsAppsNote"
+            visible: sheet.appsBox
         }
 
         // GNOME needs a log out or a restart before the glass starts, and the button below is

@@ -171,6 +171,14 @@ def _throwaway_home(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_session_bus(monkeypatch):
+    """No test asks the apps open on this PC anything, and none restarts its Files;
+    tests/test_openapps.py and test_gui_open_apps.py give a fake bus."""
+    from fedoraglass import openapps
+    monkeypatch.setattr(openapps, "session_bus", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _not_root(monkeypatch):
     """Tests run the commands as a person, also where the suite runs as root (a container);
     tests/test_root_refused.py covers root."""

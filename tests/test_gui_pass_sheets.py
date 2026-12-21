@@ -270,7 +270,7 @@ def _open(win, name):
 
 def _button_row(sheet):
     """The row of buttons at the foot of a sheet."""
-    return sheet.property("contentItem").childItems()[-1].childItems()[0]
+    return sheet.property("contentItem").childItems()[-1].childItems()[-1]     # the leading one comes first
 
 
 def _flickable(item):

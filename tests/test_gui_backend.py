@@ -341,10 +341,13 @@ def test_header_bar_properties(make_backend):
 
 
 def test_restart_files_only_after_header_change_and_only_on_click(make_backend, monkeypatch):
-    from fedoraglass.gui import backend as be
+    from fedoraglass import openapps
 
-    started = []
-    monkeypatch.setattr(be.QProcess, "startDetached", lambda prog, args: started.append([prog, *args]) or True)
+    asked = []
+    monkeypatch.setattr(openapps, "restart_files", lambda *a: asked.append("restart") or "done")
+    monkeypatch.setattr(openapps, "files_busy", lambda bus: "")
+    monkeypatch.setattr(openapps, "session_bus", lambda: object())
+    monkeypatch.setattr(openapps, "stale_apps", lambda *a: [])
     b = make_backend(start=True)
     assert b.waitIdle()
     b.setProperty("frost", 0.8)
@@ -356,13 +359,16 @@ def test_restart_files_only_after_header_change_and_only_on_click(make_backend, 
     b.apply()
     assert b.waitIdle()
     assert b.property("headerNote") == "pending"
-    assert started == [], "Apply must never quit Files by itself"
+    assert asked == [], "Apply must never quit Files by itself"
 
+    monkeypatch.setattr(b._env, "which", lambda name: None)
     assert b.restartFiles() is False                # Files isn't installed in the fake env
     monkeypatch.setattr(b._env, "which", lambda name: "/usr/bin/nautilus" if name == "nautilus" else None)
     assert b.restartFiles() is True
-    assert started == [["/usr/bin/nautilus", "-q"]]   # fixed command, never Terminal
-    assert b.property("headerNote") == "restarted"
+    assert b.property("headerNote") == "pending"    # "restarted" only once it really ended
+    assert b.waitIdle()
+    assert asked == ["restart"]
+    assert b.property("headerNote") == "restarted" and b.property("filesState") == "done"
 
 
 def test_terminal_palette_is_reported_not_changed(make_backend, home, monkeypatch):
