@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
-from .color import BLACK, WHITE, Color, ensure_contrast, lerp
+from .color import BLACK, WHITE, Color, ensure_contrast, from_hsl, hsl, lerp
 from .radius import scale
 from .settings import GNOME_ACCENTS, PARTS, Settings
 
@@ -49,7 +49,8 @@ class Tokens:
     fg_dim: Color
     fg_faint: Color
     # Accent
-    accent: Color        # accent background (buttons, switches, selection)
+    accent: Color        # accent background (buttons, switches, selection), deep enough for its text
+    accent_own: Color    # the accent as it was picked, for thin things that hold no text (rings, washes)
     accent_fg: Color     # text on accent
     accent_text: Color   # accent used as text/icon colour on glass
     selection: Color     # text and row selection wash
@@ -87,6 +88,8 @@ class Tokens:
     # The glass extension draws these surfaces' edges itself, so the theme leaves them unbordered.
     glass_panel_edges: bool
     glass_menu_edges: bool
+    # How buttons catch the light: soft, shiny or flat (render/buttons.py has the numbers).
+    button_style: str
 
     def to_json(self) -> str:
         """Public token file for apps that read it (see docs/TOKENS.md)."""
@@ -219,6 +222,26 @@ def resolve_accent(settings: Settings, system_accent: str | None) -> Color:
         return Color.hex(GNOME_ACCENTS["blue"])
 
 
+# White text on GNOME's own blue has 3.8:1, below the 4.5:1 that text needs. Buttons also get
+# lighter towards their top and under the pointer (render/buttons.py), so the accent they are
+# made of starts deeper than that, and every state of every style stays readable.
+FILL_CONTRAST = 5.2
+
+
+def accent_fill(accent: Color, fg: Color) -> Color:
+    """The accent as something that text in `fg` stands on: the same hue and saturation, darker
+    until white text reads on it (mixing in black instead gives a dull, greyed blue). An accent
+    with dark text on it (yellow) is light enough as it is."""
+    if fg != WHITE:
+        return accent
+    h, s, l = hsl(accent)
+    out = accent
+    while out.contrast(WHITE) < FILL_CONTRAST and l > 0.0:
+        l -= 0.005
+        out = from_hsl(h, s, l)
+    return out
+
+
 def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -> Tokens:
     s = settings.normalized()
     f = s.frost
@@ -284,7 +307,8 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         fg=fg,
         fg_dim=fg.with_alpha(0.70),
         fg_faint=fg.with_alpha(0.46),
-        accent=accent,
+        accent=accent_fill(accent, accent_fg),
+        accent_own=accent,
         accent_fg=accent_fg,
         accent_text=accent_text,
         selection=accent.with_alpha(0.32 if dark else 0.24),
@@ -314,4 +338,5 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         bleed=lens["bleed"],
         glass_panel_edges=s.glass_panel and s.target_enabled("glass") and not s.reduce_transparency,
         glass_menu_edges=s.glass_menus and s.target_enabled("glass") and not s.reduce_transparency,
+        button_style=s.button_style,
     )

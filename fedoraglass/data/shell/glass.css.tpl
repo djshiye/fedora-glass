@@ -9,33 +9,11 @@ stage {
   -st-accent-fg-color: ${accent_fg};
   color: ${fg}; }
 
-/* ---------------------------------------------------------------- shared controls */
-.button, .icon-button, .message-notification-group .message-collapse-button,
-.calendar .calendar-month-header .pager-button {
-  color: ${fg};
-  border: 1px solid ${edge};
-  border-radius: ${r_s}px;
-  box-shadow: inset 0 1px 0 0 ${rim};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${ctrl_top};
-  background-gradient-end: ${ctrl_bot}; }
-.button:hover, .icon-button:hover, .message-notification-group .message-collapse-button:hover,
-.calendar .calendar-month-header .pager-button:hover {
-  color: ${fg};
-  background-gradient-start: ${ctrl_hover_top};
-  background-gradient-end: ${ctrl_hover_bot}; }
-.button:active, .icon-button:active, .button:checked, .icon-button:checked,
-.message-notification-group .message-collapse-button:active,
-.calendar .calendar-month-header .pager-button:active {
-  color: ${fg};
-  background-gradient-start: ${ctrl_press_top};
-  background-gradient-end: ${ctrl_press_bot}; }
-.button:insensitive, .icon-button:insensitive {
-  color: ${fg_faint};
-  background-gradient-start: ${ctrl_bot};
-  background-gradient-end: ${ctrl_bot}; }
-.button:focus, .icon-button:focus {
-  color: ${fg}; }
+/* ---------------------------------------------------------------- buttons */
+/* Every button on glass, and every one filled with the accent (on, or the main one of a
+   dialog), in every state: written by render/shell.py button_rules() from the table that all
+   parts share (render/buttons.py), in the button style picked in the app. */
+${button_rules}
 .button.flat, .icon-button.flat {
   border-color: transparent;
   box-shadow: none;
@@ -45,38 +23,12 @@ stage {
   background-color: ${hover}; }
 .button.flat:active, .icon-button.flat:active, .button.flat:checked, .icon-button.flat:checked {
   background-color: ${active}; }
-.button.default, .icon-button.default, .button:checked.default {
-  color: ${accent_fg};
-  border-color: ${accent_edge};
-  background-gradient-start: ${acc_top};
-  background-gradient-end: ${acc_bot}; }
-.button.default:hover, .icon-button.default:hover {
-  color: ${accent_fg};
-  background-gradient-start: ${acc_hover_top};
-  background-gradient-end: ${acc_hover_bot}; }
-.button.default:active, .icon-button.default:active {
-  color: ${accent_fg};
-  background-gradient-start: ${acc_press_top};
-  background-gradient-end: ${acc_press_bot}; }
-
-/* Pills inside message cards and notification actions */
-.notification-button, .message .message-header .message-expand-button,
-.message .message-header .message-close-button {
+/* Keyboard focus on whatever else can have it: the ring the buttons have. */
+.message:focus, .events-button:focus, .world-clocks-button:focus, .weather-button:focus,
+.calendar .calendar-day:focus, .calendar .calendar-month-header .calendar-month-label:focus,
+.calendar:focus, .datemenu-today-button:focus {
   color: ${fg};
-  border: 1px solid ${edge};
-  border-radius: ${r_s}px;
-  box-shadow: inset 0 1px 0 0 ${rim};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${ctrl_top};
-  background-gradient-end: ${ctrl_bot}; }
-.notification-button:hover, .message .message-header .message-expand-button:hover,
-.message .message-header .message-close-button:hover {
-  background-gradient-start: ${ctrl_hover_top};
-  background-gradient-end: ${ctrl_hover_bot}; }
-.notification-button:active, .message .message-header .message-expand-button:active,
-.message .message-header .message-close-button:active {
-  background-gradient-start: ${ctrl_press_top};
-  background-gradient-end: ${ctrl_press_bot}; }
+  box-shadow: inset 0 0 0 2px ${focus_ring} !important; }
 
 StEntry {
   color: ${fg_dim};
@@ -107,10 +59,10 @@ StEntry StLabel.hint-text {
   background: #ffffff;
   box-shadow: 0 2px 5px 0 ${shadow}; }
 .toggle-switch:checked {
-  border-color: ${accent_edge};
+  border-color: ${on_edge};
   background: ${accent}; }
 .toggle-switch:checked:hover {
-  background: ${acc_hover_top}; }
+  background: ${on_hover_top}; }
 .slider {
   color: ${fg};
   -barlevel-height: 6px;
@@ -229,7 +181,7 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   color: ${fg_faint}; }
 .popup-sub-menu {
   background-color: ${card};
-  border: 1px solid ${edge};
+  border: 1px solid ${card_edge};
   border-radius: ${r_m}px;
   margin: 0 0 6px 0; }
 .popup-sub-menu .popup-menu-item {
@@ -265,54 +217,8 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
    (the split halves of a toggle with a menu come from GNOME's sheet and win over this). */
 .icon-button, .quick-toggle, .quick-toggle-has-menu {
   border-radius: 999px; }
-.quick-toggle {
-  color: ${fg};
-  border: 1px solid ${edge};
-  box-shadow: inset 0 1px 0 0 ${rim};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${ctrl_top};
-  background-gradient-end: ${ctrl_bot}; }
-.quick-toggle:hover {
-  background-gradient-start: ${ctrl_hover_top};
-  background-gradient-end: ${ctrl_hover_bot}; }
-.quick-toggle:active {
-  background-gradient-start: ${ctrl_press_top};
-  background-gradient-end: ${ctrl_press_bot}; }
-.quick-toggle:checked {
-  color: ${accent_fg};
-  border-color: ${accent_edge};
-  background-gradient-start: ${acc_top};
-  background-gradient-end: ${acc_bot}; }
-.quick-toggle:checked:hover {
-  color: ${accent_fg};
-  background-gradient-start: ${acc_hover_top};
-  background-gradient-end: ${acc_hover_bot}; }
-.quick-toggle:checked:active {
-  background-gradient-start: ${acc_press_top};
-  background-gradient-end: ${acc_press_bot}; }
 .quick-toggle .quick-toggle-subtitle {
   color: inherit; }
-.quick-toggle-has-menu .quick-toggle-menu-button {
-  color: ${fg};
-  border: 1px solid ${edge};
-  box-shadow: inset 0 1px 0 0 ${rim};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${ctrl_top};
-  background-gradient-end: ${ctrl_bot}; }
-.quick-toggle-has-menu .quick-toggle-menu-button:hover {
-  background-gradient-start: ${ctrl_hover_top};
-  background-gradient-end: ${ctrl_hover_bot}; }
-.quick-toggle-has-menu .quick-toggle-menu-button:active {
-  background-gradient-start: ${ctrl_press_top};
-  background-gradient-end: ${ctrl_press_bot}; }
-.quick-toggle-has-menu .quick-toggle-menu-button:checked {
-  color: ${accent_fg};
-  border-color: ${accent_edge};
-  background-gradient-start: ${acc_top};
-  background-gradient-end: ${acc_bot}; }
-.quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
-  background-gradient-start: ${acc_hover_top};
-  background-gradient-end: ${acc_hover_bot}; }
 .quick-toggle-has-menu .quick-toggle-separator, .quick-toggle-has-menu:checked .quick-toggle-separator {
   background-color: ${divider}; }
 .quick-slider .slider-bin {
@@ -323,8 +229,8 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .quick-toggle-menu {
   color: ${fg};
   background-color: ${card};
-  border: 1px solid ${edge};
-  border-top-color: ${rim};
+  border: 1px solid ${card_edge};
+  border-top-color: ${card_light};
   border-radius: ${r_m}px;
   box-shadow: none; }
 .quick-toggle-menu:hover, .quick-toggle-menu:active, .quick-toggle-menu:focus, .quick-toggle-menu:insensitive {
@@ -376,12 +282,7 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .calendar .calendar-day.calendar-other-month, .calendar .calendar-day.calendar-other-month.calendar-weekend {
   color: ${fg_faint}; }
 .calendar .calendar-day.calendar-today {
-  color: ${accent_fg} !important;
-  border: 1px solid ${accent_edge};
-  box-shadow: inset 0 1px 0 0 ${rim};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${acc_top};
-  background-gradient-end: ${acc_bot}; }
+  color: ${accent_fg} !important; }   /* its fill comes with the other accent buttons */
 .calendar .calendar-week-number {
   color: ${fg_dim};
   background-color: ${hover}; }
@@ -392,8 +293,8 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .message, .events-button, .world-clocks-button, .weather-button {
   color: ${fg};
   background-color: ${card};
-  border: 1px solid ${edge};
-  border-top-color: ${rim};
+  border: 1px solid ${card_edge};
+  border-top-color: ${card_light};
   border-radius: ${cal_r_m}px;
   box-shadow: none; }
 .message:hover, .events-button:hover, .world-clocks-button:hover, .weather-button:hover {
@@ -500,9 +401,8 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .switcher-list .item-box:selected, .switcher-list .item-box:highlighted, .switcher-list .item-box:checked {
   color: ${fg};
   background-color: ${hover};
-  border-color: ${edge};
-  border-top-color: ${rim};
-  box-shadow: inset 0 1px 0 0 ${rim}; }
+  border-color: ${btn_edge};
+  box-shadow: ${btn_light}; }
 .switcher-list .separator {
   background: ${divider}; }
 .switcher-arrow {
@@ -529,34 +429,6 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   border-top-color: ${rim};
   border-radius: ${r_l}px;
   box-shadow: 0 24px 60px 0 ${shadow}; }
-.modal-dialog .modal-dialog-button-box .modal-dialog-button {
-  color: ${fg};
-  border: 1px solid ${edge};
-  border-radius: ${r_s}px;
-  box-shadow: inset 0 1px 0 0 ${rim};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${ctrl_top};
-  background-gradient-end: ${ctrl_bot}; }
-.modal-dialog .modal-dialog-button-box .modal-dialog-button:hover {
-  color: ${fg};
-  background-gradient-start: ${ctrl_hover_top};
-  background-gradient-end: ${ctrl_hover_bot}; }
-.modal-dialog .modal-dialog-button-box .modal-dialog-button:active {
-  color: ${fg};
-  background-gradient-start: ${ctrl_press_top};
-  background-gradient-end: ${ctrl_press_bot}; }
-.modal-dialog .modal-dialog-button-box .modal-dialog-button:default {
-  color: ${accent_fg};
-  border-color: ${accent_edge};
-  background-gradient-start: ${acc_top};
-  background-gradient-end: ${acc_bot}; }
-.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:hover {
-  background-gradient-start: ${acc_hover_top};
-  background-gradient-end: ${acc_hover_bot}; }
-.modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
-  color: ${fg_faint};
-  background-gradient-start: ${ctrl_bot};
-  background-gradient-end: ${ctrl_bot}; }
 .end-session-dialog .end-session-dialog-battery-warning, .end-session-dialog .dialog-list-title {
   color: ${warning};
   background-color: ${warning_wash}; }
@@ -717,8 +589,8 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   color: ${accent_text}; }
 .wg-card, .wg-light .wg-card {
   background-color: ${card};
-  border: 1px solid ${edge};
-  border-top-color: ${rim};
+  border: 1px solid ${card_edge};
+  border-top-color: ${card_light};
   border-radius: ${r_m}px; }
 .wg-seg, .wg-light .wg-seg {
   background-color: ${field};
@@ -742,11 +614,11 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .wg-switch.wg-on, .wg-light .wg-switch.wg-on, .wg-chip.wg-chip-active, .wg-light .wg-chip.wg-chip-active,
 .wg-start, .wg-light .wg-start {
   background-gradient-direction: vertical;
-  background-gradient-start: ${acc_top};
-  background-gradient-end: ${acc_bot}; }
+  background-gradient-start: ${on_top};
+  background-gradient-end: ${on_bot}; }
 .wg-start:hover {
-  background-gradient-start: ${acc_hover_top};
-  background-gradient-end: ${acc_hover_bot}; }
+  background-gradient-start: ${on_hover_top};
+  background-gradient-end: ${on_hover_bot}; }
 .wg-chip.wg-chip-active, .wg-light .wg-chip.wg-chip-active, .wg-start-label {
   color: ${accent_fg}; }
 .wg-start {

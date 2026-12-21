@@ -15,6 +15,7 @@ from string import Template
 from ..color import BLACK, WHITE, Color, lerp
 from ..palette import Tokens
 from ..radius import FULL, scale
+from . import buttons
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/shell/glass.css.tpl"
 
@@ -93,16 +94,86 @@ def surfaces(t: Tokens, part: str | None = None) -> dict[str, Color]:
     return out
 
 
+# Every button in GNOME's menus, dialogs and messages, by GNOME's own selector for it: a rule
+# of ours has to be at least as long as GNOME's to win.
+GLASS_BUTTONS = (
+    ".button", ".icon-button", ".quick-toggle", ".notification-button",
+    ".quick-toggle-has-menu .quick-toggle-menu-button",
+    ".message-notification-group .message-collapse-button",
+    ".message .message-header .message-expand-button",
+    ".message .message-header .message-close-button",
+    ".calendar .calendar-month-header .pager-button",
+    ".modal-dialog .modal-dialog-button-box .modal-dialog-button",
+)
+# The ones filled with the accent: on, today, or the main button of a dialog.
+ACCENT_BUTTONS = (
+    ".button.default", ".icon-button.default", ".button:checked.default", ".quick-toggle:checked",
+    ".keyboard-brightness-level .button:checked",
+    ".quick-toggle-has-menu .quick-toggle-menu-button:checked",
+    ".calendar .calendar-day.calendar-today",
+    ".modal-dialog .modal-dialog-button-box .modal-dialog-button:default",
+)
+# What a button's state is called in GNOME's sheet, alone and together with the keyboard focus or
+# the pointer. St keeps one colour for "background-color" and "background-gradient-start", so
+# where GNOME has a longer rule for two states at once (a button that is pressed always has the
+# pointer on it too), its grey would become the top of ours: each pair needs a rule of its own.
+_STATES = (
+    ("rest", ("", ":selected", ":focus")),
+    ("hover", (":hover", ":selected:hover", ":focus:hover")),
+    ("press", (":active", ":active:hover", ":active:focus")),
+    ("off", (":insensitive",)),
+)
+
+
+def _light(look: buttons.Buttons, face: buttons.Face) -> str:
+    """The light on a button's edge as the one box-shadow St draws per element."""
+    if face.light.a <= 0:
+        return "none"
+    x, y, blur = look.light_at
+    return f"inset {x}px {y}px {blur}px 0 {face.light.css}"
+
+
+def button_rules(t: Tokens) -> str:
+    """The rules for every button, in every state."""
+    look = buttons.of(t)
+
+    def rule(selectors: tuple[str, ...], states: tuple[str, ...], *lines: str) -> str:
+        names = ",\n".join(sel + state for sel in selectors for state in states)
+        return names + " {\n" + "".join(f"  {line};\n" for line in lines) + "}\n"
+
+    def fill(face: buttons.Face, fg: Color) -> tuple[str, ...]:
+        return (f"color: {fg.css}", f"box-shadow: {_light(look, face)}",
+                f"background-gradient-start: {face.top.css}", f"background-gradient-end: {face.bottom.css}")
+
+    def ring(color: Color) -> str:
+        return f"box-shadow: inset 0 0 0 2px {color.css} !important"   # GNOME's is !important too
+
+    checked = (":checked", ":checked:hover", ":checked:focus", ":checked:active")
+    out = [
+        rule(GLASS_BUTTONS, ("",), f"border: 1px solid {look.edge.css}", f"border-radius: {radii(t)['r_s']}px",
+             "background-gradient-direction: vertical"),
+        *(rule(GLASS_BUTTONS, states, *fill(look.face(name), t.fg_faint if name == "off" else t.fg))
+          for name, states in _STATES),
+        # On, for a button whose "on" is not the accent (GNOME has a few): held down.
+        rule((".button", ".icon-button"), checked, *fill(look.press, t.fg)),
+        rule(GLASS_BUTTONS, (":focus",), ring(look.ring)),
+        rule(ACCENT_BUTTONS, ("",), f"border: 1px solid {look.on_edge.css}", "background-gradient-direction: vertical"),
+        *(rule(ACCENT_BUTTONS, states, *fill(look.face("on_" + name), look.on_off_fg if name == "off" else t.accent_fg))
+          for name, states in _STATES),
+        rule(ACCENT_BUTTONS, (":insensitive",), "border-color: transparent"),
+        # The ring is inside the button. On light glass the accent goes round it once more, or a
+        # white ring would only make the button look smaller.
+        rule(ACCENT_BUTTONS, (":focus",), ring(look.on_ring), f"border-color: {(look.on_edge if t.dark else t.accent).css}"),
+    ]
+    return "".join(out)
+
+
 def values(t: Tokens) -> dict[str, str]:
     """Every placeholder of the CSS template, derived from tokens only."""
     surf = surfaces(t)
     arc, cal, ovw = surfaces(t, "arcmenu"), surfaces(t, "calendar"), surfaces(t, "overview")
     ink = WHITE if t.dark else BLACK
     if t.dark:
-        # Translucent, so the glass shows through buttons instead of grey slabs.
-        ctrl = (ink.with_alpha(0.14), ink.with_alpha(0.10))
-        hov = (ink.with_alpha(0.20), ink.with_alpha(0.15))
-        press = (ink.with_alpha(0.08), ink.with_alpha(0.12))
         # Fields stay mostly opaque, so text behind the glass never shows through them.
         field, field_hover = t.popover.with_alpha(0.62), t.popover.with_alpha(0.72)
         field_shadow = BLACK.with_alpha(0.35)
@@ -111,9 +182,6 @@ def values(t: Tokens) -> dict[str, str]:
         scroll, scroll_hover = ink.with_alpha(0.30), ink.with_alpha(0.46)
         selected = ink.with_alpha(0.18)
     else:
-        ctrl = (WHITE.with_alpha(0.80), WHITE.with_alpha(0.42))
-        hov = (WHITE.with_alpha(0.92), WHITE.with_alpha(0.58))
-        press = (WHITE.with_alpha(0.40), WHITE.with_alpha(0.62))
         field, field_hover = WHITE.with_alpha(0.62), WHITE.with_alpha(0.75)
         field_shadow = BLACK.with_alpha(0.10)
         switch_off, switch_hover = ink.with_alpha(0.18), ink.with_alpha(0.26)
@@ -121,8 +189,9 @@ def values(t: Tokens) -> dict[str, str]:
         scroll, scroll_hover = ink.with_alpha(0.30), ink.with_alpha(0.45)
         selected = ink.with_alpha(0.14)
 
-    acc = t.accent
-    acc_top, acc_bot = acc.mix(WHITE, 0.16), acc.mix(BLACK, 0.12)
+    # `acc` is what text stands on (deep enough for it), `own` the accent as it was picked, for
+    # rims and washes, which hold no text.
+    acc, own, look = t.accent, t.accent_own, buttons.of(t)
     card_hover = t.card.mix(ink, 0.0).with_alpha(min(1.0, t.card.a + 0.05))
     card_active = t.card.with_alpha(min(1.0, t.card.a + 0.10))
 
@@ -141,24 +210,22 @@ def values(t: Tokens) -> dict[str, str]:
         "divider": t.divider.css, "shadow": t.shadow.css,
         "fg": t.fg.css, "fg_dim": t.fg_dim.css, "fg_faint": t.fg_faint.css,
         "accent": acc.css, "accent_fg": t.accent_fg.css, "accent_text": t.accent_text.css,
-        "accent_edge": acc.mix(WHITE, 0.35).with_alpha(0.7).css,
+        "accent_edge": own.mix(WHITE, 0.35).with_alpha(0.7).css,
         # The snap preview (a window dragged to a screen edge): with the extension's glass
         # behind it (.fedora-glass-tile) nearly clear with a thin accent rim; without, a
         # tinted box that still shows where the window will go.
-        "tile_glass_fill": acc.with_alpha(0.10 if t.dark else 0.12).css,
-        "tile_glass_rim": (acc.mix(WHITE, 0.35).with_alpha(0.8) if t.dark else acc.mix(BLACK, 0.08).with_alpha(0.7)).css,
-        "tile_fill": acc.with_alpha(0.35).css,
-        "tile_rim": acc.with_alpha(0.9).css,
-        # Light glass is near white: a pale ring would vanish on it, so it takes the accent itself.
-        "focus_ring": (acc.mix(WHITE, 0.3).with_alpha(0.75) if t.dark else acc.mix(BLACK, 0.12)).css,
+        "tile_glass_fill": own.with_alpha(0.10 if t.dark else 0.12).css,
+        "tile_glass_rim": (own.mix(WHITE, 0.35).with_alpha(0.8) if t.dark else own.mix(BLACK, 0.08).with_alpha(0.7)).css,
+        "tile_fill": own.with_alpha(0.35).css,
+        "tile_rim": own.with_alpha(0.9).css,
+        "focus_ring": look.ring.css, "on_ring": look.on_ring.css,
         "selection": t.selection.css, "destructive": t.destructive.css, "success": t.success.css,
         "warning": t.warning.css, "warning_wash": t.warning.with_alpha(0.14).css,
-        "ctrl_top": ctrl[0].css, "ctrl_bot": ctrl[1].css,
-        "ctrl_hover_top": hov[0].css, "ctrl_hover_bot": hov[1].css,
-        "ctrl_press_top": press[0].css, "ctrl_press_bot": press[1].css,
-        "acc_top": acc_top.css, "acc_bot": acc_bot.css,
-        "acc_hover_top": acc_top.mix(WHITE, 0.12).css, "acc_hover_bot": acc_bot.mix(WHITE, 0.12).css,
-        "acc_press_top": acc_top.mix(BLACK, 0.12).css, "acc_press_bot": acc_bot.mix(BLACK, 0.12).css,
+        "button_rules": button_rules(t),
+        "btn_edge": look.edge.css, "btn_light": _light(look, look.rest),
+        "on_edge": look.on_edge.css, "on_top": look.on_rest.top.css, "on_bot": look.on_rest.bottom.css,
+        "on_hover_top": look.on_hover.top.css, "on_hover_bot": look.on_hover.bottom.css,
+        "card_edge": look.card_edge.css, "card_light": look.card_light.css,
         "field": field.css, "field_hover": field_hover.css, "field_shadow": field_shadow.css,
         # App grid labels are white on the blurred wallpaper; on a light one they need a shade.
         "tile_label_shadow": BLACK.with_alpha(0.4 if t.dark else 0.7).css,

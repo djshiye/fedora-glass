@@ -35,6 +35,9 @@ SCHEMES = ("auto", "dark", "light")
 # hover (as GNOME draws them), a rounded square tile ("square"), a square tile with sharp
 # corners ("sharp"), or coloured dots.
 WINDOW_BUTTONS = ("round", "square", "sharp", "dots")
+# How buttons catch the light, everywhere: a thin, soft light ("soft"), the bright line of every
+# version up to 1.7.20 ("shiny"), or none ("flat"). The numbers are in render/buttons.py.
+BUTTON_STYLES = ("soft", "shiny", "flat")
 # How much the shell extension draws: auto steps down by itself when frames drop.
 GLASS_QUALITIES = ("auto", "full", "lighter", "lightest")
 PANEL_STYLES = ("floating", "docked")
@@ -103,6 +106,7 @@ class Settings:
     tint_strength: float = 0.06     # 0..1
     radius: int = 18                # base corner radius in px
     highlight: float = 0.7          # specular rim light strength, 0..1
+    button_style: str = "soft"      # how buttons catch the light: soft, shiny or flat (BUTTON_STYLES)
     # Fine-tune overrides; None means "follow the frost slider".
     opacity: float | None = None    # 0..1, how solid chrome surfaces are
     blur: int | None = None         # blur radius in px
@@ -314,6 +318,8 @@ class Settings:
             s.scheme = "auto"
         if s.window_buttons not in WINDOW_BUTTONS:
             s.window_buttons = "round"
+        if s.button_style not in BUTTON_STYLES:
+            s.button_style = "soft"
         if s.glass_quality not in GLASS_QUALITIES:
             s.glass_quality = "auto"
         if s.panel_style not in PANEL_STYLES:
@@ -855,7 +861,7 @@ def _from_dict(raw: dict) -> Settings:
 # setting's default (see normalized), and while the user leaves it at that default, save()
 # writes the newer version's value back, so going back to an older version and forward
 # again doesn't lose it.
-CHOICE_KEYS = ("scheme", "window_buttons", "glass_quality", "panel_style", "accent", "cursor_theme", "cursor_size", *LOCK_CHOICES)
+CHOICE_KEYS = ("scheme", "button_style", "window_buttons", "glass_quality", "panel_style", "accent", "cursor_theme", "cursor_size", *LOCK_CHOICES)
 
 
 def _keep_newer(out: dict, before: dict) -> dict:
