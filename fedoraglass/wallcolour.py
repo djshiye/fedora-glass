@@ -16,6 +16,7 @@ the picture GNOME shows now, the same way the app does at Apply.
 from __future__ import annotations
 
 import colorsys
+import functools
 import math
 import os
 import re
@@ -367,6 +368,31 @@ def rematch(s, path: str, dark: bool, read: Callable[[str], list[tuple[int, int,
     if s.accent_from_wallpaper and c["accent"]:
         values["accent"] = c["accent"]
     return replace(s, **values)
+
+
+def unmatched(s):
+    """A look GNOME's light/dark switch is about to put in place: its colours are those of
+    the picture it was saved with, so the picture noted in it is dropped, and rematch reads
+    the one shown now even when that is the same."""
+    from dataclasses import replace
+    return replace(s, wallpaper_match="")
+
+
+@functools.lru_cache(maxsize=2)
+def _pixels_once(path: str, key: str) -> list[tuple[int, int, int]] | None:
+    """pixbuf_pixels_apart, once for one picture (`key` tells when the file changed)."""
+    return pixbuf_pixels_apart(path)
+
+
+def switched_in(env, s, dark: bool):
+    """`s` as the watcher puts it on the desktop when GNOME switches to this style: with the
+    colours of the wallpaper, where it follows it (see Watcher.changed). For the files that
+    hold both styles. A picture that can't be read leaves the colours it was saved with."""
+    if not follows(s):
+        return s
+    s = unmatched(s)
+    path = wallpaper_path(env, dark)
+    return rematch(s, path, dark, lambda pic: _pixels_once(pic, picture_key(pic))) or s
 
 
 def can_read_pictures() -> bool:

@@ -23,7 +23,7 @@ import sys
 import threading
 import time
 import traceback
-from dataclasses import asdict, replace
+from dataclasses import asdict
 
 from . import __version__, settings as settings_mod, wallcolour
 
@@ -697,7 +697,7 @@ class Watcher:
             if looked is not None:
                 # A look just switched in has the colours of the picture it was saved with, even
                 # when that is the picture noted here: match them to the picture shown now.
-                was = replace(was, wallpaper_match="")
+                was = wallcolour.unmatched(was)
             taken = _guarded("taking the wallpaper's colours", self.rematch, was)
         if wall and taken is not None:
             if (taken.tint, taken.accent) != (was.tint, was.accent):

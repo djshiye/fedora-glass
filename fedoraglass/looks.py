@@ -205,6 +205,19 @@ def settings_for_other_style(current: Settings, dark: bool, library: "Library | 
         return current
 
 
+def fingerprint(s: Settings) -> str:
+    """What the look in `s` gives a file that holds both styles, to tell whether that file
+    has to be written again. A colour that follows the wallpaper is left out: it changes
+    with the picture, not with the look picked."""
+    n = s.normalized()
+    d = _compared(n)
+    if n.tint_from_wallpaper:
+        d.pop("tint", None)
+    if n.accent_from_wallpaper:
+        d.pop("accent", None)
+    return json.dumps(d, sort_keys=True)
+
+
 def look_values(look: dict, cursor_installed: Callable[[str], bool] = lambda _id: True) -> dict:
     """The values a look sets, normalized once, to hold editor settings against with
     `holds` (worked out once per look, not on every slider tick). Keys the look leaves out,
