@@ -462,11 +462,11 @@ def test_login_values_follow_every_change_of_the_looks_and_the_accent(make_backe
     before = b.login_values(b._saved)
     b._system_accent = "red"
     after = b.login_values(b._saved)
-    assert after != before and after[0] == palette.build(b._saved, dark=True, system_accent="red").accent.hex6
+    assert after != before and after[0] == palette.build(b._saved, dark=True, system_accent="red").accent_picked.hex6
     # The editor's look takes the colours the preview shows (worked out at its last change).
-    assert b.login_values()[0] == b._dark_t.accent.hex6
+    assert b.login_values()[0] == b._dark_t.accent_picked.hex6
     b.setProperty("frost", 0.5)
-    assert b.login_values() == [palette.build(b._s, dark=True, system_accent="red").accent.hex6, "#336699", "0.500"]
+    assert b.login_values() == [palette.build(b._s, dark=True, system_accent="red").accent_picked.hex6, "#336699", "0.500"]
 
 
 @pytest.mark.parametrize("fresh", [False, True])

@@ -42,7 +42,7 @@ LOOK_KEYS = (
     "frost", "scheme", "accent", "tint", "tint_strength", "radius", "highlight", "opacity", "blur",
     "reduce_transparency", "panel_style", "panel_margin", "blur_app_windows", "terminal_opacity",
     "refraction", "dispersion", "vibrancy", "bleed", "pointer_light", "liquid_motion", "liquid_strength", "menu_grow", "press_light", "menu_melt",
-    "glass_panel", "glass_menus", "glass_overview", "glass_see_windows", "parts",
+    "glass_panel", "glass_menus", "glass_overview", "glass_see_windows", "parts", "button_style",
     "header_height", "header_opacity", "motion", "hover_glide",
     "lock_glass", "lock_blur", "lock_dim", "lock_tint", "lock_card", "lock_clock", "lock_clock_position",
     "lock_slide", "lock_slide_ms", "lock_bounce", "lock_widget_battery", "lock_widget_style",
@@ -124,6 +124,9 @@ def same_look(a: Settings, b: Settings) -> bool:
 
 def _apply_keys(current: Settings, look: dict, cursor_installed: Callable[[str], bool]) -> tuple[Settings, list[str]]:
     known = {f.name for f in fields(Settings)}
+    # A look saved before buttons had a style (up to 1.7.20) means the usual one, not whichever
+    # is picked now.
+    look = {"button_style": Settings.button_style, **look}
     s = replace(current.normalized(), targets=dict(current.targets))
     taken = []
     for k in LOOK_KEYS:

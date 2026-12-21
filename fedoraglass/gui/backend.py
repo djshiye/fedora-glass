@@ -31,6 +31,7 @@ from .. import settings as settings_mod
 from . import changes as changes_mod
 from . import loginlook, wallcolour
 from ..color import Color
+from ..render import buttons
 from ..env import Env
 from .. import i18n
 from ..i18n import _, N_, gettext as tr
@@ -120,6 +121,26 @@ def _average_luma(path: str) -> float:
 
 def qcolor(c: Color) -> QColor:
     return QColor.fromRgbF(c.r, c.g, c.b, c.a)
+
+
+def _button_faces(t: palette.Tokens, window: bool) -> dict:
+    """Every button style as this look would draw it (render/buttons.py), for the preview and the
+    cards that show the styles: colours as "#aarrggbb", which QML understands."""
+    def css(c: Color) -> str:
+        return qcolor(c).name(QColor.NameFormat.HexArgb)
+
+    out = {}
+    for style in settings_mod.BUTTON_STYLES:
+        b = buttons.of(replace(t, button_style=style), window=window)
+        look: dict[str, Any] = {
+            name: {"top": css(face.top), "bottom": css(face.bottom), "light": css(face.light)}
+            for name in (on + state for on in ("", "on_") for state in ("rest", "hover", "press", "off"))
+            for face in (b.face(name),)}
+        look.update({key: css(getattr(b, key))
+                     for key in ("edge", "on_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light")})
+        look["light_at"] = list(b.light_at)
+        out[style] = look
+    return out
 
 
 def _qvalue(v: Any) -> Any:
@@ -850,6 +871,8 @@ class Backend(QObject):
         self._tokens_key = key
         self._dark_t, self._light_t, self._auto = dark_t, light_t, auto_values
         self._maps = (tokens_map(dark_t), tokens_map(light_t))
+        # (buttonFaces, menuFaces), dark and then light, worked out here and not per frame.
+        self._faces = tuple((_button_faces(t, True), _button_faces(t, False)) for t in (dark_t, light_t))
         self.tokensChanged.emit()
 
     def _changed(self) -> None:
@@ -1033,6 +1056,7 @@ class Backend(QObject):
     terminalFollowsStyle = _p("terminal_follows_style", bool)
     qtGnomeTitlebars = _p("qt_gnome_titlebars", bool)
     windowButtons = _p("window_buttons", str)
+    buttonStyle = _p("button_style", str)
     lockGlass = _p("lock_glass", bool)
     lockBlur = _p("lock_blur", int)
     lockDim = _p("lock_dim", float)
@@ -1607,6 +1631,16 @@ class Backend(QObject):
 
     tokens = Property("QVariantMap", _get_tokens, notify=tokensChanged)
 
+    @Property("QVariantMap", notify=tokensChanged)
+    def buttonFaces(self) -> dict:
+        """Buttons in an app's window, in every style and state, in the preview's scheme."""
+        return self._faces[0 if self._preview_dark else 1][0]
+
+    @Property("QVariantMap", notify=tokensChanged)
+    def menuFaces(self) -> dict:
+        """The same for buttons on the glass of GNOME's menus."""
+        return self._faces[0 if self._preview_dark else 1][1]
+
     def _get_terminal_palettes(self) -> dict:
         """The Ptyxis colours Fedora Glass writes (render/terminal.py), for the preview."""
         from ..render import terminal as rt
@@ -1640,7 +1674,7 @@ class Backend(QObject):
 
     @Property(QColor, notify=tokensChanged)
     def uiAccent(self) -> QColor:
-        return qcolor(palette.resolve_accent(self._s, self._system_accent))
+        return qcolor(self._dark_t.accent)      # the window's accent has text on it
 
     @Property(QColor, notify=tokensChanged)
     def uiAccentFg(self) -> QColor:
@@ -2787,7 +2821,8 @@ class Backend(QObject):
         colours too (glass_login_values)."""
         s = self._normal(self._s if s is None else s)
         dark = self._dark_t if s == self._normal(self._s) else self._dark_of(s)
-        return [dark.accent.hex6, Color.hex(s.tint).hex6, f"{s.frost:.3f}"]
+        # The accent as picked: the login screen deepens it for its own buttons, by the same rule.
+        return [dark.accent_picked.hex6, Color.hex(s.tint).hex6, f"{s.frost:.3f}"]
 
     # The login card's bindings ask login_values for the editor's look and the applied one
     # on every slider step: each look is normalized, and the applied one's colours built,

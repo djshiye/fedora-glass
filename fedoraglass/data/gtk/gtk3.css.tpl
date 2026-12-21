@@ -52,7 +52,7 @@ placessidebar row:hover, stacksidebar row:hover { background-color: @lg_hover; }
 placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected {
   background-color: @lg_glass_hi;
   color: @sidebar_fg_color;
-  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge;
+  box-shadow: $tile_shadow;
 }
 
 /* ---- views, lists -------------------------------------------------------------------- */
@@ -78,37 +78,46 @@ treeview.view header button { background-color: transparent; background-image: n
 scrolledwindow { border-color: @lg_divider; }
 separator { background-color: @lg_divider; }
 frame > border, .frame { border-color: @lg_edge; }
+.card, list.content { border-radius: $r_m; box-shadow: $card_shadow; }
 
 /* ---- buttons ---------------------------------------------------------------------------- */
+/* The fills and shadows come from the table that every toolkit uses (render/buttons.py), in the
+   button style picked in the app. */
 button {
   border-radius: $r_s;
   min-height: 24px;
   padding: 4px 14px;
   border: none;
-  background-color: @lg_glass;
-  background-image: linear-gradient(to bottom, @lg_sheen_top, @lg_sheen_bottom);
+  background-color: transparent;
+  background-image: $btn;
   color: @window_fg_color;
-  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 1px 3px 0 @lg_shadow;
+  box-shadow: $btn_shadow;
 }
-button:hover { background-color: @lg_glass_hi; }
-button:active, button:checked {
-  background-color: @lg_glass_hi;
-  background-image: none;
-  box-shadow: inset 0 1px 3px 0 @lg_shadow, inset 0 0 0 1px @lg_edge;
+button:hover { background-color: transparent; background-image: $btn_hover; box-shadow: $btn_hover_shadow; }
+button:active, button:checked { background-color: transparent; background-image: $btn_press; box-shadow: $btn_press_shadow; }
+/* The "off" fill says it already: the theme's fading on top would make the text unreadable. */
+button:disabled {
+  background-color: transparent; background-image: $btn_off; box-shadow: $btn_off_shadow;
+  color: @lg_fg_faint; opacity: 1;
 }
-button:disabled { opacity: 0.5; }
+button:focus { outline-color: $ring; }
 button.flat, headerbar button.flat, .titlebar button.flat, toolbar button.flat, .path-bar button {
   background-color: transparent; background-image: none; box-shadow: none;
 }
 button.flat:hover, button.flat:checked, .path-bar button:hover { background-color: @lg_hover; }
 button.flat:active { background-color: @lg_active; }
 button.image-button { padding: 4px 8px; min-width: 24px; }
-button.suggested-action, button.destructive-action {
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 8px 0 @lg_shadow;
-}
+button.suggested-action, button.destructive-action { background-image: $on; box-shadow: $on_shadow; }
+button.suggested-action:hover, button.destructive-action:hover { background-image: $on_hover; box-shadow: $on_hover_shadow; }
+button.suggested-action:active, button.destructive-action:active,
+button.suggested-action:checked, button.destructive-action:checked { background-image: $on_press; box-shadow: $on_press_shadow; }
 button.suggested-action { background-color: @accent_bg_color; color: @accent_fg_color; }
 button.destructive-action { background-color: @destructive_bg_color; color: @destructive_fg_color; }
+button.suggested-action:disabled, button.destructive-action:disabled { background-image: none; box-shadow: none; color: $on_off_fg; }
+button.suggested-action:disabled { background-color: alpha(@accent_bg_color, $off_alpha); }
+button.destructive-action:disabled { background-color: alpha(@destructive_bg_color, $off_alpha); }
+button.suggested-action:focus { outline-color: $on_ring; }
+button.destructive-action:focus { outline-color: rgba(255, 255, 255, 0.92); }
 .linked > button:not(:first-child):not(:last-child) { border-radius: 0; }
 .linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: $r_s 0 0 $r_s; }
 .linked:not(.vertical) > button:last-child:not(:first-child) { border-radius: 0 $r_s $r_s 0; }
@@ -135,10 +144,12 @@ headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutto
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked,
 .titlebar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):checked {
   background-color: @lg_tile;
-  box-shadow: inset 0 1px 0 @lg_rim;
+  box-shadow: $tile_shadow;
   color: @headerbar_fg_color;
   transition-duration: 120ms;
 }
+headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled,
+.titlebar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):disabled { color: @lg_fg_faint; }
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active,
 .titlebar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):active {
   background-color: @lg_tile_press;
@@ -160,7 +171,7 @@ headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutto
 headerbar .titlebutton:backdrop, .titlebar .titlebutton:backdrop { color: alpha(@headerbar_fg_color, 0.65); }
 headerbar .titlebutton:hover, .titlebar .titlebutton:hover {
   background-color: @lg_tile;
-  box-shadow: inset 0 1px 0 @lg_rim;
+  box-shadow: $tile_shadow;
   color: @headerbar_fg_color;
 }
 headerbar .titlebutton:active, .titlebar .titlebutton:active { background-color: @lg_tile_press; }
@@ -183,7 +194,11 @@ entry:focus, spinbutton:focus-within {
   box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px @accent_color, 0 0 0 3px alpha(@accent_bg_color, 0.35);
 }
 entry selection, textview text selection { background-color: @lg_selection; }
-spinbutton button { border-radius: $r_s; box-shadow: none; background-image: none; }
+spinbutton button, spinbutton button:hover, spinbutton button:active, spinbutton button:disabled {
+  border-radius: $r_s; box-shadow: none; background-image: none;
+}
+spinbutton button:hover { background-color: @lg_hover; }
+spinbutton button:active { background-color: @lg_active; }
 treeview entry { border-radius: 0; box-shadow: none; }
 /* Search fields are capsules, every other field is a rounded rectangle. */
 entry.search, searchentry { border-radius: 999px; }
@@ -196,7 +211,7 @@ switch {
   border: none;
   box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px @lg_edge;
 }
-switch:checked { background-color: @accent_bg_color; box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+switch:checked { background-color: @accent_bg_color; box-shadow: inset 0 0 0 1px $on_edge; }
 switch slider {
   border-radius: 999px;
   border: none;
@@ -225,8 +240,8 @@ check:hover:not(:checked):not(:indeterminate), radio:hover:not(:checked):not(:in
 }
 check:checked, radio:checked, check:indeterminate, radio:indeterminate {
   background-color: @accent_bg_color; color: @accent_fg_color;
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px 0 @lg_shadow;
+  background-image: $on;
+  box-shadow: $on_shadow;
 }
 check:checked { -gtk-icon-source: -gtk-recolor(url("resource:///org/gtk/libgtk/theme/Adwaita/assets/check-symbolic.svg")); }
 radio:checked { -gtk-icon-source: -gtk-recolor(url("resource:///org/gtk/libgtk/theme/Adwaita/assets/bullet-symbolic.svg")); }
@@ -252,8 +267,8 @@ progressbar trough, progressbar progress { min-height: 6px; }
 scale highlight, progressbar progress, levelbar block.filled {
   border-radius: 999px; border: none;
   background-color: @accent_bg_color;
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 80%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background-image: none;
+  box-shadow: none;
 }
 scale slider {
   min-width: 18px; min-height: 18px; margin: -7px;
@@ -307,7 +322,7 @@ notebook > header > tabs > tab { border-radius: $r_s $r_s 0 0; border: none; bac
 notebook > header > tabs > tab { color: @theme_fg_color; }
 notebook > header > tabs > tab:hover { background-color: @lg_hover; }
 /* The open tab: full-strength text and an accent line, so it reads in light and dark alike. */
-notebook > header > tabs > tab:checked { color: @theme_fg_color; background-color: @lg_glass_hi; box-shadow: inset 0 1px 0 @lg_rim, inset 0 -2px 0 @lg_accent; }
+notebook > header > tabs > tab:checked { color: @theme_fg_color; background-color: @lg_glass_hi; box-shadow: ${tile_lead}inset 0 -2px 0 @lg_accent; }
 /* Tabs on the other sides round toward the page they open, with the accent line on that side. */
 notebook > header.bottom { box-shadow: inset 0 1px 0 @lg_divider; }
 notebook > header.left { box-shadow: inset -1px 0 0 @lg_divider; }
@@ -315,9 +330,9 @@ notebook > header.right { box-shadow: inset 1px 0 0 @lg_divider; }
 notebook > header.bottom > tabs > tab { border-radius: 0 0 $r_s $r_s; }
 notebook > header.left > tabs > tab { border-radius: $r_s 0 0 $r_s; }
 notebook > header.right > tabs > tab { border-radius: 0 $r_s $r_s 0; }
-notebook > header.bottom > tabs > tab:checked { box-shadow: inset 0 -1px 0 @lg_rim, inset 0 2px 0 @lg_accent; }
-notebook > header.left > tabs > tab:checked { box-shadow: inset 0 1px 0 @lg_rim, inset -2px 0 0 @lg_accent; }
-notebook > header.right > tabs > tab:checked { box-shadow: inset 0 1px 0 @lg_rim, inset 2px 0 0 @lg_accent; }
+notebook > header.bottom > tabs > tab:checked { box-shadow: ${tile_lead}inset 0 2px 0 @lg_accent; }
+notebook > header.left > tabs > tab:checked { box-shadow: ${tile_lead}inset -2px 0 0 @lg_accent; }
+notebook > header.right > tabs > tab:checked { box-shadow: ${tile_lead}inset 2px 0 0 @lg_accent; }
 notebook > stack { background-color: @view_bg_color; }
 stackswitcher button { border-radius: $r_s; }
 

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from ..color import BLACK, WHITE, Color
 from ..palette import Tokens
 from ..radius import scale
+from . import buttons
 
 THEME = "FedoraGlass"
 PROGRESS = 16
@@ -223,40 +224,38 @@ class Palette:
 
     def __init__(self, t: Tokens):
         self.t = t
-        wash = t.fg if t.dark else WHITE
-        self.surface = t.window.with_alpha(1)
-        self.ctl_top = wash.with_alpha(min(1, t.card.a * 1.9))
-        self.ctl_bot = wash.with_alpha(t.card.a)
-        self.ctl_hover = over(t.hover, self.ctl_top), over(t.hover, self.ctl_bot)
-        self.ctl_press = over(t.active, self.ctl_top), over(t.active, self.ctl_bot)
-        self.acc_top = t.accent.mix(WHITE, 0.14)
-        self.acc_bot = t.accent
-        self.acc_edge = t.accent.mix(BLACK, 0.3).with_alpha(0.7)
+        self.b = b = buttons.of(t, window=True)
+        self.ctl_top, self.ctl_bot = b.rest.top, b.rest.bottom
+        self.ctl_hover = b.hover.top, b.hover.bottom
+        self.ctl_press = b.press.top, b.press.bottom
+        self.acc_top, self.acc_bot = b.on_rest.top, b.on_rest.bottom
+        # A thin line round what is picked, which holds no text of its own.
+        self.acc_edge = t.accent_picked.mix(BLACK, 0.3).with_alpha(0.7)
         self.field = t.view.with_alpha(max(t.view.a, 0.55))
         self.arrow = {"normal": t.fg_dim, "focused": t.fg, "pressed": t.fg,
-                      "toggled": t.accent_fg, "disabled": t.fg_faint}
+                      "toggled": t.fg, "disabled": t.fg_faint}
 
-    @property
-    def glass_rim(self) -> Color:
-        return self.t.highlight
+def _lit(light: Color) -> Color | None:
+    """A state's light as a rim line, or none at all (the flat style)."""
+    return light if light.a > 0 else None
 
 
 def _button_looks(p: Palette, flat: bool) -> dict[str, Look]:
-    t = p.t
-    edge, rim = t.edge, t.highlight
+    """Every state of a push button, or of a tool button, which has no glass until it is
+    pointed at. A button that is on looks held down, as in GTK 4."""
+    t, b = p.t, p.b
+
+    def glass(face: buttons.Face, top: Color | None = None, bot: Color | None = None) -> Look:
+        return Look(top or face.top, bot or face.bottom, b.edge, _lit(face.light))
+
     if flat:
         normal = Look(CLEAR)
-        focused = Look(t.hover, None, edge, rim)
-        pressed = Look(t.active, None, edge, rim)
-        dis = normal
-    else:
-        normal = Look(p.ctl_top, p.ctl_bot, edge, rim)
-        focused = Look(*p.ctl_hover, edge, rim)
-        pressed = Look(*p.ctl_press, edge, rim)
-        dis = Look(p.ctl_top.with_alpha(p.ctl_top.a * 0.45), p.ctl_bot.with_alpha(p.ctl_bot.a * 0.45),
-                   edge.with_alpha(edge.a * 0.6))
-    toggled = Look(t.selection, None, p.acc_edge, rim) if flat else Look(p.acc_top, p.acc_bot, p.acc_edge, rim)
-    return {"normal": normal, "focused": focused, "pressed": pressed, "toggled": toggled, "disabled": dis}
+        focused = Look(t.hover, None, b.edge, _lit(b.hover.light))
+        pressed = Look(t.active, None, b.edge, _lit(b.press.light))
+        return {"normal": normal, "focused": focused, "pressed": pressed, "toggled": Look(t.active),
+                "disabled": normal}
+    return {"normal": glass(b.rest), "focused": glass(b.hover), "pressed": glass(b.press),
+            "toggled": glass(b.press), "disabled": glass(b.off)}
 
 
 def _indicator_box(sh: Sheet, p: Palette, kind: str, prefix: str) -> None:
@@ -266,11 +265,13 @@ def _indicator_box(sh: Sheet, p: Palette, kind: str, prefix: str) -> None:
         for state in ("normal", "focused", "pressed", "disabled"):
             on = bool(variant)
             hov = state in ("focused", "pressed")
-            top = p.acc_top if on else (p.ctl_hover[0] if hov else p.ctl_top)
-            bot = p.acc_bot if on else (p.ctl_hover[1] if hov else p.ctl_bot)
-            if not on:
-                top, bot = top.with_alpha(max(top.a, 0.3)), bot.with_alpha(max(bot.a, 0.22))
-            edge = p.acc_edge if on else t.fg.with_alpha(0.38 if t.dark else 0.34)
+            face = p.b.face({"focused": "on_hover", "pressed": "on_press"}.get(state, "on_rest"))
+            if on:
+                top, bot, edge = face.top, face.bottom, p.b.on_edge
+            else:
+                # An empty box is a wash of the text colour with a clear ring, as in GTK 4.
+                top = bot = t.fg.with_alpha((0.22 if hov else 0.16) if t.dark else (0.16 if hov else 0.11))
+                edge = t.fg.with_alpha(0.38 if t.dark else 0.34)
             glow = t.accent_text.with_alpha(0.9) if state == "pressed" and not on else None
             dim = 0.45 if state == "disabled" else 1.0
             gid = sh.gradient(top, bot)
@@ -291,9 +292,9 @@ def _indicator_box(sh: Sheet, p: Palette, kind: str, prefix: str) -> None:
                     shape += f'<circle cx="8" cy="8" r="3" {_paint(t.accent_fg)}/>'
                 elif variant == "tristate-":
                     shape += f'<path d="M5,8 L11,8" {_stroke(t.accent_fg, 2)}/>'
-            if kind == "checkbox" and variant == "checked-":
-                shape += (f'<path d="M3.5,2 H12.5" stroke="{t.highlight.hex6}" '
-                          f'stroke-opacity="{t.highlight.a * 0.6:.3f}" stroke-linecap="round" fill="none"/>')
+            if kind == "checkbox" and variant == "checked-" and face.light.a > 0:
+                shape += (f'<path d="M3.5,2 H12.5" stroke="{face.light.hex6}" '
+                          f'stroke-opacity="{face.light.a * dim:.3f}" stroke-linecap="round" fill="none"/>')
             _icon(sh, f"{prefix}-{variant}{state}", 16, 16, shape)
 
 
@@ -346,14 +347,14 @@ def build_svg(t: Tokens) -> str:
         wash = t.hover if state == "focused" else t.selection
         box(sh, "menuitem", state, Look(wash, None, None, None), RI)
     box(sh, "menubaritem", "normal", Look(CLEAR), RI + 1)
-    box(sh, "menubaritem", "focused", Look(t.hover, None, edge, rim), RI + 1)
+    box(sh, "menubaritem", "focused", Look(t.hover, None, p.b.edge, _lit(p.b.hover.light)), RI + 1)
     box(sh, "menubaritem", "pressed", Look(t.selection, None, p.acc_edge), RI + 1)
     box(sh, "menubaritem", "toggled", Look(t.selection, None, p.acc_edge), RI + 1)
     box(sh, "tooltip", "normal", Look(t.tooltip, t.tooltip, edge.with_alpha(min(1, edge.a * 1.5)), rim), RT)
 
-    # tabs: a raised glass pill for the current one
+    # tabs: a raised glass pill for the current one, lit like one that is pointed at
     tabs = {"normal": Look(CLEAR), "focused": Look(t.hover, None, None, None),
-            "toggled": Look(p.ctl_top, p.ctl_bot, edge.with_alpha(min(1, edge.a * 1.4)), rim)}
+            "toggled": Look(p.ctl_top, p.ctl_bot, p.b.edge, _lit(p.b.hover.light))}
     tabs["pressed"] = tabs["toggled"]
     for state, look in tabs.items():
         box(sh, "tab", state, look, R)
@@ -362,10 +363,10 @@ def build_svg(t: Tokens) -> str:
     groove = t.fg.with_alpha(0.14 if t.dark else 0.12)
     for state in ("normal", "disabled"):
         box(sh, "progress", state, Look(groove, None, edge), PR)
-    box(sh, "progress-pattern", "normal", Look(p.acc_top, p.acc_bot, p.acc_edge, rim.with_alpha(rim.a * 0.8)), PR)
+    box(sh, "progress-pattern", "normal", Look(t.accent), PR)
     box(sh, "progress-pattern", "disabled", Look(t.fg.with_alpha(0.22)), PR)
     box(sh, "slider", "normal", Look(groove), 2)
-    box(sh, "slider", "toggled", Look(p.acc_top, p.acc_bot), 2)
+    box(sh, "slider", "toggled", Look(t.accent), 2)
 
     # scrollbars: thin pills over an invisible groove
     SB = 4
@@ -557,7 +558,7 @@ indicator.element=arrow
 text.normal.color={fg}
 text.focus.color={fg}
 text.press.color={fg}
-text.toggle.color={_hex(t.accent_fg)}
+text.toggle.color={fg}
 text.shadow=0
 text.margin=0
 text.margin.top=0

@@ -118,7 +118,7 @@ ACCENT_BUTTONS = (
 # where GNOME has a longer rule for two states at once (a button that is pressed always has the
 # pointer on it too), its grey would become the top of ours: each pair needs a rule of its own.
 _STATES = (
-    ("rest", ("", ":selected", ":focus")),
+    ("rest", ("", ":selected", ":focus", ":selected:focus")),
     ("hover", (":hover", ":selected:hover", ":focus:hover")),
     ("press", (":active", ":active:hover", ":active:focus")),
     ("off", (":insensitive",)),
@@ -155,7 +155,8 @@ def button_rules(t: Tokens) -> str:
         *(rule(GLASS_BUTTONS, states, *fill(look.face(name), t.fg_faint if name == "off" else t.fg))
           for name, states in _STATES),
         # On, for a button whose "on" is not the accent (GNOME has a few): held down.
-        rule((".button", ".icon-button"), checked, *fill(look.press, t.fg)),
+        rule(tuple(s for s in GLASS_BUTTONS if "quick-toggle" not in s),
+             checked, *fill(look.press, t.fg)),
         rule(GLASS_BUTTONS, (":focus",), ring(look.ring)),
         rule(ACCENT_BUTTONS, ("",), f"border: 1px solid {look.on_edge.css}", "background-gradient-direction: vertical"),
         *(rule(ACCENT_BUTTONS, states, *fill(look.face("on_" + name), look.on_off_fg if name == "off" else t.accent_fg))
