@@ -95,7 +95,7 @@ test('one card: around the user list, then around the prompt, and it waits while
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     const settleCard = () => {
         fake.laters.run();
         fake.now = (fake.now ?? 0) + 300000;
@@ -174,6 +174,53 @@ test('one card: around the user list, then around the prompt, and it waits while
     fake.timeouts.run(1000);
     fake.laters.run();
     assert.equal(card.visible, false, 'no card around nothing');
+    ext.disable();
+    assert.equal(fake.timeouts.list.size, 0, 'no timer left');
+});
+
+test('a user is picked: the card sets off at once, in step with the screen, and does not wait for GDM', async () => {
+    const {fake, ext} = await started();
+    const d = fake.screenShield._dialog, prompt = d._authPrompt;
+    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const placed = [];
+    card.place = (...a) => placed.push({pane: a.slice(0, 4).join(), shape: a[7] ?? a.slice(0, 4)});
+    const frame = ms => {
+        fake.now = (fake.now ?? 0) + ms * 1000;
+        fake.timeouts.run(16);
+        fake.laters.run();
+    };
+    d._userList.emit('notify::allocation');
+    fake.laters.run();
+    const list = placed.at(-1).shape;
+    placed.length = 0;
+    d._userSelectionBox.hide();
+    d._userList.emit('activate', {});
+    fake.laters.run();
+    for (let i = 0; i < 12; i++)
+        frame(8);
+    assert.equal(placed.length, 12, 'one step for each frame');
+    assert.equal(new Set(placed.map(p => p.pane)).size, 1, 'one pane all the way: the backdrop is copied once');
+    assert.ok(placed.every((p, i) => p.shape[3] > (placed[i - 1]?.shape ?? list)[3]), 'growing with every step');
+    frame(300);
+    const there = placed.at(-1).shape;
+    assert.ok(Math.abs(there[1] + there[3] / 2 - 540) <= 1, `in the middle of the screen: ${there}`);
+
+    // GNOME brings the avatar first, the field when GDM asks: the card does not shrink meanwhile.
+    prompt._entry.hide?.();
+    prompt.opacity = 40;
+    prompt.show();
+    fake.laters.run();
+    frame(300);
+    assert.ok(placed.at(-1).shape[3] >= 255, `no shrinking: ${placed.at(-1).shape}`);
+    // No prompt after all: no empty card is left standing.
+    prompt.hide();
+    fake.timeouts.run(3000);
+    fake.laters.run();
+    if (card.visible) {
+        fake.timeouts.run(1000);
+        fake.laters.run();
+    }
+    assert.equal(card.visible, false);
     ext.disable();
     assert.equal(fake.timeouts.list.size, 0, 'no timer left');
 });
@@ -334,7 +381,7 @@ test('a long list of users grows downward: one margin above the list, and the cl
     const top = ours().find(a => a.name === 'fedora-glass-login-top');
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     const margin = () => fake.fs.get(CSS_PATH).text.match(/user-selection-box {[^}]*}/)[0].match(/margin-top: (\d+)px/)?.[1] ?? null;
     // GNOME's dialog fills the screen. Its list keeps 59 px of room above and below (our
     // 4em), and stands in the middle: what it asks for is the rows, "Not listed?", that
@@ -870,7 +917,7 @@ test('the card hugs what the prompt shows, and grows smoothly with a message', a
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     fake.laters.run();
     d._userSelectionBox.hide();
     prompt.show();

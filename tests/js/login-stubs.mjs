@@ -29,6 +29,17 @@ const STUBS = {
     };`,
     'gi/Clutter': `export default {ActorAlign: {START: 1, CENTER: 2}, Orientation: {HORIZONTAL: 0, VERTICAL: 1},
         AnimationMode: {EASE_OUT_QUAD: 3},
+        // Steps for each frame: here each time the test runs the 16 ms timers.
+        Timeline: class { constructor({actor, duration}) { this.actor = actor; this.ms = duration; this.h = []; this.id = 0; }
+            connect(s, fn) { this.h.push([s, fn]); return this.h.length; }
+            emit(s) { for (const [k, fn] of this.h) if (k === s) fn(this); }
+            get_progress() { return Math.min(1, (globalThis.fake.now - this.t0) / (this.ms * 1000)); }
+            start() { this.t0 = globalThis.fake.now ??= 0;
+                this.id = globalThis.fake.timeouts.add(16, () => { this.emit('new-frame');
+                    if (!this.id) return false;
+                    if (this.get_progress() < 1) return true;
+                    this.id = 0; this.emit('completed'); return false; }); }
+            stop() { if (this.id) globalThis.fake.timeouts.remove(this.id); this.id = 0; } },
         Actor: globalThis.fake.Actor, Clone: globalThis.fake.Clone, Text: class {}};`,
     'gi/St': `const A = globalThis.fake.Actor;
         export default {Widget: A, BoxLayout: A, Bin: A, Label: globalThis.fake.Label, Icon: globalThis.fake.Icon,

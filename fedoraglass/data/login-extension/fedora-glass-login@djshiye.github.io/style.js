@@ -134,6 +134,9 @@ const ROW = '.login-dialog .login-dialog-user-list-view .login-dialog-user-list 
 const LINK = '.login-dialog .login-dialog-not-listed-button';
 const WAYS = '.login-dialog .login-dialog-auth-list-item';
 const BACK = '.login-dialog .login-dialog-button.cancel-button';
+// A user with a picture. GNOME sets it as the background of the same disc, and St draws
+// either a gradient or a picture, never both: with our gradient on it the picture was gone.
+const AVATAR = '.login-dialog .user-widget .user-icon.user-avatar';
 const BUTTONS = ['a11y-button', 'switch-user-button', 'login-dialog-auth-menu-button',
     'login-dialog-session-list-button'].map(c => `.login-dialog .login-dialog-button.${c}`);
 const sel = (list, state = '') => list.map(s => s + state).join(',\n');
@@ -440,6 +443,9 @@ ${sel(BUTTONS, ':focus')} {
   border: 1px solid ${white(edge)};
   border-top-color: ${white(Math.min(0.5, shine + 0.14))};
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32); }
+${AVATAR} {
+  background-color: transparent;
+  background-gradient-direction: none; }
 .login-dialog .login-dialog-user-list-item .user-widget .user-icon {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22); }
 .login-dialog .user-widget .user-icon StIcon {

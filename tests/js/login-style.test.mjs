@@ -402,3 +402,17 @@ test('the glow picture is made from the tint and the accent only', () => {
     assert.match(g.glow, /rgba\(255, 255, 255, 0\.550\)/);
     assert.equal(S.mix('#000000', '#ffffff', 0.5), '#808080');
 });
+
+test('a user\'s picture has no gradient on it: St draws the gradient instead of the picture', () => {
+    for (const card of [true, false]) {
+        const css = S.stylesheet({...GOOD, card});
+        const own = css.match(/\n(\.login-dialog \.user-widget \.user-icon\.user-avatar) \{([^}]*)\}/);
+        assert.ok(own, 'a rule for a user with a picture');
+        assert.match(own[2], /background-gradient-direction: none;/);
+        // Nothing with a gradient names the picture's disc more closely than that rule.
+        for (const [, selectors, body] of css.matchAll(/\n([^{}]+)\{([^}]*)\}/g)) {
+            if (/background-gradient-direction: (vertical|horizontal|radial)/.test(body))
+                assert.ok(!selectors.split(',').some(x => x.includes('.user-avatar') || /user-icon.*:|user-list-item.*user-icon/.test(x)), selectors);
+        }
+    }
+});

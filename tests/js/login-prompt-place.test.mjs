@@ -66,7 +66,7 @@ async function started({screen = 1080, textScale = 1, ...opts} = {}) {
     fake.laters.run();
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     const top = ours().find(a => a.name === 'fedora-glass-login-top');
     const settleCard = () => {
         fake.laters.run();

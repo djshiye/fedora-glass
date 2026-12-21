@@ -45,6 +45,8 @@ const PROMPT_SPARE = 8;      // px GNOME's prompt must stay clear of the screen'
 const CARD_EASE_MS = 160;    // the card growing or shrinking with what is in it
 const CARD_MOVE_MS = 250;    // the card going from the user list to the prompt and back (GNOME fades its prompt in as long)
 const CARD_HOLD_MS = 1000;   // the card staying where it is while GNOME asks GDM and brings the prompt
+const CARD_EXPECT_MS = 3000; // a user was picked: how long the card stands ready for the prompt GDM still has to ask for
+const CARD_NUDGE = 8;        // px the card's goal may shift while it moves, without starting the move again
 const CARD_JUMP_MS = 250;    // after the user list was given its place: the card goes with it in one step
 const LIST_GAP = 8;          // px kept free between the user list's card and GNOME's logo
 const LIST_TRIES = 8;        // times the user list is given a new place before a new row comes or goes
@@ -814,6 +816,8 @@ export class LoginGlass {
             .filter(x => x instanceof Clutter.Actor))
             for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
                 this._drawn.on(a, s, () => this._queue());
+        // A user is picked: the card sets off at once, while GDM still starts the password check.
+        this._drawn.on(d._userList, 'activate', () => this._expectPrompt());
         // What is in the prompt (the card hugs it): a message appearing, a list of
         // ways to log in, a button showing.
         const parts = [prompt._userWell, prompt._inputWell, prompt._mainBox, prompt._message, prompt._authList,
@@ -1231,11 +1235,48 @@ export class LoginGlass {
         return rect ? {rect, mid: box[0] + box[2] / 2, list: false} : null;
     }
 
+    /**
+     * A user was picked in the list. GNOME shows its prompt only once GDM's password check
+     * has started and asked its question, and the field a moment after that. The card does not
+     * wait for either: it goes to where the prompt will stand (promptPlace), so the key press
+     * is answered in the next frame. Should no prompt come, it goes (_placeCard).
+     */
+    _expectPrompt() {
+        const from = this._cardRect;
+        if (!from || !this._card?.visible || !this._pictureReady || this._place.margin === null)
+            return;
+        this._stopCardExpect();
+        const scale = Math.min(4, Math.max(1, this._context.scale_factor || 1));
+        const y = Main.layoutManager.primaryMonitor.y + this._place.top - PROMPT_PAD;
+        this._cardExpect = [from[0], y, from[2], this._place.content * scale + 2 * PROMPT_PAD];
+        this._cardExpectId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CARD_EXPECT_MS, () => {
+            this._cardExpectId = 0;
+            this._cardExpect = null;
+            this._cardHeld = true;      // it has waited long enough: gone, unless there is a prompt by now
+            this._safe(() => this._queue());
+            return GLib.SOURCE_REMOVE;
+        });
+        this._queue();
+    }
+
+    _stopCardExpect() {
+        if (this._cardExpectId)
+            GLib.source_remove(this._cardExpectId);
+        this._cardExpectId = 0;
+        this._cardExpect = null;
+    }
+
     _placeCard() {
         const card = this._card;
         if (!card)
             return;
         const now = this._pictureReady ? this._cardContent() : null;
+        // Picked, and the list is gone: on its way to where the prompt will be.
+        if (!now && this._cardExpect && card.visible && this._pictureReady) {
+            this._cardList = false;
+            this._moveCard(this._cardExpect, true);
+            return;
+        }
         if (!now) {
             // Between the user list and the prompt GNOME shows neither for a moment (it
             // asks GDM first): the card stays where it is meanwhile, and goes when
@@ -1250,6 +1291,7 @@ export class LoginGlass {
                 return;
             }
             this._stopCardHold();
+            this._stopCardExpect();
             this._stopCardEase();
             this._cardRect = null;
             this._cardSolid = false;
@@ -1264,7 +1306,14 @@ export class LoginGlass {
         const {rect: c, mid} = now;
         const half = Math.max(mid - c[0], c[2] - mid) + CARD_PAD;
         const pad = now.list ? CARD_PAD : PROMPT_PAD;
-        const target = [mid - half, c[1] - pad, 2 * half, c[3] - c[1] + 2 * pad];
+        let target = [mid - half, c[1] - pad, 2 * half, c[3] - c[1] + 2 * pad];
+        if (this._cardExpect) {
+            // GNOME brings the avatar first and the field after it: no shrinking in between.
+            if (!now.list && target[3] < this._cardExpect[3] - PLACE_SLACK)
+                target = this._cardExpect;
+            else
+                this._stopCardExpect();
+        }
         // With the user list it is simply there. Around a prompt it comes up as GNOME
         // fades the prompt in, unless it stood already: then it only changes its shape.
         const prompt = this._dialog._authPrompt;
@@ -1280,8 +1329,6 @@ export class LoginGlass {
             card.show();
             return;
         }
-        if (target.every((v, i) => Math.abs(v - (this._cardTo ?? from)[i]) < 0.5))
-            return;
         // The user list was just given its place (_giveListPlace): GNOME puts it there in
         // one step, and so does its card.
         if (now.list && GLib.get_monotonic_time() < this._cardJumpUntil) {
@@ -1291,7 +1338,28 @@ export class LoginGlass {
         }
         // From the user list to the prompt and back, a message appearing or going: to
         // its new shape, not in one jump.
-        const long = moved || this._cardMoving;
+        this._moveCard(target, moved);
+    }
+
+    /**
+     * The card softly to target, in step with the screen: a Clutter timeline gives one step for
+     * each frame, whatever the screen's rate (a timer gave 60 a second, which shook on a
+     * 120 Hz screen beside GNOME's own fades). While it moves the pane covers all of the way
+     * and only the shape in it changes, so the backdrop is not copied and blurred for each step.
+     */
+    _moveCard(target, long) {
+        const from = this._cardRect;
+        const goal = this._cardTo ?? from;
+        const shift = Math.max(...target.map((v, i) => Math.abs(v - goal[i])));
+        if (shift < 0.5)
+            return;
+        // The goal moved by a few px (the prompt is there, a little taller than expected):
+        // the same move goes on to the new one.
+        if (this._cardEase && shift <= CARD_NUDGE) {
+            this._cardTo = target;
+            return;
+        }
+        long ||= this._cardMoving;
         this._stopCardEase();
         // As GNOME's own animations: in one step where they are off, slower where they are slowed.
         if (this._settings.enable_animations === false) {
@@ -1299,36 +1367,45 @@ export class LoginGlass {
             return;
         }
         const ms = (long ? CARD_MOVE_MS : CARD_EASE_MS) * (this._settings.slow_down_factor || 1);
-        this._cardMoving = long;
+        this._cardMoving = Boolean(long);
         this._cardTo = target;
-        const start = GLib.get_monotonic_time();
-        const step = () => {
-            const t = Math.min(1, (GLib.get_monotonic_time() - start) / (ms * 1000));
-            const k = 1 - (1 - t) ** 3;
-            this._setCard(from.map((v, i) => v + (target[i] - v) * k));
-            if (t < 1)
-                return GLib.SOURCE_CONTINUE;
-            this._cardEase = 0;
-            this._cardTo = null;
-            this._cardMoving = false;
-            return GLib.SOURCE_REMOVE;
-        };
-        this._cardEase = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => this._safe(step) ?? GLib.SOURCE_REMOVE);
+        const way = [Math.min(from[0], target[0]) - CARD_NUDGE, Math.min(from[1], target[1]) - CARD_NUDGE,
+            Math.max(from[0] + from[2], target[0] + target[2]) + CARD_NUDGE,
+            Math.max(from[1] + from[3], target[1] + target[3]) + CARD_NUDGE];
+        const room = [way[0], way[1], way[2] - way[0], way[3] - way[1]];
+        const ease = new Clutter.Timeline({actor: this._card, duration: Math.max(1, Math.round(ms))});
+        this._cardEase = ease;
+        ease.connect('new-frame', () => this._safe(() => {
+            if (this._cardEase !== ease)
+                return;
+            const k = 1 - (1 - ease.get_progress()) ** 3;
+            this._setCard(from.map((v, i) => v + (this._cardTo[i] - v) * k), room);
+        }));
+        ease.connect('completed', () => this._safe(() => {
+            if (this._cardEase !== ease)
+                return;
+            const to = this._cardTo;
+            this._stopCardEase();
+            this._setCard(to);
+        }));
+        ease.start();
     }
 
-    _setCard([x, y, w, h]) {
+    // room: the part of the screen the card moves in, while it does.
+    _setCard(rect, room = null) {
+        const [x, y, w, h] = room ?? rect;
         const [ok, lx, ly] = this._layer.transform_stage_point(x, y);
         if (!ok)
             return;
-        this._cardRect = [x, y, w, h];
-        const r = Math.min(32, h / 2);
-        this._card.place(lx, ly, w, h, [r, r, r, r], x, y);
+        this._cardRect = rect;
+        const r = Math.min(32, rect[3] / 2);
+        this._card.place(lx, ly, w, h, [r, r, r, r], x, y, room ? rect : null);
     }
 
     _stopCardEase() {
-        if (this._cardEase)
-            GLib.source_remove(this._cardEase);
-        this._cardEase = 0;
+        const ease = this._cardEase;
+        this._cardEase = null;
+        ease?.stop();
         this._cardTo = null;
         this._cardMoving = false;
     }
@@ -1395,6 +1472,7 @@ export class LoginGlass {
         this._pictureReady = false;
         this._stopCardEase();
         this._stopCardHold();
+        this._stopCardExpect();
         this._cardRect = null;
         this._cardSolid = false;
         this._cardList = undefined;

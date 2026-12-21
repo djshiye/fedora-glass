@@ -236,6 +236,9 @@ def css(accent: str, tint: str, frost: float, shared: bool = False) -> str:
   border: 1px solid rgba(255, 255, 255, {edge:.3f});
   border-top-color: rgba(255, 255, 255, {shine:.3f});
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32); }}
+.login-dialog .user-widget .user-icon.user-avatar {{
+  background-color: transparent;
+  background-gradient-direction: none; }}
 .login-dialog .user-widget.vertical .user-icon {{
   icon-size: 128px; }}
 .login-dialog .user-widget.vertical .user-icon StIcon {{

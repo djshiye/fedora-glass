@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 from gi.repository import Gio
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import lgqa  # noqa: E402
@@ -312,6 +313,21 @@ def back_to_list(sh: Shell) -> bool:
     ok = sh.wait_for(LIST_UP_JS, 10)
     time.sleep(1.5)
     return ok
+
+
+PORTRAIT = Path("/var/lib/AccountsService/icons/ana")
+AVATAR_JS = f"""const find = a => a.has_style_class_name?.('user-icon') ? a : a.get_children().map(find).find(x => x) ?? null;
+ const a = find({DIALOG}._userList._items.get('ana')), [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size();
+ return {{box: [x, y, w, h], picture: a.has_style_class_name('user-avatar')}};"""
+
+
+def portrait() -> None:
+    """One of the extra users has a picture: plain orange, so it is easy to tell from grey glass."""
+    Image.new("RGB", (256, 256), (240, 120, 20)).save(PORTRAIT, "PNG")
+    os.chmod(PORTRAIT, 0o644)
+    Path("/var/lib/AccountsService/users/ana").write_text(f"[User]\nSystemAccount=false\nIcon={PORTRAIT}\n")
+    subprocess.run(["pkill", "-x", "accounts-daemon"], check=False)
+    time.sleep(1)
 
 
 def set_users(n: int) -> None:
@@ -991,6 +1007,7 @@ def check_users(lane: Lane) -> Check:
     count = len(MORE_USERS) + 1
     try:
         set_users(count)
+        portrait()
         mark = lane.ctx.log_lines()
         restart(sh)
         n = sh.json(USERS_JS)
@@ -1019,6 +1036,13 @@ def check_users(lane: Lane) -> Check:
               if ok else f"The list's card leaves the screen: {[round(v) for v in card]} on {k['screen']}.")
         a = shot(sh, f"login-g{GNOME}-users")
         c.add(True, f"The user list with {count} users.", picture("users", a))
+        # A user's own picture, not a grey disc: the glass once painted its gradient in its place.
+        av = sh.json(AVATAR_JS)
+        x, y, w, h = av["box"]
+        r, g, b = (float(v) for v in region(a, sh, [x + w * 0.35, y + h * 0.35, w * 0.3, h * 0.3])[..., :3].mean(axis=(0, 1)))
+        ok = av["picture"] and r > 180 and r > g + 60 and g > b + 40
+        c.add(ok, "A user with a picture shows it." if ok else
+              f"A user's picture does not show: its middle is ({r:.0f}, {g:.0f}, {b:.0f}), picture set: {av['picture']}.")
         c.add(show_prompt(sh), "A user picked: GNOME's password prompt shows.")
         p = sh.json(CARD_JS)
         hug(c, sh, f"with {count} users")
@@ -1037,6 +1061,7 @@ def check_users(lane: Lane) -> Check:
         c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
               f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
     finally:
+        PORTRAIT.unlink(missing_ok=True)
         set_users(1)
     # One user again: the short list goes back to the middle of the screen.
     restart(sh)
