@@ -27,12 +27,12 @@ class World:
     """What the desktop answers: the open apps, what Files is doing and how a restart goes."""
 
     def __init__(self, monkeypatch):
-        self.apps: list = []
+        self.apps: list | None = []
         self.doing: str | None = ""
         self.result = "done"
         self.restarts = 0
         monkeypatch.setattr(openapps, "session_bus", lambda: self)
-        monkeypatch.setattr(openapps, "stale_apps", lambda *a: list(self.apps))
+        monkeypatch.setattr(openapps, "stale_apps", lambda *a: None if self.apps is None else list(self.apps))
         monkeypatch.setattr(openapps, "files_busy", lambda bus: self.doing)
         monkeypatch.setattr(openapps, "restart_files", self.restart)
 
@@ -96,8 +96,8 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
 
     world.apps = [FILES, EDITOR]
     _look(b)
-    assert text.property("text") == ("Files and Text Editor still show the old look. "
-                                     "Close them and open them again to see the new one.")
+    assert text.property("text") == ("Files and Text Editor still show the old look. For Files, press Restart "
+                                     "Files. Close Text Editor and open it again to see the new one.")
     assert button.property("visible") and b.property("filesStale")
 
     world.doing = "Copying Files"
@@ -127,8 +127,9 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
 
 
 @pytest.mark.parametrize("doing, result, state, said", [
-    (None, "done", "unknown", "Fedora Glass can't tell whether Files is still copying, so it left Files alone. "
-                              "Close its windows when it is done."),
+    (None, "unknown", "unknown", "Fedora Glass can't tell whether Files is still copying, so it only closed its "
+                                 "windows. Files may still be copying. It takes the new look by itself once it "
+                                 "is done."),
     ("", "unknown", "unknown", "Fedora Glass can't tell"),
     ("", "stuck", "failed", "Could not restart Files. Close all its windows instead."),
 ])
@@ -141,9 +142,10 @@ def test_files_that_cannot_be_restarted_says_so(qml, b, world, doing, result, st
     win, sheet = _open_sheet(qml, "resultsSheet", results=[GTK])
     assert _by_name(sheet, "filesNoteText").property("text").startswith(said)
     sheet.close()
-    world.apps = []                                     # closed by hand
+    world.apps = []                                     # its windows are gone
     _look(b)
-    assert b.property("filesState") == ""
+    # "only closed its windows" stays to be read; a failure is over once Files is closed
+    assert b.property("filesState") == ("" if state == "failed" else state)
 
 
 def test_a_copy_that_starts_just_then_goes_back_to_waiting(qml, b, world):
@@ -151,7 +153,66 @@ def test_a_copy_that_starts_just_then_goes_back_to_waiting(qml, b, world):
     _look(b)
     b.restartFiles()
     assert b.waitIdle()
-    assert b.property("filesState") == "waiting"
+    assert b.property("filesState") == "waiting" and b.property("filesDoing") == "working"     # never empty
+
+
+@pytest.mark.parametrize("names, said", [
+    ([FILES], "Files still shows the old look. Press Restart Files to see the new one."),
+    ([FILES, EDITOR, OpenApp("x.Terminal", "Terminal", 3)],
+     "Files, Text Editor and Terminal still show the old look. For Files, press Restart Files. "
+     "Close the others and open them again to see the new one."),
+])
+def test_for_files_the_line_points_to_the_button(qml, b, world, names, said):
+    world.apps = names
+    _look(b)
+    assert b.property("staleAppsText") == said
+
+
+def test_go_back_only_when_this_apply_replaced_a_look(qml, fake_env, tmp_path):
+    late = _Part("discord", fake_env.home, available=False)
+    b = _backend(fake_env, [_Part("alpha", fake_env.home), late], tmp_path)
+    b.setProperty("frost", 0.1)
+    _apply(b)
+    assert not b.property("applyChangedLook")
+    b.setProperty("frost", 0.5)
+    _apply(b)
+    assert b.property("applyChangedLook")
+    late._available = True                      # an Apply that only gives a new app the same look
+    b.refreshTargets()
+    assert b.waitIdle()
+    _apply(b)
+    assert b.property("hasPrevious") and not b.property("applyChangedLook")
+
+
+def test_restore_and_apply_say_they_are_done_without_a_wait(qml, fake_env, tmp_path, world, monkeypatch):
+    """"Close when done" closes as soon as nothing runs: the problems must have arrived by then."""
+    b = _backend(fake_env, [_Part("alpha", fake_env.home)], tmp_path)
+    order: list = []
+    look = b._look_up_open_apps
+    monkeypatch.setattr(b, "_look_up_open_apps", lambda: (order.append("look"), look()))
+    b.revertFinished.connect(lambda p: order.append("restored"))
+    b.busyChanged.connect(lambda: order.append("busy" if b.busy else "idle"))
+    b.revert()
+    assert b.waitIdle()
+    assert order.index("restored") < order.index("look")
+    assert world.apps == []
+    applied: list = []
+    b.applyFinished.connect(lambda r: applied.append(b._open_task))
+    _apply(b)
+    assert applied == [None] and b.property("staleKnown")       # known already, nothing left running
+
+
+def test_without_a_style_sheet_it_cannot_tell(qml, b, world):
+    from tests.test_gui_pass_sheets import _window
+    world.apps = None
+    b._set_header_note("pending")
+    _look(b)
+    win = _window(qml)
+    win.setProperty("page", "windows")
+    _spin()
+    note = next(i for i in _items(win.contentItem()) if i.objectName() == "headerNote")
+    button = next(i for i in _items(note) if i.objectName() == "restartFiles")
+    assert not b.property("staleKnown") and note.property("shown") and button.property("visible")
 
 
 def test_no_box_while_a_log_out_is_due(qml, b, world):
@@ -178,6 +239,7 @@ def test_go_back_then_go_forward(qml, b, world, monkeypatch):
                 (False, "Go back", "back", "Puts back the look you had before this Apply"),
                 (True, "Go forward", "forward", "Applies the look you just went back from")):
             b._previous = Previous(Settings(), 1.0, forward)
+            b._apply_changed_look = True
             b.previousChanged.emit()
             win, sheet = _open_sheet(qml, "resultsSheet", results=[GTK])
             button = _by_name(sheet, "resultsGoBack")
@@ -197,6 +259,7 @@ def test_go_back_then_go_forward(qml, b, world, monkeypatch):
             sheet.close()
     finally:
         b._previous, b._s = before
+        b._apply_changed_look = False
         b._apply_step = ""
         b.previousChanged.emit()
         b.settingsChanged.emit()

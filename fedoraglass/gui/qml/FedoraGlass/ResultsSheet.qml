@@ -54,7 +54,7 @@ Sheet {
         LgButton {
             objectName: "resultsGoBack"
             readonly property bool forward: Backend.previousIsForward
-            visible: Backend.hasPrevious && !Backend.busy && sheet.appliedCount > 0
+            visible: Backend.applyChangedLook && !Backend.busy && sheet.appliedCount > 0
             text: forward ? qsTr("Go forward") : qsTr("Go back")
             iconName: forward ? "forward" : "back"
             kind: "flat"
