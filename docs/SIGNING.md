@@ -117,31 +117,26 @@ want), checks that it can sign, and saves the public key to
 `~/.config/fedora-glass-signing/RPM-GPG-KEY-fedora-glass`. That public key goes into
 `packaging/RPM-GPG-KEY-fedora-glass` on `main`.
 
-## Update the signer (when the signer script changes)
+## The signer updates itself
 
-The signer on your PC is a copy of `packaging/fedora-glass-sign`. When that file changes on
-`main`, replace your copy once. Automatic signing keeps working (the timer runs the same file),
-nothing else changes. Since 1.5.20 the Release workflow makes each release as a **draft**, and the
-signer checks the build's attestation, signs, and then publishes it:
+The signer on your PC is a copy of `packaging/fedora-glass-sign`. Since 2026-12-21 it keeps itself up to
+date: each time the timer runs it, it first fetches `packaging/fedora-glass-sign` from `main` and, when that
+differs, checks that it is a whole bash script of this signer for `djshiye/fedora-glass` (`bash -n`, the
+repository name, the `auto` command) and swaps itself for it, then carries on as the new version.
+You get a notification when that happens. A copy that fails any check is ignored and the old one
+keeps working.
+
+This trusts nothing new: every package the timer signs is built from `main` already, so whoever
+could change the signer on `main` could already ship a package that your PC installs.
+
+A signer older than this (before 2026-12-21) can't update itself. Replace it once, the last time
+by hand:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/djshiye/fedora-glass/main/packaging/fedora-glass-sign -o ~/.local/bin/fedora-glass-sign.new &&
-bash -n ~/.local/bin/fedora-glass-sign.new &&
-grep -q 'gh attestation verify' ~/.local/bin/fedora-glass-sign.new &&
-grep -q -e '--draft=false' ~/.local/bin/fedora-glass-sign.new &&
-gh attestation verify --help >/dev/null &&
-chmod +x ~/.local/bin/fedora-glass-sign.new &&
-mv ~/.local/bin/fedora-glass-sign.new ~/.local/bin/fedora-glass-sign &&
-sha256sum ~/.local/bin/fedora-glass-sign
+bash -n ~/.local/bin/fedora-glass-sign.new && chmod +x ~/.local/bin/fedora-glass-sign.new &&
+mv ~/.local/bin/fedora-glass-sign.new ~/.local/bin/fedora-glass-sign
 ```
-
-Compare the printed checksum with the one given when this change was merged. If
-`gh attestation verify --help` fails, your `gh` is too old: `sudo dnf upgrade gh`, then run the
-block again.
-
-The new signer also still signs a release that is public already, so it is safe to update at any
-time. If a release is a draft and you have not updated yet, sign it by hand after updating:
-`fedora-glass-sign vX.Y.Z` (the timer does the same by itself within 10 minutes).
 
 ## Protect the v* tags (once, in GitHub's settings)
 
