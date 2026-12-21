@@ -21,6 +21,9 @@ import {appSwitcherHidesPreviews} from './alttab.js';
 // own background, so its content is never covered. No colour bleed.
 const WINDOW_TYPES = new Set([Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG,
     Meta.WindowType.UTILITY]);
+// An app's own menus and tooltips: no glass, but see _addMenu.
+const MENU_TYPES = new Set([Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.POPUP_MENU, Meta.WindowType.COMBO,
+    Meta.WindowType.TOOLTIP]);
 // Games and video players: they paint their whole window, and every frame they
 // show would re-render glass nobody sees.
 const NO_GLASS = /^(steam_app_\d+|steam_proton|gamescope|mpv|vlc|celluloid|io\.github\.celluloid_player\.celluloid|totem|org\.gnome\.totem|org\.gnome\.showtime|com\.github\.rafostar\.clapper|io\.mpv\.mpv|org\.videolan\.vlc|retroarch|org\.libretro\.retroarch)$/i;
@@ -66,6 +69,8 @@ function noCull() {
     return new NoCull();
 }
 const NO_CULL = 'fedora-glass-no-cull';
+// On a menu window. Its own name: a window's glass takes NO_CULL off again where it shows none.
+const MENU_NO_CULL = 'fedora-glass-menu-no-cull';
 
 /**
  * The ids a window carries: its WM class and instance, GTK application id, Flatpak id, and
@@ -1125,13 +1130,23 @@ export class Windows {
         this.cfg = cfg;
         this._glass = new Map();
         this._signals = new Signals();
-        this._pending = new Set();    // Signals waiting for a new window's first show
+        this._pending = new Map();    // Signals waiting for a new window's first show -> its later, or 0
+        this._menus = new Map();      // menu and tooltip window actors -> their destroy handler
+        const laters = global.compositor.get_laters();
         this._signals.on(global.display, 'window-created', (_d, win) => {
             // The actor exists once the window is shown for the first time. Only that
             // first time: a handler kept for the window's whole life would pile up,
             // one per window ever opened, until the glass is turned off.
+            // A menu is often there already, and must be seen to before it first draws.
+            if (MENU_TYPES.has(win.get_window_type()) && win.get_compositor_private()) {
+                this._add(win.get_compositor_private());
+                return;
+            }
             const ids = new Signals();
             const done = () => {
+                const later = this._pending.get(ids);
+                if (later)
+                    laters.remove(later);
                 ids.clear();
                 this._pending.delete(ids);
             };
@@ -1140,7 +1155,21 @@ export class Windows {
                 this._add(win.get_compositor_private());
             });
             ids.on(win, 'unmanaged', done);
-            this._pending.add(ids);
+            this._pending.set(ids, 0);
+            // An X11 window that draws its own frame is shown before this handler is there,
+            // and never got glass: look again just before the next frame.
+            if (win.get_client_type() === Meta.WindowClientType.X11) {
+                this._pending.set(ids, laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
+                    if (!this._pending.has(ids))
+                        return GLib.SOURCE_REMOVE;
+                    this._pending.set(ids, 0);   // running now: nothing left to remove
+                    if (win.get_compositor_private()?.visible) {
+                        done();
+                        this._add(win.get_compositor_private());
+                    }
+                    return GLib.SOURCE_REMOVE;
+                }));
+            }
         });
         global.get_window_actors().forEach(a => this._add(a));
         // Drawn on the screen, each piece of glass leaves out what the windows above cover
@@ -1216,7 +1245,33 @@ export class Windows {
     _add(actor) {
         if (!actor || this._glass.has(actor) || !actor.meta_window)
             return;
+        if (MENU_TYPES.has(actor.meta_window.get_window_type())) {
+            this._addMenu(actor);
+            return;
+        }
         this._glass.set(actor, new WindowGlass(actor, this));
+    }
+
+    /**
+     * Mutter leaves out the parts of a window that a menu above it covers, and the glass
+     * under that window was copied with those parts missing: a light window turned paler
+     * while one of its menus was open. A menu carrying an effect hides nothing (see NoCull).
+     */
+    _addMenu(actor) {
+        if (this._menus.has(actor))
+            return;
+        this._menus.set(actor, actor.connect('destroy', () => this._menus.delete(actor)));
+        this._cullMenu(actor);
+    }
+
+    // Only while the windows have glass.
+    _cullMenu(actor) {
+        const w = this.cfg.windows;
+        const on = !!w?.enabled && !w.allSolid;
+        if (on && !actor.get_effect(MENU_NO_CULL))
+            actor.add_effect_with_name(MENU_NO_CULL, noCull());
+        else if (!on && actor.get_effect(MENU_NO_CULL))
+            actor.remove_effect_by_name(MENU_NO_CULL);
     }
 
     forget(actor) {
@@ -1237,6 +1292,8 @@ export class Windows {
         this.cfg = cfg;
         for (const g of this._glass.values())
             g.update(cfg.windows);
+        for (const actor of this._menus.keys())
+            this._cullMenu(actor);
     }
 
     sync() {
@@ -1346,8 +1403,17 @@ export class Windows {
         this._stack = null;
         windowWatch.current?.listeners.delete(this._onWindows);
         this._signals.clear();
-        this._pending.forEach(p => p.clear());
+        for (const [ids, later] of this._pending) {
+            ids.clear();
+            if (later)
+                global.compositor.get_laters().remove(later);
+        }
         this._pending.clear();
+        for (const [actor, id] of this._menus) {
+            actor.disconnect(id);
+            actor.remove_effect_by_name(MENU_NO_CULL);
+        }
+        this._menus.clear();
         this._switchers?.forEach(p => p.clear());
         this._switchers?.clear();
         for (const g of [...this._glass.values()])
