@@ -343,6 +343,7 @@ class Backend(QObject):
     loginLookChanged = Signal()         # the login preview's values: an edit or GNOME's accent
     safeModeChanged = Signal()
     glassPausedChanged = Signal()
+    windowGlassChanged = Signal()
     speedChanged = Signal()
     removingChanged = Signal()
     removeFinished = Signal(bool)
@@ -477,6 +478,10 @@ class Backend(QObject):
         self._safe = self._read_safe_mode()
         # Paused from the Glass tile in Quick Settings: for this session only (pausestate.js).
         self._paused = self._read_paused()
+        # Whether glass lies behind this window (the extension says, ownwindow.js).
+        self._window_glass = False
+        self._window_glass_seen: tuple | None = None
+        self._poll_window_glass()
         self._safe_timer = QTimer(self)
         self._safe_timer.setInterval(3000)
         self._safe_timer.timeout.connect(self._poll_safe_mode)
@@ -580,6 +585,7 @@ class Backend(QObject):
         self._paused = paused
         if self.glassPaused != was:
             self.glassPausedChanged.emit()
+        self._poll_window_glass()
         self._check_speed_watch()
 
     @Property(bool, notify=safeModeChanged)
@@ -696,6 +702,35 @@ class Backend(QObject):
         self.settingsChanged.emit()
         self.wallpaperMatchChanged.emit()
         return True
+
+    # ---- glass behind our own window -----------------------------------------------
+    def _poll_window_glass(self) -> None:
+        """Read ~/.cache/liquid-glass/own-window.json again if it changed: true only for a small,
+        well-formed file that says this very process has glass behind its window."""
+        path = self._env.cache / "liquid-glass/own-window.json"
+        try:
+            st = os.lstat(path)
+        except OSError:
+            st = None
+        seen = None if st is None else (st.st_mtime_ns, st.st_ino, st.st_size, st.st_mode)
+        if seen == self._window_glass_seen:
+            return
+        self._window_glass_seen = seen
+        data = None
+        if st is not None and stat.S_ISREG(st.st_mode) and st.st_size <= 1024:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        glass = isinstance(data, dict) and data.get("pid") == os.getpid() and data.get("glass") is True
+        if glass != self._window_glass:
+            self._window_glass = glass
+            self.windowGlassChanged.emit()
+
+    @Property(bool, notify=windowGlassChanged)
+    def windowGlass(self) -> bool:
+        """Glass really is behind this window, so it may be see-through."""
+        return self._window_glass
 
     # ---- paused from Quick Settings ----------------------------------------------
     def _read_paused(self) -> bool:
@@ -1260,6 +1295,7 @@ class Backend(QObject):
 
     def _on_speed_file(self, _path: str = "") -> None:
         self._rewatch_speed()
+        self._poll_window_glass()    # its file is in the same folder
         self._speed_status = self._read_speed_status()
         self.speedChanged.emit()
         # Weather frost says what it read in the same folder (frost.js).

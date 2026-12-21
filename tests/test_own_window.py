@@ -1,4 +1,4 @@
-"""Fedora Glass's own window gets no window glass: it draws its own, with a shadow margin."""
+"""Fedora Glass's own window: its glass lies on the card inside the shadow margin, and the app is told."""
 
 from __future__ import annotations
 
@@ -23,9 +23,16 @@ def _own_app_regex() -> re.Pattern[str]:
     return re.compile(m.group(1))
 
 
-def test_own_app_is_never_given_window_glass():
+def test_the_glass_card_has_the_numbers_the_app_draws():
     src = (rg.SOURCE / "windows.js").read_text()
-    assert "OWN_APP.test(id)" in src
+    m = re.search(r"\{app: OWN_APP, margin: (\d+), radius: (\d+)\}", src)
+    assert m, "windows.js lost the app's own card"
+    qml = ROOT / "fedoraglass/gui/qml"
+    main = (qml / "Main.qml").read_text()
+    margin = re.search(r"property int margin: maximized \? 0 : (\d+)$", main, re.M)
+    assert re.search(r"property int cornerRadius: maximized \? 0 : Theme\.rL$", main, re.M)
+    radius = re.search(r"property int rL: (\d+)$", (qml / "FedoraGlass/Theme.qml").read_text(), re.M)
+    assert m.groups() == (margin[1], radius[1])
 
 
 def test_own_app_pattern_matches_the_app_ids_the_shell_sees():
@@ -48,4 +55,11 @@ def test_frameless_apps_get_glass_on_their_card_not_their_shadow_margin():
     """RGBeast and Wheelguard: glass on the card inside their shadow margin (Node test)."""
     r = subprocess.run([NODE, "--import", "./tests/js/register.mjs", "--test", "tests/js/client-card.test.mjs"],
                        cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.skipif(NODE is None, reason="needs Node.js")
+def test_the_app_is_told_whether_glass_is_behind_it():
+    r = subprocess.run([NODE, "--import", "./tests/js/register.mjs", "--test", "tests/js/own-window.test.mjs",
+                        "tests/js/x11-and-menus.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
