@@ -12,9 +12,10 @@ from __future__ import annotations
 from pathlib import Path
 from string import Template
 
-from ..color import Color
-from ..palette import Tokens, floating
+from ..color import BLACK, WHITE, Color
+from ..palette import Tokens, accent_fill, floating
 from ..radius import scale, check
+from . import buttons
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk4.css.tpl"
 
@@ -50,6 +51,11 @@ def view_color(t: Tokens) -> Color:
     return t.view.with_alpha(round(min(1.0, max(0.0, a)), 3))
 
 
+# A button that deletes: red under white text, made deep enough for it like the accent is. The
+# palette's own red is for text on glass, and pale in the dark style: as a fill it was salmon.
+RED = accent_fill(Color.hex("#e62d42"), WHITE)
+
+
 def adwaita_colors(t: Tokens) -> dict[str, Color]:
     """Every colour libadwaita 1.9 (and adw-gtk3) derives its look from, by token name."""
     clear = Color(0, 0, 0, 0)
@@ -77,7 +83,7 @@ def adwaita_colors(t: Tokens) -> dict[str, Color]:
         "thumbnail-bg-color": t.view, "thumbnail-fg-color": t.fg,
         "shade-color": t.divider, "scrollbar-outline-color": t.edge,
         "accent-bg-color": t.accent, "accent-fg-color": t.accent_fg, "accent-color": t.accent_text,
-        "destructive-bg-color": t.destructive, "destructive-fg-color": white if not t.dark else ink,
+        "destructive-bg-color": RED, "destructive-fg-color": white,
         "destructive-color": t.destructive,
         "success-bg-color": t.success, "success-fg-color": on_status, "success-color": t.success,
         "warning-bg-color": t.warning, "warning-fg-color": on_status, "warning-color": t.warning,
@@ -97,8 +103,6 @@ def glass_colors(t: Tokens) -> dict[str, Color]:
         "lg-chrome": t.window_chrome, "lg-bar": bar_color(t),
         "lg-glass": t.fg.with_alpha(0.10 if t.dark else 0.07),
         "lg-glass-hi": t.fg.with_alpha(0.16 if t.dark else 0.11),
-        "lg-sheen-top": Color(1, 1, 1, 0.16 if t.dark else 0.55),
-        "lg-sheen-bottom": Color(1, 1, 1, 0.0),
         "lg-popover-solid": text_popover_color(t),
         # Tooltips and toasts carry text over the window's own text: the floating surface.
         # Overlay controls (.osd) sit on pictures and video and stay a little clearer.
@@ -114,6 +118,57 @@ def glass_colors(t: Tokens) -> dict[str, Color]:
     }
 
 
+def _px(n: float) -> str:
+    return f"{n:g}px" if n else "0"
+
+
+def button_values(t: Tokens) -> dict[str, str]:
+    """The fills and shadows of buttons, as whole CSS values (see render/buttons.py)."""
+    b = buttons.of(t, window=True)
+    x, y, blur = b.light_at
+    out: dict[str, str] = {}
+
+    def light(c: Color, inside: int = 0) -> list[str]:
+        """The light on the edge, `inside` px further in when a solid edge covers the first."""
+        reach = " ".join((_px(x + inside if x else 0), _px(y + inside), _px(blur), "0"))
+        return [f"inset {reach} {c.css}"] if c.a > 0 else []
+
+    def edge(c: Color) -> list[str]:
+        return [f"inset 0 0 0 1px {c.css}"] if c.a > 0 else []
+
+    lift = [] if b.style == "flat" else [f"0 1px 3px 0 {t.shadow.with_alpha(t.shadow.a * 0.7).css}"]
+    fills = buttons.accent_washes(b.style)
+    for state in ("rest", "hover", "press", "off"):
+        name = "" if state == "rest" else "-" + state
+        face, on = b.face(state), b.face("on_" + state)
+        raised = lift if state in ("rest", "hover") else []
+        out[f"lg-btn{name}"] = f"linear-gradient(to bottom, {face.top.css}, {face.bottom.css})"
+        out[f"lg-btn{name}-shadow"] = ", ".join(light(face.light) + edge(b.edge) + raised) or "none"
+        if state == "off":
+            continue
+        # Over whatever colour the button has: the accent, an app's own, or the red of Delete.
+        top, bottom = fills[state]
+        out[f"lg-on{name}"] = f"linear-gradient(to bottom, {top.css}, {bottom.css})"
+        # On light glass its edge is a deeper shade of itself, which has to lie over the light.
+        rim = edge(BLACK.with_alpha(0.18)) if not t.dark and b.style != "flat" else []
+        shine = light(on.light, inside=1 if rim else 0)
+        out[f"lg-on{name}-shadow"] = ", ".join(rim + shine + ([] if rim else edge(b.on_edge)) + raised) or "none"
+    def shadow(k: float) -> str:
+        return t.shadow.with_alpha(t.shadow.a * k).css
+
+    # Cards and lists, and what lifts out of its surroundings when it is picked or pointed at: a
+    # tab, a folder, a header bar button, a key of the calculator.
+    out["lg-card-shadow"] = ", ".join(
+        ([f"inset 0 1px 0 {b.card_light.css}"] if b.card_light.a > 0 else []) + edge(b.card_edge) + [f"0 2px 10px 0 {shadow(1)}"])
+    out["lg-tile-shadow"] = ", ".join(light(b.hover.light) + edge(b.edge)) or "none"
+    out["lg-key-shadow"] = ", ".join(light(b.rest.light) + edge(b.edge) + [f"0 2px 8px -1px {shadow(0.5)}"])
+    out["lg-key-hover-shadow"] = ", ".join(light(b.hover.light) + edge(b.edge) + [f"0 3px 10px -1px {shadow(0.7)}"])
+    out["lg-ring"], out["lg-on-edge"] = b.ring.css, b.on_edge.css
+    # How strong libadwaita's small print is (55 %): dark text on light glass needs more to be read.
+    out["dim-opacity"] = f"{t.fg_hint.a:g}"
+    return out
+
+
 def scheme_vars(t: Tokens) -> str:
     """The colour variables of one scheme (inside :root)."""
     extra = {
@@ -124,7 +179,8 @@ def scheme_vars(t: Tokens) -> str:
         "active-toggle-fg-color": t.fg,
     }
     rows = {**adwaita_colors(t), **extra, **glass_colors(t)}
-    return "\n".join(f"  --{k}: {v.css};" for k, v in rows.items())
+    return "\n".join([*(f"  --{k}: {v.css};" for k, v in rows.items()),
+                      *(f"  --{k}: {v};" for k, v in button_values(t).items())])
 
 
 def named_colors(t: Tokens) -> str:

@@ -191,7 +191,7 @@ def values(t: Tokens) -> dict[str, str]:
 
     # `acc` is what text stands on (deep enough for it), `own` the accent as it was picked, for
     # rims and washes, which hold no text.
-    acc, own, look = t.accent, t.accent_own, buttons.of(t)
+    acc, own, look = t.accent, t.accent_picked, buttons.of(t)
     card_hover = t.card.mix(ink, 0.0).with_alpha(min(1.0, t.card.a + 0.05))
     card_active = t.card.with_alpha(min(1.0, t.card.a + 0.10))
 
@@ -208,7 +208,7 @@ def values(t: Tokens) -> dict[str, str]:
         "glass_edge": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else t.edge.css,
         "glass_rim": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else t.highlight.css,
         "divider": t.divider.css, "shadow": t.shadow.css,
-        "fg": t.fg.css, "fg_dim": t.fg_dim.css, "fg_faint": t.fg_faint.css,
+        "fg": t.fg.css, "fg_dim": t.fg_dim.css, "fg_hint": t.fg_hint.css, "fg_faint": t.fg_faint.css,
         "accent": acc.css, "accent_fg": t.accent_fg.css, "accent_text": t.accent_text.css,
         "accent_edge": own.mix(WHITE, 0.35).with_alpha(0.7).css,
         # The snap preview (a window dragged to a screen edge): with the extension's glass

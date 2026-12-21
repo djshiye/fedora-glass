@@ -77,9 +77,20 @@ class Buttons:
         return getattr(self, name)
 
 
+def accent_washes(style: str) -> dict[str, tuple[Color, Color]]:
+    """Each state of an accent button as what lies over its colour, top and bottom (see wash)."""
+    return {state: (wash(top), wash(bottom)) for state, (top, bottom) in _ACCENT[style].items()}
+
+
 def _shade(c: Color, k: float) -> Color:
     """`c` a little lighter (k > 0) or darker (k < 0)."""
     return c.mix(WHITE, k) if k >= 0 else c.mix(BLACK, -k)
+
+
+def wash(k: float) -> Color:
+    """What to lay over a colour to get _shade(colour, k): for a fill whose colour is only
+    known where it is drawn (an app's own accent, the red of a Delete button)."""
+    return WHITE.with_alpha(k) if k >= 0 else BLACK.with_alpha(-k)
 
 
 # Glass buttons: how strong the white is at the top and at the bottom of each state.
@@ -92,6 +103,14 @@ _GLASS = {
     ("flat", False): {"rest": (0.55, 0.55), "hover": (0.92, 0.92), "press": (0.32, 0.32), "off": (0.26, 0.26)},
 }
 
+# The same in the windows of the light style, which are white themselves: there it is black, and
+# the light on the edge does the lifting.
+_WINDOW = {
+    "soft": {"rest": (0.040, 0.075), "hover": (0.085, 0.120), "press": (0.165, 0.135), "off": (0.035, 0.035)},
+    "shiny": {"rest": (0.025, 0.090), "hover": (0.070, 0.130), "press": (0.170, 0.135), "off": (0.040, 0.040)},
+    "flat": {"rest": (0.065, 0.065), "hover": (0.110, 0.110), "press": (0.160, 0.160), "off": (0.035, 0.035)},
+}
+
 # Accent buttons: how far their top and bottom are from the accent, towards white (+) or black (-).
 _ACCENT = {
     "soft": {"rest": (0.06, -0.10), "hover": (0.07, 0.03), "press": (-0.12, -0.05)},
@@ -100,17 +119,20 @@ _ACCENT = {
 }
 
 
-def of(t: Tokens) -> Buttons:
-    """The table for one look, in the style and the scheme (dark or light) `t` has."""
+def of(t: Tokens, window: bool = False) -> Buttons:
+    """The table for one look, in the style and the scheme (dark or light) `t` has. `window`: for
+    a button in an app's window; without it, one on the glass of GNOME's menus."""
     style = t.button_style
-    glass, accent = _GLASS[style, t.dark], _ACCENT[style]
+    paper = window and not t.dark
+    glass, accent = _WINDOW[style] if paper else _GLASS[style, t.dark], _ACCENT[style]
+    ink = BLACK if paper else WHITE
     rim, edge = t.highlight, t.edge
     # On light glass an accent button gets an edge of its own colour, a little deeper. Without
     # one its light runs out into the glass around it, and the shape looks smeared.
     deep = _shade(t.accent, -0.18)
     if style == "shiny":
         light, on_light, hair = rim, rim, edge
-        on_edge = t.accent_own.mix(WHITE, 0.35).with_alpha(0.7) if t.dark else deep
+        on_edge = t.accent_picked.mix(WHITE, 0.35).with_alpha(0.7) if t.dark else deep
         card_edge, card_light = edge, rim
     elif style == "soft":
         # About half of what Shiny has. Both follow "Edge reflections" and Frost, as the panes do.
@@ -124,7 +146,7 @@ def of(t: Tokens) -> Buttons:
 
     def face(state: str, lit: float) -> Face:
         top, bottom = glass[state]
-        return Face(WHITE.with_alpha(top), WHITE.with_alpha(bottom), light.with_alpha(min(1.0, light.a * lit)))
+        return Face(ink.with_alpha(top), ink.with_alpha(bottom), light.with_alpha(min(1.0, light.a * lit)))
 
     def on(state: str, lit: float) -> Face:
         top, bottom = accent[state]
@@ -140,7 +162,7 @@ def of(t: Tokens) -> Buttons:
         on_rest=on("rest", 1.0), on_hover=on("hover", 1.0 if shiny else 1.35),
         on_press=on("press", 1.0 if shiny else 0.35), on_off=Face(dim, dim),
         on_edge=on_edge, on_off_fg=t.fg_dim if t.dark else t.fg.with_alpha(0.55),
-        ring=t.accent_own.mix(WHITE, 0.3).with_alpha(0.9) if t.dark else t.accent,
+        ring=t.accent_picked.mix(WHITE, 0.3).with_alpha(0.9) if t.dark else t.accent,
         on_ring=t.accent_fg.with_alpha(0.92),
         card_edge=card_edge, card_light=card_light,
         light_at=(0, 1, 0) if shiny else (1, 1, 1),

@@ -45,7 +45,7 @@ StEntry:focus {
   border-color: ${accent_edge};
   box-shadow: inset 0 0 0 2px ${focus_ring} !important; }
 StEntry StLabel.hint-text {
-  color: ${fg_faint}; }
+  color: ${fg_hint}; }
 .lg-dialog StEntry {
   background-color: ${field}; }
 
@@ -280,7 +280,7 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .calendar .calendar-day.calendar-weekend {
   color: ${fg_dim}; }
 .calendar .calendar-day.calendar-other-month, .calendar .calendar-day.calendar-other-month.calendar-weekend {
-  color: ${fg_faint}; }
+  color: ${fg_hint}; }
 .calendar .calendar-day.calendar-today {
   color: ${accent_fg} !important; }   /* its fill comes with the other accent buttons */
 .calendar .calendar-week-number {
@@ -289,7 +289,7 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .message-list {
   border-color: ${divider}; }
 .message-list .message-list-placeholder {
-  color: ${fg_faint}; }
+  color: ${fg_hint}; }
 .message, .events-button, .world-clocks-button, .weather-button {
   color: ${fg};
   background-color: ${card};

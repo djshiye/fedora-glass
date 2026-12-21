@@ -47,10 +47,11 @@ class Tokens:
     # Text
     fg: Color
     fg_dim: Color
-    fg_faint: Color
+    fg_hint: Color       # small print that is still to be read: a hint in a field, days of other months
+    fg_faint: Color      # what can't be used now
     # Accent
     accent: Color        # accent background (buttons, switches, selection), deep enough for its text
-    accent_own: Color    # the accent as it was picked, for thin things that hold no text (rings, washes)
+    accent_picked: Color    # the accent as it was picked, for thin things that hold no text (rings, washes)
     accent_fg: Color     # text on accent
     accent_text: Color   # accent used as text/icon colour on glass
     selection: Color     # text and row selection wash
@@ -306,9 +307,10 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         shadow=shadow,
         fg=fg,
         fg_dim=fg.with_alpha(0.70),
+        fg_hint=fg.with_alpha(0.54 if dark else 0.66),
         fg_faint=fg.with_alpha(0.46),
         accent=accent_fill(accent, accent_fg),
-        accent_own=accent,
+        accent_picked=accent,
         accent_fg=accent_fg,
         accent_text=accent_text,
         selection=accent.with_alpha(0.32 if dark else 0.24),
