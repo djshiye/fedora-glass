@@ -7,6 +7,8 @@ so nothing on the machine is touched.
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -293,6 +295,34 @@ def test_desktop_only_changes_on_apply(make_backend, home):
     b.shutdown()
     assert not path.exists(), "closing with changes unapplied must not touch the desktop"
 
+
+
+_CLOSED_WHILE_IT_READS = """
+import sys, time
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QGuiApplication
+from fedoraglass.gui import app, backend
+
+class Reading(backend.Backend):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._copy_task = backend._Task(lambda _report: time.sleep(100), self)
+        self._copy_task.start()
+
+backend.Backend = Reading
+run = QGuiApplication.exec
+QGuiApplication.exec = lambda *a: (QTimer.singleShot(0, QGuiApplication.quit), run())[1]
+sys.exit(app.main([]))
+"""
+
+
+def test_the_app_can_be_closed_while_a_wallpaper_is_still_read(tmp_path):
+    """GNOME's loaders take seconds for a large one, and nothing can stop them. Qt ended the app with a crash then."""
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(tmp_path), "PYTHONPATH": str(Path(__file__).parent.parent)}
+    env.update({f"XDG_{k}_HOME": str(tmp_path / k.lower()) for k in ("CONFIG", "CACHE", "DATA", "STATE")})
+    r = subprocess.run([sys.executable, "-c", _CLOSED_WHILE_IT_READS], capture_output=True, text=True, timeout=60, env=env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "QThread" not in r.stderr
 
 
 def test_part_overrides(make_backend):

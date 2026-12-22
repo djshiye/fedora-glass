@@ -145,6 +145,8 @@ const STUBS = {
     // GNOME's questions (power off, a password): their group is the layout manager's modalDialogGroup.
     'resource/modalDialog.js': `export const State = {OPENED: 0, CLOSED: 1, OPENING: 2, CLOSING: 3, FADED_OUT: 4};
         export const ModalDialog = globalThis.fake?.ModalDialog ?? class {};`,
+    // GNOME's menus: a test can hand in its own, {actor, box, connect}.
+    'resource/popupMenu.js': 'export const PopupMenu = globalThis.fake?.PopupMenu ?? class {};',
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',
     'resource/boxpointer.js': 'export class BoxPointer extends globalThis.fake.Actor {}',
     'resource/switcherPopup.js': 'export class SwitcherPopup extends globalThis.fake.Actor {}',

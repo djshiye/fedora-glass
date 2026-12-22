@@ -9,6 +9,7 @@ let fake = makeGreeter();
 registerStubs();
 const {default: St} = await import('gi://St');
 const P = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/promptcard.js');
+const {SOLID} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
 
 const {Actor, Label, Entry, Button, Icon} = fake;
 
@@ -464,4 +465,85 @@ test('whoever asks hears of each place the card takes, and that it has none any 
     assert.deepEqual(heard[0], ['0,0,396,100', false]);
     assert.ok(heard.length > 5 && heard.slice(1, -2).every(([, onItsWay]) => onItsWay));
     assert.deepEqual(heard.slice(-2), [['0,0,396,200', false], [null, false]]);
+});
+
+// ---- GNOME's menus ----
+/** solidMenus over a clock in the middle. opens: the places of the menus that are there before. */
+function menus(...opens) {
+    fake = makeGreeter();
+    const clock = shown(new Actor({name: 'clock', x: 760, y: 200, width: 400, height: 120}));
+    const there = opens.map(at => new fake.PopupMenu(at));
+    const left = [];
+    const signals = {on: (o, s, fn) => left.push([o, o.connect(s, fn)])};
+    const end = P.solidMenus({signals, safe: fn => fn(), middle: () => [null, P.boxOf(clock)]});
+    return {there, clock, end, clear: () => left.forEach(([o, id]) => o.disconnect(id))};
+}
+const isSolid = m => m.box.has_style_class_name(SOLID);
+const OVER = {x: 1100, y: 40, width: 400, height: 90}, BESIDE = {x: 1500, y: 40, width: 400, height: 300};
+
+test('a menu that opens over the middle of the screen is solid in its first frame, one beside it is not', () => {
+    const {there: [over, beside], end} = menus(OVER, BESIDE);
+    over.open();
+    beside.open();
+    fake.laters.run();
+    assert.deepEqual([isSolid(over), isSolid(beside)], [true, false], 'it is still above the clock, but it can grow');
+    end();
+    assert.deepEqual([over.box.style_class, beside.box.style_class], ['popup-menu-content', 'popup-menu-content']);
+});
+
+test('a menu that closes stays as it is while it fades, and is looked at again the next time', () => {
+    const {there: [m], clock} = menus(OVER);
+    m.open();
+    fake.laters.run();
+    m.close();
+    clock.hide();
+    fake.laters.run();
+    assert.ok(isSolid(m));
+    m.open();
+    fake.laters.run();
+    assert.equal(isSolid(m), false, 'nothing is under it now');
+});
+
+test('GNOME\'s on-screen keyboard comes and goes under an open menu', () => {
+    const {there: [m]} = menus(BESIDE);
+    const box = fake.layoutManager.keyboardBox, keys = new Actor({name: 'keyboard', height: 360});
+    box.add_child(keys);
+    m.open();
+    fake.laters.run();
+    assert.equal(isSolid(m), false);
+    box.show();
+    keys.translation_y = -100;
+    keys.emit('notify::translation-y');
+    fake.laters.run();
+    assert.ok(isSolid(m), 'its keys would shine through');
+    box.hide();
+    fake.laters.run();
+    assert.equal(isSolid(m), false);
+});
+
+test('menus GNOME makes later are looked at too (a new password field\'s, the keyboard\'s), other actors never', () => {
+    const {end} = menus();
+    fake.uiGroup.add_child(new Actor({name: 'no menu'}));
+    const m = new fake.PopupMenu(OVER);
+    m.open();
+    fake.laters.run();
+    assert.ok(isSolid(m));
+    // It goes with its password field: not touched again, neither open nor at the end.
+    m.box.destroy();
+    m.box.remove_style_class_name = m.box.get_allocation_box = () => assert.fail('GNOME took it away');
+    fake.layoutManager.keyboardBox.show();
+    fake.laters.run();
+    end();
+});
+
+test('the end of it: no menu is looked at any more, not even one that opened just now', () => {
+    const {there: [m], end, clear} = menus(OVER);
+    m.open();
+    clear();
+    end();
+    fake.laters.run();
+    assert.equal(isSolid(m), false);
+    m.open();
+    fake.laters.run();
+    assert.equal(isSolid(m), false);
 });

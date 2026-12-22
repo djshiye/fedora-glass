@@ -171,8 +171,9 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
   removes the app. `sudo dnf remove fedora-glass` (Ubuntu: `sudo apt remove fedora-glass`,
   Arch: `sudo pacman -R fedora-glass`) does the same, unless you switched off
   **Put my original look back** (also under About and restore): then your look stays as it is.
-- Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them, and
-  its speed and safe-mode notes in `~/.cache/liquid-glass`. For a clean slate after removing, delete both folders
+- Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them. Its
+  speed and safe-mode notes stay in `~/.cache/liquid-glass`, with a small copy of your wallpaper if it
+  is a `.jxl` picture (Fedora's own are): the app's previews show that copy. For a clean slate after removing, delete both folders
   (`rm -rf ~/.config/liquid-glass ~/.cache/liquid-glass`). If you installed with `./install.sh`,
   `./uninstall.sh` clears the notes and asks about the settings.
 - On Arch, the install also added a repository and a key. To take those out too, delete the

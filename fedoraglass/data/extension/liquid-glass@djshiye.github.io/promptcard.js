@@ -7,12 +7,15 @@
 // (a translation, which GNOME does not use on it).
 
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {ALONE, CARD_FOOT, CARD_FOOT_TEXT, CARD_RADIUS, CARD_SIDE} from './locklook.js';
+import {ALONE, CARD_FOOT, CARD_FOOT_TEXT, CARD_RADIUS, CARD_SIDE, SOLID} from './locklook.js';
 
 const EASE_MS = 160;    // the card growing or shrinking with what is in it
 const MOVE_MS = 250;    // the card going somewhere else (GNOME fades its prompt in as long)
@@ -238,6 +241,80 @@ export function watchKeyboard(signals, changed) {
     box.get_children().forEach(watch);
     signals.on(box, 'child-added', (_box, keys) => watch(keys));
     signals.on(box, 'notify::visible', changed);
+}
+
+/**
+ * GNOME's menus are see-through on these screens, as only our soft sky is behind them. One that
+ * is open over something else is solid (SOLID, for the stylesheet), or that would shine through
+ * it sharp: the clock, a message or the card in the middle of a small screen, the card under the
+ * password field's own menu, the keys of GNOME's on-screen keyboard.
+ *
+ * signals: on(object, signal, handler), its owner's to let go of; safe(fn): runs a handler;
+ * middle(): the stage rectangles of what stands in the middle, null among them. Returns what ends it.
+ */
+export function solidMenus({signals, safe, middle}) {
+    const open = new Set(), solid = new Set();     // the boxes of open menus, and those that are solid
+    let later = 0;
+    const over = box => {
+        if (keyboardTop() !== null)
+            return true;
+        box.get_allocation_box();       // it opened just now: GNOME lays it out here, before its first frame
+        const menu = frameOf(box);
+        // Beside each other is enough, whatever their heights: a menu can grow while it is open.
+        return Boolean(menu) && middle().some(b => b && b[0] < menu[0] + menu[2] && menu[0] < b[0] + b[2]);
+    };
+    const look = () => {
+        for (const box of open) {
+            if (!over(box)) {
+                if (solid.delete(box))
+                    box.remove_style_class_name(SOLID);
+            } else if (!solid.has(box)) {
+                solid.add(box);
+                box.add_style_class_name(SOLID);
+            }
+        }
+    };
+    // GNOME says that a menu opens before it gives it a place, so it is looked at in the frame to come.
+    const soon = () => {
+        if (later || !open.size)
+            return;
+        later = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            later = 0;
+            safe(look);
+            return GLib.SOURCE_REMOVE;
+        });
+    };
+    const watch = actor => {
+        const menu = actor?._delegate, box = menu?.box;
+        if (!(menu instanceof PopupMenu.PopupMenu) || !(box instanceof St.Widget))
+            return;
+        signals.on(menu, 'open-state-changed', (_menu, isOpen) => {
+            // One that closes stays as it is: it is still seen while it fades.
+            if (isOpen)
+                open.add(box);
+            else
+                open.delete(box);
+            soon();
+        });
+        // GNOME makes a new password field for each way to it, and its menu goes with the old one.
+        signals.on(box, 'destroy', () => {
+            open.delete(box);
+            solid.delete(box);
+        });
+    };
+    const ui = Main.layoutManager.uiGroup;
+    ui.get_children().forEach(watch);
+    signals.on(ui, 'child-added', (_ui, actor) => watch(actor));
+    watchKeyboard(signals, soon);
+    return () => {
+        if (later)
+            global.compositor.get_laters().remove(later);
+        later = 0;
+        for (const box of solid)
+            box.remove_style_class_name(SOLID);
+        solid.clear();
+        open.clear();
+    };
 }
 
 /**

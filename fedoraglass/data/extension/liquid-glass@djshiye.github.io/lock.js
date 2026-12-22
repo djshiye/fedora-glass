@@ -25,8 +25,8 @@ import {GlassPane} from './glass.js';
 import {CARD_LOOKS, NOTES_GAP, Signals, cardStep, clockMiddle, notificationsTop} from './common.js';
 import {CARD_FOOT, CLOCK_BOX, CLOCK_GAP, DETAILS, LADDER, aside, cardLook, clockStyle, clockTop, cornerRules, lockWay,
     promptSize, promptTop, sheetLook} from './locklook.js';
-import {Aside, CardMove, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf, promptContent,
-    still, watchKeyboard, watchPrompt} from './promptcard.js';
+import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf, promptContent,
+    solidMenus, still, watchKeyboard, watchPrompt} from './promptcard.js';
 import {Wallpaper} from './wallpaper.js';
 
 // The look of GNOME's password prompt and menus, loaded only while its lock screen is there.
@@ -103,6 +103,7 @@ export class LockGlass {
         this._plain = null;         // what stands in for the wallpaper with High Contrast on
         this._prompt = null;
         this._aside = null;         // the clock and the prompt making way for a question of GNOME's
+        this._clearMenus = null;    // GNOME's menus see-through again, all of them (solidMenus)
         this._first = null;         // the way to a new password view: {at: ms, spare: ms} (_evenWay)
         this._staged = false;       // the clock and the prompt stand where _stage puts them
         this._rise = 0;
@@ -306,6 +307,8 @@ export class LockGlass {
         this._aside = new Aside(dialog._stack?.get_parent(), {actor: this._sheets[0], signals: this._dialogSignals,
             safe: fn => this._safe(fn), changed: () => this._showCard()});
         this._aside.start();
+        this._clearMenus = solidMenus({signals: this._dialogSignals, safe: fn => this._safe(fn),
+            middle: () => [...dialog._clock?.get_children() ?? [], dialog._notificationsBox, dialog._promptBox].map(boxOf)});
         this._queue();
     }
 
@@ -731,6 +734,8 @@ export class LockGlass {
             this._aside?.end(!this._dialog);
         } catch {}   // gone with the dialog
         this._aside = null;
+        this._clearMenus?.();
+        this._clearMenus = null;
         this._first = null;
         for (const [label, css] of this._styled) {
             try {

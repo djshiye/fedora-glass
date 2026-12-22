@@ -211,9 +211,16 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   border: 1px solid ${glass_edge};
   border-radius: ${r_m}px;
   box-shadow: 0 2px 6px 0 ${shadow}; }
-/* GNOME's own shapes stay: round icon buttons and pill toggles in quick settings
-   (the split halves of a toggle with a menu come from GNOME's sheet and win over this). */
+/* GNOME's own shapes stay: round icon buttons and pill toggles in quick settings, and one pill cut in
+   two for a toggle with a menu. GNOME's rules for the two halves don't win over ours: St ranks an
+   imported sheet below the one that imports it, whatever the weight of a rule. */
 .icon-button, .quick-toggle, .quick-toggle-has-menu {
+  border-radius: 999px; }
+.quick-toggle-has-menu .quick-toggle:ltr, .quick-toggle-has-menu .quick-toggle-menu-button:rtl {
+  border-radius: 999px 0 0 999px; }
+.quick-toggle-has-menu .quick-toggle:rtl, .quick-toggle-has-menu .quick-toggle-menu-button:ltr {
+  border-radius: 0 999px 999px 0; }
+.quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child {
   border-radius: 999px; }
 .quick-toggle .quick-toggle-subtitle {
   color: inherit; }

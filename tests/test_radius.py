@@ -41,6 +41,10 @@ CAPSULES = {
     "shell": {
         ".quick-slider .slider-bin",                     # quick settings volume/brightness
         ".icon-button, .quick-toggle, .quick-toggle-has-menu",   # GNOME's round icon buttons, pill toggles
+        # A toggle with a menu is one pill cut in two; without its arrow it is a whole one.
+        ".quick-toggle-has-menu .quick-toggle:ltr, .quick-toggle-has-menu .quick-toggle-menu-button:rtl",
+        ".quick-toggle-has-menu .quick-toggle:rtl, .quick-toggle-has-menu .quick-toggle-menu-button:ltr",
+        ".quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child",
         ".search-entry",                                 # overview search
         ".wg-chip", ".wg-pill",                          # Wheelguard chips and pills (labels)
     },

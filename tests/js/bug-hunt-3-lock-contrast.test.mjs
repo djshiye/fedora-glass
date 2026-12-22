@@ -195,6 +195,35 @@ test('with High Contrast on, GNOME\'s white words stand on plain black, whatever
     assert.deepEqual(errors, []);
 });
 
+test('GNOME\'s menus over the clock or the password view are solid, for as long as the glass is there', async () => {
+    const {PopupMenu} = await import('resource:///org/gnome/shell/ui/popupMenu.js');
+    const at = (a, x, w) => Object.assign(a, {mapped: true, allocation: {x1: x, x2: x + w},
+        get_transformed_extents: () => ({origin: {x, y: 40}, size: {width: w, height: 90}})});
+    const menu = (x, w) => {
+        const m = Object.assign(new PopupMenu(), {box: at(new Actor({solid: false}), x, w)});
+        m.box.add_style_class_name = () => (m.box.solid = true);
+        m.box.remove_style_class_name = () => (m.box.solid = false);
+        const says = new Actor();
+        Object.assign(m, {connect: (...a) => says.connect(...a), disconnect: id => says.disconnect(id),
+            open: () => says.emit('open-state-changed', true)});
+        layoutManager.uiGroup.add_child(new Actor({_delegate: m}));
+        return m;
+    };
+    const [overClock, overPrompt, beside] = [menu(1100, 400), menu(100, 400), menu(1500, 400)];
+    const d = lock(false);
+    at(d._clock._time, 760, 400);
+    at(d._promptBox, 480, 100);
+    const g = new LockGlass(cfg);
+    runLaters();
+    for (const m of [overClock, overPrompt, beside])
+        m.open();
+    runLaters();
+    assert.deepEqual([overClock, overPrompt, beside].map(m => m.box.solid), [true, true, false]);
+    g.destroy();
+    assert.deepEqual([overClock, overPrompt, beside].map(m => m.box.solid), [false, false, false]);
+    assert.deepEqual(errors, []);
+});
+
 test('a settings file from before the plain black: the glass switch says it', () => {
     const lockOf = lock => parse(JSON.stringify({lock})).lock;
     assert.equal(lockOf({enabled: true}).wanted, true);

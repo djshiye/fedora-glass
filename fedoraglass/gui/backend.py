@@ -1165,10 +1165,15 @@ class Backend(QObject):
         if self._gl_status_proc is not None:
             self._gl_status_proc.kill()
             self._gl_status_proc.waitForFinished(500)
+        until = time.monotonic() + 2        # for all of these together: the window is gone already
         for t in [*self._wall_tasks.values(), getattr(self, "_weather_task", None),
-              self._apps_task, self._gl_pic_task, self._copy_task]:
+                  self._apps_task, self._gl_pic_task, self._copy_task]:
             if t is not None:
-                t.wait(2000)
+                t.wait(max(0, round((until - time.monotonic()) * 1000)))
+
+    def at_work(self) -> bool:
+        """Something still runs off the GUI thread, though shutdown() gave it time to end."""
+        return any(t.isRunning() for t in self.findChildren(QThread))
 
     # ---- settings properties ---------------------------------------------------
     def _p(name: str, typ: type, none: Any = None, notify=settingsChanged):  # noqa: N805

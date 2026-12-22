@@ -384,6 +384,31 @@ export class ModalDialog extends Actor {
     }
 }
 
+/** One of GNOME's menus (popupMenu.js), among the actors of the whole screen. at: its box, once it is open. */
+export class PopupMenu extends Emitter {
+    constructor(at = {}) {
+        super();
+        this.actor = new Actor({name: 'menu', visible: false});
+        this.actor._delegate = this;
+        this.box = new Actor({name: 'menu-box', style_class: 'popup-menu-content'});
+        this.actor.add_child(this.box);
+        this._at = at;
+        globalThis.fake.uiGroup.add_child(this.actor);
+    }
+
+    // GNOME says so first. Only then the menu is there, and in its place.
+    open() {
+        this.emit('open-state-changed', true);
+        Object.assign(this.box, this._at);
+        this.actor.show();
+    }
+
+    // ... and it is still seen while it fades.
+    close() {
+        this.emit('open-state-changed', false);
+    }
+}
+
 /** GNOME's picture over (or beside) the name, as userWidget.js puts it together. */
 export class UserWidget extends BoxLayout {
     constructor(user, orientation = 0) {
@@ -634,7 +659,7 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     let nextLater = 1;
     const fs = new Map();
     const fake = {
-        Actor, Label, Icon, Entry, Button, Clone, BoxLayout, UserWidget, ModalDialog, fs, writes: [], monitorScale,
+        Actor, Label, Icon, Entry, Button, Clone, BoxLayout, UserWidget, ModalDialog, PopupMenu, fs, writes: [], monitorScale,
         gsettings: {
             'org.gnome.desktop.background': {'picture-uri': `file://${PICTURE_PATH}`,
                 'picture-uri-dark': `file://${PICTURE_PATH}`, 'picture-options': 'zoom'},
@@ -785,7 +810,7 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     stage.add_child(uiGroup);
     for (const name of ['veil', 'other-veil'])
         uiGroup.add_child(new Actor({name}));
-    fake.uiGroup = uiGroup;
+    fake.uiGroup = layout.uiGroup = uiGroup;
     fake.pickUser = () => {
         const d = fake.screenShield._dialog, box = d._userSelectionBox;
         const picture = new Clone({name: 'list-picture', source: box});

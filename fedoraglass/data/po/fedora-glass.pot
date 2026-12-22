@@ -214,306 +214,306 @@ msgstr ""
 msgid "Fedora Glass can't read its backup of your original look ({path}: {error}). Nothing was changed, so that backup stays as it is. If you don't need your original look back, move that file somewhere else and try again."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1297
+#: fedoraglass/gui/backend.py:1302
 msgid "No animations: everything happens at once"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1298
+#: fedoraglass/gui/backend.py:1303
 #: fedoraglass/gui/changes.py:183
 msgid "Calm"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1298
+#: fedoraglass/gui/backend.py:1303
 msgid "Quick, gentle zooms and fades. Nothing bounces."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1299
+#: fedoraglass/gui/backend.py:1304
 #: fedoraglass/gui/changes.py:183
 msgid "GNOME"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1299
+#: fedoraglass/gui/backend.py:1304
 msgid "GNOME's own animations, as they come"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1300
+#: fedoraglass/gui/backend.py:1305
 #: fedoraglass/gui/changes.py:183
 msgid "Lively"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1300
+#: fedoraglass/gui/backend.py:1305
 msgid "Springy windows, a genie into the taskbar and a bouncing app icon (the default)"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1301
+#: fedoraglass/gui/backend.py:1306
 msgid "Bouncy, jelly-like and fun"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1301
+#: fedoraglass/gui/backend.py:1306
 #: fedoraglass/gui/changes.py:183
 msgid "Playful"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1538
+#: fedoraglass/gui/backend.py:1543
 msgid "Last window drag with {windows} windows open: about {fps} frames a second, smooth."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1540
+#: fedoraglass/gui/backend.py:1545
 msgid "Last window drag with {windows} windows open: about {fps} frames a second, a little uneven."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1541
+#: fedoraglass/gui/backend.py:1546
 msgid "Last window drag with {windows} windows open: about {fps} frames a second, slow."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1543
+#: fedoraglass/gui/backend.py:1548
 msgid "Last window drag: about {fps} frames a second, smooth."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1545
+#: fedoraglass/gui/backend.py:1550
 msgid "Last window drag: about {fps} frames a second, a little uneven."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:1546
+#: fedoraglass/gui/backend.py:1551
 msgid "Last window drag: about {fps} frames a second, slow."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2282
+#: fedoraglass/gui/backend.py:2287
 msgid "Could not open the log out dialog. Restart your PC from the system menu instead."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2318
+#: fedoraglass/gui/backend.py:2323
 msgid "GNOME's own top bar"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2320
+#: fedoraglass/gui/backend.py:2325
 msgid "Found on this PC: {list}."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2331
+#: fedoraglass/gui/backend.py:2336
 msgid "Another app replaced the Fedora Glass look for {what}. Apply again to bring it back."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2380
+#: fedoraglass/gui/backend.py:2385
 msgid "Could not check: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2524
+#: fedoraglass/gui/backend.py:2529
 msgid "Could not switch extensions on. Try the Extensions app instead."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2526
+#: fedoraglass/gui/backend.py:2531
 msgid "Extensions are on again. Press Apply to finish your look."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2567
+#: fedoraglass/gui/backend.py:2572
 msgid "Could not clean up the old copy: {problem}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2569
+#: fedoraglass/gui/backend.py:2574
 msgid "Old copy cleaned up. Fedora Glass now runs from the package only."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2579
+#: fedoraglass/gui/backend.py:2584
 msgid "Error details copied"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2598
+#: fedoraglass/gui/backend.py:2603
 msgid "Could not make the bug report: {problem}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2601
+#: fedoraglass/gui/backend.py:2606
 msgid "Copied"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2646
+#: fedoraglass/gui/backend.py:2651
 msgid "Could not load targets: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2750
+#: fedoraglass/gui/backend.py:2755
 msgid "Planning"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2758
+#: fedoraglass/gui/backend.py:2763
 msgid "Could not work out the changes: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2793
-#: fedoraglass/gui/backend.py:3968
+#: fedoraglass/gui/backend.py:2798
+#: fedoraglass/gui/backend.py:3973
 msgid "Could not save settings: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2804
+#: fedoraglass/gui/backend.py:2809
 msgid "Writing tokens"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2852
+#: fedoraglass/gui/backend.py:2857
 msgid "Apply stopped: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2917
-#: fedoraglass/gui/backend.py:4042
+#: fedoraglass/gui/backend.py:2922
+#: fedoraglass/gui/backend.py:4047
 msgid "Restoring"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:2926
+#: fedoraglass/gui/backend.py:2931
 msgid "Restore stopped: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3047
+#: fedoraglass/gui/backend.py:3052
 msgid "{app} still shows the old look. Press Restart Files to see the new one."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3050
+#: fedoraglass/gui/backend.py:3055
 msgid "{apps} still show the old look. For Files, press Restart Files. Close {app} and open it again to see the new one."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3052
+#: fedoraglass/gui/backend.py:3057
 msgid "{apps} still show the old look. For Files, press Restart Files. Close the others and open them again to see the new one."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3055
+#: fedoraglass/gui/backend.py:3060
 msgid "{app} still shows the old look. Close it and open it again to see the new one."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3057
+#: fedoraglass/gui/backend.py:3062
 msgid "{apps} still show the old look. Close them and open them again to see the new one."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3098
+#: fedoraglass/gui/backend.py:3103
 msgid "{app} can have your look too"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3100
+#: fedoraglass/gui/backend.py:3105
 msgid "{apps} can have your look too"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3101
+#: fedoraglass/gui/backend.py:3106
 msgid "{count} apps can have your look too"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3134
+#: fedoraglass/gui/backend.py:3139
 msgid "Could not restart Files. Close all Files windows, or restart your PC instead."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3186
+#: fedoraglass/gui/backend.py:3191
 #: fedoraglass/openapps.py:312
 msgid "working"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3343
+#: fedoraglass/gui/backend.py:3348
 msgid "Glass is on the login screen. You'll see it the next time you log out."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3347
-#: fedoraglass/gui/backend.py:3796
-#: fedoraglass/gui/backend.py:3867
+#: fedoraglass/gui/backend.py:3352
+#: fedoraglass/gui/backend.py:3801
+#: fedoraglass/gui/backend.py:3872
 msgid "The normal login screen is back."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3407
+#: fedoraglass/gui/backend.py:3412
 msgid "Not changed: the password wasn't given."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3413
-#: fedoraglass/gui/backend.py:3443
+#: fedoraglass/gui/backend.py:3418
+#: fedoraglass/gui/backend.py:3448
 msgid "the helper didn't finish"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3426
+#: fedoraglass/gui/backend.py:3431
 msgid "The glass login screen could not be turned off completely. Try Turn off again, or restart your PC and try again."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3429
+#: fedoraglass/gui/backend.py:3434
 msgid "the login screen did not take these settings"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3435
+#: fedoraglass/gui/backend.py:3440
 msgid "The new look could not be set up and the one before could not be put back, so the glass login screen is now off. You can turn it on again."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3439
+#: fedoraglass/gui/backend.py:3444
 msgid "the new look could not be set up, so the login screen keeps the look it had"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3441
+#: fedoraglass/gui/backend.py:3446
 msgid "it could not be set up, so the normal login screen stays"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3444
-#: fedoraglass/gui/backend.py:3414
+#: fedoraglass/gui/backend.py:3449
+#: fedoraglass/gui/backend.py:3419
 msgid "Nothing was changed: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3553
+#: fedoraglass/gui/backend.py:3558
 msgid "The glass login screen that matches your lock screen is not available here: {reason}."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3600
+#: fedoraglass/gui/backend.py:3605
 msgid "Getting your wallpaper ready…"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3601
+#: fedoraglass/gui/backend.py:3606
 msgid "Checking the login screen…"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3603
+#: fedoraglass/gui/backend.py:3608
 msgid "Not fully off yet: Turn off finishes it"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3605
+#: fedoraglass/gui/backend.py:3610
 msgid "On trial: log in once and it stays on"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3609
+#: fedoraglass/gui/backend.py:3614
 msgid "Behind: Apply brings it up to date"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3611
+#: fedoraglass/gui/backend.py:3616
 msgid "Turned itself off: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3613
+#: fedoraglass/gui/backend.py:3618
 msgid "Not available: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3754
+#: fedoraglass/gui/backend.py:3759
 msgid "Your wallpaper could not be read, so the login screen was not changed. Glow or the system picture work without it."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3777
+#: fedoraglass/gui/backend.py:3782
 msgid "The glass login screen is on trial. Log out and back in once and it stays on."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3788
+#: fedoraglass/gui/backend.py:3793
 msgid "The login screen has your new look."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3820
+#: fedoraglass/gui/backend.py:3825
 msgid "The login screen has your new look. You'll see it the next time you log out."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3840
+#: fedoraglass/gui/backend.py:3845
 msgid "The login screen has your new look. You'll see it the next time it shows."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:3932
+#: fedoraglass/gui/backend.py:3937
 msgid "This PC can't open the login screen beside your session. Log out to see it."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4052
+#: fedoraglass/gui/backend.py:4057
 msgid "Restore stopped, so Fedora Glass was not removed: {error}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4086
+#: fedoraglass/gui/backend.py:4091
 msgid "Your original look is back, but Fedora Glass was not removed: the password wasn't given."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4088
+#: fedoraglass/gui/backend.py:4093
 msgid "{tool} did not finish"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4089
+#: fedoraglass/gui/backend.py:4094
 msgid "Your original look is back, but removing Fedora Glass failed: {reason}"
 msgstr ""
 
@@ -521,95 +521,95 @@ msgstr ""
 msgid "My apps"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4251
+#: fedoraglass/gui/backend.py:4256
 msgid "Steam and its games, video players (VLC, mpv, Videos, Celluloid, Clapper), RetroArch, Firefox, Brave, Discord, Slack, Zoom, Visual Studio Code, Obsidian, LibreOffice and Prism Launcher, and a few more. They draw their own solid windows, so glass behind them would only cost speed."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4364
-#: fedoraglass/gui/backend.py:4362
+#: fedoraglass/gui/backend.py:4369
+#: fedoraglass/gui/backend.py:4367
 msgid "My look"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4364
-#: fedoraglass/gui/backend.py:4362
+#: fedoraglass/gui/backend.py:4369
+#: fedoraglass/gui/backend.py:4367
 msgid "My look {n}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4375
-#: fedoraglass/gui/backend.py:4448
+#: fedoraglass/gui/backend.py:4380
+#: fedoraglass/gui/backend.py:4453
 msgid "The look couldn't be saved: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4389
+#: fedoraglass/gui/backend.py:4394
 msgid "You already have a look called “{name}”. Pick another name."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4397
+#: fedoraglass/gui/backend.py:4402
 msgid "The look couldn't be renamed: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4411
+#: fedoraglass/gui/backend.py:4416
 msgid "The look couldn't be deleted: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4417
+#: fedoraglass/gui/backend.py:4422
 msgid "Deleted “{name}”"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4433
+#: fedoraglass/gui/backend.py:4438
 msgid "Updated “{name}”"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4439
-#: fedoraglass/gui/backend.py:4379
+#: fedoraglass/gui/backend.py:4444
+#: fedoraglass/gui/backend.py:4384
 msgid "Saved “{name}”"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4538
+#: fedoraglass/gui/backend.py:4543
 msgid "Pick a file on this PC to save the look in."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4553
+#: fedoraglass/gui/backend.py:4558
 msgid "Saved as {path}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4562
+#: fedoraglass/gui/backend.py:4567
 msgid "Pick a look file on this PC."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4573
+#: fedoraglass/gui/backend.py:4578
 msgid "The look couldn't be added: {reason}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4577
+#: fedoraglass/gui/backend.py:4582
 msgid "Added “{name}”. Pick it to try it."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4675
+#: fedoraglass/gui/backend.py:4680
 msgid "today at {time}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4678
+#: fedoraglass/gui/backend.py:4683
 msgid "yesterday at {time}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4680
+#: fedoraglass/gui/backend.py:4685
 msgid "on {day} at {time}"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4785
+#: fedoraglass/gui/backend.py:4790
 msgid "your wallpaper's colour"
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4840
+#: fedoraglass/gui/backend.py:4845
 msgid "There's no wallpaper picture to take a colour from, so the colour stays as it is."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4843
+#: fedoraglass/gui/backend.py:4848
 msgid "Fedora Glass can't read this wallpaper's picture, so the colour stays as it is."
 msgstr ""
 
-#: fedoraglass/gui/backend.py:4845
+#: fedoraglass/gui/backend.py:4850
 msgid "Your wallpaper has hardly any colour in it, so the colour stays as it is."
 msgstr ""
 
@@ -1461,7 +1461,7 @@ msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AppPickerSheet.qml:28
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:101
-#: fedoraglass/gui/backend.py:2818
+#: fedoraglass/gui/backend.py:2823
 msgid "Done"
 msgstr ""
 
@@ -2323,7 +2323,7 @@ msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/HomePage.qml:275
 #: fedoraglass/gui/qml/FedoraGlass/HomePage.qml:301
-#: fedoraglass/gui/backend.py:3607
+#: fedoraglass/gui/backend.py:3612
 msgid "On"
 msgstr ""
 
@@ -3004,7 +3004,7 @@ msgid "A GNOME update put the normal login screen back. Turn the glass on again 
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/LoginScreenCard.qml:50
-#: fedoraglass/gui/backend.py:3601
+#: fedoraglass/gui/backend.py:3606
 msgid "Waiting for your password…"
 msgstr ""
 

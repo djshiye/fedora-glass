@@ -1733,6 +1733,19 @@ test('GNOME\'s eye in the field is as GNOME made it once the add-on goes', async
     assert.equal(eye.track_hover, false);
 });
 
+test('GNOME\'s menus over the clock, the list or the card are solid, for as long as the glass is there', async () => {
+    const {fake, ext} = await rested();
+    const [over, beside] = [new fake.PopupMenu({x: 1000, y: 40, width: 400, height: 300}), new fake.PopupMenu({x: 1500, y: 40, width: 400, height: 300})];
+    over.open();
+    beside.open();
+    fake.laters.run();
+    const solid = () => [over, beside].map(m => m.box.has_style_class_name('fedora-glass-solid'));
+    assert.deepEqual(solid(), [true, false]);
+    ext.disable();
+    assert.deepEqual(solid(), [false, false]);
+    assert.deepEqual(logged, []);
+});
+
 test('the password field goes up with GNOME\'s on-screen keyboard and down again, its card and the clock with it', async () => {
     const {fake, ext, prompt, show, backToList} = await rested();
     const box = fake.layoutManager.keyboardBox;

@@ -128,6 +128,7 @@ def colours(decls: dict[str, str]) -> dict[str, str]:
 
 
 TILES = (".quick-toggle", ".quick-toggle-has-menu .quick-toggle-menu-button")
+LEVEL = ".keyboard-brightness-level .icon-button"       # how bright a laptop's keyboard is: off, low, high
 ANSWER = ".modal-dialog .modal-dialog-button-box .modal-dialog-button"
 STATES = ("", ":hover", ":active", ":insensitive", ":focus")
 SAME = [
@@ -140,8 +141,14 @@ SAME = [
     ".message-dialog-content .message-dialog-description",
     ".dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description",
     ".end-session-dialog .end-session-dialog-battery-warning", ".switcher-list .item-box:selected", ".switcher-list .item-box:highlighted",
-    *(b + on + s for b, on in [*((t, on) for t in TILES for on in ("", ":checked")), (ANSWER, ""), (ANSWER, ":default")] for s in STATES),
+    *(b + on + s for b, on in [*((t, on) for t in TILES for on in ("", ":checked")), (ANSWER, ""), (ANSWER, ":default"), (LEVEL, ":checked")] for s in STATES),
 ]
+# What the lock and login screen have under a name of their own.
+OTHER_NAME = {
+    **{f"{LEVEL}{s}": f".icon-button{s}" for s in STATES},
+    **{f".quick-settings .icon-button{s}": f".icon-button{s}" for s in STATES},
+    **{f".quick-settings .icon-button.flat{s}": f".icon-button.flat{s}" for s in ("", ":hover", ":active")},     # beside a slider
+}
 
 
 CLEAR = {"frost": 0.0, "highlight": 0.9}      # the look the lock and login screen's fixed numbers come from
@@ -151,14 +158,37 @@ CLEAR = {"frost": 0.0, "highlight": 0.9}      # the look the lock and login scre
 def test_menus_and_questions_have_the_desktops_colours(look):
     here, there = desktop(**look), lock()
     far = {}
-    for sel in SAME:
-        ours, theirs = colours(there[sel]), colours(here[sel])
+    for sel, name in [*((s, s) for s in SAME), *OTHER_NAME.items()]:
+        ours, theirs = colours(there[sel]), colours(here[name])
         both = ours.keys() & theirs.keys()
         assert both, sel
         if look != CLEAR:       # lines and the light on them follow "Edge reflections" and Frost on the desktop
             both -= {"border-color", "box-shadow"}
         far |= {f"{sel} {n}": (ours[n], theirs[n]) for n in both if apart(ours[n], theirs[n]) > 3}
     assert not far
+
+
+def test_a_button_beside_a_slider_is_a_plain_icon_on_both_sides():
+    # GNOME calls it .icon-button.flat. The round buttons' rules name it too, so each state takes theirs away.
+    here, there = desktop(), lock()
+    for state in ("", ":active", ":active:hover"):
+        assert there[f".quick-settings .icon-button.flat{state}"]["background-gradient-direction"] == "none", state
+    assert here[".icon-button.flat"]["background-gradient-direction"] == "none"
+    assert here[".icon-button.flat"]["box-shadow"] == there[".quick-settings .icon-button.flat"]["box-shadow"] == "none"
+
+
+def test_a_tile_with_an_arrow_is_one_pill_cut_in_two():
+    """GNOME's shape for the two halves, which the round corners we give all tiles would undo: St ranks
+    GNOME's sheet below ours, whatever the weight of its rules."""
+    here = desktop()
+    tile, arrow = (f".quick-toggle-has-menu .{c}" for c in ("quick-toggle", "quick-toggle-menu-button"))
+    left, right = "999px 0 0 999px", "0 999px 999px 0"
+    assert [here[s]["border-radius"] for s in (f"{tile}:ltr", f"{arrow}:ltr")] == [left, right]
+    assert [here[s]["border-radius"] for s in (f"{tile}:rtl", f"{arrow}:rtl")] == [right, left]
+    # GNOME hides the arrow of a tile whose menu has nothing in it: a whole pill then.
+    assert {here[f"{tile}:{side}:last-child"]["border-radius"] for side in ("ltr", "rtl")} == {"999px"}
+    # An extension's sheet ranks above GNOME's too: the lock screen's says nothing about these corners.
+    assert not [s for s, d in lock().items() if ".quick-toggle" in s and ".quick-toggle-menu" != s.split()[-1] and "border-radius" in d]
 
 
 def test_a_password_question_has_the_desktops_field():
@@ -171,5 +201,7 @@ def test_a_password_question_has_the_desktops_field():
 def test_nothing_shines_through_what_comes_over_the_clock_and_the_messages():
     """No pane of blurred glass is behind these on the lock and login screen: the messages stood
     sharp in the volume display. A question is see-through only while nothing is behind it."""
-    for sel in (".osd-window", ".switcher-list", ".screenshot-ui-panel", ".modal-dialog"):
+    # A menu that opens over them is marked for that (solidMenus in promptcard.js).
+    for sel in (".osd-window", ".switcher-list", ".screenshot-ui-panel", ".modal-dialog", ".popup-menu-content.fedora-glass-solid"):
         assert colour(lock()[sel]["background-color"]).a == 1, sel
+    assert colour(lock()[".popup-menu-content"]["background-color"]).a < 0.5, "over the soft sky alone it is glass"

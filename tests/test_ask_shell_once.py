@@ -15,6 +15,7 @@ from fedoraglass import wallcolour
 from fedoraglass.render import glass as rg
 from fedoraglass.settings import Settings
 from fedoraglass.targets import shell as ts
+from tests.ci_guard import required
 from test_shell import switch_on
 from test_wait_for_glass import desktop, statuses
 
@@ -90,6 +91,12 @@ def test_the_memo_ends_with_the_apply_even_when_a_part_fails(fake_env, monkeypat
 
 # ---- the wallpaper, read in a helper ---------------------------------------------------
 
+def _cant_read(why):
+    """Where CI says GdkPixbuf is installed (FEDORAGLASS_REQUIRE=gdkpixbuf), this is a failure, not a skip."""
+    assert not required("gdkpixbuf"), why
+    pytest.skip(why)
+
+
 def _png(path, rgb, w=96, h=54):
     """A plain one-colour PNG (a fourth number: how see-through), written without any picture library."""
     import struct
@@ -105,11 +112,11 @@ def _png(path, rgb, w=96, h=54):
 
 def test_the_helper_gives_the_same_pixels_as_reading_in_this_process(tmp_path):
     if not wallcolour.can_read_pictures():
-        pytest.skip("GdkPixbuf isn't installed")
+        _cant_read("GdkPixbuf isn't installed")
     pic = _png(tmp_path / "orange.png", (230, 120, 30))
     here = wallcolour.pixbuf_pixels(pic)
     if here is None:
-        pytest.skip("GdkPixbuf can't read PNG here")
+        _cant_read("GdkPixbuf can't read PNG here")
     apart = wallcolour.pixbuf_pixels_apart(pic)
     assert apart == here
     assert wallcolour.colours_of(pic, wallcolour.pixbuf_pixels_apart) == wallcolour.colours_of(pic)
@@ -151,11 +158,11 @@ def test_a_helper_that_hangs_gives_up(monkeypatch):
 
 def test_a_whole_picture_comes_as_it_is_or_smaller_never_larger(tmp_path):
     if not wallcolour.can_read_pictures():
-        pytest.skip("GdkPixbuf isn't installed")
+        _cant_read("GdkPixbuf isn't installed")
     pic = _png(tmp_path / "orange.png", (230, 120, 30), 97, 54)     # 97: rows that need padding
     whole = wallcolour.pixbuf_picture_apart(pic, 5000, 5000 * 5000)
     if whole is None:
-        pytest.skip("GdkPixbuf can't read PNG here")
+        _cant_read("GdkPixbuf can't read PNG here")
     assert whole == (97, 54, bytes((230, 120, 30)) * (97 * 54))
     assert wallcolour.pixbuf_picture_apart(pic, 50, 5000 * 5000)[:2] == (50, 27), "the long side"
     w, h, data = wallcolour.pixbuf_picture_apart(pic, 5000, 1310)

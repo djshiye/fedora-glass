@@ -433,9 +433,11 @@ ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-
 
 // ---- GNOME's menus, dialogs and messages over the sky ----
 // Our own style classes on GNOME's widgets: on the group of its questions while what is behind one
-// makes way for it, and on a message that shows what is in it.
+// makes way for it, on a message that shows what is in it, and on a menu that opens over
+// something (solidMenus in promptcard.js).
 export const ALONE = 'fedora-glass-alone';
 export const DETAILS = 'fedora-glass-details';
+export const SOLID = 'fedora-glass-solid';
 // Menus and questions are what people also meet on the desktop, so all in them looks as it does
 // there (glass.css.tpl, dark; test_one_product.py compares the two): words, lines, lit rows,
 // switches, corners.
@@ -445,6 +447,8 @@ export const DETAILS = 'fedora-glass-details';
 // rights write there stays small.
 export const LADDER = {xs: 8, s: 12, m: 16, l: 24};
 const TILES = ['.quick-toggle', '.quick-toggle-has-menu .quick-toggle-menu-button'];
+const LEVEL = '.keyboard-brightness-level .icon-button';        // how bright a laptop's keyboard is: off, low, high
+const PLAIN = '.quick-settings .icon-button.flat';              // beside a slider: the speaker, an arrow
 const ROWS = '.popup-menu-item';
 const ANSWER = '.modal-dialog .modal-dialog-button-box .modal-dialog-button';
 const NOTES = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
@@ -457,6 +461,7 @@ const PANE = (color) => `  color: ${ink()};
   background-gradient-direction: none;
   border: 1px solid ${w(0.24)};
   box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);`;
+const OPAQUE = '#272532';       // such a pane that nothing shines through
 
 /**
  * GNOME's menus on these two screens (quick settings, power, accessibility, sessions,
@@ -464,16 +469,18 @@ const PANE = (color) => `  color: ${ink()};
  * here is our soft sky, so a see-through box shows it as glass would, without a pane of its own.
  * A question (GNOME's modal dialogs) stands where the clock and the card are: they make way for
  * it (Aside in promptcard.js), and then it is a pane of glass on the sky like the messages
- * (noteRules). Without that it is solid, as is all that comes and goes over the clock and the
- * messages: they would shine through it sharp, not blurred as through glass. The question about
- * "power off" is wider than GNOME's: its sentence had the last word on a line alone, and in
- * German and French too.
+ * (noteRules). Without that it is solid, as is all that comes over the clock, the messages or the
+ * card (a menu: SOLID): they would shine through it sharp, not blurred as through glass. The
+ * question about "power off" is wider than GNOME's: its sentence had the last word on a line
+ * alone, and in German and French too.
  */
 export function menuRules(accent) {
     return `.popup-menu {
   color: ${ink()}; }
 .popup-menu-content {
 ${PANE('rgba(44, 42, 56, 0.42)')} }
+.popup-menu-content.${SOLID} {
+  background-color: ${OPAQUE}; }
 ${ROWS} {
   color: ${ink()}; }
 ${states([ROWS], ':hover', ':focus', ':selected', ':checked')} {
@@ -493,8 +500,20 @@ ${states([ROWS], ':insensitive')} {
   background-color: ${w(0.09)}; }
 .device-subtitle {
   color: ${ink(0.7)}; }
-${buttonRules(['.quick-settings .icon-button', ...TILES], accent, ink())}
-${onRules(TILES, accent)}
+${buttonRules(['.quick-settings .icon-button', LEVEL, ...TILES], accent, ink())}
+${onRules([LEVEL, ...TILES], accent)}
+${PLAIN} {
+  background-color: transparent;
+  background-gradient-direction: none;
+  border-color: transparent;
+  box-shadow: none; }
+${states([PLAIN], ':hover')} {
+  background-color: ${w(0.08)};
+  box-shadow: none; }
+${states([PLAIN], ':active', ':active:hover')} {
+  background-color: ${w(0.14)};
+  background-gradient-direction: none;
+  box-shadow: none; }
 .quick-toggle-has-menu .quick-toggle-separator,
 .quick-toggle-has-menu:checked .quick-toggle-separator {
   background-color: ${w(0.09)}; }
@@ -547,7 +566,7 @@ ${onRules(TILES, accent)}
 .switcher-list,
 .osd-window,
 .screenshot-ui-panel {
-${PANE('#272532')} }
+${PANE(OPAQUE)} }
 .switcher-list .item-box {
   border: 1px solid transparent; }
 .switcher-list .item-box:selected,

@@ -34,7 +34,7 @@ import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_G
     PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle,
     clockTop, messagePane, promptSize, sheetLook} from './locklook.js';
 import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf,
-    promptContent, watchKeyboard, watchPrompt, whole} from './promptcard.js';
+    promptContent, solidMenus, watchKeyboard, watchPrompt, whole} from './promptcard.js';
 import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
 
 const STYLE_DIR = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'fedora-glass-login']);
@@ -418,6 +418,9 @@ export class LoginGlass {
         this._aside = new Aside(this._dialog, {actor: layer, signals: this._drawn, safe: fn => this._safe(fn),
             changed: () => this._fadeWithDialog()});
         this._aside.start();
+        this._clearMenus = solidMenus({signals: this._drawn, safe: fn => this._safe(fn),
+            middle: () => [this._cardMove?.goal, ...[this._top, this._dialog._authPrompt, this._dialog._userSelectionBox,
+                this._dialog._bannerView].map(boxOf)]});
         // No glass before its picture is there: GNOME's plain background shows meanwhile.
         this._whenPictureReady(() => this._showGlass());
         this._queue();
@@ -1782,6 +1785,8 @@ export class LoginGlass {
         step(() => this._markPicked(null));
         step(() => this._aside?.end(this._gone.has(this._dialog)));
         this._aside = null;
+        step(() => this._clearMenus?.());
+        this._clearMenus = null;
         step(() => this._endBringList());
         step(() => this._undressOnlyUser());
         const prompt = this._dialog?._authPrompt;

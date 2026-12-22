@@ -123,7 +123,7 @@ GLASS_BUTTONS = (
 # The ones filled with the accent: on, today, or the main button of a dialog.
 ACCENT_BUTTONS = (
     ".button.default", ".icon-button.default", ".button:checked.default", ".quick-toggle:checked",
-    ".keyboard-brightness-level .button:checked",
+    ".keyboard-brightness-level .button:checked", ".keyboard-brightness-level .icon-button:checked",
     ".quick-toggle-has-menu .quick-toggle-menu-button:checked",
     ".calendar .calendar-day.calendar-today",
     ".modal-dialog .modal-dialog-button-box .modal-dialog-button:default",

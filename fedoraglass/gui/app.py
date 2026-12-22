@@ -305,7 +305,13 @@ def main(argv: list[str] | None = None) -> int:
         if not (args.change and args.after_change_ms is not None):
             QTimer.singleShot(args.delay_ms, grab)
 
-    return app.exec()
+    rc = app.exec()
+    if backend.at_work():
+        # GNOME's loaders take seconds for a large wallpaper (Fedora's own have 5120 px), and nothing
+        # can stop them. Qt crashes when it is taken apart under a working thread, so it stays whole.
+        sys.stdout.flush()
+        os._exit(rc)
+    return rc
 
 
 def follow_scale(win):
