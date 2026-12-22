@@ -204,3 +204,153 @@ test('a card that was forgotten takes its next place at once, and nothing is lef
     assert.equal(placed.at(-1).r, 25, 'never rounder than half its height');
     assert.equal(fake.timeouts.list.size, 0);
 });
+
+test('the Back button stands on whole pixels of the screen: half a pixel off, its round edge was cut flat', () => {
+    const p = prompt();
+    fake.monitorScale = 1.25;
+    P.placeBack(p, [100.4, 592, 396, 211]);
+    const [x, y] = p.cancelButton.get_transformed_position();
+    assert.deepEqual([x, y], [118.4, 610.4], '148 and 763 of the screen\'s own');
+    P.placeBack(p, [100.4, 592, 396, 211]);
+    assert.deepEqual(p.cancelButton.get_transformed_position(), [x, y]);
+    // A GNOME that cannot say it: as on a screen at 100 %.
+    const {display} = global;
+    global.display = {};
+    P.placeBack(p, [100.4, 592.3, 396, 211]);
+    assert.deepEqual(p.cancelButton.get_transformed_position(), [118, 610]);
+    global.display = display;
+    fake.monitorScale = 1;
+});
+
+test('GNOME\'s eye in the password field lights up under the pointer', () => {
+    const eyes = [new Icon(), new Icon()];
+    P.lightEye({_passwordEntry: {secondary_icon: eyes[0]}, _entry: {secondary_icon: eyes[1]}});
+    assert.deepEqual(eyes.map(e => e.track_hover), [true, true]);
+    P.lightEye({_entry: {secondary_icon: null}});
+    P.lightEye({});
+});
+
+// ---- a question of GNOME's ----
+/** What stands behind GNOME's questions, with every strength it was told of. */
+function behind(part = null) {
+    fake = makeGreeter();
+    const told = [], listening = [];
+    const p = part ?? shown(new Actor({name: 'part', opacity: 255}));
+    const signals = {on: (o, s, fn) => listening.push([o, o.connect(s, fn)])};
+    const aside = new P.Aside(p, {actor: p, signals, safe: fn => fn(), changed: () => told.push(aside.k)});
+    const frame = (n = 1) => {
+        for (let i = 0; i < n; i++) {
+            fake.now = (fake.now ?? 0) + 16000;
+            fake.timeouts.run(16);
+        }
+    };
+    return {part: p, aside, told, frame, group: fake.layoutManager.modalDialogGroup, listening};
+}
+
+test('all that is behind a question of GNOME\'s makes way for it, and is back as it closes', () => {
+    const {part, aside, told, frame, group} = behind();
+    assert.ok(group.has_style_class_name('fedora-glass-alone'), 'the stylesheet makes the question a pane of glass');
+    const q = new fake.ModalDialog();
+    assert.deepEqual([aside.k, told.length], [1, 0], 'one that is not open');
+    q.open();
+    assert.equal(told.length, 0, 'nothing before the first frame');
+    frame(4);
+    assert.ok(told.every((k, i) => k < (told[i - 1] ?? 1)) && told.length === 4, 'less and less of it');
+    frame(4);
+    assert.deepEqual([aside.k, part.get_opacity_override(), part.opacity], [0, 0, 255], 'GNOME\'s own opacity stays');
+    assert.equal(fake.timeouts.list.size, 0);
+    // Answered with yes: GNOME fades the box and keeps the screen as it is until the PC is off.
+    q.state = 4;
+    frame(20);
+    assert.equal(aside.k, 0, 'nothing comes back');
+    q.close();
+    frame(13);
+    assert.deepEqual([aside.k, part.get_opacity_override()], [1, -1]);
+    assert.ok(part.redraws > 0);
+    assert.equal(fake.timeouts.list.size, 0);
+});
+
+test('a second question before the first is gone: it all stays away', () => {
+    const {aside, frame} = behind();
+    const [a, b] = [new fake.ModalDialog(), new fake.ModalDialog()];
+    a.open();
+    frame(8);
+    b.open();
+    a.close();
+    frame(20);
+    assert.equal(aside.k, 0);
+    // Taken away without having been closed.
+    b.destroy();
+    frame(20);
+    assert.equal(aside.k, 1);
+    // Something else in GNOME's group is no question.
+    fake.layoutManager.modalDialogGroup.add_child(new Actor());
+    frame(20);
+    assert.equal(aside.k, 1);
+});
+
+test('GNOME fades its part while a question is open: painted as strongly as both say', () => {
+    const {part, aside, frame} = behind();
+    new fake.ModalDialog().open();
+    frame(3);
+    const {k} = aside;
+    part.opacity = 100;
+    aside.paint();
+    assert.equal(part.get_opacity_override(), Math.round(100 * k));
+});
+
+test('with animations off a question has the screen at once', () => {
+    const {part, aside} = behind();
+    fake.stSettings.enable_animations = false;
+    const q = new fake.ModalDialog();
+    q.open();
+    assert.deepEqual([aside.k, part.get_opacity_override(), fake.timeouts.list.size], [0, 0, 0]);
+    q.close();
+    assert.deepEqual([aside.k, part.get_opacity_override(), fake.timeouts.list.size], [1, -1, 0]);
+    fake.stSettings.enable_animations = true;
+});
+
+test('the end of it: GNOME\'s part and its group as they were, whatever is open', () => {
+    const {part, aside, told, frame, group} = behind();
+    new fake.ModalDialog().open();
+    frame(2);
+    aside.end();
+    assert.deepEqual([aside.k, part.get_opacity_override(), group.has_style_class_name('fedora-glass-alone')], [1, -1, false]);
+    assert.equal(fake.timeouts.list.size, 0);
+    const n = told.length;
+    new fake.ModalDialog().open();
+    frame(20);
+    assert.equal(told.length, n, 'it follows nothing any more');
+    // GNOME has taken its part away: not touched again.
+    const gone = behind();
+    new fake.ModalDialog().open();
+    gone.frame(8);
+    gone.part.set_opacity_override = () => assert.fail('the part is destroyed');
+    gone.aside.end(true);
+});
+
+test('a GNOME that cannot paint a part more faintly: all stays, and its questions stay nearly solid', () => {
+    const {aside, frame, group, listening} = behind({opacity: 255});
+    new fake.ModalDialog().open();
+    frame(20);
+    aside.paint();
+    aside.end();
+    assert.deepEqual([aside.k, listening.length, group.has_style_class_name('fedora-glass-alone')], [1, 0, false]);
+});
+
+test('whoever asks hears of each place the card takes, and that it has none any more', () => {
+    fake = makeGreeter();
+    const heard = [];
+    const move = new P.CardMove({place() {}}, {local: (x, y) => [x, y], safe: fn => fn(),
+        moved: (rect, onItsWay) => heard.push([rect?.join() ?? null, onItsWay])});
+    move.set([0, 0, 396, 100]);
+    move.go([0, 0, 396, 200]);
+    for (let i = 0; i < 10; i++) {
+        fake.now = (fake.now ?? 0) + 16000;
+        fake.timeouts.run(16);
+    }
+    move.forget();
+    assert.deepEqual(heard[0], ['0,0,396,100', false]);
+    assert.ok(heard.length > 5 && heard.slice(1, -2).every(([, onItsWay]) => onItsWay));
+    assert.deepEqual(heard.slice(-2), [['0,0,396,200', false], [null, false]]);
+});

@@ -242,10 +242,11 @@ const CORNERS = ['a11y-button', 'switch-user-button', 'login-dialog-auth-menu-bu
 const WIDE = ['login-dialog-auth-list-item', 'login-button', 'web-login-prompt-button', 'parental-controls-shield-button'];
 
 // The eye and the arrow in the field, in em (they grow with the font, as the field does): discs of
-// 32 px, 8 px apart, and 6 px from the field's end, where the last one shares its middle with the
-// round end. The field's own line is 1 px.
+// 36 px as the Back button's, 4 px apart and 4 px inside the field, where the last one shares its
+// middle with the round end. Multiples of 4: whole pixels at 125 % too, or their edge was cut flat
+// below. The field's own line is 1 px.
 const em = px => `${Math.round(px / 14.667 * 1000) / 1000}em`;
-const DISC = 32, DISC_GAP = 8, DISC_IN = 6;
+const DISC = 36, DISC_GAP = 4, DISC_IN = 4;
 
 /**
  * The style rules for GNOME's prompt, the same on the lock screen (lock.css, checked by a
@@ -315,6 +316,10 @@ ${root} .login-dialog-prompt-entry:focus {
   border-color: ${w(0.70)}; }
 ${root} .login-dialog-prompt-entry StLabel.hint-text {
   color: ${w(0.72)}; }
+${root} .login-dialog-prompt-entry StLabel.hint-text:ltr {
+  margin: 0px 0px 0px 8px; }
+${root} .login-dialog-prompt-entry StLabel.hint-text:rtl {
+  margin: 0px 8px 0px 0px; }
 ${root} StPasswordEntry.login-dialog-prompt-entry:ltr {
   padding: 0px ${em(DISC_IN - 1)} 0px 16px; }
 ${root} StPasswordEntry.login-dialog-prompt-entry:rtl {
@@ -422,9 +427,9 @@ const PANE = (color) => `  color: #ffffff;
  * keyboard layouts), its dialogs and its volume display: the same glass, in plain rules. What
  * is behind a menu here is our soft sky, so a see-through box shows it as glass would, without
  * a pane of its own. A question (GNOME's modal dialogs) stands where the clock and the card are:
- * they make way for it (Asked in promptcard.js), and then it is as see-through as a menu. Without
- * that it would be nearly solid. It is a little wider than GNOME's: a sentence of the most common
- * one, "power off", had its last word on a line alone.
+ * they make way for it (Aside in promptcard.js), and then it is a pane of glass on the sky like the
+ * messages (noteRules). Without that it is nearly solid. The one about "power off" is wider than
+ * GNOME's: its sentence had the last word on a line alone, and in German and French too.
  */
 export function menuRules(accent) {
     return `.popup-menu {
@@ -477,9 +482,10 @@ ${onRules(TILES, accent)}
 .switcher-list {
 ${PANE('rgba(38, 36, 48, 0.95)')} }
 .${ALONE} .modal-dialog {
-  background-color: rgba(44, 42, 56, 0.42); }
+  background-color: transparent;
+${slabLines()} }
 .end-session-dialog {
-  width: 26em; }
+  width: 30em; }
 ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], accent)}`;
 }
 
@@ -490,15 +496,14 @@ ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], a
  */
 export function noteRules(accent) {
     const cards = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
-    const lines = (...a) => slab(...a).map(x => `  ${x}`).join('\n');
     return `.unlock-dialog-notifications-container {
   spacing: 8px; }
 ${states(cards, '', ':hover', ':active', ':active:hover')} {
   color: #ffffff;
-${lines()}
+${slabLines()}
   border-radius: ${SLAB_RADIUS}px; }
 ${states(cards, '.critical')} {
-${lines(0.24, 0.17, 0.34, 0.26)} }
+${slabLines(0.24, 0.17, 0.34, 0.26)} }
 ${states(cards, ':focus', ':focus:hover')} {
   color: #ffffff;
   box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }
@@ -546,6 +551,7 @@ const slab = (top = 0.14, bottom = 0.08, line = 0.20, light = 0.20) => [
     `border: 1px solid ${w(line)};`, 'background-gradient-direction: vertical;',
     `background-gradient-start: ${w(top)};`, `background-gradient-end: ${w(bottom)};`,
     `box-shadow: inset 1px 1px 1px 0 ${w(light)};`];
+const slabLines = (...a) => slab(...a).map(x => `  ${x}`).join('\n');
 const SLAB_RADIUS = 18;
 export const CHIP_TEXT = 'color: #ffffff; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.35);';
 export const CHIP = `${slab().join(' ')} border-radius: 999px; padding: 7px 16px 7px 13px; spacing: 8px;`;

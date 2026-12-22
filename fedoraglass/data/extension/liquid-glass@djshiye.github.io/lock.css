@@ -57,14 +57,18 @@
   border-color: rgba(255, 255, 255, 0.7); }
 .unlock-dialog .login-dialog-prompt-entry StLabel.hint-text {
   color: rgba(255, 255, 255, 0.72); }
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text:ltr {
+  margin: 0px 0px 0px 8px; }
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text:rtl {
+  margin: 0px 8px 0px 0px; }
 .unlock-dialog StPasswordEntry.login-dialog-prompt-entry:ltr {
-  padding: 0px 0.341em 0px 16px; }
+  padding: 0px 0.205em 0px 16px; }
 .unlock-dialog StPasswordEntry.login-dialog-prompt-entry:rtl {
-  padding: 0px 16px 0px 0.341em; }
+  padding: 0px 16px 0px 0.205em; }
 .unlock-dialog .login-dialog-prompt-entry-area .login-dialog-prompt-entry:ltr {
-  padding: 0px 3.068em 0px 16px; }
+  padding: 0px 2.932em 0px 16px; }
 .unlock-dialog .login-dialog-prompt-entry-area .login-dialog-prompt-entry:rtl {
-  padding: 0px 16px 0px 3.068em; }
+  padding: 0px 16px 0px 2.932em; }
 .unlock-dialog .login-dialog-prompt-entry StIcon.peek-password,
 .unlock-dialog .login-dialog-button.next-button {
   color: rgba(255, 255, 255, 0.86);
@@ -74,15 +78,15 @@
   border-radius: 999px;
   box-shadow: none; }
 .unlock-dialog .login-dialog-prompt-entry StIcon.peek-password {
-  padding: 0.545em; }
+  padding: 0.682em; }
 .unlock-dialog .login-dialog-button.next-button {
-  width: 2.182em;
-  height: 2.182em;
+  width: 2.454em;
+  height: 2.454em;
   padding: 0px; }
 .unlock-dialog .login-dialog-default-button-well :ltr {
-  margin: 0px 0.409em 0px 0px; }
+  margin: 0px 0.273em 0px 0px; }
 .unlock-dialog .login-dialog-default-button-well :rtl {
-  margin: 0px 0px 0px 0.409em; }
+  margin: 0px 0px 0px 0.273em; }
 .unlock-dialog .login-dialog-default-button-well StIcon:ltr,
 .unlock-dialog .login-dialog-default-button-well StIcon:rtl {
   margin: 0px; }
@@ -381,9 +385,14 @@
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30); }
 .fedora-glass-alone .modal-dialog {
-  background-color: rgba(44, 42, 56, 0.42); }
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.14);
+  background-gradient-end: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.2); }
 .end-session-dialog {
-  width: 26em; }
+  width: 30em; }
 .modal-dialog .modal-dialog-button-box .modal-dialog-button {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.085);

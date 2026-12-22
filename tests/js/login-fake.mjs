@@ -252,6 +252,10 @@ export class Actor extends Emitter {
         this.style_class = (this.style_class ?? '').split(' ').filter(x => x && x !== c).join(' ');
     }
 
+    remove_style_pseudo_class(c) {
+        this.pseudo_class = (this.pseudo_class ?? '').split(' ').filter(x => x && x !== c).join(' ');
+    }
+
     get_text_direction() {
         return this.textDirection ?? 1;     // Clutter.TextDirection.LTR
     }
@@ -288,8 +292,14 @@ export class Actor extends Emitter {
         return {x1, y1, x2: x1 + width, y2: y1 + height, get_width: () => width, get_height: () => height};
     }
 
+    // Places are the stage's, but a translation moves what is in it too.
     get_transformed_position() {
-        return [this.x + this.translation_x, this.y + this.translation_y];
+        let {x, y} = this;
+        for (let a = this; a; a = a._parent) {
+            x += a.translation_x;
+            y += a.translation_y;
+        }
+        return [x, y];
     }
 
     get_transformed_size() {
@@ -632,6 +642,7 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     fs.set(PICTURE_PATH, {text: 'PICTURE (a stand-in for a PNG)'});
     const settings = new Emitter();
     settings.high_contrast = highContrast;
+    settings.enable_animations = true;
     fake.stSettings = settings;
     const theme = {sheets: [], loads: 0, load_stylesheet(f) {
         this.sheets.push(f.path);

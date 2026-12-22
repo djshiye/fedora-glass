@@ -35,9 +35,9 @@ const STYLESHEET = Gio.File.new_for_uri(import.meta.url).get_parent().get_child(
 const SLIDE_MAX_MS = 1500;      // the longest slide the settings allow
 const STALL_MS = 100;           // a frame later than this means the desktop was busy waking up
 const HOLD_MAX_MS = 1200;       // never hold the slide back longer than this in all
-const FIRST_STEPS = 3;          // steps of the way to the password that GNOME may hold up, building it
-const LATE_MS = 25;             // ... a step longer than this is one,
-const STEP_MS = 8;              // ... and it is made this long instead
+const LATE_MS = 40;             // a step of the way to a new password view that was held up by building it,
+const STEP_MS = 8;              // ... is made this long instead,
+const SPARE_MS = 500;           // ... until the whole way has taken this much longer
 const PANEL_GAP = 16;           // px between GNOME's panel and the highest place of the clock
 /** The one of `actors` (children of `parent`) that is drawn on top of the others. */
 export function topmost(parent, actors) {
@@ -78,7 +78,7 @@ export class LockGlass {
         this._cardMove = null;
         this._prompt = null;
         this._aside = null;         // the clock and the prompt making way for a question of GNOME's
-        this._first = null;         // the first steps to a new password view (_evenStart)
+        this._first = null;         // the way to a new password view: {at: ms, spare: ms} (_evenWay)
         this._staged = false;       // the clock and the prompt stand where _stage puts them
         this._rise = 0;
         this._later = 0;
@@ -409,10 +409,10 @@ export class LockGlass {
         // parts over more room.
         d._promptBox.y_align = Clutter.ActorAlign.START;
         this._dialogSignals.on(d._promptBox, 'child-added', () => {
-            this._first = {at: 0, left: FIRST_STEPS};
+            this._first = {at: 0, spare: SPARE_MS};
         });
         this._dialogSignals.on(d._adjustment, 'notify::value', () => this._safe(() => {
-            this._evenStart();
+            this._evenWay();
             this._stage(true);
         }));
         for (const a of [...parts, d._notificationsBox].filter(x => x))
@@ -426,25 +426,26 @@ export class LockGlass {
 
     /**
      * After the screen locks, GNOME builds its password view in the frame that starts the way
-     * to it, and that takes a good part of the way's time: the clock's first step was up to six
-     * times as long as the next ones. The way goes on from where it was, instead of jumping ahead.
+     * to it, and the first time it is drawn, with its card, takes long as well: most of the way
+     * was over in one jump of the clock. The way goes on from where it was instead.
      */
-    _evenStart() {
+    _evenWay() {
         const f = this._first, a = this._dialog._adjustment;
         const t = f ? a.get_transition?.('value') : null;
         if (!t)
             return;
-        const at = t.get_elapsed_time();
-        const late = at - f.at > LATE_MS && St.Settings.get().slow_down_factor === 1;
-        f.at = late ? f.at + STEP_MS : at;
-        f.left--;
+        const now = t.get_elapsed_time();
+        const late = now - f.at > LATE_MS && St.Settings.get().slow_down_factor === 1
+            ? Math.min(f.spare, now - f.at - STEP_MS) : 0;
+        f.at = now - late;
+        f.spare -= late;
+        if (!late)
+            return;
         this._first = null;     // not again from the change below
-        if (late) {
-            t.advance(f.at);
-            const [from, to] = [t.get_interval().peek_initial_value(), t.get_interval().peek_final_value()];
-            a.value = from + (to - from) * t.get_progress();
-        }
-        this._first = f.left > 0 ? f : null;
+        t.advance(f.at);
+        const [from, to] = [t.get_interval().peek_initial_value(), t.get_interval().peek_final_value()];
+        a.value = from + (to - from) * t.get_progress();
+        this._first = f;
     }
 
     /**

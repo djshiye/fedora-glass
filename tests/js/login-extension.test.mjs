@@ -1391,3 +1391,177 @@ test('around a list of several people the card keeps its room on all sides', asy
     assert.deepEqual(placed.at(-1), [list.x, list.y - CARD_PAD, list.width, link.y + link.height + CARD_PAD - list.y + CARD_PAD]);
     ext.disable();
 });
+
+// ---- questions, the list on its card, the marks for the keyboard ----
+
+/** n frames of 16 ms go by, for what moves with the screen. */
+function frames(fake, n) {
+    for (let i = 0; i < n; i++) {
+        fake.now = (fake.now ?? 0) + 16000;
+        fake.timeouts.run(16);
+    }
+}
+
+test('GNOME\'s power off question stands on the sky alone: the clock, the card and GNOME\'s dialog make way', async () => {
+    const {fake, ext, group, d, before} = await rested();
+    const parts = ['fedora-glass-login-top', 'fedora-glass-login-card', 'fedora-glass-login-shade'].map(named);
+    const strengths = () => parts.map(a => a.opacity);
+    assert.deepEqual(strengths(), [255, 255, 255]);
+    const q = new fake.ModalDialog();
+    q.open();
+    frames(fake, 3);
+    assert.ok(strengths().every(o => o > 0 && o < 255), 'on their way');
+    frames(fake, 8);
+    assert.deepEqual([...strengths(), d.get_opacity_override(), d.opacity], [0, 0, 0, 0, 255],
+        'the dialog\'s own opacity is GNOME\'s: it reads it');
+    // GNOME fades its dialog meanwhile: that stays away too.
+    d.opacity = 100;
+    d.emit('notify::opacity');
+    assert.deepEqual([...strengths(), d.get_opacity_override()], [0, 0, 0, 0]);
+    d.opacity = 255;
+    d.emit('notify::opacity');
+    q.close();
+    frames(fake, 14);
+    assert.deepEqual([...strengths(), d.get_opacity_override()], [255, 255, 255, -1]);
+    // Switched off while one is open.
+    q.open();
+    frames(fake, 9);
+    ext.disable();
+    assert.deepEqual([d.get_opacity_override(), d.opacity], [-1, 255]);
+    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone'), false);
+    assertPlain(fake, group, before);
+});
+
+test('a list of several people stays on its card while that changes its shape, both ways', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.users(3);
+    fake.laters.run();
+    frames(fake, 20);
+    fake.animate = true;
+    const picture = fake.pickUser();
+    show();
+    const card = named('fedora-glass-login-card');
+    let shape = null;
+    card.place = (...a) => { shape = a[7]; };
+    frames(fake, 4);
+    assert.deepEqual(picture.get_clip(), shape.slice(0, 4), 'what stands beside the card is not drawn');
+    frames(fake, 20);
+    assert.equal(picture.has_clip, false, 'the card is there: whole again');
+    picture.destroy();
+    backToList();
+    frames(fake, 4);
+    assert.deepEqual(d._userSelectionBox.get_clip(), shape.slice(0, 4));
+    frames(fake, 20);
+    assert.equal(d._userSelectionBox.has_clip, false);
+    // Switched off on the way: GNOME's list is whole.
+    fake.pickUser();
+    show();
+    frames(fake, 20);
+    backToList();
+    frames(fake, 3);
+    assert.ok(d._userSelectionBox.has_clip);
+    ext.disable();
+    assert.equal(d._userSelectionBox.has_clip, false);
+});
+
+test('the only user\'s picture is never cut: it stands half out of the card', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.pickUser();
+    show();
+    fake.animate = true;
+    frames(fake, 20);
+    const card = named('fedora-glass-login-card');
+    let shape = null;
+    card.place = (...a) => { shape = a[7]; };
+    backToList();
+    frames(fake, 3);
+    const [x, y, w, h] = d._userSelectionBox.get_clip();
+    assert.deepEqual([x, y, w, h], [shape[0], shape[1] - PORTRAIT, shape[2], shape[3] + PORTRAIT]);
+    ext.disable();
+});
+
+test('the row that was picked stays lit while the list fades, and only then', async () => {
+    const {fake, ext, show, backToList} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    fake.pickUser();
+    const lit = () => rows(fake).map(r => r.has_style_class_name('fedora-glass-picked'));
+    assert.deepEqual(lit(), [true, false]);
+    show();
+    backToList();
+    assert.deepEqual(lit(), [false, false]);
+    fake.pickUser();
+    ext.disable();
+    assert.deepEqual(lit(), [false, false]);
+    // An only user has no row to light up.
+    const one = await rested();
+    one.fake.pickUser();
+    assert.deepEqual(rows(one.fake).map(r => r.has_style_class_name('fedora-glass-picked')), [false]);
+    one.ext.disable();
+});
+
+test('the only user\'s picture has a light around it while it has the keyboard or the pointer', async () => {
+    const {fake, ext, d, show} = await rested();
+    const glow = named('fedora-glass-login-glow'), [row] = rows(fake);
+    assert.equal(glow.get_parent(), named('fedora-glass-login-shade'), 'where the picture is, and as strong as it is');
+    assert.equal(glow.opacity, 0);
+    row.grab_key_focus();
+    assert.deepEqual([glow.opacity, glow.eased.duration], [255, 120]);
+    d._notListedButton.grab_key_focus();
+    assert.deepEqual([glow.opacity, glow.eased.duration], [0, 200]);
+    row.hover = true;
+    row.emit('notify::hover');
+    assert.equal(glow.opacity, 255);
+    fake.pickUser();
+    show();
+    assert.equal(glow.opacity, 0, 'the password field has the keyboard now');
+    ext.disable();
+    assert.equal(row.handlerCount(), 0);
+
+    // Several people: GNOME's own mark on the row, no light.
+    const two = await rested();
+    two.fake.users(2);
+    two.fake.laters.run();
+    rows(two.fake)[0].grab_key_focus();
+    two.fake.laters.run();
+    assert.equal(named('fedora-glass-login-glow').opacity, 0);
+    two.ext.disable();
+});
+
+test('back to the list: the hint, the eye, the arrow and Back go with the field, and a password is never read', async () => {
+    const {fake, ext, prompt, show, backToList} = await rested();
+    const put = (parent, p) => {
+        const a = new fake.Actor(p);
+        parent.add_child(a);
+        return a;
+    };
+    const {x, y} = prompt._entry;
+    prompt._entry.hint_text = 'Password';
+    prompt._entry.hint_actor = put(prompt._entry, {x: x + 20, y: y + 12, width: 100, height: 20});
+    prompt._entry.secondary_icon = put(prompt._entry, {x: x + 220, y: y + 4, width: 36, height: 36, icon_name: 'view-reveal-symbolic'});
+    prompt._nextButton = put(prompt._entryArea, {x: x + 260, y: y + 4, width: 36, height: 36, icon_name: 'go-next-symbolic'});
+    prompt.cancelButton.icon_name = 'go-previous-symbolic';
+    for (const k of ['text', 'clutter_text'])
+        Object.defineProperty(prompt._entry, k, {get: () => assert.fail('what was typed is nobody\'s business')});
+    fake.pickUser();
+    show();
+    const at = [prompt._entry.hint_actor, prompt._entry.secondary_icon, prompt._nextButton, prompt.cancelButton]
+        .map(a => a.get_transformed_position());
+    fake.animate = true;
+    backToList();
+    const field = named('fedora-glass-login-field');
+    const [entry, arrow, back] = field.get_children(), [hint, eye] = entry.get_children();
+    assert.deepEqual([hint, eye, arrow, back].map(a => [field.x + a.x, field.y + a.y]), at, 'each where it stood');
+    assert.deepEqual([hint.text, eye.icon_name, arrow.icon_name, back.icon_name],
+        ['Password', 'view-reveal-symbolic', 'go-next-symbolic', 'go-previous-symbolic']);
+    assert.ok(!field.all().some(a => a.reactive || a.can_focus), 'shapes only: nothing to click');
+    // Something typed: GNOME hides its hint, and nothing stands in for it.
+    field.finishEases();
+    prompt._entry.hint_actor.hide();
+    fake.pickUser();
+    show();
+    backToList();
+    assert.deepEqual(named('fedora-glass-login-field').get_first_child().get_children().map(a => a.style_class), ['peek-password']);
+    ext.disable();
+    assert.deepEqual(ours(), []);
+});

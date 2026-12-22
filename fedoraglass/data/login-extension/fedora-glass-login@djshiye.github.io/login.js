@@ -1106,15 +1106,6 @@ export class LoginGlass {
     _sync() {
         if (!this._layer)
             return;
-        const prompt = this._dialog._authPrompt;
-        if (prompt.visible) {
-            const {_entry: entry, _nextButton: next, cancelButton: back} = prompt;
-            this._promptWas = {opacity: prompt.opacity, portrait: portraitOf(prompt), field: boxOf(entry),
-                fieldOpacity: prompt._entryArea?.opacity ?? 255,
-                hint: {at: boxOf(entry?.hint_actor), text: entry?.hint_text},
-                icons: [back, next, entry?.secondary_icon].map(a => ({at: boxOf(a), name: a?.icon_name})),
-            };
-        }
         this._dressOnlyUser();
         this._watchStandIn();
         this._givePromptRoom();
@@ -1125,6 +1116,20 @@ export class LoginGlass {
         this._hurryFades();
         this._bringList();
         this._placeShade();
+        this._rememberPrompt();
+    }
+
+    /** What stands in GNOME's prompt and where, for the moment GNOME has taken it away (_letPromptGo). */
+    _rememberPrompt() {
+        const prompt = this._dialog._authPrompt;
+        if (!prompt.visible)
+            return;
+        const {_entry: entry, _nextButton: next, cancelButton: back} = prompt;
+        this._promptWas = {opacity: prompt.opacity, portrait: portraitOf(prompt), field: boxOf(entry),
+            fieldOpacity: prompt._entryArea?.opacity ?? 255,
+            hint: {at: boxOf(entry?.hint_actor), text: entry?.hint_text},
+            icons: [back, next, entry?.secondary_icon].map(a => ({at: boxOf(a), name: a?.icon_name})),
+        };
     }
 
     /**

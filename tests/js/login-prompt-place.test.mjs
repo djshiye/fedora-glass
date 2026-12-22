@@ -55,11 +55,12 @@ const settle = async () => {
 const margin = fake => /prompt-layout {[^}]*margin-top: (\d+)px;/.exec(fake.fs.get(CSS_PATH).text)?.[1] ?? null;
 
 /**
- * The picture's top is where it belongs (GNOME rounds down where promptPlace rounds: 1 px),
- * and the card begins at its middle and ends CARD_FOOT under the field.
+ * The picture's top is where it belongs, to the pixel (an only user's must not move as the
+ * prompt takes over from the list), and the card begins at its middle and ends CARD_FOOT under
+ * the field.
  */
 function assertStands(seen, top, tall, what) {
-    assert.ok(Math.abs(seen.picture - top) <= 1, `${what}: the picture at ${seen.picture}, not ${top}`);
+    assert.equal(seen.picture, top, `${what}: the picture`);
     assert.equal(seen.card[0], seen.picture + seen.size / 2, `${what}: the card begins at the picture's middle`);
     assert.ok(Math.abs(seen.card[1] - (seen.picture + tall + CARD_FOOT)) <= 1, `${what}: the card ends at ${seen.card[1]}`);
 }
@@ -89,7 +90,7 @@ async function started({screen = 1080, textScale = 1, ...opts} = {}) {
     const seen = () => {
         const [, y, , h] = placed.at(-1);
         const avatar = d._authPrompt._userWell.get_child()._avatar;
-        return {picture: avatar.y, size: avatar.height, card: [y, y + h], clock: top.y};
+        return {picture: avatar.get_transformed_position()[1], size: avatar.height, card: [y, y + h], clock: top.y};
     };
     // A user picked: GNOME hides its list and shows the prompt; and back again. ask: false =
     // as on a real login screen, where the prompt shows first, with the back button alone in
@@ -240,9 +241,9 @@ test('GNOME 50 and 51.0 with their own theme: the margin is right at once, and n
         assert.equal(margin(g.fake), String(want), `${what}: the same once laid out`);
         assert.equal(g.loads(), 1, `${what}: the stylesheet loaded once`);
         assertStands(seen, at, tall, what);
-        // Where GNOME 50 rounds down and promptPlace rounds, 1 px.
-        assert.ok(Math.abs(seen.clock - listClock) <= 1, `${what}: the clock stays`);
+        assert.equal(seen.clock, listClock, `${what}: the clock stays`);
         g.ext.disable();
+        assert.equal(g.d._authPrompt.translation_y, 0, `${what}: as GNOME had it`);
     }
 });
 
