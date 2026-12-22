@@ -173,6 +173,19 @@ test('a goal that shifts by a few px carries the same move on; more starts a new
     assert.deepEqual(far.move.goal, [0, 100, 396, 300]);
 });
 
+test('a pane that needs another margin around its glass (frost adds blur) is placed again where it is', () => {
+    const {move, placed, frame} = moving();
+    move.again();
+    assert.equal(placed.length, 0, 'nowhere yet: nothing to place');
+    move.set([0, 100, 396, 100]);
+    move.again();
+    assert.deepEqual([placed.length, placed.at(-1).shape], [2, [0, 100, 396, 100]]);
+    move.go([0, 100, 396, 200]);
+    frame(2);
+    move.again();
+    assert.equal(placed.length, 4, 'on its way the next frame places it anyhow');
+});
+
 test('with animations off or less motion asked for the card is there at once', () => {
     for (const settings of [{enable_animations: false}, {reduced_motion: 1}]) {
         const {move, placed} = moving();

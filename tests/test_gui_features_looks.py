@@ -245,7 +245,7 @@ def test_see_changes_lists_each_change_and_a_click_goes_to_it(qml):
         _spin(200)
         assert not _find(win, "changedDot_glass").property("visible")
         b.setProperty("frost", 0.6)
-        b.setProperty("lockClock", "thin")
+        b.setProperty("lockClock", "bold")
         _spin(100)
         assert _find(win, "changedDot_glass").property("visible")
         assert _find(win, "changedDot_lock").property("visible")

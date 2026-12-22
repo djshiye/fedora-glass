@@ -557,7 +557,6 @@ def test_lock_screen_tab_properties(make_backend, tmp_path):
     (ps / "BAT0/type").write_text("Battery\n")
     assert backend_mod._has_battery(ps) is True
     assert backend_mod._has_battery(tmp_path / "missing") is False
-    assert 0 <= b.property("wallpaperLuma") <= 1
 
 
 def test_weather_switch_says_when_gnome_weather_has_nothing_to_show(tmp_path, monkeypatch):

@@ -249,7 +249,7 @@ def test_kept_values_are_always_what_working_them_out_gives(qml, fake_env, tmp_p
         lambda: b.setProperty("accent", "system"),
         lambda: b._accent_lines("accent-color: 'green'\n"),
         lambda: b.saveLook("Second"),
-        lambda: b.setProperty("lockClock", "thin"),
+        lambda: b.setProperty("lockClock", "bold"),
         lambda: b.discardChanges(),
         lambda: b.resetDefaults(),
         lambda: b.renameLook(b.property("savedLooks")[0]["id"], "Renamed"),

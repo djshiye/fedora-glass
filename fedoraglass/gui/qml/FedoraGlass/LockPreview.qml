@@ -32,17 +32,23 @@ Item {
     // ---- where things stand, as locklook.js has them (px on the virtual screen; a test
     // compares the numbers) ---------------------------------------------------------------
     readonly property var at: ({ PORTRAIT: 144, PORTRAIT_GAP: 14, NAME_LINE: 29, NAME_GAP: 16, FIELD_LINE: 44,
-                                 CARD_FOOT: 36, CARD_RADIUS: 36, CLOCK_GAP: 24, PROMPT_AT: 0.56, CLOCK_AT: 0.5 })
+                                 CARD_FOOT: 36, CARD_RADIUS: 36, CLOCK_GAP: 24, PROMPT_AT: 0.56, CLOCK_AT: 0.5,
+                                 UNDER_DATE: 22, UNDER_CHIPS: 12, SLAB_RADIUS: 18, SMOKE: 0.4 })
+    // A small pane of glass (slab there): how white it is at the top and at the bottom, its line
+    // all round, and the light on the edge that faces it.
+    readonly property var slab: ({ top: 0.14, bottom: 0.08, line: 0.20, light: 0.20 })
     readonly property int promptH: at.PORTRAIT + at.PORTRAIT_GAP + at.NAME_LINE + at.NAME_GAP + at.FIELD_LINE
     // The top of the user's picture (promptTop) ...
     readonly property int promptY: 4 * Math.round((1080 * at.PROMPT_AT - promptH / 2) / 4)
     // ... and of a clock h px tall above it (clockTop).
     function clockY(h) { return Math.max(48, 4 * Math.round((promptY - h) * at.CLOCK_AT / 4)) }
     // The clock's cuts (clockStyle): the digits in pt, their weight and how close they stand.
+    // timeH, dateH: how tall the two lines are on the real screen. gap: px between the lines of
+    // the column, which only GNOME's own clock has.
     readonly property var clockCuts: ({
-        gnome: { time: 64, weight: Font.ExtraBold, close: 0, date: 20, dateWeight: Font.Normal, gap: 26 },
-        bold:  { time: 90, weight: Font.ExtraBold, close: -3, date: 18, dateWeight: Font.DemiBold, gap: 0 },
-        thin:  { time: 98, weight: Font.Light, close: -2, date: 18, dateWeight: Font.Medium, gap: 0 }
+        gnome: { time: 72, weight: Font.ExtraBold, close: 0, timeH: 118, date: 20, dateWeight: Font.Normal, dateH: 33, gap: 29 },
+        bold:  { time: 90, weight: Font.ExtraBold, close: -3, timeH: 146, date: 18, dateWeight: Font.DemiBold, dateH: 30, gap: 0 },
+        thin:  { time: 98, weight: Font.Light, close: -2, timeH: 159, date: 18, dateWeight: Font.Medium, dateH: 30, gap: 0 }
     })
     // What the sheet of glass does to the picture (sheetLook): Darken and Tint by their square.
     function sheetBright(dim) { return 1 - 0.94 * dim * dim }
@@ -157,42 +163,45 @@ Item {
             opacity: fits ? 1 : 1 - root.part(0, 0.6)
             visible: opacity > 0
         }
-        Text {   // GNOME's hint, faded in after a while
+        Item {   // GNOME's hint, faded in after a while
             id: hint
             // GNOME keeps more room above it when the clock is its own.
-            readonly property real gap: root.u(root.clockStyle === "gnome" ? 61 : 32)
+            readonly property real gap: root.u(root.clockStyle === "gnome" ? 59 : 29)
             readonly property real room: gap + height
-            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width; height: root.u(31)
             y: clock.y + clock.height + gap
             opacity: 1 - root.part(0, 0.4)
             visible: opacity > 0
-            text: qsTr("Click or press a key to unlock")
-            color: "white"
-            font.pixelSize: root.pt(11)
-            font.weight: Font.Bold
+            Words {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Click or press a key to unlock")
+                font.weight: root.glass ? Font.Medium : Font.Bold
+            }
         }
 
-        // GNOME's notifications and music controls, at the bottom of the column.
-        Rectangle {
+        // GNOME's messages, at the bottom of the column: who has news, and how many.
+        Slab {
             id: notes
+            objectName: "lockPreviewNotes"
             visible: root.showNotifications
             anchors.horizontalCenter: parent.horizontalCenter
-            y: root.height - height - root.u(36)
-            width: root.u(480)
-            height: root.u(64)
-            radius: root.u(16)
-            color: Qt.rgba(1, 1, 1, 0.1)
-            Row {
-                anchors.left: parent.left
-                anchors.leftMargin: root.u(18)
+            y: root.height - height - root.u(12)
+            width: root.u(432)
+            height: root.u(58)
+            own: !root.glass
+            Icon {
+                x: root.u(16); size: root.u(32); name: "message"; strokeWidth: Math.max(0.7, root.u(2.4))
+                color: "white"; layered: false
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: root.u(14)
-                Icon { name: "message"; size: root.u(28); color: "white"; layered: false; anchors.verticalCenter: parent.verticalCenter }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text { text: qsTr("Messages"); color: "white"; font.pixelSize: root.pt(11); font.weight: Font.Bold }
-                    Text { text: qsTr("2 new notifications"); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: root.pt(10) }
-                }
+            }
+            Words { x: root.u(60); text: qsTr("Messages") }
+            Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: root.u(17)
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.u(33); height: root.u(20); radius: height / 2
+                color: Qt.rgba(1, 1, 1, 0.14)
+                Words { anchors.horizontalCenter: parent.horizontalCenter; text: "2"; font.weight: Font.Bold }
             }
         }
 
@@ -335,20 +344,24 @@ Item {
         property bool battery: false
         property string weather: ""
         property string message: ""
+        readonly property real gap: root.u(cut?.gap ?? 0)
         anchors.horizontalCenter: parent.horizontalCenter
-        Text {
+        Item {      // the greeting, over the time
             visible: block.greeting.length > 0
+            width: root.u(400); height: root.u(30)
             anchors.horizontalCenter: parent.horizontalCenter
-            textFormat: Text.PlainText
-            text: block.greeting
-            color: "white"
-            font.pixelSize: root.pt(17)
-            font.weight: Font.Medium
-            bottomPadding: root.u(2)
+            Words {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: block.greeting
+                font.pixelSize: root.pt(17)
+                font.weight: Font.Medium
+            }
         }
         Text {
             visible: block.cut !== null
             anchors.horizontalCenter: parent.horizontalCenter
+            height: root.u(block.cut?.timeH ?? 0)
+            verticalAlignment: Text.AlignVCenter
             text: root.hm(root.now)
             color: "white"
             font.pixelSize: root.pt(block.cut?.time ?? 64)
@@ -356,19 +369,25 @@ Item {
             font.letterSpacing: root.u(block.cut?.close ?? 0)
             font.features: { "tnum": 1 }
         }
-        Text {
+        Item {
             visible: block.cut !== null
             anchors.horizontalCenter: parent.horizontalCenter
-            topPadding: root.u(block.cut?.gap ?? 0)
-            text: root.dateText(root.now, true)
-            color: "white"
-            font.pixelSize: root.pt(block.cut?.date ?? 18)
-            font.weight: block.cut?.dateWeight ?? Font.Normal
+            width: date.width
+            height: block.gap + root.u(block.cut?.dateH ?? 0)
+            Item {
+                width: parent.width; y: block.gap; height: parent.height - y
+                Words {
+                    id: date
+                    text: root.dateText(root.now, true)
+                    font.pixelSize: root.pt(block.cut?.date ?? 18)
+                    font.weight: block.cut?.dateWeight ?? Font.Normal
+                }
+            }
         }
         Row {
             visible: block.battery || block.weather.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            topPadding: root.u(root.chips ? 22 : 18)
+            topPadding: block.gap + root.u(root.chips ? root.at.UNDER_DATE : 18)
             spacing: root.u(root.chips ? 10 : 22)
             Chip_ { visible: block.battery; icon: "battery"; text: "82%" }
             Chip_ { visible: block.weather.length > 0; icon: "cloud"; text: block.weather }
@@ -379,18 +398,18 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: note.width
             height: note.y + note.height
-            Rectangle {
+            Slab {
                 id: note
-                y: root.u(block.battery || block.weather.length > 0 ? (root.chips ? 12 : 10) : (root.chips ? 22 : 18))
+                clear: !root.chips
+                y: block.battery || block.weather.length > 0 ? root.u(root.chips ? root.at.UNDER_CHIPS : 10)
+                                                             : block.gap + root.u(root.chips ? root.at.UNDER_DATE : 18)
                 width: words.width + (root.chips ? root.u(34) : 0)
                 height: words.height + root.u(root.chips ? 20 : 4)
-                radius: root.u(16)
-                color: root.chips ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
-                border.width: root.chips ? root.line(1) : 0
-                border.color: Qt.rgba(1, 1, 1, 0.18)
                 Text {
                     id: words
                     anchors.centerIn: parent
+                    // One line stands with its capitals in the middle, as Words does.
+                    anchors.verticalCenterOffset: lineCount > 1 ? 0 : height / 2 + 0.364 * font.pixelSize - baselineOffset
                     width: Math.min(implicitWidth, root.u(520))
                     text: block.message
                     textFormat: Text.PlainText
@@ -416,8 +435,8 @@ Item {
         property bool typed: false       // some letters in the field, or its hint
         property real rise: 0            // px (virtual) it still stands lower, coming in
         readonly property real size: own ? 160 : root.at.PORTRAIT
-        readonly property real from: (own ? 358 : root.promptY) + rise
-        readonly property real to: from + (own ? 303 : root.promptH)       // the field's lower edge
+        readonly property real from: (own ? 345 : root.promptY) + rise
+        readonly property real to: from + (own ? 288 : root.promptH)       // the field's lower edge
         anchors.fill: parent
 
         GlassSurface {
@@ -491,13 +510,13 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: portrait.y + portrait.height + root.u(prompt.own ? 24 : root.at.PORTRAIT_GAP) + (root.u(root.at.NAME_LINE) - height) / 2
+            y: portrait.y + portrait.height + root.u(prompt.own ? 26 : root.at.PORTRAIT_GAP) + (root.u(root.at.NAME_LINE) - height) / 2
             width: Math.min(implicitWidth, root.u(340))
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: Backend.fullName || qsTr("You")
             color: "white"
-            font.pixelSize: root.pt(18)
+            font.pixelSize: root.pt(prompt.own ? 20 : 18)
             font.weight: prompt.own ? Font.Normal : Font.Medium
         }
         Rectangle {
@@ -572,29 +591,72 @@ Item {
         }
     }
 
+    // One line of small text with its capitals in the middle of what it stands on. Qt rounds a
+    // font's height to whole px: at this size that put the text a full px too high in a chip.
+    component Words: Text {
+        y: parent ? parent.height / 2 + 0.364 * font.pixelSize - baselineOffset : 0
+        color: "white"
+        font.pixelSize: root.pt(11)
+        textFormat: Text.PlainText
+    }
+
+    // A small pane of glass on the sky (slab in locklook.js). It takes some of the sky away before
+    // it adds its white: on a bright wallpaper it is a darker glass, and its small text can be read.
+    // clear: no pane at all, only what stands on it. own: GNOME's own flat one, without our glass.
+    component Slab: Rectangle {
+        id: pane
+        property bool clear: false
+        property bool own: false
+        function smoked(white) {
+            const all = 1 - (1 - root.at.SMOKE) * (1 - white), grey = white / all
+            return clear ? "transparent" : own ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(grey, grey, grey, all)
+        }
+        radius: root.u(root.at.SLAB_RADIUS)
+        gradient: Gradient {
+            GradientStop { position: 0; color: pane.smoked(root.slab.top) }
+            GradientStop { position: 1; color: pane.smoked(root.slab.bottom) }
+        }
+        border.width: clear || own ? 0 : root.line(1)
+        border.color: Qt.rgba(1, 1, 1, root.slab.line * root.faint(1))
+        Shape {      // the light just inside the line, gone at the lower edge
+            id: light
+            visible: !pane.clear && !pane.own
+            anchors.fill: parent
+            anchors.margins: pane.border.width
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillRule: ShapePath.OddEvenFill
+                fillGradient: LinearGradient {
+                    x1: 0; y1: 0; x2: 0; y2: light.height
+                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, root.slab.light * root.faint(1)) }
+                    GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                }
+                PathRectangle { width: light.width; height: light.height; radius: pane.radius - pane.border.width }
+                PathRectangle {
+                    x: root.line(1); y: x
+                    width: light.width - 2 * x; height: light.height - 2 * y
+                    radius: pane.radius - pane.border.width - x
+                }
+            }
+        }
+    }
+
     // A widget chip: a small pane of glass, or plain text (CHIP in locklook.js).
-    component Chip_: Rectangle {
+    component Chip_: Slab {
         property string icon: ""
         property string text: ""
+        clear: !root.chips
         width: chipRow.width + (root.chips ? root.u(29) : 0)
-        height: chipRow.height + (root.chips ? root.u(14) : root.u(4))
+        height: root.u(root.chips ? 35 : 23)
         radius: height / 2
-        color: root.chips ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
-        border.width: root.chips ? root.line(1) : 0
-        border.color: Qt.rgba(1, 1, 1, 0.22)
         Row {
             id: chipRow
             x: root.chips ? root.u(13) : 0
-            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height
             spacing: root.u(8)
             Icon { name: parent.parent.icon; size: root.u(18); strokeWidth: 2; color: "white"; layered: false; anchors.verticalCenter: parent.verticalCenter }
-            Text {
-                text: parent.parent.text
-                color: "white"
-                font.pixelSize: root.pt(11.5)
-                font.weight: Font.DemiBold
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            Words { text: parent.parent.text; font.pixelSize: root.pt(11.5); font.weight: Font.DemiBold }
         }
     }
 }

@@ -973,12 +973,12 @@ def test_parse_show_blocks_by_unit_id():
 # The lines as the add-on writes them (tests/js/login-prompt-place.test.mjs asserts these very
 # lines, so the add-on and this lane cannot drift apart unseen): GNOME 51.1 at 1080 px, a layout
 # that takes no notice of the margin, and a prompt that got GNOME's own place back.
-PLACE_LINE = ("Fedora Glass login: the prompt stands 415 px down the screen, wanted 415 "
-              "(249 px tall, margin 201, set again: 0, at first: 0 px off, way: offset, screen: 1080 px, scale: 1, text: 1)")
-STUCK_LINE = ("Fedora Glass login: the prompt stands 315 px down the screen, wanted 415, and does not follow the margin "
-              "(249 px tall, margin 201, set again: 2, at first: -100 px off, way: offset, screen: 1080 px, scale: 1, text: 1)")
+PLACE_LINE = ("Fedora Glass login: the prompt stands 480 px down the screen, wanted 480 "
+              "(247 px tall, margin 330, set again: 0, at first: 0 px off, way: offset, screen: 1080 px, scale: 1, text: 1)")
+STUCK_LINE = ("Fedora Glass login: the prompt stands 315 px down the screen, wanted 480, and does not follow the margin "
+              "(247 px tall, margin 330, set again: 4, at first: -165 px off, way: offset, screen: 1080 px, scale: 1, text: 1)")
 OWN_LINE = ("Fedora Glass login: the prompt has GNOME's own place: with ours it would end below the screen "
-            "(margin 201, set again: 0, at first: 0 px off, screen: 864 px)")
+            "(margin 306, set again: 0, at first: 0 px off, screen: 864 px)")
 LOGIN = ["baseline", "on", "glass", "login"]
 
 
@@ -996,10 +996,10 @@ def test_the_prompts_place_is_read_from_the_lines_the_addon_writes():
     def pinned(begins):                                    # a line the JS test asserts, put together again
         at = js_test.index(begins)
         return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", js_test[at - 1:at + 400])[:2])
-    assert pinned("Fedora Glass login: the prompt stands 415") == PLACE_LINE
+    assert pinned("Fedora Glass login: the prompt stands 480") == PLACE_LINE
     assert pinned("Fedora Glass login: the prompt stands 315") == STUCK_LINE
     assert pinned("Fedora Glass login: the prompt has GNOME\\'s own place: with ours it would end below the screen ' +\n"
-                  "        '(margin 201").replace("\\'", "'") == OWN_LINE
+                  "        '(margin 306").replace("\\'", "'") == OWN_LINE
     assert ("console.log('Fedora Glass login: the prompt has GNOME\\'s own place: with ours it would end below the screen ' +\n"
             "            `(margin ${margin}, set again: ${this._placeTries}, at first: ${first}, screen: ${m.height} px)`);") in login_js
     assert "the prompt stands ${top} px down the screen, wanted ${wanted}" in login_js
@@ -1012,10 +1012,10 @@ def test_the_prompts_place_is_read_from_the_lines_the_addon_writes():
                          OWN_LINE])
     (first, stuck, last, own), unread = lb.prompt_places(journal)
     assert unread == []
-    assert first == {"top": 415, "wanted": 415, "tall": 249, "margin": 201, "again": 0, "first": 0, "screen": 1080,
+    assert first == {"top": 480, "wanted": 480, "tall": 247, "margin": 330, "again": 0, "first": 0, "screen": 1080,
                      "way": "offset", "scale": 1.0, "text": 1.0, "follows": True, "own": False, "off": 0,
-                     "middle": -0.5, "aim": -0.5}
-    assert (stuck["off"], stuck["first"], stuck["follows"], stuck["again"], stuck["aim"]) == (-100, -100, False, 2, -0.5)
+                     "middle": 63.5, "aim": 63.5}
+    assert (stuck["off"], stuck["first"], stuck["follows"], stuck["again"], stuck["aim"]) == (-165, -165, False, 4, 63.5)
     assert (last["off"], last["first"], last["follows"], last["again"], last["text"], last["middle"], last["aim"]) == (
         14, 30, False, 4, 1.25, 51.0, 37.0)
     assert own == {"own": True, "said": OWN_LINE}
@@ -1028,7 +1028,8 @@ def test_the_prompts_place_is_read_from_the_lines_the_addon_writes():
 
 def test_the_lane_says_in_words_where_the_addon_aims():
     place = lambda line: lb.prompt_places(line)[0][0]
-    assert lb.aim_text(place(PLACE_LINE)) == "the screen's middle"
+    assert lb.aim_text(place(PLACE_LINE)) == "63.5 px under the screen's middle (room for the big clock above it)"
+    assert lb.aim_text(place(_place_line(269, 269))) == "the screen's middle"
     assert lb.aim_text(place(_place_line())) == "37 px under the screen's middle (room for the big clock above it)"
     low = _place_line().replace("margin 256", "margin 0")
     assert lb.aim_text(place(low)) == "37 px under the screen's middle (no margin of the add-on's can lift it higher)"

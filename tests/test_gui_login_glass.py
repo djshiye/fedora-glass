@@ -196,12 +196,12 @@ def test_values_stay_inside_the_contracts_bounds():
     s = Settings(login_match_lock=False, login_blur=999, login_dim=0.99, login_tint=-1, login_clock="huge",
                  login_picture="/etc/shadow", login_message="x" * 500 + "\x00\x1b").normalized()
     v = loginlook.values(s, "#000000")
-    assert (v["blur"], v["dim"], v["tint_amount"], v["clock"], v["picture"]) == (100, 0.65, 0.0, "bold", "wallpaper")
+    assert (v["blur"], v["dim"], v["tint_amount"], v["clock"], v["picture"]) == (100, 0.65, 0.0, "thin", "wallpaper")
     assert len(v["message"]) <= 120 and "\x00" not in v["message"]
     low = loginlook.values(Settings(login_match_lock=False, login_blur=0), "#000000")
     assert low["blur"] == 10
     # The settings themselves are kept in range too.
-    assert (s.login_blur, s.login_dim, s.login_tint, s.login_clock, s.login_picture) == (100, 0.65, 0.0, "bold", "wallpaper")
+    assert (s.login_blur, s.login_dim, s.login_tint, s.login_clock, s.login_picture) == (100, 0.65, 0.0, "thin", "wallpaper")
     assert Settings(login_match_lock="false").normalized().login_match_lock is False
 
 
@@ -250,7 +250,7 @@ def test_status_answers_are_checked():
     good = json.dumps({"version": 1, "available": True, "why": "", "state": "trial", "stopped": "",
                        "values": {"blur": 500, "clock": "nope"}, "picture_sha256": "AB" * 32})
     st = loginlook.parse_status(good)
-    assert st["state"] == "trial" and st["values"]["blur"] == 100 and st["values"]["clock"] == "bold"
+    assert st["state"] == "trial" and st["values"]["blur"] == 100 and st["values"]["clock"] == "thin"
     assert st["picture_sha256"] == "ab" * 32
     assert loginlook.parse_status("not json") is None
     assert loginlook.parse_status(json.dumps({"version": 2})) is None

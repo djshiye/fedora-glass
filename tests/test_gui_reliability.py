@@ -478,7 +478,7 @@ def test_flipping_one_app_keeps_every_row_and_its_open_notes(qml):
 # ---------------------------------------------------------------- 8. the preview follows the wallpaper
 
 def test_preview_wallpaper_follows_light_dark_and_a_new_wallpaper(qml, fake_env, tmp_path):
-    from PySide6.QtCore import QCoreApplication, QElapsedTimer, QUrl
+    from PySide6.QtCore import QUrl
     from PySide6.QtGui import QColor, QImage
     pics = {}
     for name, colour in (("day", "#f0f0f0"), ("night", "#101018"), ("new", "#808080")):
@@ -500,13 +500,6 @@ def test_preview_wallpaper_follows_light_dark_and_a_new_wallpaper(qml, fake_env,
     assert b.property("appWallpaper") == url(pics["night"])     # the window follows GNOME, not the pill
     b._wallpaper_lines(f"picture-uri: 'file://{pics['new']}'\n")
     assert b.property("wallpaper") == url(pics["new"]) and seen[-1] == url(pics["new"])
-    # Its brightness is decoded on a worker thread, then announced.
-    first = b.property("wallpaperLuma")
-    t = QElapsedTimer()
-    t.start()
-    while url(pics["new"]) not in b._lumas and t.elapsed() < 5000:
-        QCoreApplication.processEvents()
-    assert first == 0.2 and 0.1 < b.property("wallpaperLuma") < 0.4
     b.setProperty("previewDark", True)
     assert b.property("wallpaper") == url(pics["night"])
     # Without a dark picture GNOME shows the light one in dark style too.
@@ -638,7 +631,7 @@ def test_settings_that_do_not_touch_the_colours_leave_the_tokens_alone(qml, fake
     b = _backend(fake_env, tmp_path)
     seen: list = []
     b.tokensChanged.connect(lambda: seen.append(1))
-    for name, value in (("lockSlideMs", 900), ("lockClock", "thin"), ("cursorSize", 48), ("menuGrow", False)):
+    for name, value in (("lockSlideMs", 900), ("lockClock", "bold"), ("cursorSize", 48), ("menuGrow", False)):
         b.setProperty(name, value)
     assert seen == [] and b.property("dirty")
     b.setProperty("frost", 0.9)

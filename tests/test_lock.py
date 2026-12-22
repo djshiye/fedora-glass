@@ -101,11 +101,15 @@ def test_lock_glass_keeps_white_text_readable_on_any_wallpaper():
     assert "from './locklook.js'" in (EXT / "lock.js").read_text()
 
 
-def test_password_field_keeps_a_focus_ring_and_caret():
+def test_password_field_keeps_a_focus_edge_and_caret():
     # GNOME's own theme is in use while locked, so the lock brings its own small stylesheet.
     css = (EXT / "lock.css").read_text()
-    focus = css[css.index(".unlock-dialog .login-dialog-prompt-entry:focus"):]
-    assert "box-shadow: inset 0 0 0 2px -st-accent-color !important;" in focus
+
+    def edge(state):
+        rule = css[css.index(f"\n.unlock-dialog .login-dialog-prompt-entry{state} {{"):]
+        return float(re.search(r"border(?:-color)?: (?:1px solid )?rgba\(255, 255, 255, ([\d.]+)\)", rule[:rule.index("}")])[1])
+    # The keyboard shows as a bright edge (7 to 1 on the card), more than twice the one at rest.
+    assert edge(":focus") >= 0.7 and edge(":focus") > 2 * edge(":insensitive") and edge(":focus") > edge(":hover")
     assert "caret-color:" in css
     assert "lock.css" in rg.FILES
     js = (EXT / "lock.js").read_text()
@@ -130,12 +134,17 @@ def test_loading_the_lock_stylesheet_cannot_call_itself():
 def test_lock_stylesheet_never_stays_after_unlock():
     js = (EXT / "lock.js").read_text()
     body = js[js.index("    _loadStyle() {"):js.index("    _unloadStyle() {")]
-    assert "Main.sessionMode.isLocked" in body
+    # Wanted only as long as GNOME's lock screen is there, also while it slides away.
+    assert "const want = this._dialog && this.cfg.enabled" in body
     # A copy GNOME made into the user's theme is taken out, and a copy is never loaded twice.
     assert "theme.unload_stylesheet(STYLESHEET)" in body
     assert "has || theme.load_stylesheet(STYLESHEET)" in body
+    # It goes with the lock screen, and a timer ends the unlock if GNOME's slide never does.
     unlocking = js[js.index("    unlocking() {"):js.index("    _shapeSlide() {")]
-    assert "this._unloadStyle()" in unlocking
+    assert "SLIDE_MAX_MS + HOLD_MAX_MS" in unlocking and "this.destroy();" in unlocking
+    detach = js[js.index("    _detach() {"):js.index("    destroy() {")]
+    assert "this._dialog = null;" in detach and "this._unloadStyle();" in detach
+    assert "this._detach();" in js[js.index("    destroy() {"):]
 
 
 def test_lock_card_waits_for_gnomes_layout_of_the_prompt():
@@ -146,11 +155,11 @@ def test_lock_card_waits_for_gnomes_layout_of_the_prompt():
     sync = js[js.index("    _sync() {"):js.index("    _followPrompt(prompt) {")]
     assert "const step = cardStep(box, prompt);" in sync
     assert "prompt.width" not in sync, "the prompt's size is only read once GNOME has laid it out"
-    wait = sync[sync.index("if (step === 'wait') {"):sync.index("if (step === 'hide') {")]
+    wait = sync[sync.index("if (step === 'wait') {"):sync.index("const frame = step === 'place' ? frameOf(prompt) : null;")]
     # Waiting leaves the card alone and looks again on the next frame, a limited number of times.
     assert "if (this._looks++ < CARD_LOOKS)" in wait and "this._queue(true);" in wait
     assert "card.hide()" not in wait and "card.place(" not in wait
-    assert sync.index("const step = cardStep(box, prompt);") < sync.index("prompt.get_transformed_size()")
+    assert "return;" in wait and sync.index("const step = cardStep(box, prompt);") < sync.index("promptContent(prompt)")
     queue = js[js.index("    _queue(again = false) {"):js.index("    _sync() {")]
     assert "if (!again)\n            this._looks = 0;" in queue, "a real change starts the count again"
     common = (EXT / "common.js").read_text()
@@ -164,7 +173,8 @@ def test_lock_card_follows_the_prompt_itself():
     sync = js[js.index("    _sync() {"):js.index("    _followPrompt(prompt) {")]
     assert sync.index("this._followPrompt(prompt);") < sync.index("const step = cardStep(box, prompt);")
     follow = js[js.index("    _followPrompt(prompt) {"):js.index("    _styleClock() {")]
-    assert "this._promptSignals.on(prompt, 'notify::allocation', () => this._queue());" in follow
+    allocation = follow[follow.index("this._promptSignals.on(prompt, 'notify::allocation', () => {"):follow.index("watchPrompt(")]
+    assert "this._queue();" in allocation and "watchPrompt(this._promptSignals, prompt, () => this._queue());" in follow
     # A prompt GNOME destroys is never touched again, and the hooks go with the glass.
     assert "this._promptSignals.on(prompt, 'destroy'" in follow and "this._promptSignals.forget(prompt);" in follow
     detach = js[js.index("    _detach() {"):js.index("    destroy() {")]
