@@ -42,8 +42,8 @@ GROUP_ORDER = (N_("Desktop"), N_("Panel"), N_("Apps"), N_("Terminal"), N_("My ap
 
 # This window over real glass: the least its sidebar and its page may cover, dark and light, so
 # the small text stays readable with a white window behind a dark one, and the other way round.
-LEAST_SIDE = {True: 0.44, False: 0.78}
-LEAST_PAGE = {True: 0.72, False: 0.90}
+LEAST_SIDE = {True: 0.44, False: 0.88}
+LEAST_PAGE = {True: 0.72, False: 0.94}
 
 # A detection detail that holds one command that installs the missing part.
 _INSTALL_CMD = re.compile(r"\b(?:sudo \S+ install|flatpak install|pacman -S)\b")
@@ -3007,7 +3007,9 @@ class Backend(QObject):
         """The window is in front again: the user may have reopened an app or installed one."""
         if self._stale:
             self._look_up_open_apps()
-        if self._targets_ready and time.monotonic() - self._checked_at > 20 and self._task is None \
+        # The look takes some 0.04 s, so a few seconds between two of them are plenty: whoever
+        # installs an app and comes right back is told about it.
+        if self._targets_ready and time.monotonic() - self._checked_at > 3 and self._task is None \
                 and not self.busy:
             self._refresh_targets(quiet=True)
 

@@ -235,6 +235,7 @@ class Palette:
         self.arrow = {"normal": t.fg_dim, "focused": t.fg, "pressed": t.fg,
                       "toggled": t.fg, "disabled": t.fg_faint}
 
+
 def _lit(light: Color) -> Color | None:
     """A state's light as a rim line, or none at all (the flat style)."""
     return light if light.a > 0 else None

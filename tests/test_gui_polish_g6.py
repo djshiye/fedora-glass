@@ -226,6 +226,24 @@ def test_apply_is_calm_only_when_everything_is_applied_and_stays_usable(qml):
         win.close()
 
 
+def test_apply_is_calm_when_only_a_log_out_is_missing(qml, monkeypatch):
+    """Everything is on disk: the one thing left is the log out, so Apply doesn't ask for a click."""
+    b = _probe_backend(qml)
+    monkeypatch.setattr(b, "_has_backup", True)
+    monkeypatch.setattr(b, "_new_apps", [])
+    b.targetsChanged.emit()
+    b._set_restart_needed(True)
+    win = _window(qml)
+    try:
+        _page(win, "home")
+        assert _find(win, "statusText").property("text") == "Log out to finish"
+        assert _find(win, "logOutButton").property("visible")
+        assert _find(win, "applyButton").property("kind") == "secondary"
+    finally:
+        b._set_restart_needed(False)
+        win.close()
+
+
 def test_apply_up_to_date_branch_keeps_the_button_enabled_and_explains_itself():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/Main.qml").read_text()

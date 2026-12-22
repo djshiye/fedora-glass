@@ -310,8 +310,8 @@ def test_the_footer_offers_new_apps_the_look(qml, b, world, monkeypatch):
         b._set_new_apps(names)
         _spin()
         assert status.property("text") == said
+        assert button.property("tip") == f"Gives {'it' if len(names) == 1 else 'them'} your look (Ctrl+Enter)"
     assert mark.property("visible") and button.property("kind") == "primary"
-    assert button.property("tip") == "Gives them your look"
     assert not win.findChild(QObject, "statusDot").property("visible")
 
 

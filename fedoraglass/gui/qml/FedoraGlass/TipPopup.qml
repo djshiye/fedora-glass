@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic as C
 // The tooltip itself, on frosted glass. Controls use LgToolTip, which builds this the
 // first time it is wanted.
 // Appears after a short pause, stays while `shown` is true (no timeout), wraps at
-// 300 px and is kept inside the window.
+// 300 px and is kept inside the window: its right edge lines up with the footer's buttons.
 C.ToolTip {
     id: tip
     property bool shown: false
@@ -13,7 +13,8 @@ C.ToolTip {
     delay: 400
     timeout: 0
     padding: 0
-    margins: 10                         // the popup never gets closer than this to the window edge
+    margins: Theme.windowMargin + 12    // the popup never gets closer than this to the window edge
+    rightMargin: Theme.windowMargin + 20
     topPadding: 8
     bottomPadding: 8
     leftPadding: 12

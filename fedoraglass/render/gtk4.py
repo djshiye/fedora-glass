@@ -148,6 +148,7 @@ def button_values(t: Tokens) -> dict[str, str]:
         rim = edge(BLACK.with_alpha(0.18)) if not t.dark and b.style != "flat" else []
         shine = light(on.light, inside=1 if rim else 0)
         out[f"lg-on{name}-shadow"] = ", ".join(rim + shine + ([] if rim else edge(b.on_edge)) + raised) or "none"
+
     def shadow(k: float) -> str:
         return t.shadow.with_alpha(t.shadow.a * k).css
 

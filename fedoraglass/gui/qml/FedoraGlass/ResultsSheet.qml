@@ -105,7 +105,8 @@ Sheet {
         switch (st) {
         case "applied": return { icon: "okCircle", color: Theme.good, label: qsTr("Applied"), chip: qsTr("%1 applied") }
         case "reverted": return { icon: "undo", color: Theme.textDim, label: qsTr("Restored"), chip: qsTr("%1 restored") }
-        case "info": return { icon: "info", color: Theme.accentText, label: qsTr("Note"), chip: qsTr("%1 note") }
+        case "info": return { icon: "info", color: Theme.accentText, label: qsTr("Note"),
+                              chip: count("info") === 1 ? qsTr("1 note") : qsTr("%1 notes") }
         case "skipped": return { icon: "skipCircle", color: Theme.textFaint, label: qsTr("Skipped"), chip: qsTr("%1 skipped") }
         default: return { icon: "xCircle", color: Theme.bad, label: qsTr("Failed"), chip: qsTr("%1 failed") }
         }

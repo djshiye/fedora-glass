@@ -1060,8 +1060,9 @@ Window {
                         id: applyButton
                         objectName: "applyButton"
                         // While the Re-apply banner shows, it is the one call to action. When everything is
-                        // already applied it is calmer (but still works: re-applying is useful after an update).
-                        readonly property bool upToDate: footerStatus.phase === "done"
+                        // already applied it is calmer (but still works: re-applying is useful after an update),
+                        // also when only a log out is missing.
+                        readonly property bool upToDate: footerStatus.phase === "done" || footerStatus.phase === "restart"
                         kind: lostBanner.shown || upToDate ? "secondary" : "primary"
                         text: qsTr("Apply")
                         iconName: "check"
@@ -1069,7 +1070,8 @@ Window {
                         rightPadding: 22
                         enabled: !Backend.busy
                         busy: Backend.busyKind === "apply"
-                        tip: footerStatus.phase === "new" ? qsTr("Gives them your look")
+                        tip: footerStatus.phase === "new" ? (Backend.newApps.length === 1 ? qsTr("Gives it your look (Ctrl+Enter)")
+                                                                                        : qsTr("Gives them your look (Ctrl+Enter)"))
                            : upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
                                       : qsTr("Save and apply the look everywhere (Ctrl+Enter)")
                         onClicked: Backend.apply()
