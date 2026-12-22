@@ -28,6 +28,8 @@ export const DEFAULTS = Object.freeze({
     // GNOME's clock look and place, and how the sheet slides away on unlock.
     lock: {enabled: true, wanted: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,
         clockStyle: 'thin', clockPosition: 'gnome', slide: 'spring', slideMs: 450, bounce: 0.2,
+        // The corners of its menus, questions and messages, px: the desktop's (LADDER in locklook.js).
+        corners: {xs: 8, s: 12, m: 16, l: 24},
         // Widgets on the lock screen (lockwidgets.js). Only the battery is on by default:
         // it tells a passer-by nothing about the owner.
         widgets: {battery: true, weather: false, weatherPlace: false, greeting: false, message: '',
@@ -105,6 +107,7 @@ function cleanLock(raw) {
         out.tint = raw.tint.map((v, i) => num(v, def.tint[i], 0, 1)).map((v, i) => (i === 3 ? Math.min(v, 0.6) : v));
     for (const [k, list] of Object.entries(CHOICES))
         out[k] = list.includes(raw[k]) ? raw[k] : def[k];
+    out.corners = Object.fromEntries(Object.entries(def.corners).map(([step, px]) => [step, Math.round(num(raw.corners?.[step], px, 0, 48))]));
     out.widgets = cleanWidgets(raw.widgets);
     return out;
 }

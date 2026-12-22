@@ -30,9 +30,9 @@ import * as UserWidget from 'resource:///org/gnome/shell/ui/userWidget.js';
 import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {GlassPane} from './glass.js';
-import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, GLOW_OUT, MESSAGE,
-    PORTRAIT, PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook,
-    clockStyle, clockTop, promptSize, sheetLook} from './locklook.js';
+import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, GLOW_OUT, PORTRAIT,
+    PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle,
+    clockTop, messagePane, promptSize, sheetLook} from './locklook.js';
 import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf,
     promptContent, watchKeyboard, watchPrompt, whole} from './promptcard.js';
 import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
@@ -67,7 +67,7 @@ const WallClock = import('gi://GnomeDesktop').then(m => m.default?.WallClock ?? 
 const UPOWER = 'org.freedesktop.UPower';
 const DISPLAY_DEVICE = '/org/freedesktop/UPower/devices/DisplayDevice';
 // The owner's message, under the date or under the battery.
-const messageStyle = battery => `${CHIP_TEXT} font-size: 11.5pt; font-weight: 500; ${MESSAGE} ` +
+const messageStyle = battery => `${CHIP_TEXT} font-size: 11.5pt; font-weight: 500; ${messagePane()} ` +
     `margin-top: ${battery ? UNDER_CHIPS : UNDER_DATE}px; max-width: 520px; text-align: center;`;
 
 /**

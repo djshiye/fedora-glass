@@ -167,6 +167,13 @@ const GLASS = {rest: [0.15, 0.09, 0.197], hover: [0.23, 0.16, 0.275], press: [0.
 const ON = {rest: ['#ffffff, 94%', '#000000, 90%', 0.283], hover: ['#ffffff, 93%', '#ffffff, 97%', 0.383],
     press: ['#000000, 88%', '#000000, 95%', 0.099]};
 
+const ink = (a = 1) => `rgba(244, 245, 249, ${a})`;     // the words of the desktop's dark menus
+
+// The keyboard's ring: round what is made of glass, and round what is filled with the accent, where
+// one of its own blue would not show.
+const ring = accent => `inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important`;
+const WHITE_RING = `inset 0 0 0 2px ${w(0.92)} !important`;
+
 const states = (list, ...ends) => ends.flatMap(end => list.map(s => s + end)).join(',\n');
 const face = (top, bottom, light) => `  background-gradient-direction: vertical;
   background-gradient-start: ${top};
@@ -176,45 +183,55 @@ const glassFace = ([top, bottom, light]) => face(w(top), w(bottom), light);
 
 /**
  * GNOME's buttons in list (selectors) as glass buttons, in every state GNOME styles: one it
- * is not told about would keep the look at rest. accent: a CSS colour.
+ * is not told about would keep the look at rest. accent: a CSS colour. words: the colour of what
+ * is on them.
  */
-export function buttonRules(list, accent) {
+export function buttonRules(list, accent, words = '#ffffff') {
     return `${states(list, '')} {
-  color: #ffffff;
+  color: ${words};
   border: 1px solid ${w(0.085)};
 ${glassFace(GLASS.rest)} }
 ${states(list, ':hover')} {
-  color: #ffffff;
+  color: ${words};
 ${glassFace(GLASS.hover)} }
 ${states(list, ':active', ':active:hover')} {
-  color: #ffffff;
+  color: ${words};
 ${glassFace(GLASS.press)} }
 ${states(list, ':insensitive')} {
   color: ${w(0.45)};
 ${glassFace(GLASS.off)} }
 ${states(list, ':focus', ':focus:hover')} {
-  color: #ffffff;
-  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }`;
+  color: ${words};
+  box-shadow: ${ring(accent)}; }`;
 }
 
-// The same buttons while they are on: filled with the accent, a little deeper than picked, so
-// white words on it read well (GNOME's blue: 5.3 to 1).
-function onRules(list, accent) {
-    const onFace = ([top, bottom, light]) => face(`st-mix(st-darken(${accent}, 10%), ${top})`,
-        `st-mix(st-darken(${accent}, 10%), ${bottom})`, light);
-    return `${states(list, ':checked')} {
+// What the accent is where it fills something: a little deeper than picked, so white words on it
+// read well (GNOME's blue: 5.3 to 1).
+const deep = accent => `st-darken(${accent}, 10%)`;
+
+// The same buttons filled with the accent: while they are on (:checked), or the one that Enter
+// presses (:default).
+function onRules(list, accent, on = ':checked') {
+    const onFace = ([top, bottom, light]) => face(`st-mix(${deep(accent)}, ${top})`, `st-mix(${deep(accent)}, ${bottom})`, light);
+    return `${states(list, on)} {
   color: #ffffff;
   border-color: ${w(0.12)};
 ${onFace(ON.rest)} }
-${states(list, ':checked:hover')} {
+${states(list, `${on}:hover`)} {
   color: #ffffff;
 ${onFace(ON.hover)} }
-${states(list, ':checked:active', ':checked:active:hover')} {
+${states(list, `${on}:active`, `${on}:active:hover`)} {
   color: #ffffff;
 ${onFace(ON.press)} }
-${states(list, ':checked:focus', ':checked:focus:hover')} {
+${states(list, `${on}:insensitive`)} {
+  color: ${ink(0.7)};
+  border-color: transparent;
+  background-color: st-transparentize(${deep(accent)}, 0.62);
+  background-gradient-direction: none;
+  box-shadow: none; }
+${states(list, `${on}:focus`, `${on}:focus:hover`)} {
   color: #ffffff;
-  box-shadow: inset 0 0 0 2px ${w(0.92)} !important; }`;
+  box-shadow: ${WHITE_RING}; }`;
 }
 
 // ---- GNOME's password prompt on the card ----
@@ -419,13 +436,23 @@ ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-
 // makes way for it, and on a message that shows what is in it.
 export const ALONE = 'fedora-glass-alone';
 export const DETAILS = 'fedora-glass-details';
+// Menus and questions are what people also meet on the desktop, so all in them looks as it does
+// there (glass.css.tpl, dark; test_one_product.py compares the two): words, lines, lit rows,
+// switches, corners.
+// The desktop's corners (radius.py), in px: small things in a box, buttons, menus and messages,
+// questions. The lock screen gets those of the "Corner roundness" slider (lock.js). The login
+// screen keeps these, the usual ones: it isn't told about the slider, as what an administrator's
+// rights write there stays small.
+export const LADDER = {xs: 8, s: 12, m: 16, l: 24};
 const TILES = ['.quick-toggle', '.quick-toggle-has-menu .quick-toggle-menu-button'];
 const ROWS = '.popup-menu-item';
+const ANSWER = '.modal-dialog .modal-dialog-button-box .modal-dialog-button';
+const NOTES = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
 // One plain colour and not a gradient: St gives a box with a gradient a hard black slab for a
 // shadow. A wide shadow: St ends one in a straight line, which only a faint end hides. And one
 // colour for the whole edge: St paints every straight side in the top's colour and only the
 // round corners in their own, so a brighter top breaks at the lower corners.
-const PANE = (color) => `  color: #ffffff;
+const PANE = (color) => `  color: ${ink()};
   background-color: ${color};
   background-gradient-direction: none;
   border: 1px solid ${w(0.24)};
@@ -433,69 +460,151 @@ const PANE = (color) => `  color: #ffffff;
 
 /**
  * GNOME's menus on these two screens (quick settings, power, accessibility, sessions,
- * keyboard layouts), its dialogs and its volume display: the same glass, in plain rules. What
- * is behind a menu here is our soft sky, so a see-through box shows it as glass would, without
- * a pane of its own. A question (GNOME's modal dialogs) stands where the clock and the card are:
- * they make way for it (Aside in promptcard.js), and then it is a pane of glass on the sky like the
- * messages (noteRules). Without that it is nearly solid. The one about "power off" is wider than
- * GNOME's: its sentence had the last word on a line alone, and in German and French too.
+ * keyboard layouts), its dialogs and its volume display, in plain rules. What is behind a menu
+ * here is our soft sky, so a see-through box shows it as glass would, without a pane of its own.
+ * A question (GNOME's modal dialogs) stands where the clock and the card are: they make way for
+ * it (Aside in promptcard.js), and then it is a pane of glass on the sky like the messages
+ * (noteRules). Without that it is solid, as is all that comes and goes over the clock and the
+ * messages: they would shine through it sharp, not blurred as through glass. The question about
+ * "power off" is wider than GNOME's: its sentence had the last word on a line alone, and in
+ * German and French too.
  */
 export function menuRules(accent) {
     return `.popup-menu {
-  color: #ffffff; }
-.popup-menu-content,
-.osd-window {
+  color: ${ink()}; }
+.popup-menu-content {
 ${PANE('rgba(44, 42, 56, 0.42)')} }
 ${ROWS} {
-  color: #ffffff; }
+  color: ${ink()}; }
 ${states([ROWS], ':hover', ':focus', ':selected', ':checked')} {
-  color: #ffffff;
-  background-color: ${w(0.12)}; }
+  color: ${ink()};
+  background-color: ${w(0.08)}; }
 ${states([ROWS], ':active', ':active:hover')} {
-  color: #ffffff;
-  background-color: ${w(0.18)}; }
+  color: ${ink()};
+  background-color: ${w(0.14)}; }
 ${states([ROWS], ':insensitive')} {
-  color: ${w(0.6)}; }
+  color: ${ink(0.46)};
+  background-color: transparent; }
 .popup-sub-menu {
-  background-color: ${w(0.06)};
-  border: 1px solid ${w(0.085)}; }
+  background-color: ${w(0.07)};
+  border: 1px solid ${w(0.122)}; }
 .popup-separator-menu-item .popup-separator-menu-item-separator,
 .popup-sub-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
-  background-color: ${w(0.14)}; }
+  background-color: ${w(0.09)}; }
 .device-subtitle {
-  color: ${w(0.7)}; }
-${buttonRules(['.quick-settings .icon-button', ...TILES], accent)}
+  color: ${ink(0.7)}; }
+${buttonRules(['.quick-settings .icon-button', ...TILES], accent, ink())}
 ${onRules(TILES, accent)}
 .quick-toggle-has-menu .quick-toggle-separator,
 .quick-toggle-has-menu:checked .quick-toggle-separator {
   background-color: ${w(0.09)}; }
+.quick-settings-system-item .power-item:insensitive {
+  color: ${ink()};
+  background-color: transparent;
+  background-gradient-direction: none;
+  border-color: transparent;
+  box-shadow: none; }
 .quick-toggle-menu,
 .quick-toggle-menu:insensitive {
-  color: #ffffff;
-  background-color: ${w(0.12)};
-  border: 1px solid ${w(0.20)};
+  color: ${ink()};
+  background-color: ${w(0.07)};
+  border: 1px solid ${w(0.122)};
   box-shadow: none; }
 .quick-toggle-menu .header .icon {
-  background-color: ${w(0.12)}; }
+  background-color: ${w(0.08)}; }
 .quick-toggle-menu .header .icon.active {
-  background-color: st-darken(${accent}, 10%);
+  background-color: ${deep(accent)};
   color: #ffffff; }
+.quick-toggle-menu .header .subtitle {
+  color: ${ink(0.7)}; }
 .quick-slider .slider-bin:focus {
   background-color: ${w(0.08)};
-  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }
+  box-shadow: ${ring(accent)}; }
+.slider,
+.osd-window .level {
+  color: ${ink()};
+  -barlevel-height: 6px;
+  -barlevel-background-color: ${w(0.16)};
+  -barlevel-active-background-color: ${ink()};
+  -barlevel-overdrive-color: #ff6b6b; }
 .slider {
-  color: #ffffff;
-  -barlevel-background-color: ${w(0.18)};
-  -barlevel-active-background-color: ${accent}; }
+  -barlevel-active-background-color: ${deep(accent)};
+  -slider-handle-radius: 0.6em; }
+.toggle-switch {
+  border: 1px solid ${w(0.17)};
+  background-color: ${w(0.20)}; }
+.toggle-switch:hover {
+  background-color: ${w(0.28)}; }
+.toggle-switch:checked {
+  border-color: ${w(0.12)};
+  background-color: ${deep(accent)}; }
+.toggle-switch:checked:hover {
+  background-color: st-mix(${deep(accent)}, ${ON.hover[0]}); }
+.toggle-switch .handle {
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.36); }
 .modal-dialog,
-.switcher-list {
-${PANE('rgba(38, 36, 48, 0.95)')} }
+.switcher-list,
+.osd-window,
+.screenshot-ui-panel {
+${PANE('#272532')} }
+.switcher-list .item-box {
+  border: 1px solid transparent; }
+.switcher-list .item-box:selected,
+.switcher-list .item-box:highlighted {
+  color: ${ink()};
+  background-color: ${w(0.08)};
+  border-color: ${w(0.085)};
+  box-shadow: inset 1px 1px 1px 0 ${w(0.197)}; }
 .${ALONE} .modal-dialog {
   background-color: transparent;
 ${slabLines()} }
+.message-dialog-content .message-dialog-description,
+.dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description {
+  color: ${ink(0.7)}; }
 .end-session-dialog {
   width: 34em; }
-${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], accent)}`;
+.end-session-dialog .end-session-dialog-battery-warning,
+.end-session-dialog .dialog-list-title {
+  color: #f5c04f;
+  background-color: rgba(245, 192, 79, 0.14); }
+${buttonRules([ANSWER], accent, ink())}
+${onRules([ANSWER], accent, ':default')}
+.prompt-dialog .prompt-dialog-password-entry {
+  color: ${ink(0.7)};
+  background-color: rgba(32, 33, 39, 0.62);
+  border: 1px solid ${w(0.17)};
+  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.35); }
+.prompt-dialog .prompt-dialog-password-entry:hover,
+.prompt-dialog .prompt-dialog-password-entry:focus {
+  color: ${ink()};
+  background-color: rgba(32, 33, 39, 0.72); }
+.prompt-dialog .prompt-dialog-password-entry:focus {
+  border-color: st-transparentize(st-mix(${accent}, #ffffff, 65%), 0.3);
+  box-shadow: ${ring(accent)}; }
+${cornerRules()}`;
+}
+
+/** The corners of all those, and of the messages (noteRules). GNOME's own differ from box to box. */
+export function cornerRules({xs, s, m, l} = LADDER) {
+    return `.popup-menu-content,
+.popup-sub-menu,
+.quick-toggle-menu,
+.osd-window,
+.switcher-list,
+${NOTES.join(',\n')} {
+  border-radius: ${m}px; }
+${ROWS} {
+  border-radius: ${xs}px; }
+${ROWS}:checked {
+  border-radius: ${xs}px !important; }
+.switcher-list .item-box,
+.prompt-dialog .prompt-dialog-password-entry,
+${ANSWER} {
+  border-radius: ${s}px; }
+.modal-dialog,
+.screenshot-ui-panel {
+  border-radius: ${l}px; }`;
 }
 
 /**
@@ -506,19 +615,17 @@ ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], a
  * GNOME 50's (25em) had no room for "Midnight City" beside the buttons.
  */
 export function noteRules(accent) {
-    const cards = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
     return `.unlock-dialog-notifications-container {
   spacing: 8px;
   width: 29em; }
-${states(cards, '', ':hover', ':active', ':active:hover')} {
+${states(NOTES, '', ':hover', ':active', ':active:hover')} {
   color: #ffffff;
-${slabLines()}
-  border-radius: ${SLAB_RADIUS}px; }
-${states(cards, '.critical')} {
+${slabLines()} }
+${states(NOTES, '.critical')} {
 ${slabLines(0.24, 0.17, 0.34, 0.26)} }
-${states(cards, ':focus', ':focus:hover')} {
+${states(NOTES, ':focus', ':focus:hover')} {
   color: #ffffff;
-  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }
+  box-shadow: ${ring(accent)}; }
 .unlock-dialog-notifications-container .message .message-media-control {
   color: ${w(0.86)};
   background-color: transparent;
@@ -571,10 +678,10 @@ const smoked = white => {
     return `rgba(${grey}, ${grey}, ${grey}, ${all.toFixed(3)})`;
 };
 const slabLines = (...a) => slab(...a).map(x => `  ${x}`).join('\n');
-const SLAB_RADIUS = 18;
 export const CHIP_TEXT = 'color: #ffffff; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.35);';
 export const CHIP = `${slab().join(' ')} border-radius: 999px; padding: 7px 16px 7px 13px; spacing: 8px;`;
-export const MESSAGE = `${slab().join(' ')} border-radius: ${SLAB_RADIUS}px; padding: 9px 16px;`;
+/** The owner's message, a pane with the messages' corners (px). */
+export const messagePane = (corner = LADDER.m) => `${slab().join(' ')} border-radius: ${corner}px; padding: 9px 16px;`;
 
 // UPower's device states (UPowerGlib.DeviceState), as numbers so no extra library is
 // needed: if one were missing, the whole extension would fail to load.

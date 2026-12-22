@@ -23,14 +23,17 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {GlassPane} from './glass.js';
 import {CARD_LOOKS, NOTES_GAP, Signals, cardStep, clockMiddle, notificationsTop} from './common.js';
-import {CARD_FOOT, CLOCK_BOX, CLOCK_GAP, DETAILS, aside, cardLook, clockStyle, clockTop, lockWay, promptSize,
-    promptTop, sheetLook} from './locklook.js';
+import {CARD_FOOT, CLOCK_BOX, CLOCK_GAP, DETAILS, LADDER, aside, cardLook, clockStyle, clockTop, cornerRules, lockWay,
+    promptSize, promptTop, sheetLook} from './locklook.js';
 import {Aside, CardMove, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf, promptContent,
     still, watchKeyboard, watchPrompt} from './promptcard.js';
 import {Wallpaper} from './wallpaper.js';
 
-// The look of GNOME's password prompt, loaded only while its lock screen is there.
+// The look of GNOME's password prompt and menus, loaded only while its lock screen is there.
 const STYLESHEET = Gio.File.new_for_uri(import.meta.url).get_parent().get_child('lock.css');
+// The same with other corners (stylesheetWith). In the user's private runtime folder: popupstyle.js says why.
+const OWN_DIR = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'fedora-glass']);
+const OWN_SHEET = Gio.File.new_for_path(GLib.build_filenamev([OWN_DIR, 'lock.css']));
 
 const SLIDE_MAX_MS = 1500;      // the longest slide the settings allow
 const STALL_MS = 100;           // a frame later than this means the desktop was busy waking up
@@ -67,9 +70,29 @@ export function highContrast() {
     return Boolean(St.Settings.get()?.high_contrast);
 }
 
+/**
+ * The stylesheet whose menus, questions and messages have these corners (LADDER's steps, px): ours
+ * as it is for the usual ones, else a copy with the others at its end.
+ */
+export function stylesheetWith(corners = LADDER) {
+    if (Object.entries(LADDER).every(([step, px]) => corners[step] === px))
+        return STYLESHEET;
+    try {
+        const css = new TextDecoder().decode(STYLESHEET.load_contents(null)[1]);
+        GLib.mkdir_with_parents(OWN_DIR, 0o700);
+        OWN_SHEET.replace_contents(new TextEncoder().encode(`${css}\n${cornerRules(corners)}\n`), null, false,
+            Gio.FileCreateFlags.PRIVATE | Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+        return OWN_SHEET;
+    } catch (e) {
+        console.error(`Fedora Glass: the lock screen keeps the usual corners: ${e}`);
+        return STYLESHEET;
+    }
+}
+
 export class LockGlass {
     constructor(cfg) {
         this.cfg = cfg.lock;
+        this._sheetFile = null;     // the stylesheet in use (stylesheetWith)
         this._signals = new Signals();
         this._dialogSignals = new Signals();
         this._promptSignals = new Signals();
@@ -158,7 +181,8 @@ export class LockGlass {
         // a second time leaves an empty entry in the theme's list, and from then on every theme
         // reload fails (User Themes breaks, and dark/light stops switching the Shell theme), and
         // taking it out first dressed the whole Shell twice more, right as the unlock begins.
-        if (want && theme.get_custom_stylesheets().some(f => f?.equal(STYLESHEET))) {
+        const ours = this._sheetFile;
+        if (want && ours && theme.get_custom_stylesheets().some(f => f?.equal(ours))) {
             this._theme = theme;
             return;
         }
@@ -167,7 +191,8 @@ export class LockGlass {
             return;
         this._loading = true;
         try {
-            if (theme.load_stylesheet(STYLESHEET))
+            this._sheetFile = stylesheetWith(this.cfg.corners);
+            if (theme.load_stylesheet(this._sheetFile))
                 this._theme = theme;
         } finally {
             this._loading = false;
@@ -181,14 +206,22 @@ export class LockGlass {
             // From the theme in use too: GNOME copies such stylesheets into each new theme.
             for (const theme of new Set([this._theme, St.ThemeContext.get_for_stage(global.stage).get_theme()])) {
                 try {
-                    if (theme?.get_custom_stylesheets().some(f => f?.equal(STYLESHEET)))
-                        theme.unload_stylesheet(STYLESHEET);
+                    for (const sheet of [STYLESHEET, OWN_SHEET]) {
+                        if (theme?.get_custom_stylesheets().some(f => f?.equal(sheet)))
+                            theme.unload_stylesheet(sheet);
+                    }
                 } catch {}   // that theme is gone
             }
         } finally {
             this._loading = was;
         }
         this._theme = null;
+        if (this._sheetFile === OWN_SHEET) {
+            try {
+                OWN_SHEET.delete(null);
+            } catch {}   // already gone
+        }
+        this._sheetFile = null;
     }
 
     // Anything that goes wrong takes the glass away and leaves GNOME's own lock screen.

@@ -36,7 +36,7 @@ def test_lock_config_stays_inside_what_the_extension_accepts():
     # The extension clamps dim to 0.35..1 and tint alpha to 0.6: never black, never opaque colour.
     assert 0.35 <= c["dim"] <= 1 and c["tint"][3] <= 0.6
     assert set(c) == {"enabled", "wanted", "blur", "dim", "tint", "card", "clockStyle", "clockPosition", "slide", "slideMs",
-                      "bounce", "widgets"}
+                      "bounce", "corners", "widgets"}
     json.dumps(c)
 
 
@@ -53,7 +53,7 @@ def test_reduce_transparency_or_switching_it_off_turns_the_lock_glass_off():
 def test_every_lock_key_is_clamped_in_the_extension():
     js = (EXT / "config.js").read_text()
     body = js[js.index("function cleanLock("):js.index("export function parse(")]
-    for key in ("enabled", "wanted", "card", "blur", "dim", "slideMs", "bounce", "tint"):
+    for key in ("enabled", "wanted", "card", "blur", "dim", "slideMs", "bounce", "tint", "corners"):
         assert re.search(rf"\b{key}\b", body), key
     for key in ("clockStyle", "clockPosition", "slide"):
         assert key in js[js.index("const CHOICES"):js.index("function cleanLock(")], key
@@ -152,13 +152,13 @@ def test_lock_stylesheet_never_stays_after_unlock():
     # Wanted only as long as GNOME's lock screen is there, also while it slides away.
     assert "const want = this._dialog && this.cfg.enabled" in body
     # A copy GNOME made into the user's theme is never loaded a second time ...
-    copy = body.index("if (want && theme.get_custom_stylesheets().some(f => f?.equal(STYLESHEET))) {")
-    assert copy < body.index("this._unloadStyle();") < body.index("theme.load_stylesheet(STYLESHEET)")
+    copy = body.index("if (want && ours && theme.get_custom_stylesheets().some(f => f?.equal(ours))) {")
+    assert copy < body.index("this._unloadStyle();") < body.index("theme.load_stylesheet(this._sheetFile)")
     assert "return;" in body[copy:body.index("this._unloadStyle();")]
     # ... and is taken out with the rest, from the theme in use too.
     unload = js[js.index("    _unloadStyle() {"):js.index("    // Anything that goes wrong")]
     assert "new Set([this._theme, St.ThemeContext.get_for_stage(global.stage).get_theme()])" in unload
-    assert "theme.unload_stylesheet(STYLESHEET)" in unload
+    assert "for (const sheet of [STYLESHEET, OWN_SHEET])" in unload and "theme.unload_stylesheet(sheet)" in unload
     # It goes with the lock screen, and a timer ends the unlock if GNOME's slide never does.
     unlocking = js[js.index("    unlocking() {"):js.index("    _shapeSlide() {")]
     assert "SLIDE_MAX_MS + HOLD_MAX_MS" in unlocking and "this.destroy();" in unlocking

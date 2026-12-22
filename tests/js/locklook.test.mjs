@@ -180,7 +180,7 @@ test('messages and chips: small text is readable under a white wallpaper, and a 
     }
     const dark = over(num(get(card, 'background-gradient-start')), 12);
     assert.ok(dark > 36 && dark < 48, `on a dark sky: ${dark.toFixed(0)}`);
-    assert.ok(L.CHIP.includes(get(card, 'background-gradient-start')) && L.MESSAGE.includes(get(card, 'background-gradient-end')), 'the chips are the same glass');
+    assert.ok(L.CHIP.includes(get(card, 'background-gradient-start')) && L.messagePane().includes(get(card, 'background-gradient-end')), 'the chips are the same glass');
 });
 
 test('the light around the picture: an edge beyond the picture\'s own, with no gap between the two', () => {

@@ -32,7 +32,7 @@ def _qml(prop: str) -> dict[str, float]:
 
 def test_the_preview_puts_everything_where_the_real_screens_have_it():
     at = _qml("at")
-    assert len(at) == 16 and at == {name: _js(name) for name in at}
+    assert len(at) == 15 and at == {name: _js(name) for name in at}
 
 
 def test_the_previews_small_panes_are_the_real_glass():

@@ -337,7 +337,7 @@ def app_glass(s: Settings) -> dict[str, str]:
     return out
 
 
-def _lock_config(s: Settings, off: bool) -> dict:
+def _lock_config(s: Settings, t: Tokens, off: bool) -> dict:
     """The glass lock screen: one frosted sheet over the wallpaper, a glass card behind
     the password, and how the sheet slides up on unlock."""
     c = Color.hex(s.tint)
@@ -347,6 +347,8 @@ def _lock_config(s: Settings, off: bool) -> dict:
             "tint": [round(c.r, 4), round(c.g, 4), round(c.b, 4), round(s.lock_tint * 0.4, 3)],
             "card": s.lock_card, "clockStyle": s.lock_clock, "clockPosition": s.lock_clock_position,
             "slide": s.lock_slide, "slideMs": s.lock_slide_ms, "bounce": s.lock_bounce,
+            # The corners of its menus, questions and messages: the desktop's.
+            "corners": {step: px for step, px in scale(t.menu_radius).items() if step != "full"},
             # The widgets show with or without the glass, and with Reduce transparency too.
             "widgets": {"battery": s.lock_widget_battery, "weather": s.lock_widget_weather,
                         "weatherPlace": s.lock_weather_place, "greeting": s.lock_greeting,
@@ -427,7 +429,7 @@ def config(s: Settings, t: Tokens) -> dict:
         "overview": {"enabled": s.glass_overview and not off, "blur": max(30, t.parts["overview"]["blur"]),
                      "brightness": 0.62 if t.dark else 0.85},
         "parts": parts,
-        "lock": _lock_config(s, off),
+        "lock": _lock_config(s, t, off),
         "grow": {"enabled": s.menu_grow,
                  "melt": bool(s.menu_melt and s.menu_grow and s.liquid_motion and not off)},
         "speed": {"quality": s.glass_quality, "lighterOnBattery": s.lighter_on_battery,

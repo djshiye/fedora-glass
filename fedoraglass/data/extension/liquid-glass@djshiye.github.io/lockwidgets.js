@@ -25,7 +25,7 @@ import {loadInterfaceXML} from 'resource:///org/gnome/shell/misc/fileUtils.js';
 
 import {Signals} from './common.js';
 import {askWeatherNow} from './frostmath.js';
-import {CHIP, CHIP_TEXT, MESSAGE, UNDER_CHIPS, UNDER_DATE, batteryIcon} from './locklook.js';
+import {CHIP, CHIP_TEXT, UNDER_CHIPS, UNDER_DATE, batteryIcon, messagePane} from './locklook.js';
 import {_} from './strings.js';
 
 const TICK_S = 60;                 // the greeting follows the time of day (when GNOME's clock can't say)
@@ -48,13 +48,13 @@ const STYLES = {
         under: `margin-top: ${UNDER_DATE}px; spacing: ${UNDER_CHIPS}px;`,
         row: 'spacing: 10px;',
         chip: CHIP,
-        message: MESSAGE,
+        message: messagePane,
     },
     plain: {
         under: 'margin-top: 18px; spacing: 10px;',
         row: 'spacing: 22px;',
         chip: 'spacing: 8px; padding: 2px 0;',
-        message: 'padding: 2px 0;',
+        message: () => 'padding: 2px 0;',
     },
 };
 
@@ -104,7 +104,7 @@ export function weatherText(info, withPlace) {
 
 export class LockWidgets {
     constructor(cfg) {
-        this.cfg = cfg.lock.widgets;
+        this._read(cfg);
         this._signals = new Signals();
         this._dialogSignals = new Signals();
         this._noteSignals = new Signals();      // the hidden notifications: kept over an error
@@ -228,7 +228,7 @@ export class LockWidgets {
             const msg = new St.Label({
                 name: 'fedora-glass-lock-message',
                 // text-align: a message on two lines stays centred under the clock.
-                style: `${TEXT} font-size: 11.5pt; font-weight: 500; ${style.message} max-width: 520px; text-align: center;`,
+                style: `${TEXT} font-size: 11.5pt; font-weight: 500; ${style.message(this._corner)} max-width: 520px; text-align: center;`,
                 x_align: Clutter.ActorAlign.CENTER,
             });
             // Plain text only: the owner's words are never read as markup.
@@ -355,8 +355,14 @@ export class LockWidgets {
         });
     }
 
-    update(cfg) {
+    _read(cfg) {
         this.cfg = cfg.lock.widgets;
+        // The corners of GNOME's messages, for the owner's: the desktop's with our glass, else its own (16 px).
+        this._corner = cfg.lock.enabled ? cfg.lock.corners?.m : undefined;
+    }
+
+    update(cfg) {
+        this._read(cfg);
         if (this._ended)
             return;
         this._safe(() => {

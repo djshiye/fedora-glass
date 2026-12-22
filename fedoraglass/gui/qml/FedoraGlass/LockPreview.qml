@@ -34,7 +34,10 @@ Item {
     readonly property var at: ({ PROMPT_WIDTH: 400, CARD_SIDE: 28,
                                  PORTRAIT: 144, PORTRAIT_GAP: 14, NAME_LINE: 29, NAME_GAP: 16, FIELD_LINE: 44, CARD_FOOT: 36,
                                  CARD_RADIUS: 36, CLOCK_GAP: 24, PROMPT_AT: 0.56, CLOCK_AT: 0.5,
-                                 UNDER_DATE: 22, UNDER_CHIPS: 12, SLAB_RADIUS: 18, SMOKE: 0.4 })
+                                 UNDER_DATE: 22, UNDER_CHIPS: 12, SMOKE: 0.4 })
+    // The corners of a small pane: the desktop's menus' (LADDER there, its step m). They follow
+    // the Corner roundness slider on the lock screen; the login screen isn't told about it.
+    readonly property int corner: screen === "lock" && glass ? Math.round(16 * Backend.tokens.menu_radius / 18) : 16
     // A small pane of glass (slab there): how white it is at the top and at the bottom, its line
     // all round, and the light on the edge that faces it.
     readonly property var slab: ({ top: 0.14, bottom: 0.08, line: 0.20, light: 0.20 })
@@ -621,7 +624,7 @@ Item {
             const all = 1 - (1 - root.at.SMOKE) * (1 - white), grey = white / all
             return clear ? "transparent" : own ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(grey, grey, grey, all)
         }
-        radius: root.u(root.at.SLAB_RADIUS)
+        radius: root.u(root.corner)
         gradient: Gradient {
             GradientStop { position: 0; color: pane.smoked(root.slab.top) }
             GradientStop { position: 1; color: pane.smoked(root.slab.bottom) }
