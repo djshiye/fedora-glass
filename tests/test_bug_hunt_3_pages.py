@@ -214,7 +214,8 @@ def test_what_a_fold_holds_is_said_whole(qml, speaking, lang, width):
                 if not _shown(fold) or not fold.property("summary"):
                     continue
                 header = next(k for k in fold.childItems() if k.metaObject().indexOfProperty("stacked") >= 0)
-                text = next(t for t in _walk(header) if said(t) == fold.property("summary"))
+                summary = fold.property("summary").replace("\u00a0", " ")      # as said() gives it
+                text = next(t for t in _walk(header) if said(t) == summary)
                 bottom = text.mapToItem(header, 0, 0).y() + text.height()
                 if text.property("truncated") or bottom > header.height():
                     cut.append((page, fold.property("summary"), text.property("truncated"), round(bottom), header.height()))

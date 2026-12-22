@@ -194,7 +194,7 @@ SettingsPage {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
-                text: page.weatherWhy
+                text: Theme.tidy(page.weatherWhy)
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
             }
@@ -424,9 +424,13 @@ SettingsPage {
         },
         // Under the preview, never on it: the clock stands high up there, and nothing covers it.
         // In one line where there is room, else the switches above the buttons.
+        // A switch grows with its words, so each has 12 px beside it (French "Verrouillage"), a little
+        // less where the preview is too narrow for both switches.
         Flow {
+            id: switches
             width: parent.width
             spacing: 12
+            readonly property real tight: screenSeg.visible ? Math.ceil(Math.max(0, screenSeg.roomy + modeSeg.roomy + 13 - width) / 2) : 0
             // Lock screen or login screen, and which moment of the lock screen. As wide with one
             // switch as with both, so the buttons keep their place when you pick Login.
             Row {
@@ -438,7 +442,9 @@ SettingsPage {
                     objectName: "lockPreviewScreen"
                     visible: Backend.loginCardKind === "new"
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 150
+                    readonly property real roomy: Math.max(150, Math.ceil(neededWidth) + 8 * count)
+                    fit: roomy > 150
+                    width: roomy - switches.tight
                     compact: true
                     model: [{ value: "lock", label: qsTr("Lock"), tip: qsTr("The lock screen you see when you come back to your PC") },
                             { value: "login", label: qsTr("Login"), tip: qsTr("The login screen you see after a restart") }]
@@ -461,7 +467,9 @@ SettingsPage {
                     objectName: "lockPreviewMode"
                     visible: preview.screen === "lock"
                     anchors.verticalCenter: parent.verticalCenter
-                    width: screenSeg.visible ? 200 : 230
+                    readonly property real roomy: Math.max(screenSeg.visible ? 200 : 230, Math.ceil(neededWidth) + 8 * count)
+                    fit: neededWidth > 160
+                    width: roomy - switches.tight
                     compact: true
                     model: [{ value: "rest", label: qsTr("Clock"), tip: qsTr("The lock screen as it waits, with the clock and your widgets") },
                             { value: "prompt", label: qsTr("Password"), tip: qsTr("The lock screen once you start typing your password") }]
@@ -504,8 +512,8 @@ SettingsPage {
             width: parent.width
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
-            text: preview.screen === "login" ? qsTr("The login screen changes when you turn it on, and after Apply while it's on.")
-                                             : qsTr("Changes show after Apply, the next time you lock.")
+            text: Theme.tidy(preview.screen === "login" ? qsTr("The login screen changes when you turn it on, and after Apply while it's on.")
+                                                        : qsTr("Changes show after Apply, the next time you lock."))
             color: Theme.textFaint
             font.pixelSize: Theme.fsSmall
         }

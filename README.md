@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/e523a812-8b07-4e61-8f05-ac63be60f7a3
   </tr>
   <tr>
     <td><img src="docs/screenshots/quick-settings.jpg" alt="Quick Settings as glass, with the Glass quick toggle"><br><sub><b>Quick Settings.</b> With a Glass toggle.</sub></td>
-    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen password card as glass over the starfield"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
+    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen over the starfield: a thin clock, and your picture on the edge of a glass card for the password"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
   </tr>
 </table>
 

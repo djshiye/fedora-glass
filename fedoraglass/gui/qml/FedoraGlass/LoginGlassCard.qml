@@ -90,11 +90,11 @@ Card {
                     width: parent.width - 18
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: Backend.glassLoginStatus
+                    text: Theme.tidy(Backend.glassLoginStatus)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: qsTr("Login screen: %1").arg(text)
+                    Accessible.name: qsTr("Login screen: %1").arg(Backend.glassLoginStatus)
                 }
             }
         }
@@ -102,7 +102,7 @@ Card {
         Faint {
             objectName: "loginGlassReplaces"
             visible: Backend.glassLoginReplacesPainted && !root.on && root.settable
-            text: qsTr("Turning this on replaces the glass that is painted on your login screen now.")
+            text: Theme.tidy(qsTr("Turning this on replaces the glass that is painted on your login screen now."))
         }
 
         Flow {
@@ -149,19 +149,19 @@ Card {
 
         Faint {
             objectName: "loginGlassNote"
-            text: Backend.loginGlassNote
+            text: Theme.tidy(Backend.loginGlassNote)
             color: Backend.loginGlassFailed ? Theme.bad : Theme.textFaint
         }
         Faint {
             objectName: "loginSeeNote"
-            text: Backend.glassLoginSeeNote
+            text: Theme.tidy(Backend.glassLoginSeeNote)
         }
         Faint {
             // The buttons use the applied look, never unapplied slider values.
             objectName: "loginGlassBehind"
             visible: Backend.loginGlassBehind && !root.busy && root.settable
-            text: root.on ? qsTr("Apply brings your newest changes to the login screen too.")
-                          : qsTr("It starts with the look you applied last. Apply first to bring your newest changes along.")
+            text: Theme.tidy(root.on ? qsTr("Apply brings your newest changes to the login screen too.")
+                                     : qsTr("It starts with the look you applied last. Apply first to bring your newest changes along."))
         }
 
         Column {
@@ -316,7 +316,7 @@ Card {
                 Faint {
                     objectName: "loginPictureNote"
                     visible: Backend.loginPicture === "wallpaper"
-                    text: qsTr("Your wallpaper is copied to the login screen, where anyone at this PC can see it.")
+                    text: Theme.tidy(qsTr("Your wallpaper is copied to the login screen, where anyone at this PC can see it."))
                 }
             }
         }
@@ -343,7 +343,8 @@ Card {
                             width: parent.width - 15
                             wrapMode: Text.WordWrap
                             textFormat: Text.PlainText
-                            text: parent.modelData
+                            // The command is typed as it stands: it goes to the next line whole.
+                            text: Theme.tidy(parent.modelData).replace(/sudo .+$/, c => c.replace(/ /g, "\u00a0").replace(/-/g, "\u2060-\u2060"))
                             color: Theme.textDim
                             font.pixelSize: Theme.fsSmall
                         }

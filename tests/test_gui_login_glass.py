@@ -22,7 +22,9 @@ from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes b
 
 from fedoraglass.gui import loginlook  # noqa: E402
 from fedoraglass.settings import Settings  # noqa: E402
+from tests.test_bug_hunt_3_pages import LANGS, _page_window, _shown, _walk, speaking  # noqa: E402,F401
 from tests.test_gui_polish import _backend as _qml_backend, _find, _goto, _spin, _window  # noqa: E402
+from tests.words import said  # noqa: E402
 
 _keep: list = []
 
@@ -983,7 +985,7 @@ def test_the_card_while_a_turn_off_is_unfinished(qml, helper):
         _spin(200)
         _goto(win, "lock", 400)
         assert _find(win, "loginGlassCard").property("visible")
-        assert _find(win, "loginGlassStatus").property("text") == "Not fully off yet: Turn off finishes it"
+        assert said(_find(win, "loginGlassStatus")) == "Not fully off yet: Turn off finishes it"
         toggle = _find(win, "loginGlassToggle")
         assert toggle.property("visible") and toggle.property("enabled")
         assert toggle.property("text") == "Turn off"
@@ -997,6 +999,56 @@ def test_the_card_while_a_turn_off_is_unfinished(qml, helper):
         assert _find(win, "loginSafe").property("visible")
     finally:
         _card_state(qml, helper)
+        b.discardChanges()
+        win.close()
+
+
+@pytest.mark.parametrize("width", [1316, 1196])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_switches_under_the_preview_have_room_for_their_words(qml, helper, speaking, lang, width):
+    """Lock and login, Lock or Login: the two shared 150 px. French "Verrouillage" filled its half
+    to the edge and touched "Connexion". Both switches together stay under the preview, also in the
+    narrowest window that has it beside the cards."""
+    speaking(lang)
+    b = _card_state(qml, helper)
+    win = _page_window(qml, "lock", width)
+    try:
+        page = _find(win, "lockPage")
+        side = _find(win, "lockSideScroller")
+        assert not page.property("stacked"), "the preview is beside the cards"
+        for name in ("lockPreviewScreen", "lockPreviewMode"):
+            seg = _find(win, name)
+            assert _shown(seg), name
+            right = seg.mapToItem(side, 0, 0).x() + seg.width()
+            assert right <= side.width() + 0.5, f"{name} ends at {right:.0f} of {side.width():.0f}"
+            parts = [d for d in _walk(seg) if d.metaObject().indexOfProperty("selected") >= 0]
+            assert len(parts) == 2
+            for d in parts:
+                row = next(r for r in d.childItems() if r.metaObject().className().startswith("QQuickRow"))
+                beside = (d.width() - row.width()) / 2
+                assert beside >= 8, f"{said(row.childItems()[-1])}: {beside:.1f} px beside it"
+    finally:
+        b.discardChanges()
+        win.close()
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_way_out_from_a_text_console_is_never_broken(qml, helper, speaking, lang):
+    """How it stays safe, the command to type when the login screen has trouble: in the smallest
+    window it broke at its hyphen, "login-" and "screen off" on two lines."""
+    speaking(lang)
+    b = _card_state(qml, helper)
+    win = _page_window(qml, "lock", 1072)
+    try:
+        _find(win, "loginSafe").setProperty("expanded", True)
+        _spin(400)
+        lines = [t for t in _walk(_find(win, "loginSafe")) if "sudo" in (t.property("text") or "")]
+        assert len(lines) == 1
+        words = lines[0].property("text")
+        command = words[words.index("sudo"):]
+        assert command.replace("\u2060", "").replace("\u00a0", " ") == "sudo fedora-glass login-screen off"
+        assert " " not in command and command.count("\u2060-\u2060") == command.count("-") == 2
+    finally:
         b.discardChanges()
         win.close()
 

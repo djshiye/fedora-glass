@@ -2399,7 +2399,7 @@ msgid "How frosted the glass is. Left shows more of your wallpaper's shapes; rig
 msgstr "Quanto è satinato il vetro. A sinistra si vedono più le forme del tuo sfondo; a destra diventa colore morbido, che mantiene calmo l'orologio su un'immagine movimentata."
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:118
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:466
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:474
 #: fedoraglass/gui/qml/FedoraGlass/LoginGlassCard.qml:220
 msgid "Clock"
 msgstr "Orologio"
@@ -2673,72 +2673,72 @@ msgstr "Rimbalzo"
 msgid "How much the glass gathers itself before it lifts away, like a spring letting go. Left lifts straight off; right gives a small dip first."
 msgstr "Quanto il vetro si raccoglie prima di andarsene, come una molla che si rilascia. A sinistra si alza dritto; a destra prima fa un piccolo affondo."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:443
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:449
 msgid "Lock"
 msgstr "Blocco"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:443
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:449
 msgid "The lock screen you see when you come back to your PC"
 msgstr "La schermata di blocco che vedi quando torni al PC"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:444
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:450
 msgid "Login"
 msgstr "Accesso"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:444
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:450
 msgid "The login screen you see after a restart"
 msgstr "La schermata di accesso che vedi dopo un riavvio"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:447
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:453
 msgid "Which screen"
 msgstr "Quale schermata"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:466
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:474
 msgid "The lock screen as it waits, with the clock and your widgets"
 msgstr "La schermata di blocco in attesa, con l'orologio e i tuoi widget"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:467
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:475
 #: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:559
 msgid "Password"
 msgstr "Password"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:467
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:475
 msgid "The lock screen once you start typing your password"
 msgstr "La schermata di blocco quando inizi a digitare la password"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:470
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:478
 msgid "Preview"
 msgstr "Anteprima"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:481
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:489
 msgid "Play unlock"
 msgstr "Riproduci sblocco"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:485
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:493
 msgid "Shows the unlock animation on the preview, with the time and bounce you picked"
 msgstr "Mostra l'animazione di sblocco nell'anteprima, con la durata e il rimbalzo che hai scelto"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:492
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:500
 msgid "Apply and lock"
 msgstr "Applica e blocca"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:492
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:500
 msgid "Lock now"
 msgstr "Blocca ora"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:496
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:504
 msgid "Applies your changes, then locks your screen so you can see them for real."
 msgstr "Applica le modifiche, poi blocca lo schermo così le vedi dal vivo."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:497
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:505
 msgid "Locks your screen so you can see it for real. Your password unlocks it as usual."
 msgstr "Blocca lo schermo così lo vedi dal vivo. La tua password lo sblocca come al solito."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:507
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:515
 msgid "The login screen changes when you turn it on, and after Apply while it's on."
 msgstr "La schermata di accesso cambia quando la accendi e, finché è accesa, a ogni Applica."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:508
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:516
 msgid "Changes show after Apply, the next time you lock."
 msgstr "Le modifiche si vedono dopo Applica, al prossimo blocco."
 

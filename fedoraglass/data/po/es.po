@@ -2399,7 +2399,7 @@ msgid "How frosted the glass is. Left shows more of your wallpaper's shapes; rig
 msgstr "Cuán esmerilado es el cristal. A la izquierda muestra más las formas de tu fondo; a la derecha lo convierte en color suave, lo que mantiene el reloj tranquilo sobre una imagen cargada."
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:118
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:466
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:474
 #: fedoraglass/gui/qml/FedoraGlass/LoginGlassCard.qml:220
 msgid "Clock"
 msgstr "Reloj"
@@ -2673,72 +2673,72 @@ msgstr "Rebote"
 msgid "How much the glass gathers itself before it lifts away, like a spring letting go. Left lifts straight off; right gives a small dip first."
 msgstr "Cuánto se recoge el cristal antes de levantarse, como un resorte que se suelta. A la izquierda se levanta directo; a la derecha hace antes una pequeña caída."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:443
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:449
 msgid "Lock"
 msgstr "Bloqueo"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:443
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:449
 msgid "The lock screen you see when you come back to your PC"
 msgstr "La pantalla de bloqueo que ves al volver a tu PC"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:444
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:450
 msgid "Login"
 msgstr "Inicio"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:444
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:450
 msgid "The login screen you see after a restart"
 msgstr "La pantalla de inicio de sesión que ves después de reiniciar"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:447
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:453
 msgid "Which screen"
 msgstr "Qué pantalla"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:466
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:474
 msgid "The lock screen as it waits, with the clock and your widgets"
 msgstr "La pantalla de bloqueo en espera, con el reloj y tus widgets"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:467
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:475
 #: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:559
 msgid "Password"
 msgstr "Contraseña"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:467
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:475
 msgid "The lock screen once you start typing your password"
 msgstr "La pantalla de bloqueo una vez que empiezas a escribir tu contraseña"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:470
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:478
 msgid "Preview"
 msgstr "Vista previa"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:481
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:489
 msgid "Play unlock"
 msgstr "Probar desbloqueo"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:485
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:493
 msgid "Shows the unlock animation on the preview, with the time and bounce you picked"
 msgstr "Muestra la animación de desbloqueo en la vista previa, con el tiempo y el rebote que elegiste"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:492
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:500
 msgid "Apply and lock"
 msgstr "Aplicar y bloquear"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:492
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:500
 msgid "Lock now"
 msgstr "Bloquear ahora"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:496
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:504
 msgid "Applies your changes, then locks your screen so you can see them for real."
 msgstr "Aplica tus cambios y luego bloquea la pantalla para que los veas de verdad."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:497
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:505
 msgid "Locks your screen so you can see it for real. Your password unlocks it as usual."
 msgstr "Bloquea la pantalla para que la veas de verdad. Tu contraseña la desbloquea como siempre."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:507
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:515
 msgid "The login screen changes when you turn it on, and after Apply while it's on."
 msgstr "La pantalla de inicio de sesión cambia al activarla y, mientras esté activada, con cada Aplicar."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:508
+#: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:516
 msgid "Changes show after Apply, the next time you lock."
 msgstr "Los cambios se verán tras Aplicar, la próxima vez que bloquees."
 
