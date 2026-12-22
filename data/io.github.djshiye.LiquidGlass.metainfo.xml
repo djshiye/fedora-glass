@@ -131,6 +131,13 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.9.0" date="2026-12-22">
+      <description>
+        <p>New: menus, lists and tooltips in GNOME apps are real glass, like the desktop's own menus. Apps that can't ask for it keep solid menus, and while the glass is paused or switched off the menus are solid.</p>
+        <p>New: pick a look straight from Quick Settings. A click applies it.</p>
+        <p>Windows in the background show the windows behind them instead of the bare wallpaper, Slack and VS Code get four round corners, and the look tiles in the app show each look's real glass at full size.</p>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-22">
       <description>
         <p>New: a calm login and lock screen with your wallpaper softly blurred, a thin clock over the date and your picture half out of a card of real glass. The picture is no longer a grey disc, and the card glides when Space opens the password field.</p>
