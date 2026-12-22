@@ -1,0 +1,238 @@
+"""The settings app on real glass: its fills turn into veils once the extension has put glass behind
+the window, its buttons and cards are the desktop's own (render/buttons.py through Face.qml), what
+floats in it hides what it covers, and the Glass page has a card to pick the button style."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+pytest.importorskip("PySide6.QtGui")
+pytest.importorskip("PySide6.QtQuick")
+from PySide6.QtQuick import QQuickWindow  # noqa: F401 - the window comes back as a QQuickWindow
+
+from fedoraglass.settings import BUTTON_STYLES, PRESETS, Settings, apply_preset
+from tests.test_gui_redesign import _find, _spin, _window
+
+QML = Path(__file__).resolve().parent.parent / "fedoraglass/gui/qml/FedoraGlass"
+STATES = ("rest", "hover", "press", "off")
+# A uniform named after one of GLSL's own functions compiles, but its value never arrives: `dot`
+# did that, and every button in the app had jagged corners.
+GLSL_FUNCTIONS = {"abs", "ceil", "clamp", "cross", "degrees", "distance", "dot", "exp", "floor", "fract", "length",
+                  "log", "max", "min", "mix", "mod", "normalize", "pow", "radians", "reflect", "refract", "sign",
+                  "smoothstep", "sqrt", "step", "texture"}
+
+
+def _backend(qml):
+    return qml.singletonInstance("FedoraGlass.Core", "Backend")
+
+
+def _theme(qml):
+    return qml.singletonInstance("FedoraGlass", "Theme")
+
+
+@pytest.fixture
+def backend(qml):
+    """The app's backend, with the settings and the glass put back afterwards."""
+    b = _backend(qml)
+    before, saved = b._s, b._saved
+    yield b
+    b._s, b._saved = before, saved
+    _glass(b, False)
+    b._changed()
+    b._rebuild_ui_look()
+
+
+def _glass(b, on: bool) -> None:
+    b._window_glass = on
+    b.windowGlassChanged.emit()
+
+
+# ---- the face of a button --------------------------------------------------------------
+def _uniforms(frag: str) -> list[str]:
+    block = re.search(r"uniform buf \{(.*?)\};", frag, re.S).group(1)
+    return re.findall(r"^\s*\w+ (\w+);", block, re.M)
+
+
+def test_every_number_the_face_shader_takes_is_handed_to_it():
+    names = _uniforms((QML / "shaders/face.frag").read_text())
+    assert len(names) > 8
+    qml_text = (QML / "Face.qml").read_text()
+    for name in names:
+        assert name not in GLSL_FUNCTIONS, name
+        if not name.startswith("qt_"):
+            assert re.search(rf"^    property \w+ {name}:", qml_text, re.M), name
+
+
+def test_the_compiled_face_shader_is_up_to_date(tmp_path):
+    """face.frag.qsb is what the app loads: it must be built from face.frag as it is now."""
+    qsb = next((p for p in (Path("/opt/qsbv/lib/python3.12/site-packages/PySide6/qsb"), Path("/opt/qtv/bin/pyside6-qsb"))
+                if p.exists()), None) or shutil.which("pyside6-qsb")
+    if not qsb:
+        pytest.skip("needs Qt's qsb")
+    out = tmp_path / "face.frag.qsb"
+    subprocess.run([str(qsb), "--qt6", "-o", str(out), str(QML / "shaders/face.frag")], check=True,
+                   capture_output=True, env={"LC_ALL": "C.UTF-8", "PATH": "/usr/bin:/bin"})
+    assert out.read_bytes() == (QML / "shaders/face.frag.qsb").read_bytes(), \
+        "rebuild face.frag.qsb: qsb --qt6 -o face.frag.qsb face.frag"
+
+
+def test_the_app_draws_every_state_of_a_button_from_the_desktops_table(backend):
+    look = backend.uiButtons
+    for name in (on + s for on in ("", "on_", "red_") for s in STATES):
+        assert set(look[name]) == {"top", "bottom", "light"}, name
+    for name in ("edge", "on_edge", "red_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light"):
+        assert re.fullmatch(r"#[0-9a-f]{8}", look[name]), name
+    assert len(look["light_at"]) == 3
+    for faces in (backend.menuFaces, backend.buttonFaces):
+        assert list(faces) == list(BUTTON_STYLES)
+
+
+def test_the_apps_own_buttons_follow_the_style_picked(backend):
+    seen = {}
+    for style in BUTTON_STYLES:
+        backend.buttonStyle = style
+        seen[style] = (backend.uiButtons["rest"]["light"], backend.uiButtons["on_rest"]["light"])
+    assert len(set(seen.values())) == 3
+    assert seen["flat"] == ("#00000000", "#00000000") or all(v.startswith("#00") for v in seen["flat"])
+
+
+# ---- real glass behind the window --------------------------------------------------------
+def test_the_window_is_as_solid_as_other_apps_windows_and_never_too_thin_to_read(backend):
+    from fedoraglass.gui.backend import LEAST_PAGE, LEAST_SIDE
+    for name in PRESETS:
+        backend._saved = apply_preset(Settings(), name)
+        backend._rebuild_ui_look()
+        veil = backend.windowVeil
+        assert veil["side"] >= LEAST_SIDE[backend.uiDark] and veil["page"] >= LEAST_PAGE[backend.uiDark], name
+        assert veil["side"] <= veil["page"] <= 1, name
+
+
+def test_the_painted_backdrop_gives_way_to_real_glass_and_comes_back(qml, backend):
+    win = _window(qml)
+    try:
+        win.show()
+        _spin(200)
+        veils, backdrop = _find(win, "veils"), _find(win, "backdrop")
+        assert backdrop.isVisible() and not veils.isVisible(), "without the extension's glass the window is solid"
+        _glass(backend, True)
+        _spin(450)
+        assert veils.isVisible() and veils.opacity() == 1 and not backdrop.isVisible()
+        assert 0 < _theme(qml).property("veilSide").alphaF() < _theme(qml).property("veilPage").alphaF() < 1
+        _glass(backend, False)
+        _spin(450)
+        assert backdrop.isVisible() and backdrop.opacity() == 1 and not veils.isVisible()
+    finally:
+        win.close()
+
+
+def test_what_floats_in_the_window_is_solid(qml, backend):
+    """The window may be see-through itself: a list, a sheet or a message in it must not be."""
+    theme = _theme(qml)
+    assert theme.property("sheet").alpha() == 255
+    assert theme.property("base").alpha() == 255
+    text = (QML / "PopupGlass.qml").read_text()
+    assert re.search(r"visible: root\.glassy && Theme\.glass\n\s+radius: root\.radius\n\s+color: Theme\.base", text)
+
+
+def test_an_open_sheet_dims_the_window_and_not_its_shadow(qml, backend):
+    win = _window(qml)
+    try:
+        win.show()
+        _spin(150)
+        theme = _theme(qml)
+        assert theme.property("windowMargin") == win.property("margin") == 18
+        assert theme.property("windowRadius") == win.property("cornerRadius") == 24
+        win.setProperty("startSheet", "welcome")
+        _spin(400)
+        todo, dims = [win.contentItem()], []
+        while todo:
+            it = todo.pop()
+            todo.extend(it.childItems())
+            if it.property("radius") == 24 and it.metaObject().className().startswith("QQuickRectangle") and it.width() == win.width() - 36:
+                c = it.property("color")
+                if 0 < c.alphaF() < 0.6 and it.isVisible() and c.lightnessF() < 0.3:
+                    dims.append(it)
+        assert dims and all(d.mapToScene(d.boundingRect().topLeft()).x() == 18 for d in dims)
+    finally:
+        win.close()
+
+
+# ---- picking the style ---------------------------------------------------------------------
+def test_the_glass_page_has_a_card_for_the_button_style(qml, backend):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    backend.buttonStyle = "soft"
+    win = _window(qml)
+    try:
+        win.setProperty("page", "glass")
+        win.show()
+        win.requestActivate()
+        _spin(300)
+        tiles = {s: _find(win, "buttonStyle_" + s) for s in BUTTON_STYLES}
+        assert all(tiles.values())
+        assert [s for s in BUTTON_STYLES if tiles[s].property("selected")] == ["soft"]
+        for style in ("shiny", "flat", "soft"):
+            tiles[style].clicked.emit()
+            _spin(40)
+            assert backend.buttonStyle == style
+            assert [s for s in BUTTON_STYLES if tiles[s].property("selected")] == [style]
+        # One Tab stop for the three: the arrows walk them, Space picks.
+        tiles["soft"].forceActiveFocus(Qt.TabFocusReason)
+        QTest.keyClick(win, Qt.Key_Right)
+        _spin(40)
+        assert win.activeFocusItem() == tiles["shiny"]
+        QTest.keyClick(win, Qt.Key_Space)
+        _spin(40)
+        assert backend.buttonStyle == "shiny"
+        assert backend.dirty
+    finally:
+        win.close()
+
+
+def test_the_preview_shows_the_menu_whose_buttons_change(qml, backend):
+    win = _window(qml)
+    try:
+        win.setProperty("page", "glass")
+        win.show()
+        _spin(250)
+        preview = _find(win, "preview")
+        preview.setProperty("scene", "desktop")
+        _find(win, "buttonStyle_flat").clicked.emit()
+        _spin(40)
+        assert preview.property("scene") == "quicksettings"
+    finally:
+        win.close()
+
+
+# ---- small things that must stay readable ----------------------------------------------------
+def test_the_check_on_a_colour_stands_out(qml):
+    """White on GNOME's yellow could hardly be seen: from there on the check is dark."""
+    from PySide6.QtCore import QByteArray, QUrl
+    from PySide6.QtQml import QQmlComponent
+
+    from fedoraglass.color import Color
+    from fedoraglass.settings import GNOME_ACCENTS
+    src = QByteArray(b"import FedoraGlass\nSwatch { selected: true }")
+    comp = QQmlComponent(qml)
+    comp.setData(src, QUrl())
+    sw = comp.create()
+    assert sw is not None, comp.errorString()
+    for name, hexa in GNOME_ACCENTS.items():
+        sw.setProperty("swatch", hexa)
+        ink = Color.hex("#1a1b20") if sw.property("_bright") > 0.29 else Color.hex("#ffffff")
+        assert ink.contrast(Color.hex(hexa)) >= 3.2, name
+
+
+def test_file_names_are_in_a_fixed_width_font_everywhere(qml, backend):
+    from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
+    fam = backend.monoFont
+    assert _theme(qml).property("mono") == fam
+    if QFontInfo(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)).fixedPitch():
+        assert fam == "Adwaita Mono" or QFontInfo(QFont(fam)).fixedPitch()

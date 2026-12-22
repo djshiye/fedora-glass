@@ -368,4 +368,5 @@ def test_the_new_texts_promise_no_more_than_happens():
     root = Path(__file__).resolve().parents[1]
     assert "straight\n" not in (root / "README.md").read_text()
     welcome = (root / "fedoraglass/gui/qml/FedoraGlass/WelcomeSheet.qml").read_text()
-    assert "Apps you open from now on have it at once." in welcome
+    # An app takes the look when it is opened, open ones too: neither "at once" nor by themselves.
+    assert "Apps take the look when you open them, the glass after one log out." in welcome
