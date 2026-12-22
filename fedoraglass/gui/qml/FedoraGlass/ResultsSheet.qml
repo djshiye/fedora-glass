@@ -147,7 +147,7 @@ Sheet {
                         anchors.centerIn: parent
                         spacing: 6
                         Icon { name: m.icon; size: 14; color: m.color; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: m.chip.arg(sheet.count(modelData)); color: m.color; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: m.chip.arg(sheet.count(modelData)); color: m.color; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
             }
@@ -242,7 +242,7 @@ Sheet {
                                 wrapMode: TextEdit.Wrap
                                 color: row.modelData.status === "failed" ? Theme.bad : Theme.textDim
                                 selectionColor: Theme.alpha(Theme.accent, 0.4)
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsSmall
                             }
                         }
                         Text {
@@ -253,7 +253,7 @@ Sheet {
                             textFormat: Text.PlainText
                             text: row.m.label
                             color: row.m.color
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsSmall
                             font.weight: Font.DemiBold
                         }
                     }

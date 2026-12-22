@@ -64,6 +64,15 @@ Item {
         border.color: Theme.borderHi
     }
 
+    // The window may be see-through itself: what floats in it lies on a solid base, so the text
+    // under it can't show through.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 0.5
+        visible: root.glassy && Theme.glass
+        radius: root.radius
+        color: Theme.base
+    }
     GlassSurface {
         id: glass
         anchors.fill: parent

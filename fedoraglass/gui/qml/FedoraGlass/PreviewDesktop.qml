@@ -414,6 +414,34 @@ Item {
         strokeWidth: Math.max(0.9, root.u(1.7))
         color: root.fg
     }
+    // A button on the glass of GNOME's menus, in the style picked (render/buttons.py); without the
+    // Shell part GNOME's own flat one.
+    component ShellButton: Item {
+        id: sb
+        property bool on: false
+        property real radius: height / 2
+        property color plain: root.withAlpha(root.adw.fg, 0.1)
+        property bool raised: true          // false: a card's edge and fill (a message), not a button's
+        Face {
+            anchors.fill: parent
+            visible: root.shellThemed
+            animated: false
+            radius: sb.radius
+            buttons: Backend.menuFaces[Backend.buttonStyle]
+            k: Math.max(0.6, root.s)
+            face: sb.on ? "on_rest" : "rest"
+            high: sb.raised ? look.top : root.t.card
+            low: sb.raised ? look.bottom : root.t.card
+            light: sb.raised ? look.light : buttons.card_light
+            edge: sb.on ? buttons.on_edge : sb.raised ? buttons.edge : buttons.card_edge
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: !root.shellThemed
+            radius: sb.radius
+            color: sb.on ? (root.t.accent || "#3584e4") : sb.plain
+        }
+    }
     component Circle: Rectangle {
         property real d: root.u(28)
         width: d
@@ -1120,10 +1148,10 @@ Item {
             spacing: root.u(10)
             Repeater {
                 model: ["lock", "refresh", "power"]
-                delegate: Circle {
+                delegate: ShellButton {
                     required property string modelData
-                    d: root.u(40)
-                    color: root.t.card || "transparent"
+                    width: root.u(40); height: width
+                    plain: root.t.card || "transparent"
                     Sym { anchors.centerIn: parent; name: modelData }
                 }
             }
@@ -1151,15 +1179,13 @@ Item {
 
         readonly property real pad: root.u(22)
         readonly property color fgQ: root.shellThemed ? root.fg : root.adw.fg
-        readonly property color pill: root.shellThemed ? (root.t.card || "transparent") : root.withAlpha(root.adw.fg, 0.1)
 
         Row {       // battery, screenshot, settings, lock, power
             x: qs.pad; y: qs.pad
             width: qs.width - 2 * qs.pad
             spacing: root.u(10)
-            Rectangle {
-                width: root.u(92); height: root.u(40); radius: height / 2
-                color: qs.pill
+            ShellButton {
+                width: root.u(92); height: root.u(40)
                 Row {
                     anchors.centerIn: parent; spacing: root.u(6)
                     Sym { name: "battery"; color: qs.fgQ; anchors.verticalCenter: parent.verticalCenter }
@@ -1169,10 +1195,9 @@ Item {
             Item { width: parent.width - root.u(92) - 4 * root.u(40) - 4 * root.u(10); height: 1 }
             Repeater {
                 model: ["picture", "gear", "lock", "power"]
-                delegate: Circle {
+                delegate: ShellButton {
                     required property string modelData
-                    d: root.u(40)
-                    color: qs.pill
+                    width: root.u(40); height: width
                     Sym { anchors.centerIn: parent; name: modelData; color: qs.fgQ }
                 }
             }
@@ -1208,11 +1233,10 @@ Item {
                 model: [["wifi", qsTr("Wi-Fi"), qsTr("Home", "wifi network"), true], ["bluetooth", qsTr("Bluetooth"), qsTr("Off"), false],
                         ["sparkle", qsTr("Power Mode"), qsTr("Balanced", "power mode"), false], ["moon", qsTr("Night Light"), "", true],
                         ["auto", qsTr("Dark Style"), "", root.dark], ["bell", qsTr("Do Not Disturb"), "", false]]
-                delegate: Rectangle {
+                delegate: ShellButton {
                     required property var modelData
                     width: (qs.width - 2 * qs.pad - root.u(12)) / 2; height: root.u(58)
-                    radius: height / 2
-                    color: modelData[3] ? (root.t.accent || "#3584e4") : qs.pill
+                    on: modelData[3]
                     readonly property color ink: modelData[3] ? (root.t.accent_fg || "white") : qs.fgQ
                     Row {
                         x: root.u(18); anchors.verticalCenter: parent.verticalCenter
@@ -1251,7 +1275,6 @@ Item {
         readonly property real pad: root.u(22)
         readonly property real split: root.u(400)
         readonly property color fgC: root.shellThemed ? root.fg : root.adw.fg
-        readonly property color card: root.shellThemed ? (root.t.card || "transparent") : root.withAlpha(root.adw.fg, 0.08)
         readonly property var today: root.now
 
         Column {    // notifications
@@ -1261,11 +1284,12 @@ Item {
             Repeater {
                 model: [[qsTr("Files"), "org.gnome.Nautilus", qsTr("Copied 12 photos to Pictures"), qsTr("2 min")],
                         [qsTr("Software"), "org.gnome.Software", qsTr("3 updates are ready to install"), qsTr("1 h")]]
-                delegate: Rectangle {
+                delegate: ShellButton {
                     required property var modelData
                     width: parent.width; height: root.u(86)
                     radius: root.rS
-                    color: cal.card
+                    raised: false
+                    plain: root.withAlpha(root.adw.fg, 0.08)
                     Row {
                         x: root.u(14); y: root.u(14)
                         spacing: root.u(12)
@@ -1287,9 +1311,8 @@ Item {
         Row {
             x: cal.pad; anchors.bottom: parent.bottom; anchors.bottomMargin: cal.pad
             spacing: root.u(10)
-            Rectangle {
-                width: root.u(150); height: root.u(36); radius: height / 2
-                color: cal.card
+            ShellButton {
+                width: root.u(150); height: root.u(36)
                 Label { anchors.centerIn: parent; text: qsTr("Do Not Disturb"); color: cal.fgC; font.pixelSize: root.u(13) }
             }
         }
@@ -1315,10 +1338,11 @@ Item {
                         readonly property int day: index - parent.lead + 1
                         readonly property bool isToday: day === cal.today.getDate()
                         width: parent.cell; height: root.u(36)
-                        Circle {
-                            anchors.centerIn: parent; d: root.u(32)
+                        ShellButton {
+                            anchors.centerIn: parent
+                            width: root.u(32); height: width
                             visible: parent.isToday
-                            color: root.t.accent || "#3584e4"
+                            on: true
                         }
                         Label {
                             anchors.centerIn: parent

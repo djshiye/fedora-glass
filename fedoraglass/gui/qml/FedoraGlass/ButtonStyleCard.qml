@@ -1,0 +1,179 @@
+import QtQuick
+import QtQuick.Controls.Basic as C
+import QtQuick.Effects
+import FedoraGlass.Core
+import "roving.js" as Roving
+
+// How buttons catch the light: the three styles side by side, each drawn with the numbers the
+// desktop uses (Backend.menuFaces), on the glass of GNOME's menus. Pointing at a style or
+// pressing it shows how its buttons answer.
+Card {
+    id: root
+    objectName: "buttonStyleCard"
+    height: implicitHeight
+    readonly property var styles: [
+        { id: "soft", name: qsTr("Softer glass"), note: qsTr("A thin light on the edge") },
+        { id: "shiny", name: qsTr("Shiny"), note: qsTr("A bright line, the look so far") },
+        { id: "flat", name: qsTr("Flat"), note: qsTr("One even colour, no light") }
+    ]
+
+    Column {
+        width: parent.width
+        spacing: 14
+        SectionTitle {
+            text: qsTr("Buttons")
+            caption: qsTr("How they catch the light, in GNOME's menus and in your apps.")
+            resetKeys: ["button_style"]
+        }
+        Row {
+            id: row
+            objectName: "buttonStyles"
+            width: parent.width
+            spacing: 10
+            Accessible.role: Accessible.Grouping
+            Accessible.name: qsTr("Buttons")
+            Repeater {
+                model: root.styles
+                delegate: C.AbstractButton {
+                    id: tile
+                    required property var modelData
+                    required property int index
+                    readonly property bool selected: Backend.buttonStyle === modelData.id
+                    // One Tab stop for the three; the arrow keys walk them (roving.js).
+                    property Item rovingGroup: row
+                    readonly property bool _groupFocused: Window.activeFocusItem !== null
+                                                          && Window.activeFocusItem.rovingGroup === rovingGroup
+                    focusPolicy: activeFocus || (selected && !_groupFocused) ? Qt.StrongFocus : Qt.ClickFocus
+                    Keys.onPressed: (e) => { if (Roving.handleKey(tile, e)) e.accepted = true }
+                    objectName: "buttonStyle_" + modelData.id
+                    width: (row.width - (root.styles.length - 1) * row.spacing) / root.styles.length
+                    height: words.y + words.height + 12
+                    hoverEnabled: true
+                    text: modelData.name
+                    Accessible.name: modelData.name
+                    Accessible.description: modelData.note
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checkable: true
+                    Accessible.checked: selected
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    onClicked: {
+                        Backend.buttonStyle = modelData.id
+                        if (Theme.preview && Theme.preview.scene === "desktop") Theme.preview.scene = "quicksettings"
+                    }
+
+                    background: Rectangle {
+                        radius: Theme.rM - 2
+                        color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.22 : 0.10)
+                               : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.surface
+                        border.width: tile.selected ? 1.5 : 1
+                        border.color: tile.selected ? Theme.accentLine : Theme.border
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        FocusRing { target: tile; radius: Theme.rM + 1 }
+                    }
+                    contentItem: Item {
+                        Item {
+                            id: thumb
+                            x: 8; y: 8
+                            width: parent.width - 16
+                            height: 108
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: thumbShape
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1.0
+                            }
+                            Rectangle {     // without a wallpaper picture: a soft night sky
+                                anchors.fill: parent
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0; color: "#33296f" }
+                                    GradientStop { position: 0.55; color: "#161a35" }
+                                    GradientStop { position: 1; color: "#43215a" }
+                                }
+                            }
+                            Image {
+                                id: wall
+                                anchors.fill: parent
+                                source: Backend.wallpaper
+                                sourceSize.width: 200
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                visible: false
+                            }
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: wall
+                                visible: wall.status === Image.Ready
+                                blurEnabled: true
+                                blurMax: 32
+                                blur: 1
+                                autoPaddingEnabled: false
+                            }
+                            Rectangle {     // the menus' own fill, a little clearer so the wallpaper shows
+                                anchors.fill: parent
+                                color: Theme.alpha(Backend.tokens.popover, Backend.previewDark ? 0.55 : 0.70)
+                            }
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 9
+                                Repeater {
+                                    model: [{ on: true, icon: "wifi", label: qsTr("On") }, { on: false, icon: "moon", label: qsTr("Off") }]
+                                    delegate: Face {
+                                        id: pill
+                                        required property var modelData
+                                        readonly property color ink: modelData.on ? Backend.tokens.accent_fg : Backend.tokens.fg
+                                        width: Math.min(148, thumb.width - 24)
+                                        height: 38
+                                        radius: height / 2
+                                        buttons: Backend.menuFaces[tile.modelData.id]
+                                        face: (modelData.on ? "on_" : "") + (tile.down ? "press" : tile.hovered ? "hover" : "rest")
+                                        Row {
+                                            x: 14
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 10
+                                            Icon { name: pill.modelData.icon; size: 16; strokeWidth: 2; color: pill.ink; anchors.verticalCenter: parent.verticalCenter }
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                textFormat: Text.PlainText
+                                                text: pill.modelData.label
+                                                color: pill.ink
+                                                font.pixelSize: Theme.fsSmall
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle { id: thumbShape; visible: false; layer.enabled: true; width: thumb.width; height: thumb.height; radius: 9 }
+                        Column {
+                            id: words
+                            x: 12
+                            y: thumb.y + thumb.height + 9
+                            width: parent.width - 24
+                            spacing: 1
+                            Text {
+                                width: parent.width
+                                textFormat: Text.PlainText
+                                text: tile.modelData.name
+                                elide: Text.ElideRight
+                                color: Theme.text
+                                font.pixelSize: Theme.fsBody
+                                font.weight: tile.selected ? Font.DemiBold : Font.Medium
+                            }
+                            Text {
+                                width: parent.width
+                                textFormat: Text.PlainText
+                                text: tile.modelData.note
+                                wrapMode: Text.WordWrap
+                                color: Theme.textDim
+                                font.pixelSize: Theme.fsSmall
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

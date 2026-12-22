@@ -87,7 +87,7 @@ Card {
             text: qsTr("The temperatures below take effect once Frost with the weather is on.")
             wrapMode: Text.WordWrap
             color: Theme.textDim
-            font.pixelSize: Theme.fsSmall + 1
+            font.pixelSize: Theme.fsSmall
         }
 
         // What it does now on the desktop, and the way to GNOME Weather when it needs a place.
@@ -114,7 +114,7 @@ Card {
                     text: card.status
                     wrapMode: Text.WordWrap
                     color: Theme.textDim
-                    font.pixelSize: Theme.fsSmall + 1
+                    font.pixelSize: Theme.fsSmall
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -147,7 +147,7 @@ Card {
                 id: tryLabel
                 text: qsTr("Try in the preview")
                 color: Theme.textDim
-                font.pixelSize: Theme.fsSmall + 1
+                font.pixelSize: Theme.fsSmall
                 font.weight: Font.Medium
                 anchors.verticalCenter: parent.verticalCenter
             }

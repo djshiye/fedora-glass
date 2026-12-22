@@ -114,7 +114,7 @@ FocusScope {
         radius: Theme.rS + 3
         color: "transparent"
         border.width: 2
-        border.color: Theme.alpha(Theme.accent, 0.85)
+        border.color: Theme.ring
         opacity: root.activeFocus && !root._byMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     }

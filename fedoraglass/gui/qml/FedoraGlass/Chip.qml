@@ -32,19 +32,14 @@ C.AbstractButton {
         text: control.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        color: control.selected ? Theme.accentText : Theme.text
-        font.pixelSize: 13
+        color: control.selected ? Theme.accentFg : Theme.text
+        font.pixelSize: Theme.fsSmall
         font.weight: control.selected ? Font.DemiBold : Font.Medium
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
-    background: Rectangle {
+    background: Face {
         radius: height / 2
-        color: control.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.22 : 0.14)
-               : control.down ? Theme.wellHi : control.hovered ? Theme.surfaceHi : Theme.well
-        border.width: 1
-        border.color: control.selected ? Theme.alpha(Theme.accent, 0.65) : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
-        Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+        face: (control.selected ? "on_" : "") + (control.down ? "press" : control.hovered ? "hover" : "rest")
         FocusRing { target: control; radius: height / 2 }
     }
 }

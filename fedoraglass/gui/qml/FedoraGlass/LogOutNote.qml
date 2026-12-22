@@ -24,7 +24,7 @@ Rectangle {
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
         color: Theme.text
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsSmall
         lineHeight: 1.15
     }
 }

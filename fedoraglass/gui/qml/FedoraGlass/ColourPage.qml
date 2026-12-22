@@ -104,7 +104,7 @@ SettingsPage {
                             text: Backend.tint.toUpperCase()
                             color: Theme.textDim
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsSmall
                         }
                     }
                     ColorPicker {
@@ -147,7 +147,7 @@ SettingsPage {
                     text: parent.note
                     wrapMode: Text.WordWrap
                     color: Theme.textDim
-                    font.pixelSize: Theme.fsSmall + 1
+                    font.pixelSize: Theme.fsSmall
                 }
             }
             LabeledSlider {

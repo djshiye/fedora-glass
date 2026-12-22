@@ -101,7 +101,7 @@ Item {
                 textFormat: Text.PlainText
                 text: row.item.summary || ""
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
                 lineHeight: 1.1
             }
@@ -112,7 +112,7 @@ Item {
                 textFormat: Text.PlainText
                 text: qsTr("Installed since your last Apply. Press Apply to give it your look.")
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
             Text {
@@ -121,7 +121,7 @@ Item {
                 width: parent.width
                 text: qsTr("Off until you turn it on.")
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
             TextEdit {      // often an install command: selectable
@@ -132,7 +132,7 @@ Item {
                 selectByMouse: true
                 color: Theme.textDim     // not installed is not a problem: no warning colour
                 selectionColor: Theme.alpha(Theme.accent, 0.4)
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: TextEdit.Wrap
             }
             C.AbstractButton {
@@ -160,7 +160,7 @@ Item {
                         text: row.notesOpen ? (row.notes.length === 1 ? qsTr("Hide 1 note") : qsTr("Hide %1 notes").arg(row.notes.length))
                                             : (row.notes.length === 1 ? qsTr("1 note") : qsTr("%1 notes").arg(row.notes.length))
                         color: Theme.accentText
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         font.weight: Font.Medium
                     }
                 }
@@ -194,7 +194,7 @@ Item {
                             color: Theme.text
                             selectionColor: Theme.alpha(Theme.accent, 0.4)
                             selectedTextColor: Theme.text
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsSmall
                         }
                     }
                 }

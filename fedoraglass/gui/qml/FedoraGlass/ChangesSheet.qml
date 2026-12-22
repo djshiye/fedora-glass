@@ -86,7 +86,7 @@ Sheet {
                         textFormat: Text.PlainText
                         text: pg.modelData.label
                         color: Theme.textDim
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.2
                     }
@@ -219,7 +219,7 @@ Sheet {
                         width: Math.max(0, Math.min(implicitWidth, detailsHead.width - x - 8))
                         elide: Text.ElideRight
                         color: Theme.textFaint
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsSmall
                     }
                 }
             }
@@ -265,7 +265,7 @@ Sheet {
                                 textFormat: Text.PlainText
                                 text: grp.n === 0 ? qsTr("nothing to change") : grp.n === 1 ? qsTr("1 change") : qsTr("%1 changes").arg(grp.n)
                                 color: Theme.textFaint
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsSmall
                             }
                         }
                     }
@@ -317,7 +317,7 @@ Sheet {
                                         maximumLineCount: act.full ? 1000 : 2
                                         elide: Text.ElideRight
                                         font.family: Theme.mono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsSmall
                                     }
                                     TapHandler { enabled: line.truncated || act.full; onTapped: act.full = !act.full }
                                     HoverHandler { enabled: line.truncated || act.full; cursorShape: Qt.PointingHandCursor }

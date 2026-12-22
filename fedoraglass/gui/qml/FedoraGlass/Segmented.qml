@@ -80,18 +80,16 @@ FocusScope {
         width: root.segWidths[Math.max(0, root.currentIndex)] || 0
         height: root.height - 6
         radius: height / 2
-        color: root._dark ? Qt.rgba(1, 1, 1, 0.18) : "white"
-        border.width: 1
-        border.color: root._dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.06)
+        color: "transparent"
         Behavior on x { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
         Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-        Rectangle {
+        Face {
             anchors.fill: parent
-            anchors.margins: 1
             radius: height / 2
-            color: "transparent"
-            border.width: 1
-            border.color: root._dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 1)
+            high: root._dark ? Qt.rgba(1, 1, 1, 0.20) : "white"
+            low: root._dark ? Qt.rgba(1, 1, 1, 0.20) : "white"
+            light: Theme.buttons.rest.light
+            edge: Theme.buttons.edge
         }
     }
 
@@ -148,7 +146,7 @@ FocusScope {
         radius: height / 2
         color: "transparent"
         border.width: 2
-        border.color: Theme.alpha(Theme.accent, 0.85)
+        border.color: Theme.ring
         opacity: root.activeFocus && !root._byMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     }

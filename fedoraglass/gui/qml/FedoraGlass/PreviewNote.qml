@@ -11,5 +11,5 @@ Text {
           : qsTr("The preview changes as you move things. Your desktop changes when you press Apply.")
     wrapMode: Text.WordWrap
     color: Theme.textFaint
-    font.pixelSize: Theme.fsSmall + 1
+    font.pixelSize: Theme.fsSmall
 }

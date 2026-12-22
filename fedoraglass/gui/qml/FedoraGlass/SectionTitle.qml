@@ -54,7 +54,7 @@ Column {
         text: root.caption
         wrapMode: Text.WordWrap
         color: Theme.textDim
-        font.pixelSize: Theme.fsSmall + 1
+        font.pixelSize: Theme.fsSmall
         lineHeight: 1.1
     }
 }

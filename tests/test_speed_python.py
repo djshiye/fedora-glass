@@ -138,7 +138,7 @@ def test_the_palette_handed_out_again_is_the_one_derived(dark):
     for s in (Settings(frost=0.2), Settings(frost=0.9, accent="#e62d42"), Settings(tint="#ff8800")):
         t = palette.build(s, dark=dark)
         args = (t.dark, t.parts["terminal"]["view"].with_alpha(1.0), t.fg.with_alpha(1.0),
-                t.accent.with_alpha(1.0), t.accent_text.with_alpha(1.0))
+                t.accent_picked.with_alpha(1.0), t.accent_text.with_alpha(1.0))
         assert rt.derive(t) == rt._derive.__wrapped__(*args)
         assert rt.derive(t) is rt.derive(palette.build(s, dark=dark))
 

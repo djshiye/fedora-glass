@@ -67,8 +67,8 @@ SettingsPage {
                         height: 22
                         width: customText.implicitWidth + 18
                         radius: 11
-                        color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
-                        Text { id: customText; anchors.centerIn: parent; text: qsTr("Custom"); color: Theme.accentText; font.pixelSize: Theme.fsSmall + 1; font.weight: Font.DemiBold }
+                        color: Theme.well
+                        Text { id: customText; anchors.centerIn: parent; text: qsTr("Custom"); color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
                         LgToolTip { shown: customHover.hovered; text: qsTr("Your own mix of settings. Pick a look to start over from it.") }
                         HoverHandler { id: customHover }
                     }
@@ -80,7 +80,7 @@ SettingsPage {
                         text: Backend.activePreset === "" ? qsTr("Your own mix. Pick one to start over.")
                                                           : qsTr("Pick one to start. Everything else follows it.")
                         color: Theme.textFaint
-                        font.pixelSize: Theme.fsSmall + 1
+                        font.pixelSize: Theme.fsSmall
                     }
                 }
                 // Measure the buttons with their words, whatever they show now.
@@ -189,13 +189,13 @@ SettingsPage {
                         height: 28
                         width: valueRow.width + 22
                         radius: height / 2
-                        color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
+                        color: Theme.well
                         Row {
                             id: valueRow
                             anchors.centerIn: parent
                             spacing: 6
-                            Text { text: page.lookChip(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
-                            Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.accentText; opacity: 0.75; font.pixelSize: 13; font.features: { "tnum": 1 } }
+                            Text { text: page.lookChip(Backend.frost); color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
+                            Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.features: { "tnum": 1 } }
                         }
                     }
                 }
@@ -271,7 +271,6 @@ SettingsPage {
                     iconName: "wave"
                     title: qsTr("Motion")
                     state_: tiles.motionName
-                    on: Backend.motionStyle !== "off"
                     tip: qsTr("How windows, menus and the panel move")
                     onActivated: Window.window.goTo("motion", "motionStyle")
                 }
@@ -294,7 +293,6 @@ SettingsPage {
                     iconName: "pointer"
                     title: qsTr("Pointer")
                     state_: tiles.pointerName
-                    on: Backend.cursorTheme !== "keep" && Backend.cursorTheme !== ""
                     tip: qsTr("Pick a mouse pointer that matches the glass")
                     onActivated: Window.window.goTo("pointer", "cursorCard")
                 }
@@ -303,20 +301,23 @@ SettingsPage {
         DayNightCard { width: parent.width; onSaveRequested: savedLooks.saveNew() }
     ]
 
-    // ---- a big switch or shortcut, like a Quick Settings tile ---------------------------
+    // ---- a big switch or shortcut, drawn and used like a Quick Settings tile: a switch tile is
+    // filled with the accent while it is on, and the arrow at its end opens its page. A shortcut
+    // tile is glass, whatever is set there, and opens its page wherever it is clicked.
     component QuickTile: C.AbstractButton {
         id: qt
         property string iconName: ""
         property string title: ""
         property string state_: ""
-        property bool on: false
-        // A switch tile flips a setting when clicked (and shows a switch); its small arrow opens the page.
-        // Any other tile is a shortcut: the whole tile opens its page, and a chevron says so.
         property bool isSwitch: false
+        property bool on: false
         property string tip: ""
         signal activated()
         signal more()
-        implicitHeight: 64
+        readonly property bool lit: isSwitch && on
+        readonly property color ink: lit ? Theme.accentFg : Theme.text
+        readonly property bool roomy: width >= 165      // a narrow tile keeps its words and leaves the icon out
+        implicitHeight: 60
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: activated()
@@ -328,65 +329,46 @@ SettingsPage {
         Keys.onEnterPressed: clicked()
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         LgToolTip { shown: qt.tip.length > 0 && (qt.hovered || qt.visualFocus) && !qt.pressed; text: qt.tip }
-        background: Rectangle {
+        background: Face {
             radius: Theme.rM - 2
-            color: qt.on ? Theme.alpha(Theme.accent, Theme.dark ? (qt.hovered ? 0.24 : 0.17) : (qt.hovered ? 0.18 : 0.12))
-                 : qt.down ? Theme.wellHi : qt.hovered ? Theme.surfaceHi : Theme.surface
-            border.width: 1
-            border.color: qt.on ? Theme.alpha(Theme.accent, 0.42) : Theme.border
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
-            FocusRing { target: qt; radius: Theme.rM }
+            face: (qt.lit ? "on_" : "") + (qt.down ? "press" : qt.hovered ? "hover" : "rest")
+            FocusRing { target: qt; radius: Theme.rM + 1 }
         }
         contentItem: Item {
             Icon {
                 id: ic
-                x: 12; y: 12
+                visible: qt.roomy
+                x: 14
+                anchors.verticalCenter: parent.verticalCenter
                 name: qt.iconName
                 size: 18
                 strokeWidth: 1.8
-                color: Theme.text
+                color: qt.ink
             }
-            Text {
-                anchors.left: ic.right; anchors.leftMargin: 8
-                anchors.right: parent.right
-                anchors.rightMargin: 8
-                anchors.verticalCenter: ic.verticalCenter
-                textFormat: Text.PlainText
-                text: qt.title
-                elide: Text.ElideRight
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 11
-                color: Theme.text
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-            }
-            Text {
-                x: 12
-                y: ic.y + ic.height + 7
-                width: parent.width - 12 - (qt.isSwitch ? sw.width + moreBtn.width + 10 : 30)
-                textFormat: Text.PlainText
-                text: qt.state_
-                elide: Text.ElideRight
-                color: qt.on ? Theme.accentText : Theme.textFaint
-                font.pixelSize: 13
-            }
-            // The state of a switch tile, drawn like the real switches (the tile itself is the control).
-            Rectangle {
-                id: sw
-                visible: qt.isSwitch
+            Column {
+                anchors.left: qt.roomy ? ic.right : parent.left
+                anchors.leftMargin: qt.roomy ? 11 : 14
                 anchors.right: moreBtn.left
-                anchors.rightMargin: 6
-                anchors.verticalCenter: moreBtn.verticalCenter
-                width: 38; height: 22; radius: 11
-                color: qt.on ? Theme.accent : Theme.wellHi
-                border.width: qt.on ? 0 : 1
-                border.color: Theme.border
-                Behavior on color { ColorAnimation { duration: Theme.normal } }
-                Rectangle {
-                    width: 16; height: 16; radius: 8; y: 3
-                    x: qt.on ? parent.width - width - 3 : 3
-                    color: Theme.knob
-                    Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                anchors.rightMargin: qt.isSwitch ? 8 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: qt.title
+                    elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 11
+                    color: qt.ink
+                    font.pixelSize: Theme.fsBody
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: qt.state_
+                    elide: Text.ElideRight
+                    color: qt.lit ? Theme.accentFg : Theme.textDim
+                    font.pixelSize: Theme.fsSmall
                 }
             }
             // A switch tile's way to its page (reachable with Tab), or a shortcut tile's chevron.
@@ -394,10 +376,8 @@ SettingsPage {
                 id: moreBtn
                 objectName: qt.objectName + "More"
                 anchors.right: parent.right
-                anchors.rightMargin: 4
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 4
-                width: 26; height: 26
+                height: parent.height
+                width: qt.isSwitch ? 34 : 30
                 hoverEnabled: true
                 enabled: qt.isSwitch
                 focusPolicy: qt.isSwitch ? Qt.StrongFocus : Qt.NoFocus
@@ -406,13 +386,22 @@ SettingsPage {
                 onClicked: qt.more()
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
-                background: Rectangle {
-                    radius: 13
-                    color: moreBtn.hovered ? Theme.hover : "transparent"
-                    FocusRing { target: moreBtn; radius: 13 }
+                background: Item {
+                    Rectangle {     // where the switch ends and the way to its page begins
+                        visible: qt.isSwitch
+                        y: 10; width: 1; height: parent.height - 20
+                        color: Theme.alpha(qt.ink, qt.lit ? 0.28 : 0.14)
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 26; height: 26; radius: 13
+                        color: moreBtn.hovered || moreBtn.down ? Theme.alpha(qt.ink, moreBtn.down ? 0.24 : 0.16) : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        FocusRing { target: moreBtn; radius: 13; gap: 1; border.color: qt.lit ? Theme.buttons.on_ring : Theme.ring }
+                    }
                 }
                 contentItem: Item {
-                    Icon { anchors.centerIn: parent; name: "chevronRight"; size: qt.isSwitch ? 15 : 17; strokeWidth: 2; color: qt.isSwitch ? Theme.textDim : Theme.textFaint }
+                    Icon { anchors.centerIn: parent; name: "chevronRight"; size: 16; strokeWidth: 2; color: qt.lit ? qt.ink : Theme.textDim }
                 }
             }
         }

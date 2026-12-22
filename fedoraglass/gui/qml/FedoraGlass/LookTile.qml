@@ -61,7 +61,7 @@ C.AbstractButton {
         color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
                : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.surface
         border.width: tile.selected ? 1.5 : 1
-        border.color: tile.selected ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+        border.color: tile.selected ? Theme.accentLine : Theme.border
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         FocusRing { target: tile; radius: Theme.rM }
     }
@@ -144,7 +144,7 @@ C.AbstractButton {
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 10
             color: tile.selected ? Theme.text : Theme.textDim
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsSmall
             font.weight: tile.selected ? Font.DemiBold : Font.Normal
         }
     }

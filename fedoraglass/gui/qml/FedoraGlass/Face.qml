@@ -1,0 +1,34 @@
+import QtQuick
+import QtQuick.Window
+
+// The face of a button or a card: its shade, the light on its edge and its hairline, as the
+// desktop draws them. `buttons` is one style's table from render/buttons.py (the app's own is
+// Theme.buttons) and `face` names the state: rest, hover, press or off, with "on_" in front for
+// a button filled with the accent and "red_" for one that takes something away.
+ShaderEffect {
+    id: root
+    property var buttons: Theme.buttons
+    property string face: "rest"
+    property real radius: Theme.rS
+    readonly property var look: buttons[face]
+    readonly property bool filled: face.startsWith("on_") || face.startsWith("red_")
+
+    property color high: look.top           // the fill at the top and at the bottom
+    property color low: look.bottom
+    property color light: look.light
+    property color edge: buttons[face.startsWith("red_") ? "red_edge" : filled ? "on_edge" : "edge"]
+    property real k: 1                      // px here per desktop px (the preview draws the desktop smaller)
+    property vector2d reach: Qt.vector2d(buttons.light_at[0] * k, buttons.light_at[1] * k)
+    property real soft: buttons.light_at[2] * k
+    property real hair: k
+    property size size: Qt.size(width, height)
+    property real dot: 1 / Math.max(1, Screen.devicePixelRatio)
+
+    property bool animated: true
+    Behavior on high { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
+    Behavior on low { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
+    Behavior on light { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
+    Behavior on edge { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
+
+    fragmentShader: Qt.resolvedUrl("shaders/face.frag.qsb")
+}

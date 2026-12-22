@@ -40,6 +40,11 @@ from ..settings import GNOME_ACCENTS, PRESETS, Settings
 
 GROUP_ORDER = (N_("Desktop"), N_("Panel"), N_("Apps"), N_("Terminal"), N_("My apps"))   # also the groups the targets are in
 
+# This window over real glass: the least its sidebar and its page may cover, dark and light, so
+# the small text stays readable with a white window behind a dark one, and the other way round.
+LEAST_SIDE = {True: 0.44, False: 0.78}
+LEAST_PAGE = {True: 0.72, False: 0.90}
+
 # A detection detail that holds one command that installs the missing part.
 _INSTALL_CMD = re.compile(r"\b(?:sudo \S+ install|flatpak install|pacman -S)\b")
 
@@ -134,24 +139,26 @@ def qcolor(c: Color) -> QColor:
     return QColor.fromRgbF(c.r, c.g, c.b, c.a)
 
 
-def _button_faces(t: palette.Tokens, window: bool) -> dict:
-    """Every button style as this look would draw it (render/buttons.py), for the preview and the
-    cards that show the styles: colours as "#aarrggbb", which QML understands."""
+def _face_map(b: buttons.Buttons) -> dict[str, Any]:
+    """One style's table (render/buttons.py) for QML, with its colours as "#aarrggbb"."""
     def css(c: Color) -> str:
         return qcolor(c).name(QColor.NameFormat.HexArgb)
 
-    out = {}
-    for style in settings_mod.BUTTON_STYLES:
-        b = buttons.of(replace(t, button_style=style), window=window)
-        look: dict[str, Any] = {
-            name: {"top": css(face.top), "bottom": css(face.bottom), "light": css(face.light)}
-            for name in (on + state for on in ("", "on_") for state in ("rest", "hover", "press", "off"))
-            for face in (b.face(name),)}
-        look.update({key: css(getattr(b, key))
-                     for key in ("edge", "on_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light")})
-        look["light_at"] = list(b.light_at)
-        out[style] = look
-    return out
+    look: dict[str, Any] = {
+        name: {"top": css(face.top), "bottom": css(face.bottom), "light": css(face.light)}
+        for name in (on + state for on in ("", "on_") for state in ("rest", "hover", "press", "off"))
+        for face in (b.face(name),)}
+    look.update({key: css(getattr(b, key))
+                 for key in ("edge", "on_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light")})
+    look["light_at"] = list(b.light_at)
+    return look
+
+
+def _button_faces(t: palette.Tokens, window: bool) -> dict:
+    """Every button style as this look would draw it, for the preview and the cards that show
+    the styles."""
+    return {style: _face_map(buttons.of(replace(t, button_style=style), window=window))
+            for style in settings_mod.BUTTON_STYLES}
 
 
 def _qvalue(v: Any) -> Any:
@@ -352,6 +359,7 @@ class Backend(QObject):
     tokensChanged = Signal()
     previewChanged = Signal()
     uiChanged = Signal()
+    uiLookChanged = Signal()            # this window's own buttons, and how solid it is over real glass
     targetsChanged = Signal()
     # Only which parts are switched on: the Apps page keeps its rows (focus, open notes)
     # when one is flipped, instead of building every row again as targetsChanged does.
@@ -432,6 +440,9 @@ class Backend(QObject):
         self._system_dark = self._env.prefers_dark() if ui_dark is None else ui_dark
         self._system_accent = self._env.system_accent()
         self._preview_dark = self._effective_dark()
+        self._ui_look: tuple = ()
+        self._ui_buttons: dict = {}
+        self._window_veil: dict = {}
         self._targets: list[dict] = []
         self._targets_ready = False
         self._busy = ""
@@ -587,6 +598,8 @@ class Backend(QObject):
         self.targetsChanged.connect(self.targetStatesChanged)
         # The preview's Light/Dark pill and GNOME's own style pick the wallpaper.
         self.savedChanged.connect(self._refresh_damage)
+        self.savedChanged.connect(self._rebuild_ui_look)
+        self.uiChanged.connect(self._rebuild_ui_look)
         self.previewChanged.connect(self.wallpaperChanged)
         self.uiChanged.connect(self.wallpaperChanged)
         self.wallpaperChanged.connect(self.wallpaperLumaChanged)
@@ -952,6 +965,23 @@ class Backend(QObject):
         # (buttonFaces, menuFaces), dark and then light, worked out here and not per frame.
         self._faces = tuple((_button_faces(t, True), _button_faces(t, False)) for t in (dark_t, light_t))
         self.tokensChanged.emit()
+        self._rebuild_ui_look()
+
+    def _rebuild_ui_look(self) -> None:
+        """What this window draws itself with: the buttons in the style picked, and its own fills
+        over real glass as solid as the look on the desktop makes the windows of other apps."""
+        t = self._dark_t if self._system_dark else self._light_t
+        look = _face_map(buttons.of(t, window=True))
+        look.update({"red" + k[2:]: v for k, v in _face_map(buttons.red(t, window=True)).items()
+                     if k.startswith("on_")})
+        windows = palette.build(self._saved, dark=self._system_dark, system_accent=self._system_accent)
+        veil = {"side": max(windows.window_chrome.a, LEAST_SIDE[self._system_dark]),
+                "page": max(windows.window.a, LEAST_PAGE[self._system_dark])}
+        seen = look, veil, t.accent_text
+        if seen != self._ui_look:
+            self._ui_look = seen
+            self._ui_buttons, self._window_veil = look, veil
+            self.uiLookChanged.emit()
 
     def _changed(self) -> None:
         self._rebuild_tokens()
@@ -1763,8 +1793,29 @@ class Backend(QObject):
         return qcolor(self._dark_t.accent)      # the window's accent has text on it
 
     @Property(QColor, notify=tokensChanged)
+    def uiAccentLine(self) -> QColor:
+        """The accent as picked: for thin lines and dots, which carry no text."""
+        return qcolor(self._dark_t.accent_picked)
+
+    @Property(QColor, notify=uiLookChanged)
+    def uiAccentText(self) -> QColor:
+        """Text in the accent's colour, as links in other apps have it."""
+        return qcolor((self._dark_t if self._system_dark else self._light_t).accent_text)
+
+    @Property(QColor, notify=tokensChanged)
     def uiAccentFg(self) -> QColor:
         return qcolor(self._dark_t.accent_fg)
+
+    @Property("QVariantMap", notify=uiLookChanged)
+    def uiButtons(self) -> dict:
+        """The buttons of this window, in the style picked: the table of render/buttons.py, and
+        red_... for the ones that take something away."""
+        return self._ui_buttons
+
+    @Property("QVariantMap", notify=uiLookChanged)
+    def windowVeil(self) -> dict:
+        """How solid this window's sidebar and page are (0..1) when real glass lies behind it."""
+        return self._window_veil
 
     @Slot(str, result=str)
     def iconUrl(self, name: str) -> str:

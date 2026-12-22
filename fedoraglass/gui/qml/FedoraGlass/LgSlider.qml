@@ -96,7 +96,7 @@ C.Slider {
             radius: width / 2
             color: "transparent"
             border.width: 2
-            border.color: Theme.alpha(Theme.accent, 0.85)
+            border.color: Theme.ring
             opacity: control.visualFocus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }

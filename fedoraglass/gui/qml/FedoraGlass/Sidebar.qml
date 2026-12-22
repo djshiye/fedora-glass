@@ -26,6 +26,7 @@ Item {
 
     Rectangle {     // the sidebar's own faint glass, a shade apart from the page
         anchors.fill: parent
+        visible: !Theme.glass
         color: Theme.dark ? Qt.rgba(1, 1, 1, 0.025) : Qt.rgba(1, 1, 1, 0.35)
     }
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }
@@ -64,7 +65,7 @@ Item {
                 Text {
                     text: "Fedora Glass"
                     color: Theme.text
-                    font.pixelSize: Theme.fsTitle + 1
+                    font.pixelSize: Theme.fsTitle
                     font.weight: Font.Bold
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -105,10 +106,10 @@ Item {
         x: 12; y: 70
         width: parent.width - 24
         height: 38
-        radius: Theme.rS
-        color: field.activeFocus ? Theme.wellHi : Theme.well
+        radius: height / 2          // search fields are capsules, as in other apps
+        color: Theme.field
         border.width: field.activeFocus ? 2 : 1
-        border.color: field.activeFocus ? Theme.accent : Theme.border
+        border.color: field.activeFocus ? Theme.ring : Theme.border
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Icon {
             x: 11
@@ -116,7 +117,7 @@ Item {
             name: "search"
             size: 16
             strokeWidth: 2
-            color: Theme.textFaint
+            color: Theme.textDim
         }
         C.TextField {
             id: field
@@ -127,11 +128,11 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             leftPadding: 4; rightPadding: 4
             placeholderText: qsTr("Search settings")
-            placeholderTextColor: Theme.textFaint
+            placeholderTextColor: Theme.textDim
             color: Theme.text
             selectionColor: Theme.alpha(Theme.accent, 0.4)
             selectedTextColor: Theme.text
-            font.pixelSize: 14
+            font.pixelSize: Theme.fsBody
             background: Item {}
             Accessible.name: qsTr("Search settings")
             Keys.onDownPressed: root.hit = Math.min(root.results.length - 1, root.hit + 1)
@@ -189,7 +190,7 @@ Item {
                 name: nav.modelData.icon
                 size: 18
                 strokeWidth: 1.8
-                color: nav.selected ? Theme.text : Theme.textDim
+                color: Theme.text
             }
             Text {
                 id: navLabel
@@ -201,7 +202,7 @@ Item {
                 textFormat: Text.PlainText
                 text: nav.modelData.label
                 elide: Text.ElideRight
-                color: nav.selected ? Theme.text : Theme.textDim
+                color: Theme.text
                 font.pixelSize: Theme.fsBody
                 font.weight: nav.selected ? Font.DemiBold : Font.Normal
             }
@@ -214,7 +215,7 @@ Item {
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: 7; height: 7; radius: 3.5
-                color: Theme.accent
+                color: Theme.accentLine
             }
         }
     }
@@ -274,7 +275,7 @@ Item {
                 textFormat: Text.PlainText
                 text: qsTr("No setting matches \"%1\"").arg(field.text.trim())
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
             Repeater {
@@ -295,8 +296,8 @@ Item {
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
-                        Text { textFormat: Text.PlainText; text: res.modelData.title; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                        Text { textFormat: Text.PlainText; text: root.pageLabels[res.modelData.page] || ""; color: Theme.textFaint; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: res.modelData.title; color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; text: root.pageLabels[res.modelData.page] || ""; color: Theme.textFaint; font.pixelSize: Theme.fsSmall }
                     }
                     MouseArea {
                         id: resMouse
@@ -318,7 +319,7 @@ Item {
                 textFormat: Text.PlainText
                 text: (more === 1 ? qsTr("1 more setting matches. Type more to narrow it down.") : qsTr("%1 more settings match. Type more to narrow it down.").arg(more))
                 color: Theme.textFaint
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
         }

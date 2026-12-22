@@ -62,7 +62,7 @@ SettingsPage {
                             color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
                                    : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.surface
                             border.width: tile.selected ? 1.5 : 1
-                            border.color: tile.selected ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+                            border.color: tile.selected ? Theme.accentLine : Theme.border
                             Behavior on color { ColorAnimation { duration: Theme.fast } }
                             FocusRing { target: tile; radius: Theme.rM }
                         }
@@ -89,7 +89,7 @@ SettingsPage {
                                 textFormat: Text.PlainText
                                 text: tile.modelData.label
                                 color: tile.selected ? Theme.text : Theme.textDim
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsSmall
                                 font.weight: tile.selected ? Font.DemiBold : Font.Normal
                             }
                         }
@@ -256,7 +256,7 @@ SettingsPage {
                 wrapMode: Text.WordWrap
                 text: qsTr("Pick a style to watch it play here.")
                 color: Theme.textFaint
-                font.pixelSize: Theme.fsSmall + 1
+                font.pixelSize: Theme.fsSmall
             }
         }
     ]

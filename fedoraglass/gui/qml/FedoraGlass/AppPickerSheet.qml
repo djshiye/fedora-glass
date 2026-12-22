@@ -59,7 +59,7 @@ Sheet {
                 color: Theme.text
                 selectionColor: Theme.alpha(Theme.accent, 0.4)
                 selectedTextColor: Theme.text
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsBody
                 background: Item {}
                 Accessible.name: qsTr("Search apps")
                 Keys.onDownPressed: { if (apps.count) { apps.currentIndex = 0; apps.forceActiveFocus(Qt.TabFocusReason) } }

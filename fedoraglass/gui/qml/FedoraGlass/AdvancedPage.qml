@@ -217,7 +217,7 @@ SettingsPage {
                                         text: partTint.shown.toUpperCase()
                                         color: partsCard.own.tint !== undefined ? Theme.textDim : Theme.textFaint
                                         font.family: Theme.mono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsSmall
                                     }
                                 }
                                 ColorPicker {

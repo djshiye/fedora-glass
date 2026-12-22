@@ -55,7 +55,7 @@ Item {
             visible: !root._row || !root.isAuto
             text: root.format(root.isAuto ? root.autoValue : root.value)
             color: root.isAuto ? Theme.textFaint : Theme.textDim
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsSmall
             font.features: { "tnum": 1 }
         }
         Chip {

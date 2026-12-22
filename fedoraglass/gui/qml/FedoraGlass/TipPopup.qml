@@ -34,11 +34,11 @@ C.ToolTip {
             textFormat: Text.PlainText
             text: tip.text
             color: Theme.text
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsSmall
             lineHeight: 1.12
             wrapMode: Text.Wrap
         }
-        TextMetrics { id: measure; text: tip.text; font.pixelSize: 13 }
+        TextMetrics { id: measure; text: tip.text; font.pixelSize: Theme.fsSmall }
     }
     // Heavy frost over a dark (or light) tint, so the text reads over anything.
     background: PopupGlass {

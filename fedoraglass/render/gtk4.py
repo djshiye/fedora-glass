@@ -12,8 +12,8 @@ from __future__ import annotations
 from pathlib import Path
 from string import Template
 
-from ..color import BLACK, WHITE, Color
-from ..palette import Tokens, accent_fill, floating
+from ..color import BLACK, Color
+from ..palette import Tokens, floating
 from ..radius import scale, check
 from . import buttons
 
@@ -51,11 +51,6 @@ def view_color(t: Tokens) -> Color:
     return t.view.with_alpha(round(min(1.0, max(0.0, a)), 3))
 
 
-# A button that deletes: red under white text, made deep enough for it like the accent is. The
-# palette's own red is for text on glass, and pale in the dark style: as a fill it was salmon.
-RED = accent_fill(Color.hex("#e62d42"), WHITE)
-
-
 def adwaita_colors(t: Tokens) -> dict[str, Color]:
     """Every colour libadwaita 1.9 (and adw-gtk3) derives its look from, by token name."""
     clear = Color(0, 0, 0, 0)
@@ -83,7 +78,7 @@ def adwaita_colors(t: Tokens) -> dict[str, Color]:
         "thumbnail-bg-color": t.view, "thumbnail-fg-color": t.fg,
         "shade-color": t.divider, "scrollbar-outline-color": t.edge,
         "accent-bg-color": t.accent, "accent-fg-color": t.accent_fg, "accent-color": t.accent_text,
-        "destructive-bg-color": RED, "destructive-fg-color": white,
+        "destructive-bg-color": buttons.RED, "destructive-fg-color": white,
         "destructive-color": t.destructive,
         "success-bg-color": t.success, "success-fg-color": on_status, "success-color": t.success,
         "warning-bg-color": t.warning, "warning-fg-color": on_status, "warning-color": t.warning,

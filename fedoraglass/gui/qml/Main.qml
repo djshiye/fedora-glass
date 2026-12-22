@@ -64,6 +64,10 @@ Window {
     function openRestore() { confirmSheet.open() }
     function openAbout() { aboutSheet.open() }
 
+    // 0: the window paints its own backdrop; 1: real glass lies behind it (see Theme.glass).
+    property real glassK: Theme.glass ? 1 : 0
+    Behavior on glassK { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property int margin: maximized ? 0 : 18
     readonly property int cornerRadius: maximized ? 0 : Theme.rL
@@ -203,14 +207,35 @@ Window {
     Binding { target: Theme; property: "preview"; value: previewPane.preview }
 
     // ------------------------------------------------------------ shadow
-    RectangularShadow {
-        anchors.fill: frame
+    // Round the window only: over real glass the window is see-through, and a shadow that went on
+    // under it would lie on the glass like soot.
+    Item {
+        anchors.fill: parent
         visible: !win.maximized
-        radius: win.cornerRadius
-        blur: 18
-        offset.y: 4
-        spread: -2
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+        layer.enabled: visible && Theme.glass
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskInverted: true
+            maskSource: windowShape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+        RectangularShadow {
+            anchors.fill: parent
+            anchors.margins: win.margin
+            radius: win.cornerRadius
+            blur: 18
+            offset.y: 4
+            spread: -2
+            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+        }
+    }
+    Item {
+        id: windowShape
+        anchors.fill: parent
+        visible: false
+        layer.enabled: Theme.glass
+        Rectangle { anchors.fill: parent; anchors.margins: win.margin; radius: win.cornerRadius }
     }
 
     // ------------------------------------------------------------ frame
@@ -225,7 +250,9 @@ Window {
             id: backdrop
             objectName: "backdrop"
             anchors.fill: parent
-            layer.enabled: true
+            opacity: 1 - win.glassK
+            visible: opacity > 0
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: frameMask
@@ -261,19 +288,44 @@ Window {
             visible: false
             layer.enabled: true
         }
-        Rectangle {     // glass edge (a plain border: cheaper than a shader over the whole window)
+        // Over real glass: two veils, the sidebar's clearer than the page's. The glass, its bent
+        // edge and the light on it are the extension's, the same as round every other window.
+        Item {
+            objectName: "veils"
+            anchors.fill: parent
+            opacity: win.glassK
+            visible: opacity > 0
+            Rectangle {
+                width: sidebar.width
+                height: parent.height
+                topLeftRadius: win.cornerRadius
+                bottomLeftRadius: win.cornerRadius
+                color: Theme.veilSide
+            }
+            Rectangle {
+                x: sidebar.width
+                width: parent.width - x
+                height: parent.height
+                topRightRadius: win.cornerRadius
+                bottomRightRadius: win.cornerRadius
+                color: Theme.veilPage
+            }
+        }
+        Rectangle {     // the window's edge (a plain border: cheaper than a shader over the whole window)
             anchors.fill: parent
             radius: win.cornerRadius
             color: "transparent"
             border.width: 1
             border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.12)
-            visible: !win.maximized
+            opacity: 1 - win.glassK
+            visible: !win.maximized && opacity > 0
             z: 10
         }
         Rectangle {     // rim light along the top edge
             x: win.cornerRadius; width: parent.width - 2 * win.cornerRadius
             y: 1; height: 1
-            visible: !win.maximized
+            opacity: 1 - win.glassK
+            visible: !win.maximized && opacity > 0
             z: 10
             gradient: Gradient {
                 orientation: Gradient.Horizontal
@@ -353,7 +405,7 @@ Window {
                         text: win.pageSub
                         visible: text.length > 0
                         color: Theme.textFaint
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: 2
                     }
@@ -907,7 +959,7 @@ Window {
                                  lost: qsTr("Needs re-apply"), login: qsTr("Login screen needs Apply"),
                                  restart: qsTr("Log out to finish"), "new": Backend.newAppsText, done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
                         color: Theme.textDim
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsBody
                         HoverHandler { id: statusHover }
                         LgToolTip {
                             objectName: "statusTip"
@@ -925,7 +977,7 @@ Window {
                         kind: "secondary"
                         implicitHeight: 30
                         leftPadding: 12; rightPadding: 12
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         text: qsTr("Log out…")
                         tip: qsTr("The glass on your panel and menus starts when you log in again. GNOME asks before it logs you out.")
                         onClicked: Backend.logOut()
@@ -938,7 +990,7 @@ Window {
                         kind: "flat"
                         implicitHeight: 30
                         leftPadding: 10; rightPadding: 12
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsBody
                         text: qsTr("See what happened")
                         tip: qsTr("What applied, and what went wrong with the rest")
                         onClicked: { resultsSheet.results = Backend.partialResults; resultsSheet.open() }
@@ -951,7 +1003,7 @@ Window {
                         kind: "flat"
                         implicitHeight: 30
                         leftPadding: 10; rightPadding: 12
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsBody
                         text: qsTr("Undo")
                         iconName: "undo"
                         tip: footerStatus.phase === "partial" ? qsTr("Go back to the last look that applied fully (Ctrl+Z)")
@@ -969,7 +1021,7 @@ Window {
                                 : Backend.busyKind === "cleanup" ? qsTr("Cleaning up the old copy…")
                                 : qsTr("Working out the changes…")
                             color: Theme.textDim
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsSmall
                             elide: Text.ElideRight
                             width: parent.width
                         }
@@ -1213,7 +1265,7 @@ Window {
                         text: modelData
                         color: Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsSmall
                         wrapMode: Text.WrapAnywhere
                     }
                 }

@@ -28,6 +28,8 @@ Item {
         ? Math.round(Math.max(190, Math.min(340, height * 0.46)))
         : Math.round(Math.max(200, Math.min(sideW * 0.95, height - 96)))
     readonly property real gap: 24
+    // The columns scroll on down to the footer's line, past the room the page leaves above it.
+    readonly property real under: 16
     default property alias content: col.data
     property alias side: sideCol.data
     property Item previewSlot: null
@@ -40,8 +42,8 @@ Item {
         x: page.hasSide ? 0 : Math.max(0, (page.width - width) / 2)
         y: page.stacked ? sideCol.height + 14 : 0
         width: page.stacked ? page.width + 12 : page.hasSide ? page.width - page.sideW - page.gap + 12 : Math.min(page.width, page.maxColumn + 12)
-        height: page.height - y
-        contentHeight: col.height + 20
+        height: page.height - y + page.under
+        contentHeight: col.height + 20 + page.under
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         C.ScrollBar.vertical: LgScrollBar {}
@@ -59,10 +61,11 @@ Item {
     }
     // Soft fades where the column scrolls under the edges.
     Rectangle {
-        x: flick.x; y: flick.y; width: flick.width - 12; height: 14
-        visible: flick.contentY > 2
+        x: flick.x; y: flick.y; width: flick.width - 12; height: 12
+        opacity: Math.min(1, flick.contentY / 24)
+        visible: opacity > 0
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.base, 0.55) }
+            GradientStop { position: 0; color: Theme.scrollShade }
             GradientStop { position: 1; color: "transparent" }
         }
     }
@@ -86,7 +89,7 @@ Item {
         visible: more && !(flick.contentY, page._focusUnder(flick, moreBelow))
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0.55) }
+            GradientStop { position: 1; color: Theme.scrollShade }
         }
     }
 
@@ -123,7 +126,7 @@ Item {
                  && !(sideFlick.contentY, page._focusUnder(sideFlick, sideMoreBelow))
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0.55) }
+            GradientStop { position: 1; color: Theme.scrollShade }
         }
     }
 

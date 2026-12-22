@@ -43,7 +43,7 @@ Card {
             color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
                    : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.well
             border.width: tile.selected ? 2 : 1
-            border.color: tile.selected ? Theme.alpha(Theme.accent, 0.8) : Theme.border
+            border.color: tile.selected ? Theme.accentLine : Theme.border
             Behavior on color { ColorAnimation { duration: Theme.fast } }
             FocusRing { target: tile; radius: Theme.rS }
         }
@@ -114,7 +114,7 @@ Card {
                     text: tile.modelData.name
                     elide: Text.ElideRight
                     color: tile.selected ? Theme.accentText : Theme.text
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsSmall
                     font.weight: tile.selected ? Font.DemiBold : Font.Medium
                 }
                 Text {

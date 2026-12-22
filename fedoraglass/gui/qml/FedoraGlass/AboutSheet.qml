@@ -126,7 +126,7 @@ Sheet {
                                             textFormat: Text.PlainText
                                             text: parent.modelData
                                             color: Theme.text
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.fsSmall
                                             font.weight: Font.Medium
                                         }
                                     }

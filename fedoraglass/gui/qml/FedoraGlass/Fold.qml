@@ -20,6 +20,14 @@ Item {
         anchors.fill: parent
         radius: Theme.rM
         color: Theme.surface
+        Face {
+            anchors.fill: parent
+            radius: Theme.rM
+            high: "transparent"
+            low: "transparent"
+            light: Theme.buttons.card_light
+            edge: Theme.buttons.card_edge
+        }
     }
     Rectangle {
         visible: root.divider
@@ -90,7 +98,7 @@ Item {
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 color: Theme.textFaint
-                font.pixelSize: Theme.fsSmall + 1
+                font.pixelSize: Theme.fsSmall
             }
         }
     }

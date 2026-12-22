@@ -238,7 +238,7 @@ Sheet {
                         Column {
                             width: parent.width - 40
                             spacing: 2
-                            Text { textFormat: Text.PlainText; text: modelData.title; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; text: modelData.title; color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
                             Text {
                                 width: parent.width
                                 textFormat: Text.PlainText

@@ -41,7 +41,7 @@ Card {
             width: parent.width
             wrapMode: Text.WordWrap
             color: Theme.textDim
-            font.pixelSize: Theme.fsSmall + 1
+            font.pixelSize: Theme.fsSmall
             textFormat: Text.PlainText
             text: root.state_ === "on" && Backend.loginGlassStale
                   ? qsTr("The login screen still has an older look. Apply brings it up to date; it asks for your password.")

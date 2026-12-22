@@ -37,13 +37,13 @@ SettingsPage {
                     height: 28
                     width: valueRow.width + 22
                     radius: height / 2
-                    color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
+                    color: Theme.well
                     Row {
                         id: valueRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text { text: page.lookChip(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.accentText; opacity: 0.75; font.pixelSize: 13; font.features: { "tnum": 1 } }
+                        Text { text: page.lookChip(Backend.frost); color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
+                        Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.features: { "tnum": 1 } }
                     }
                 }
             }
@@ -153,6 +153,8 @@ SettingsPage {
             }
         }
     }
+
+    ButtonStyleCard { width: parent.width }
 
     WeatherFrostCard { width: parent.width }
 

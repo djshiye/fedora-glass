@@ -304,7 +304,7 @@ SettingsPage {
                         radius: Theme.rS
                         color: Theme.well
                         border.width: msgField.activeFocus ? 2 : 1
-                        border.color: msgField.activeFocus ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+                        border.color: msgField.activeFocus ? Theme.ring : Theme.border
                     }
                     // Set once, and again only when it changes from elsewhere (Reset):
                     // typing a space must not be tidied away mid-word.

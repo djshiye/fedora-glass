@@ -27,12 +27,16 @@ The rules behind the numbers:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..color import BLACK, WHITE, Color
-from ..palette import Tokens
+from ..palette import Tokens, accent_fill
 
 CLEAR = Color(1, 1, 1, 0.0)
+
+# A button that deletes: red under white text, made deep enough for it like the accent is. The
+# palette's own red is for text on glass, and pale in the dark style: as a fill it was salmon.
+RED = accent_fill(Color.hex("#e62d42"), WHITE)
 
 
 @dataclass(frozen=True)
@@ -80,6 +84,11 @@ class Buttons:
 def accent_washes(style: str) -> dict[str, tuple[Color, Color]]:
     """Each state of an accent button as what lies over its colour, top and bottom (see wash)."""
     return {state: (wash(top), wash(bottom)) for state, (top, bottom) in _ACCENT[style].items()}
+
+
+def red(t: Tokens, window: bool = False) -> Buttons:
+    """The table with RED in the accent's place: its on_... faces are a Delete button's."""
+    return of(replace(t, accent=RED, accent_picked=RED, accent_fg=WHITE), window=window)
 
 
 def _shade(c: Color, k: float) -> Color:
