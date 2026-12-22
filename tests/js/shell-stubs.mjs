@@ -17,8 +17,13 @@ const STUBS = {
         build_filenamev: parts => parts.join('/'),
         mkdir_with_parents: () => 0,
         FileSetContentsFlags: {NONE: 0, CONSISTENT: 1},
-        FileTest: {EXISTS: 16},
-        file_test: path => globalThis.fake.fs?.has(path) ?? false,
+        FileTest: {EXISTS: 16, IS_EXECUTABLE: 8},
+        file_test: (path, test) => (test === 8 ? globalThis.fake.fs?.get(path)?.exec === true
+            : globalThis.fake.fs?.has(path) ?? false),
+        get_home_dir: () => '/home/u',
+        // Programs on PATH (the looks menu's fedora-glass): a test names them.
+        find_program_in_path: name => globalThis.fake.programs?.[name] ?? null,
+        Variant: class { constructor(type, value) { Object.assign(this, {type, value}); } },
         file_set_contents_full: (path, bytes, flags, mode) => {
             globalThis.fake.fs.set(path, {text: new TextDecoder().decode(bytes), mode, flags});
             return true;
@@ -118,6 +123,12 @@ const STUBS = {
             },
             FileIcon: class { constructor(p) { this.file = p.file; } },
             Cancellable: class { cancel() { this._c = true; } is_cancelled() { return !!this._c; } },
+            FileMonitorFlags: {NONE: 0, WATCH_MOVES: 8},
+            // Programs the extension starts (the looks menu): a test answers them (fake.spawn).
+            SubprocessFlags: {NONE: 0, STDOUT_PIPE: 2, STDERR_PIPE: 8, STDERR_SILENCE: 16},
+            Subprocess: {new: (argv, flags) => globalThis.fake.spawn(argv, flags)},
+            DBus: {get session() { return globalThis.fake.sessionBus; }},
+            DBusCallFlags: {NONE: 0},
         };`,
     // GJS's own System module: gc() is counted (gcsweep.js).
     'system': 'export default {gc: () => globalThis.fake.gc?.()};',
@@ -143,7 +154,11 @@ const STUBS = {
         export const screenshotUI = globalThis.fake.screenshotUI;
         export const screenShield = globalThis.fake.screenShield;`,
     'resource/quickSettings.js': `export const QuickToggle = globalThis.fake.QuickToggle ?? class {};
+        export const QuickMenuToggle = globalThis.fake.QuickMenuToggle ?? globalThis.fake.QuickToggle ?? class {};
         export const SystemIndicator = globalThis.fake.SystemIndicator ?? class {};`,
+    // GNOME's turning circle (the looks menu's row while it applies): a test can hand in its own.
+    'resource/animation.js': 'export const Spinner = globalThis.fake?.Spinner ?? class {};',
+    'gi/Pango': 'export default {EllipsizeMode: {NONE: 0, START: 1, MIDDLE: 2, END: 3}};',
     // GNOME's notifications (updatenote.js): what is shown goes to fake.notes.
     'resource/messageTray.js': `export class Source { constructor(p) { Object.assign(this, p); }
             addNotification(n) { (globalThis.fake.notes ??= []).push(n); } }
@@ -154,7 +169,13 @@ const STUBS = {
     'resource/modalDialog.js': `export const State = {OPENED: 0, CLOSED: 1, OPENING: 2, CLOSING: 3, FADED_OUT: 4};
         export const ModalDialog = globalThis.fake?.ModalDialog ?? class {};`,
     // GNOME's menus: a test can hand in its own, {actor, box, connect}.
-    'resource/popupMenu.js': 'export const PopupMenu = globalThis.fake?.PopupMenu ?? class {};',
+    'resource/popupMenu.js': `export const PopupMenu = globalThis.fake?.PopupMenu ?? class {};
+        const m = globalThis.fake?.popup ?? {};
+        export const Ornament = {NONE: 0, DOT: 1, CHECK: 2, HIDDEN: 3, NO_DOT: 4};
+        export const PopupMenuSection = m.PopupMenuSection ?? class {};
+        export const PopupMenuItem = m.PopupMenuItem ?? class {};
+        export const PopupImageMenuItem = m.PopupImageMenuItem ?? class {};
+        export const PopupSeparatorMenuItem = m.PopupSeparatorMenuItem ?? class {};`,
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',
     'resource/boxpointer.js': 'export class BoxPointer extends globalThis.fake.Actor {}',
     'resource/switcherPopup.js': 'export class SwitcherPopup extends globalThis.fake.Actor {}',
@@ -167,6 +188,7 @@ const STUBS = {
         setLook(look) { if (globalThis.fake.glassFails) throw new Error('forced test failure'); this._look = look; }
         setSources() {} setEdges(e, ends) { this.edges = e; this.ends = ends; } place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
         setRimEnd(px) { this.rimEnd = px; }
+        setSlow(us) { this.slowUs = us; } setReadable(on) { this.readable = on; }
         setOnIce(fn) { this.onIce = fn; fn(false); } setShadeShed(v) { this._shadeShed = v; }
         setOnPad(fn) { this.onPad = fn; } shareIce(pane) { this.iceWith = pane; }
     }
@@ -178,6 +200,7 @@ const STUBS = {
     export function freezeSource() {} export function thawSource() {}
     export function moving() {} export function stopMoving() {} export function releaseAllPanes() {}
     export function setQuality(l) { globalThis.fake.quality = l; }
+    export function getQuality() { return globalThis.fake.quality ?? 0; }
     export function setSmoothGlass(on) { globalThis.fake.smooth = on; }
     export function screenReadState() { return globalThis.fake.screenRead ?? 'yes'; }
     export function setFrost(f, k) { (globalThis.fake.frosts ??= []).push([f, k]); }

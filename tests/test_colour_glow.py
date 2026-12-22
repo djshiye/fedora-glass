@@ -158,6 +158,8 @@ def test_the_preview_draws_the_desktops_light():
     want, got = desktop(), preview()
     # Half the mirrored light: Qt's blur has a sharper middle, which would show as a second icon.
     assert got == want | {"mirrored": want["mirrored"] / 2}
-    qml = (ROOT / "fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml").read_text()
-    assert 'bleed: glass ? root.look(part, "bleed", 0) : 0' in qml
+    # The preview's panes and the look tiles are LookGlass: one recipe for both.
+    qml = (ROOT / "fedoraglass/gui/qml/FedoraGlass/LookGlass.qml").read_text()
+    assert 'bleed: glass ? Recipe.look(t, part, "bleed", 0) : 0' in qml
+    assert "component ShellGlass: LookGlass {" in (ROOT / "fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml").read_text()
     assert "bleedGlobal" not in qml

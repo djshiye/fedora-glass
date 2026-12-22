@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.8.0
+Version:        1.9.0
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,16 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Tue Dec 22 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.9.0-1
+- New: menus, drop-down lists and tooltips in GNOME apps are real glass, with the same lens as the desktop's own menus. It needs GNOME 51 and GTK 4.23.3 or newer; apps that can't ask for blur keep their solid menus, and GNOME's own blur takes over if the extension isn't running
+- Those menus are solid while the glass is paused, in safe mode or switched off, and GTK 4 apps forced through X11 get the lens too
+- Terminal menus follow the terminal's own colours, so they can be read with any palette on a light or a dark desktop. Section headings and shortcut hints are easier to read on the glass
+- New: a look picker in Quick Settings. A click applies the look, your own looks included
+- Windows in the background show the windows behind them, at most twice a second, instead of jumping to the bare wallpaper
+- Slack, VS Code and other apps under Fedora Glass's title bar have four round corners
+- The look tiles in the app show each look's real glass at full size over a photo, so the five looks can be told apart at a glance
+- With Smoother glass on, the window in use plays video behind it smoothly too
+- Frosted dialogs are ready for GTK 4.26 and switch on by themselves once it arrives
 * Tue Dec 22 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.8.0-1
 - New: a calm login and lock screen. Your wallpaper softly blurred, a thin clock over the date, your picture half out of a card of real glass. Bold and GNOME's own clock are one click away in Lock and login
 - The login screen shows your picture again instead of a grey disc, and the card glides when Space opens the password field instead of stuttering

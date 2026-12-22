@@ -114,9 +114,9 @@ def test_gtk4_pop_ups_are_filled_with_those_colours():
             fills.setdefault(sel, m.group(1))
     for sel, var in GTK4_FLOATING.items():
         assert fills.get(sel) == var, sel
-    # The terminal's menus lose their fill colour to the app's own style sheet, so the
-    # same fill is also laid over them as a picture.
-    assert re.search(r"\.window-contents popover > contents \{[^}]*var\(--lg-popover-solid\)", css)
+    # The terminal's menus lose their fill colour to the app's own style sheet, so a fill is
+    # laid over them as a picture (in a colour their words read on: test_gtk.py).
+    assert re.search(r"\.window-contents popover\.menu > contents > \*, [^{]*\{[^}]*background-image:[^}]*linear-gradient\(currentColor, currentColor\)", css)
 
 
 def test_gtk4_overlay_controls_keep_their_own_clearer_fill():

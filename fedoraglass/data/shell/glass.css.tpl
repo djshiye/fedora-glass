@@ -238,6 +238,11 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   background-color: ${divider}; }
 .device-subtitle {
   color: ${fg_dim}; }
+/* The look picker's heading, "Your looks" (the extension's quicktoggle.js): GNOME draws a text-only
+   menu item as a greyed-out one, 2.7 to 1 on light glass. As strong as the other small print. */
+.popup-separator-menu-item .fedora-glass-looks-heading {
+  color: ${fg_dim};
+  font-weight: bold; }
 
 /* ---------------------------------------------------------------- quick settings */
 .quick-settings {

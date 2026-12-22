@@ -16,6 +16,16 @@ Column {
     readonly property bool menuOpen: menu.opened
     readonly property bool problemOpen: problemSheet.opened
     readonly property string problemText: problemSheet.subtitle
+    // The tiles' pictures, by look: one scrolled out of the list and back shows its own again.
+    property var shots: ({})
+    onLooksChanged: {       // and none of a look that is gone
+        const here = {}
+        for (const look of looks)
+            here[look.id] = true
+        for (const id in shots)
+            if (!here[id])
+                delete shots[id]
+    }
     spacing: 8
     visible: looks.length > 0
 
@@ -55,6 +65,9 @@ Column {
             frost: modelData.frost
             tintHex: modelData.tint
             accentHex: modelData.accent
+            glass: Backend.lookTilesRevision >= 0 ? Backend.tileGlass("look:" + modelData.id) : ({})
+            shots: root.shots
+            shotId: modelData.id
             hasMenu: true
             selected: root.activeLook === modelData.id
             tip: qsTr("Your look. Pick it to see it here; Apply puts it on your desktop.")

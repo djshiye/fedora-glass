@@ -251,6 +251,16 @@ def holds(values: dict, s: Settings | dict) -> bool:
     return all(_close(d[k], v) for k, v in values.items())
 
 
+def active_look(saved: list[dict], s: Settings, cursor_installed: Callable[[str], bool] = lambda _id: True) -> str:
+    """The id of the first of these saved looks (Library.list) that `s` already is, as the
+    app's Home picks its tile, or "" for none."""
+    now = compared(s)
+    for look in saved:
+        if holds(look_values(look["settings"], cursor_installed), now):
+            return look["id"]
+    return ""
+
+
 def _file_data(name: str, values: dict) -> dict:
     return {"format": FORMAT, "version": VERSION, "defaults": settings_mod.DEFAULTS_NOW, "name": name, "settings": values}
 

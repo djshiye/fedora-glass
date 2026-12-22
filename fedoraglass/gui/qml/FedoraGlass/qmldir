@@ -71,6 +71,7 @@ AboutPage 1.0 AboutPage.qml
 PreviewNote 1.0 PreviewNote.qml
 NoGlassCard 1.0 NoGlassCard.qml
 AppPickerSheet 1.0 AppPickerSheet.qml
+LookGlass 1.0 LookGlass.qml
 LookTile 1.0 LookTile.qml
 SavedLooks 1.0 SavedLooks.qml
 DayNightCard 1.0 DayNightCard.qml

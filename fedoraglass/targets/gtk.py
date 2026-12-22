@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from ..i18n import _, N_
-from .. import distro, palette
+from .. import distro, menuglass, palette
 from ..palette import Tokens
 from ..color import WHITE, Color
 from ..env import Env
@@ -38,7 +38,17 @@ class Gtk4(Target):
     def plan(self, ctx: Context) -> list[Action]:
         d = ctx.env.config / "gtk-4.0"
         dark, light = ctx.switching()
-        css = (gtk4.render(dark, light, ctx.tokens)
+        # Menus that ask GNOME for blur: only where GNOME and GTK can (menuglass.py), and not while
+        # the user wants less see-through glass.
+        see_through = not ctx.settings.reduce_transparency and ctx.settings.target_enabled("glass")
+        # Only where our lens comes behind them: with menu glass on, and the glass not switched
+        # off in GNOME. GNOME's plain blur alone leaves dark menus over a white page at 3 to 1.
+        lens = ctx.settings.glass_menus and ctx.tokens.blur_app_windows and not menuglass.lens_switched_off(ctx.env)
+        asks = menuglass.import_line() if see_through and lens and menuglass.supported() else ""
+        # Frosted dialogs: GTK's own blur, once GTK leaves no old pixels behind it (4.26).
+        if see_through and menuglass.frosted_supported():
+            asks += menuglass.import_line(menuglass.FROSTED_CSS)
+        css = (gtk4.render(dark, light, ctx.tokens, asks)
                + headerbar.gtk4_css(ctx.settings, dark, light, *ctx.switching_settings())
                + headerbar.ssd_frame_css(ctx.settings) + headerbar.window_buttons_css(ctx.settings))
         # Plain GTK 4 apps may read gtk-dark.css instead of gtk.css in dark mode, and

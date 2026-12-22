@@ -2,6 +2,8 @@
 
   fedora-glass                 open the customizer
   fedora-glass apply [--frost 0.4] [--preset Frosted] [--only gtk4,shell]
+  fedora-glass apply --look NAME | --back | --forward   a saved look, or one Apply back (and forward)
+  fedora-glass looks           list the saved looks and the presets, the one on the desktop marked
   fedora-glass plan            show what Apply would change, change nothing
   fedora-glass status          list the parts and whether they are available
   fedora-glass report          print a bug report to paste into an issue (no user name, host name or paths)
@@ -15,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import queue
 import re
@@ -65,11 +68,95 @@ def _unknown_parts(eng, wanted: set[str]) -> bool:
     return True
 
 
+# `apply --json` prints one line of JSON for the program that started it: the Glass menu in
+# Quick Settings (the extension's quicktoggle.js). Its exit code stays what it always was.
+#   outcome  "applied": the look is on the desktop. "partly": some parts failed, the rest has
+#            it (as plain `apply` says with its ✗ lines). "stopped": nothing changed, and
+#            settings.json is the look before again. "refused": nothing was tried (a look that
+#            isn't there, nothing to go back to, options that don't go together).
+#   logout   a log out finishes the Apply (the app's results sheet asks the same, see
+#            engine.glass_after_apply).
+#   failed   the names of the parts that failed.
+#   message  what went wrong, in plain words ("" when nothing did).
+def _answer(args: argparse.Namespace, code: int, outcome: str, message: str = "", *, logout: bool = False,
+          failed: list[str] | None = None) -> int:
+    if message:
+        print(f"fedora-glass: {message}", file=sys.stderr)
+    if getattr(args, "json", False):
+        print(json.dumps({"outcome": outcome, "logout": bool(logout), "failed": failed or [], "message": message},
+                         ensure_ascii=False), flush=True)
+    return code
+
+
+def _find_look(wanted: str):
+    """(the saved look, "") by its id (its file's name without .json, which the Glass menu
+    passes) or else by its name in any case (what a person types); (None, why) otherwise."""
+    from . import looks
+    lib = looks.Library(looks.looks_dir())
+    text = wanted.strip()
+    if settings_mod.is_look_id(text):
+        if (look := lib.get(text)) is not None:
+            return look, ""
+        p = lib.folder / f"{text}.json"
+        if p.is_symlink() or p.exists():
+            # There, but no look: said, so it isn't taken for a typo.
+            try:
+                if p.is_symlink():
+                    raise looks.LookError("it is a link, not a file")
+                looks.read_file(p)
+            except looks.LookError as e:
+                return None, f"the look file {p.name} can't be used: {e}"
+    if (found := lib.named(text)) and (look := lib.get(found)) is not None:
+        return look, ""
+    names = [x["name"] for x in lib.list()]
+    shown = looks.clean_name(text) or text.encode("unicode_escape").decode()
+    if not names:
+        return None, f"there is no saved look called “{shown}”: you have no saved looks yet (save one in the Fedora Glass app)."
+    return None, f"there is no saved look called “{shown}”. Your saved looks: {', '.join(names)}"
+
+
+def _step_problem(step: str, previous) -> str:
+    """Why `apply --back` or `--forward` can't go there, or "" when it can."""
+    if previous is None:
+        return ("there is no earlier look to go back to: Go back is there after an Apply that changed the look."
+                if step == "back" else "there is no look to go forward to.")
+    if step == "back" and previous.forward:
+        return "you already went back. `fedora-glass apply --forward` puts the newer look on again."
+    if step == "forward" and not previous.forward:
+        return "there is no look to go forward to. `fedora-glass apply --back` goes back to the look before your last Apply."
+    return ""
+
+
 def cmd_apply(args: argparse.Namespace) -> int:
+    import copy
+    step = "back" if args.back else "forward" if args.forward else ""
+    if (args.look is not None or step) and (args.only is not None or args.preset or args.frost is not None
+                                             or args.scheme):
+        return _answer(args, 2, "refused", "--look, --back and --forward apply a whole look: "
+                                         "they don't go with --only, --preset, --frost or --scheme.")
+    look = None
+    if args.look is not None:
+        look, why = _find_look(args.look)
+        if look is None:
+            return _answer(args, 2, "refused", why)
+    previous = settings_mod.load_previous() if step else None
+    if step and (why := _step_problem(step, previous)):
+        return _answer(args, 2, "refused", why)
     s, problem, usable = settings_mod.load_checked()
     if problem:
         # Said, not applied in silence: a damaged file means the last good copy or the defaults.
         print(f"fedora-glass: {problem}" + ("" if usable else " Applying the defaults."), file=sys.stderr)
+    # The look on the desktop until now: the way back once this Apply is through, and what
+    # settings.json holds again should it stop. Only a look that was applied counts.
+    before = copy.deepcopy(s)
+    before_at = settings_mod.applied_at() if usable else 0.0
+    eng = _engine()
+    if look is not None:
+        from . import cursors, looks
+        s = looks.use_look(s, look["settings"], lambda style: cursors.theme_dir(eng.env, style) is not None)
+    elif previous is not None:
+        from . import goback
+        s = goback.step_to(previous, s)
     if args.preset:
         s = settings_mod.apply_preset(s, args.preset)
     if args.frost is not None:
@@ -77,12 +164,12 @@ def cmd_apply(args: argparse.Namespace) -> int:
     if args.scheme:
         s.scheme = args.scheme
     s = s.normalized()
-    eng = _engine()
     only = {x.strip() for x in args.only.split(",") if x.strip()} if args.only is not None else None
     if only is not None and (not only or _unknown_parts(eng, only)):
         if not only:
             print("fedora-glass: --only needs at least one part", file=sys.stderr)
-        return 2
+        return _answer(args, 2, "refused")
+    raw_before: bytes | None | bool = False
     if only is None:
         # Only an Apply of everything makes these the settings of the look: saved after
         # `--only gtk4 --frost 0.9`, the other parts would take 0.9 at the next dark/light
@@ -91,21 +178,119 @@ def cmd_apply(args: argparse.Namespace) -> int:
         # before the desktop changes. Saved after, the desktop had the new look while
         # settings.json kept the old one, which the watcher puts back at the next switch.
         try:
+            raw_before = settings_mod.read_raw()
+        except OSError:
+            raw_before = False
+        try:
             settings_mod.save(s)
         except OSError as e:
-            print(f"fedora-glass: could not save the settings ({e}). Nothing was changed.", file=sys.stderr)
-            return 1
-    results = eng.apply(s, only=only)
+            return _answer(args, 1, "stopped", f"could not save the settings ({e}). Nothing was changed.")
+    stopped = ""
+    try:
+        results = eng.apply(s, only=only)
+    except Exception as e:  # noqa: BLE001 (said, and the look before put back, as the app does)
+        results, stopped = [], f"Apply stopped: {e}. Nothing was changed."
+    if not stopped and len(results) == 1 and results[0].target in ("apply", "backup") \
+            and results[0].status == "failed":
+        stopped = results[0].message or "Apply stopped. Nothing was changed."     # refused before any part
+    if stopped and only is None:
+        # Nothing changed on the desktop: settings.json goes back to the look it shows, which
+        # the watcher applies again at every switch between dark and light. Not a save that
+        # moves .bak, and it keeps the time that look was applied (as the app does).
+        try:
+            if usable:
+                settings_mod.save(before, backup=False, applied_at=before_at)
+            elif raw_before is not False:
+                settings_mod.put_back(raw_before, applied_at=before_at)
+        except OSError:
+            pass
     width = max((len(r.name) for r in results), default=0)
-    failed = False
-    for r in results:
-        mark = {"applied": "✓", "info": "i", "reverted": "↺", "skipped": "–", "failed": "✗"}[r.status]
-        line = f"{mark} {r.name.ljust(width)}  {r.status}"
-        if r.message:
-            line += f": {r.message}"
-        print(line)
-        failed |= r.status == "failed"
-    return 1 if failed else 0
+    failed = []
+    if not getattr(args, "json", False):
+        for r in results:
+            mark = {"applied": "✓", "info": "i", "reverted": "↺", "skipped": "–", "failed": "✗"}[r.status]
+            line = f"{mark} {r.name.ljust(width)}  {r.status}"
+            if r.message:
+                line += f": {r.message}"
+            print(line)
+    failed = [r.name for r in results if r.status == "failed"]
+    if stopped:
+        return _answer(args, 1, "stopped", stopped, failed=failed)
+    logout = False
+    if only is None:
+        from . import goback
+        goback.keep_previous(before, before_at, s, step)
+        if getattr(args, "json", False):
+            from .engine import glass_after_apply
+            logout = glass_after_apply(eng, s.target_enabled("glass"))[1]
+    if failed:
+        return _answer(args, 1, "partly", f"{len(failed)} part(s) failed: {', '.join(failed)}", logout=logout,
+                     failed=failed)
+    return _answer(args, 0, "applied", logout=logout)
+
+
+def _preset_label(name: str) -> str:
+    """A preset's name as the app's Home shows it (Theme.presetLabel)."""
+    from .i18n import _, pgettext
+    return {"Liquid": _("Liquid"), "Clear": pgettext("preset", "Clear"), "Balanced": _("Balanced"),
+            "Frosted": _("Frosted"), "Solid": _("Solid")}.get(name, name)
+
+
+def looks_now() -> dict:
+    """The saved looks and the presets, with the one on the desktop marked as the app's Home
+    marks its tiles, and where Go back (or Go forward) leads: what `fedora-glass looks
+    --json` prints for the Glass menu in Quick Settings. Labels and times are in the
+    session's language, as the app says them."""
+    from . import cursors, goback, looks
+    from .engine import restored_path
+    from .env import Env
+    env = Env()
+    s, _problem, usable = settings_mod.load_checked(fix=False)
+    # Only a look that is on the desktop gets the mark: not the defaults before a first Apply,
+    # nor a look Restore original took away.
+    applied = usable and settings_mod.applied_at() > 0 and not restored_path(env).exists()
+    installed: dict[str, bool] = {}
+
+    def has_cursor(style: str) -> bool:
+        if style not in installed:
+            installed[style] = cursors.theme_dir(env, style) is not None
+        return installed[style]
+
+    saved = looks.Library(looks.looks_dir()).list()
+    look_id = looks.active_look(saved, s, has_cursor) if applied else ""
+    preset = settings_mod.preset_of(s) if applied else ""
+    step = None
+    p = settings_mod.load_previous() if applied else None
+    if p is not None:
+        to_id = looks.active_look(saved, p.settings, has_cursor)
+        to = next((x["name"] for x in saved if x["id"] == to_id), "") or \
+            (_preset_label(name) if (name := settings_mod.preset_of(p.settings)) else "")
+        step = {"kind": "forward" if p.forward else "back", "to": to, "when": goback.when_text(p.applied_at)}
+    return {"version": 1, "applied": applied,
+            "looks": [{"id": x["id"], "name": x["name"], "current": x["id"] == look_id} for x in saved],
+            "presets": [{"id": name, "name": _preset_label(name), "current": name == preset}
+                        for name in settings_mod.PRESETS],
+            "step": step}
+
+
+def cmd_looks(args: argparse.Namespace) -> int:
+    now = looks_now()
+    if args.json:
+        print(json.dumps(now, ensure_ascii=False))
+        return 0
+    print("Your saved looks (✓ is on the desktop now): `fedora-glass apply --look NAME`")
+    if not now["looks"]:
+        print("  none yet: save one in the Fedora Glass app")
+    width = max((len(x["name"]) for x in now["looks"]), default=0)
+    for x in now["looks"]:
+        print(f"  {'✓' if x['current'] else ' '} {x['name'].ljust(width)}  ({x['id']})")
+    print("Presets: `fedora-glass apply --preset NAME`")
+    for x in now["presets"]:
+        print(f"  {'✓' if x['current'] else ' '} {x['id']}")
+    if (st := now["step"]) is not None:
+        where = " ".join(w for w in (st["to"], st["when"] and f"({st['when']})") if w)
+        print(f"Go {st['kind']}: `fedora-glass apply --{st['kind']}`" + (f" puts {where} on again" if where else ""))
+    return 0
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
@@ -568,7 +753,10 @@ WALLPAPER_SETTLE_MAX_S = 10.0
 # this after the last one. Each new colour is an Apply, which every open app restyles for.
 SLIDE_MIN_S = 10 * 60.0
 
-SCHEME, CONTRAST, ACCENT, WALLPAPER = 0, 1, 2, 3
+SCHEME, CONTRAST, ACCENT, WALLPAPER, GLASS_SWITCH = 0, 1, 2, 3, 4
+# The glass switched off or on again in GNOME (menuglass.lens_switched_off): app menus are solid
+# without our lens behind them, so GTK 4's style file is written again.
+GLASS_SWITCH_KEYS = (("org.gnome.shell", "disabled-extensions"), ("org.gnome.shell", "disable-user-extensions"))
 WATCH_KEYS = (("org.gnome.desktop.interface", "color-scheme"), ("org.gnome.desktop.a11y.interface", "high-contrast"))
 ACCENT_KEY = ("org.gnome.desktop.interface", "accent-color")
 # GNOME's two wallpapers: picture-uri (light style) and picture-uri-dark (GNOME 42 and later).
@@ -616,6 +804,8 @@ class Watcher:
         # PC put right after login, a time set by hand) doesn't move back.
         self.slide_mono: float | None = None
         self._settings_stamp = self._stamp()
+        # Whether the glass was switched off in GNOME, as last seen (see glass_switched).
+        self._lens_off: bool | None = None
 
     def start(self) -> None:
         """At login: take the look for the style GNOME shows now, bring the look up to this
@@ -631,6 +821,31 @@ class Watcher:
         _guarded("updating the look after an upgrade", update_after_upgrade, self.eng)
         self.pending_left = _guarded("finishing the Shell parts", finish_pending, self.eng) is not True
         self.pending_until = self.clock() + PENDING_RETRY_S
+        # Switched off or on while nobody listened: the app menus follow.
+        _guarded("following the glass switch", self.glass_switched)
+
+    def glass_switched(self) -> None:
+        """The glass was switched off in GNOME, or on again (GLASS_SWITCH): GTK 4's style file
+        is written again, with see-through app menus only where our lens comes behind them. Apps
+        started after this take it (GTK reads the file once). Only on a real switch: GNOME
+        rewrites its lists of extensions at other times too. The first look (at login) only takes
+        out see-through menus left in the file while the glass was switched off unheard."""
+        from . import menuglass
+        env = self._env()
+        off = menuglass.lens_switched_off(env)
+        was, self._lens_off = self._lens_off, off
+        if was is None:
+            try:
+                written = (env.config / "gtk-4.0" / "gtk.css").read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                return
+            if not (off and menuglass.import_line() in written):
+                return      # nothing see-through without the lens (the other way, Apply puts it back)
+        elif off == was:
+            return
+        if (s := _auto_settings()) is None or not _guarded("checking the look", self.eng.look_on):
+            return
+        _guarded("Apply", self.eng.apply, s, only={"gtk4"}, if_applied=True, applied_only=True)
 
     def catch_up(self) -> None:
         """GNOME's dark/light style may have changed while nobody listened (a login, the
@@ -663,6 +878,12 @@ class Watcher:
         or the wallpaper (WALLPAPER, once settled). `retry`: also look at the Shell parts
         still waiting for the glass (not at login, where start() does that itself)."""
         from .engine import runs_installed_version
+        if GLASS_SWITCH in got:
+            got = got - {GLASS_SWITCH}
+            if runs_installed_version():
+                _guarded("following the glass switch", self.glass_switched)
+            if not got:
+                return
         if not runs_installed_version():
             # An update is on disk and this process still runs the older version (poll
             # starts the new one within a minute). Its Apply is refused, so nothing is saved
@@ -874,6 +1095,7 @@ def _watch_gio(Gio, GLib) -> int:
         keys.append((ACCENT, *ACCENT_KEY))
     # Only the ones there: Gio.Settings would abort the process on a key that isn't.
     keys += [(WALLPAPER, *k) for k in WALLPAPER_KEYS if has(*k)]
+    keys += [(GLASS_SWITCH, *k) for k in GLASS_SWITCH_KEYS if has(*k)]
     for schema, key in WATCH_KEYS:
         if not has(schema, key):
             # Gio.Settings would abort the process on a schema that isn't there.
@@ -945,6 +1167,8 @@ def _watch_monitors() -> int:
     if _has_accent_key():
         keys.append((ACCENT, *ACCENT_KEY))
     keys += [(WALLPAPER, *k) for k in _wallpaper_keys()]
+    # Not the glass switch (GLASS_SWITCH_KEYS): two more programs for something rare, and the
+    # next login's start() follows it.
     procs: list[subprocess.Popen] = []
 
     def stop_all() -> None:
@@ -1127,6 +1351,8 @@ def _frost(text: str) -> float:
 HELP_EPILOG = """\
 examples:
   fedora-glass apply --preset Frosted   apply the Frosted look
+  fedora-glass apply --look "My look"   apply one of your saved looks
+  fedora-glass apply --back             put the look before your last Apply back on
   fedora-glass revert                   put your original look back
   fedora-glass status                   see which parts this PC has
 
@@ -1150,7 +1376,16 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--preset", choices=sorted(settings_mod.PRESETS))
     a.add_argument("--scheme", choices=settings_mod.SCHEMES)
     a.add_argument("--only", help="comma-separated part ids; `fedora-glass status` lists them")
+    whole = a.add_mutually_exclusive_group()
+    whole.add_argument("--look", metavar="NAME", help="apply one of your saved looks, by its name or id "
+                       "(`fedora-glass looks` lists them)")
+    whole.add_argument("--back", action="store_true", help="apply the look you had before your last Apply")
+    whole.add_argument("--forward", action="store_true", help="apply the look you went back from")
+    a.add_argument("--json", action="store_true", help=argparse.SUPPRESS)     # for the Glass menu in Quick Settings
     a.set_defaults(func=cmd_apply)
+    lk = sub.add_parser("looks", help="list your saved looks and the presets (✓ is on the desktop)")
+    lk.add_argument("--json", action="store_true", help=argparse.SUPPRESS)    # for the Glass menu in Quick Settings
+    lk.set_defaults(func=cmd_looks)
 
     sub.add_parser("plan", help="show what apply would change").set_defaults(func=cmd_plan)
     sub.add_parser("status", help="list the parts and whether they are available").set_defaults(func=cmd_status)

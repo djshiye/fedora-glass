@@ -74,7 +74,8 @@ def test_content_light_reads_the_copy_once_and_once_more_at_the_edge():
 def test_moving_window_keeps_no_copy_of_its_glass_until_it_settles():
     w = code(body("windows.js", "_moved"))
     assert "p.setKeep(false)" in w and "SETTLE_MS" in w
-    assert "p.setKeep(true)" in w
+    # Kept again once it settles, unless the pane reads the screen (Smoother glass, windows.js _mayKeep).
+    assert "p.setKeep(this._mayKeep(p))" in w
     assert "this._moved()" in code(body("windows.js", "_place"))
     assert "GLib.source_remove(this._settle)" in code(body("windows.js", "_release"))
 

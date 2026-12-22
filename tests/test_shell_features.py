@@ -149,10 +149,11 @@ def test_built_in_video_players_match_windows_js():
 
 # ---- the extension's files ---------------------------------------------------------------
 def test_new_files_ship_with_the_extension():
-    for name in ("power.js", "quicktoggle.js", "glass-symbolic.svg"):
+    for name in ("power.js", "quicktoggle.js", "lookmenu.js", "glass-symbolic.svg"):
         assert name in rg.FILES and (EXT / name).is_file()
     files = rg.extension_files()
-    assert "QuickToggle" in files["quicktoggle.js"] and "new_for_bus" in files["power.js"]
+    assert "QuickMenuToggle" in files["quicktoggle.js"] and "new_for_bus" in files["power.js"]
+    assert "lookmenu.js" in files["quicktoggle.js"], "the looks menu ships with the tile"
 
 
 def test_tile_icon_is_a_symbolic_svg():
@@ -178,7 +179,8 @@ def test_paused_state_is_never_written():
 
 # ---- under the fake Shell -------------------------------------------------------------------
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
-@pytest.mark.parametrize("name", ["power", "no-glass-apps", "solid-backdrop", "quick-toggle", "extension-pause", "extension"])
+@pytest.mark.parametrize("name", ["power", "no-glass-apps", "solid-backdrop", "quick-toggle", "look-menu", "extension-pause",
+                                  "extension"])
 def test_extension_logic_under_the_fake_shell(name):
     r = subprocess.run([NODE, "--import", "./tests/js/register.mjs", "--test", f"tests/js/{name}.test.mjs"],
                        cwd=ROOT, capture_output=True, text=True, timeout=60)

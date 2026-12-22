@@ -20,6 +20,12 @@ from . import buttons
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk4.css.tpl"
 
 HEADER = "/* Fedora Glass for GTK 4 and libadwaita. Generated, edits are overwritten. */\n"
+# How solid menus and tooltips are where they ask GNOME for blur behind them (see menuglass.py).
+MENU_ASKS = 0.62
+TOOLTIP_ASKS = 0.68
+# How solid frosted dialogs and toasts are (data/gtk/frosted.css, GTK 4.26 and newer).
+DIALOG_FROST = 0.72
+TOAST_FROST = 0.74
 
 
 def popover_color(t: Tokens) -> Color:
@@ -99,6 +105,16 @@ def glass_colors(t: Tokens) -> dict[str, Color]:
         "lg-glass": t.fg.with_alpha(0.10 if t.dark else 0.07),
         "lg-glass-hi": t.fg.with_alpha(0.16 if t.dark else 0.11),
         "lg-popover-solid": text_popover_color(t),
+        # Menus that ask GNOME for blur (data/gtk/asks.css, only where it can be had): the same
+        # colour at 62 %, the least that keeps their text at 4.5 to 1 over a white page with
+        # GNOME's plain blur behind them, and our lens glass brings much more. Tooltips carry
+        # small text and are clearer still, so a little more solid.
+        "lg-menu-asks": t.popover.with_alpha(MENU_ASKS),
+        "lg-menu-sheen": Color(1, 1, 1, 0.05 if t.dark else 0.35),
+        "lg-tooltip-asks": t.osd.with_alpha(TOOLTIP_ASKS),
+        # Frosted dialogs and toasts (data/gtk/frosted.css): GTK blurs the window behind them itself.
+        "lg-dialog-frost": dialog_color(t).with_alpha(DIALOG_FROST),
+        "lg-toast-frost": t.tooltip.with_alpha(TOAST_FROST),
         # Tooltips and toasts carry text over the window's own text: the floating surface.
         # Overlay controls (.osd) sit on pictures and video and stay a little clearer.
         "lg-tooltip": t.tooltip,
@@ -231,20 +247,94 @@ def rules(t: Tokens) -> str:
     return Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(_geometry(t))
 
 
-def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = None) -> str:
+# The terminal (Ptyxis) writes its menus' words in its own palette's colour, from a style sheet that
+# outranks this one, so a dark terminal on a light desktop writes white words. Its menus' fill
+# follows those words: our menu colour while they read on it, the other style's when they don't,
+# and the words then take that fill's own text colour. GTK works out a colour from another one
+# (rgb(from ...)) only for the `color` property, from the parent's: so the menu's inner box carries
+# the fill as its colour and paints it, and the boxes inside it carry the words' colour.
+# The colour's r + g + b decides: 384 and less (mid grey and darker) is dark, 414 and more light.
+# Each channel is clamped as a whole: GTK 4.24 works out `n * clamp(...)` as 0.
+_LIGHT = "(r + g + b - 384)"
+_DARK = "(414 - r - g - b)"
+_RAMP = 30
+# The other style where only one style is in the file: GNOME's plain dark and light menus.
+_OTHER_DARK = (Color.hex("#292a30"), Color.hex("#f4f5f9"))
+_OTHER_LIGHT = (Color.hex("#f4f5f9"), Color.hex("#1a1b20"))
+# The lens glass behind a menu is toned for our own menus (lighter in the light style), so a fill
+# of the other style carries its words by itself: nearly solid.
+_OTHER_SOLID = 0.88
+# The terminal's own fill, where its menus ask for blur: a little more solid than other menus. Its
+# style is often forced the other way round from the desktop's (a dark terminal on a light
+# desktop), and then the lens behind is toned for the other style: at 62 % its white words came
+# to 4.3 to 1 over the light lens, at 72 % they keep 5 to 1 and more.
+TERMINAL_ASKS = 0.72
+
+
+def _follow(own: Color, other: Color, turn: str) -> str:
+    """A colour worked out from the parent's: `own`, turning into `other` as `turn` goes from 0 to
+    _RAMP."""
+    def ch(x: float, y: float, fmt: str = "{}") -> str:
+        if x == y:
+            return fmt.format(x)
+        k = (y - x) / _RAMP
+        return (f"clamp({fmt.format(min(x, y))}, calc({fmt.format(x)} + {turn} * {k:.5g}), "
+                f"{fmt.format(max(x, y))})")
+    r, g, b = (ch(round(x * 255), round(y * 255)) for x, y in ((own.r, other.r), (own.g, other.g), (own.b, other.b)))
+    return f"rgb(from currentColor {r} {g} {b} / {ch(round(own.a, 3), round(other.a, 3), '{:g}')})"
+
+
+def terminal_menus(t: Tokens, other: Tokens | None, asks: bool) -> str:
+    """The terminal's menus: a layer of menu glass over the fill it sets itself (which Fedora Glass's
+    own terminal colours leave clear), in the colour its words read on. `asks`: the menus ask GNOME
+    for blur (data/gtk/asks.css), so they are as see-through as every other menu."""
+    other_fill, other_fg = ((other.floating, other.fg) if other is not None
+                            else _OTHER_LIGHT if t.dark else _OTHER_DARK)
+    wrong = _DARK if t.dark else _LIGHT             # words the wrong lightness for our own fill
+    dark_fill_fg, light_fill_fg = (t.fg, other_fg) if t.dark else (other_fg, t.fg)
+
+    def block(sel: str, alpha: float, sheen: float) -> str:
+        fill = _follow(t.floating.with_alpha(alpha), other_fill.with_alpha(max(alpha, _OTHER_SOLID)), wrong)
+        own = t.floating.with_alpha(alpha).css
+        words = _follow(dark_fill_fg, light_fill_fg, _LIGHT)
+        shine = f"linear-gradient(to bottom, rgba(255, 255, 255, {sheen:g}), rgba(255, 255, 255, 0) 40%), " if sheen else ""
+        # Menus and the tab list have no padding, so their one inner box covers them; a pop-up with
+        # padding keeps our own fill with our own words on it.
+        menus = (f"{sel}.menu", f"{sel}.tab-menu")
+        inner = ", ".join(f"{m} > contents > *" for m in menus)
+        return (f"{inner} {{\n  color: {fill};\n  border-radius: inherit;\n"
+                f"  background-image: {shine}linear-gradient(currentColor, currentColor);\n"
+                f"  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge);\n}}\n"
+                f"{', '.join(f'{m} > contents > * > *' for m in menus)} {{ color: {words}; }}\n"
+                f"{', '.join(f'{m} > arrow' for m in menus)} {{\n  color: {fill};\n"
+                f"  background-image: linear-gradient(currentColor, currentColor);\n}}\n"
+                f"{sel}:not(.menu):not(.tab-menu) > contents {{ background-image: {shine}linear-gradient({own}, {own}); }}\n"
+                f"{sel}:not(.menu):not(.tab-menu) > contents > * {{ color: {t.fg.css}; }}\n"
+                f"{sel}:not(.menu):not(.tab-menu) > arrow {{ background-image: linear-gradient({own}, {own}); }}\n")
+
+    solid = t.floating.a
+    if not asks:
+        return block(".window-contents popover", solid, 0.06)
+    sel = ".window-contents popover.background:not(.lg-solid)"
+    return (block(sel, max(MENU_ASKS, TERMINAL_ASKS), 0.06)
+            + "@media (prefers-contrast: more) {\n" + block(sel, solid, 0) + "}\n")
+
+
+def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = None, asks: str = "") -> str:
     """Full gtk.css. With both schemes the file switches live with GNOME's
     light/dark setting through prefers-color-scheme; with one it is fixed.
 
     Only the colours switch: the rules, with their corner radii, are in the file once, so
-    with day and night looks they take the radii of `shown`, the look on the desktop now."""
-    parts = [HEADER]
+    with day and night looks they take the radii of `shown`, the look on the desktop now.
+    asks: the line that imports the see-through menus (menuglass.import_line), or nothing."""
+    parts = [HEADER + asks]
     if light is not None:
-        for name, t in (("light", light), ("dark", dark)):
+        for name, t, other in (("light", light, dark), ("dark", dark, light)):
             parts.append(f"@media (prefers-color-scheme: {name}) {{\n:root {{\n{scheme_vars(t)}\n}}\n"
-                         f"{named_colors(t)}\n}}\n")
+                         f"{named_colors(t)}\n{terminal_menus(t, other, bool(asks))}}}\n")
     else:
         parts.append(f":root {{\n{scheme_vars(dark)}\n}}\n"
-                     f"{named_colors(dark).replace('  ', '')}\n")
+                     f"{named_colors(dark).replace('  ', '')}\n{terminal_menus(dark, None, bool(asks))}")
     # High Contrast: small print as strong as libadwaita makes it there.
     parts.append("@media (prefers-contrast: more) {\n:root { --dim-opacity: 90%; }\n}\n")
     parts.append(rules(shown or dark))

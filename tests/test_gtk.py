@@ -89,21 +89,67 @@ def test_gtk4_menus_and_dialogs_are_solid():
         assert gtk4.dialog_color(t).a == 1.0
 
 
+def _scheme_block(css: str, name: str) -> str:
+    """The rules inside `@media (prefers-color-scheme: name)`, up to the next scheme's."""
+    start = css.index(f"@media (prefers-color-scheme: {name})")
+    nxt = css.find("@media (prefers-color-scheme:", start + 10)
+    return css[start:nxt if nxt > 0 else len(css)]
+
+
+def _worked_out(expr: str, parent: tuple[int, int, int]) -> tuple[float, float, float, float]:
+    """What GTK makes of `rgb(from currentColor R G B / A)` when the parent's colour is `parent`."""
+    body = expr.strip()
+    assert body.startswith("rgb(from currentColor ") and body.endswith(")"), body
+    body = body[len("rgb(from currentColor "):-1]
+    parts, depth, cur = [], 0, ""
+    for ch in body:
+        depth += (ch == "(") - (ch == ")")
+        if ch == " " and depth == 0:
+            if cur:
+                parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur)
+    parts = [x for x in parts if x != "/"]
+    assert len(parts) == 4, parts
+    r, g, b = parent
+    names = {"r": r, "g": g, "b": b, "clamp": lambda lo, x, hi: max(lo, min(x, hi)), "calc": lambda x: x}
+    return tuple(float(eval(x, {"__builtins__": {}}, names)) for x in parts)  # noqa: S307 (our own CSS)
+
+
 def test_gtk4_terminal_menus_get_their_own_fill():
-    # Ptyxis fills its menus with its top bar colour from a style sheet that outranks
-    # ours, and Fedora Glass makes that colour clear: without a layer of our own the
-    # right-click menu had no fill at all (1.5.10). Ptyxis sets only background-color,
-    # so the fill has to come through background-image.
+    # Ptyxis fills its menus with its top bar colour from a style sheet that outranks ours (and
+    # Fedora Glass makes that colour clear), and writes their words in its own palette's colour:
+    # a dark terminal on a light desktop writes white words (2.6 to 1 on our light glass). So its
+    # menus get a fill of their own through background-image (Ptyxis sets only background-color),
+    # worked out from those words: our menu colour while they read on it, the other style's when
+    # they don't; and the words inside take that fill's own text colour.
     for preset_frost in (0.0, 0.45):
         dark, light = toks(True, preset_frost), toks(False, preset_frost)
         css = gtk4.render(dark, light)
-        rule = re.search(r"\.window-contents popover > contents \{([^}]*)\}", css)
-        assert rule and "background-image" in rule.group(1)
-        assert "var(--lg-popover-solid)" in rule.group(1)
-        assert re.search(r"\.window-contents popover > arrow \{[^}]*background-image[^}]*lg-popover-solid", css)
-        for t in (dark, light):
-            assert gtk4.text_popover_color(t).a == 1.0
-            assert f"--lg-popover-solid: {gtk4.text_popover_color(t).css}" in css
+        for name, t, other in (("dark", dark, light), ("light", light, dark)):
+            block = _scheme_block(css, name)
+            inner = re.search(r"\.window-contents popover\.menu > contents > \*, [^{]*\{([^}]*)\}", block)
+            assert inner and "background-image: linear-gradient(to bottom" in inner.group(1)
+            assert "linear-gradient(currentColor, currentColor)" in inner.group(1)
+            fill = re.search(r"color: (rgb\(from currentColor [^;]*);", inner.group(1)).group(1)
+            words = re.search(r"\.window-contents popover\.menu > contents > \* > \*, [^{]*\{ color: ([^;]*); \}", block).group(1)
+            assert re.search(r"\.window-contents popover\.menu > arrow, [^{]*\{[^}]*linear-gradient\(currentColor, currentColor\)", block)
+            own, theirs = t.floating, other.floating
+            for palette_words, expect in (((255, 255, 255), "dark"), ((23, 20, 33), "light")):
+                r, g, b, a = _worked_out(fill, palette_words)
+                want = own if (expect == "dark") == t.dark else theirs
+                assert (round(r), round(g), round(b)) == tuple(round(x * 255) for x in (want.r, want.g, want.b)), (name, palette_words)
+                assert a == 1.0         # without menus that ask for blur: solid, as every menu
+                # The words on that fill: light on a dark fill, dark on a light one, 7 to 1 or more.
+                wr, wg, wb, _ = _worked_out(words, (round(r), round(g), round(b)))
+                assert (wr + wg + wb > 600) == (expect == "dark"), (name, palette_words)
+            # A pop-up with padding (not a menu) keeps our own fill, as a picture, and our words.
+            c = gtk4.text_popover_color(t)
+            assert c.a == 1.0
+            assert f"popover:not(.menu):not(.tab-menu) > contents {{ background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 40%), linear-gradient({c.css}, {c.css}); }}" in block
+            assert f"popover:not(.menu):not(.tab-menu) > contents > * {{ color: {t.fg.css}; }}" in block
 
 
 def test_gtk4_does_not_touch_terminal_surface():

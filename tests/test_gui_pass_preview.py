@@ -164,9 +164,14 @@ def test_only_glass_with_app_icons_is_lit_in_the_preview(preview):
     looks = preview.property("be").property("tokens")["looks"]
     assert looks["arcmenu"]["bleed"] > 0.4 and looks["panel"]["bleed"] > 0.3
     lit: dict[str, set] = {}
+    s = preview.property("s")
     for it in _items(preview):
-        if it.property("rimOnTop") is not None:
+        # The close-up of an edge (drawn at full size) has no icons on it, so no light.
+        closeUp = it.property("deskScale") == 1 and s != 1
+        if it.property("rimOnTop") is not None and not closeUp:
             lit.setdefault(it.property("part"), set()).add(it.property("bleed"))
+        elif closeUp:
+            assert it.property("bleed") == 0
     panel, menu = looks["panel"]["bleed"], looks["arcmenu"]["bleed"]
     # "overview" is the dash in it (panels.js).
     assert {part: light for part, light in lit.items() if light != {0}} == {"panel": {panel}, "arcmenu": {menu}, "overview": {panel}}
@@ -343,6 +348,29 @@ def test_the_lock_preview_shows_the_name_that_gnome_shows(qml, monkeypatch, full
 
 # ---- blur per part --------------------------------------------------------------------------
 
+def test_the_preview_blurs_as_wide_as_the_desktop(preview):
+    """On the desktop a blur of radius r is a Gaussian of sigma r / 2 (Clutter); Qt's MultiEffect
+    given r blurs with a sigma of r / 4 to r / 3, so the preview's glass looked clearer than
+    Apply gave. The desktop's glass in the preview and the look tiles (LookGlass) ask Qt for
+    the amount measured to reach r / 2 (GlassSurface._qtSigma); the app's own pop-ups don't."""
+    panes = [it for it in _items(preview) if it.property("desktopBlur") is True]
+    assert {it.property("part") for it in panes} >= {"panel", "quicksettings", "windows"}
+    for it in panes:
+        r = it.property("blurRadius")
+        if r >= 4:
+            assert 1.8 * r < it.property("_qtBlur") < 3.2 * r, (it.property("part"), r, it.property("_qtBlur"))
+    qml = ROOT / "fedoraglass/gui/qml/FedoraGlass"
+    on = [f.name for f in qml.glob("*.qml") if "desktopBlur: true" in f.read_text()]
+    assert on == ["LookGlass.qml"]
+    import itertools
+    import re
+    measured = (qml / "GlassSurface.qml").read_text().split("_qtSigma:")[1].split("function")[0]
+    table = [(float(a), float(b)) for a, b in re.findall(r"\[(\d+), ([\d.]+)\]", measured)]
+    # More blur asked of Qt always gives a wider blur, or the amount for a sigma isn't one.
+    assert len(table) > 10 and all(a[0] < b[0] and a[1] < b[1] for a, b in itertools.pairwise(table))
+
+
+
 def test_the_preview_blurs_each_part_as_much_as_the_desktop_does(preview):
     """The extension blurs behind the panel with 0.35 of the part's frost and behind the menus
     with 1.2 of it (render/glass.py FROST_SCALE): at Frosted the preview showed a milky panel
@@ -356,12 +384,17 @@ def test_the_preview_blurs_each_part_as_much_as_the_desktop_does(preview):
         parts = b.property("tokens")["parts"]
         s = preview.property("s")
         shown = {}
+        seen = []
         for it in _items(preview):
             name = it.property("part")
             if isinstance(name, str) and name in glass.FROST_SCALE and it.property("blurRadius") is not None:
-                shown.setdefault(name, it.property("blurRadius") / s)
+                # In desktop px: a pane is drawn at the preview's size, the close-up of an edge at full size.
+                size = it.property("deskScale")
+                assert size in (pytest.approx(s), 1), (name, size)
+                seen.append((name, it.property("blurRadius") / size))
+                shown.setdefault(name, seen[-1][1])
         assert set(shown) == set(glass.FROST_SCALE), shown
-        for name, got in shown.items():
+        for name, got in seen:
             want = round(parts[name]["blur"] * glass.FROST_SCALE[name])
             assert got == pytest.approx(want), (name, got, want)
         assert shown["panel"] < shown["quicksettings"] / 2

@@ -63,6 +63,7 @@ class Win extends Emitter {
     get_wm_class_instance() { return null; }
     get_gtk_application_id() { return null; }
     get_sandboxed_app_id() { return null; }
+    get_client_type() { return this.client ?? 0; }
 }
 
 const laters = new Map();

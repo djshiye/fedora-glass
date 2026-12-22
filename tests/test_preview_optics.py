@@ -104,10 +104,16 @@ def test_the_preview_draws_the_shells_milk_and_its_floor():
         assert shell in js, shell
         assert preview in frag, preview
     looks = render_glass.preview_looks(build(Settings(), dark=False))
-    qml = (SHADERS.parent / "PreviewDesktop.qml").read_text()
+    # The preview's panes, its close-up of an edge and the look tiles all draw LookGlass,
+    # which hands the lift, milk and floor on; the veil asks for the lift (glassrecipe.js).
+    qml = (SHADERS.parent / "LookGlass.qml").read_text()
+    recipe = (SHADERS.parent / "glassrecipe.js").read_text()
+    preview = (SHADERS.parent / "PreviewDesktop.qml").read_text()
     for part in ("panel", "arcmenu", "quicksettings", "calendar", "windows"):
         assert looks[part]["lift"] > 0 and looks[part]["floor"] > 0 and len(looks[part]["milk"]) == 3, part
-    assert qml.count('"lift", 0)') == 3 and qml.count('"milk", [') == 2 and qml.count('"floor", 0)') == 2
+    assert qml.count('"lift", 0)') == 1 and qml.count('"milk", [') == 1 and qml.count('"floor", 0)') == 1
+    assert recipe.count('"lift", 0)') == 1
+    assert preview.count("LookGlass {") == 2 and "GlassSurface {" not in preview
     for part, look in render_glass.preview_looks(build(Settings(), dark=True)).items():
         assert "lift" not in look and "floor" not in look, part
 

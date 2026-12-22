@@ -11,11 +11,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SwitcherPopup} from 'resource:///org/gnome/shell/ui/switcherPopup.js';
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 
-import {GlassPane, copying, enterPaint, hasRedrawArea, paintCount, pictureRect, wholePx} from './glass.js';
+import {GlassPane, copying, enterPaint, getQuality, hasRedrawArea, paintCount, pictureRect, wholePx} from './glass.js';
 import {screenEdges, windowWatch, wallpaper, Signals} from './common.js';
 import {ownWindowGlass} from './ownwindow.js';
 import {RoundCorners, isGtk3} from './corners.js';
 import {appSwitcherHidesPreviews} from './alttab.js';
+import {askedRect, anyAsks, holdNative, releaseNative} from './askedblur.js';
+import {findBody, isX11Popup, withGtk4} from './x11menus.js';
 
 // ---- app windows -------------------------------------------------------------------
 // Behind each translucent app window: the same glass as the menus, a lens along
@@ -23,7 +25,8 @@ import {appSwitcherHidesPreviews} from './alttab.js';
 // own background, so its content is never covered. No colour bleed.
 const WINDOW_TYPES = new Set([Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG,
     Meta.WindowType.UTILITY]);
-// An app's own menus and tooltips: no glass, but see _addMenu.
+// An app's own menus and tooltips: glass only where they ask GNOME for blur (see askedblur.js),
+// and see _addMenu.
 const MENU_TYPES = new Set([Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.POPUP_MENU, Meta.WindowType.COMBO,
     Meta.WindowType.TOOLTIP]);
 // Games and video players: they paint their whole window, and every frame they
@@ -49,6 +52,12 @@ const RIM_END = 44;
 const THEME_SHADOW = 24;
 // A window that moved or changed size this long ago counts as still moving (see _moved).
 const SETTLE_MS = 250;
+// A menu that has not asked for blur yet is asked again this often, this many times (see _askedArea).
+const ASK_AGAIN_MS = 16;
+const ASK_TRIES = 6;
+// A window you are not using sees the windows behind it too, but follows them at most this often
+// (2 new pictures a second), and not at all under a video (GlassPane.setSlow).
+const OTHERS_EVERY_US = 500e3;
 // Fedora Glass's own window. It gets glass like the other frameless apps below, and is told
 // whether it has it (ownwindow.js). On the user's list, or while the glass is off, it gets
 // nothing at all: it paints itself solid then.
@@ -465,10 +474,20 @@ export function visibleOnly(sources, x, y, w, h) {
 }
 
 class WindowGlass {
-    constructor(actor, owner) {
+    /** menu: an app's own menu or tooltip, which has glass only where it asks for blur (see _asked). */
+    constructor(actor, owner, menu = false) {
         this.actor = actor;
         this.win = actor.meta_window;
         this.owner = owner;
+        this.menu = menu;
+        this._asked = null;        // a menu: the area it asked GNOME to blur, in its actor's px
+        this._askedKey = '';       // ...for the menu at this size
+        this._askTries = 0;
+        this._askLater = 0;
+        this._native = false;      // a menu: holds GNOME's own blur down (see holdNative)
+        this._x11 = false;         // a pop-up of an X11 app, maybe a GTK 4 menu (see x11menus.js)
+        this._finding = false;     // ...whose menu is being looked for in its picture
+        this._x11Size = '';        // ...at this size
         this._signals = new Signals();
         this._pieceSignals = new Signals();
         this._later = 0;
@@ -536,6 +555,8 @@ class WindowGlass {
      * shows no glass (unless its page covers it, see THEME_SHADOW).
      */
     solidRects() {
+        if (this.menu)
+            return [];      // a menu is see-through, and gone in a moment
         const a = this.actor, w = this.win;
         // A solid backdrop is as opaque as glass.
         const solid = !!this._solidShape;
@@ -558,7 +579,10 @@ class WindowGlass {
      */
     covers() {
         // A solid backdrop or page shows nothing of what is behind it, focused or not.
-        if (this._settle || (!this._solidShape && !this._page && this.owner.seesWindows(this.win)))
+        // The windows you are not using see the windows behind them too, but only through a slow
+        // copy: a window they hide whole may let go of its glass all the same (see _follow).
+        if (this._settle || (!this._solidShape && !this._page && global.display.focus_window === this.win &&
+            this.owner.seesWindows(this.win)))
             return [];
         return this.solidRects();
     }
@@ -569,6 +593,10 @@ class WindowGlass {
      * moved, turned or drawn through an effect (another extension's animation).
      */
     paintCover() {
+        // What lies under a menu must be drawn whole: a menu that reads the screen (Smoother
+        // glass) takes it from there.
+        if (this.menu)
+            return [];
         const a = this.actor, s = this._shape, solid = this._solidShape;
         if (solid) {
             if (a.opacity < 255 || !plain(a) || a.get_effects().length)
@@ -678,6 +706,10 @@ class WindowGlass {
         if (this.pane)
             return;
         this.pane = new GlassPane();
+        // A menu's glass may read the screen (Smoother glass, see _follow): it shows the window under
+        // it, so it reads that window's glass too, and a new picture there asks for one here (menusOver).
+        if (!this.menu)
+            this.pane._onRendered = () => this.owner.menusOver(this.actor);
         // Weather frost changed how much room the glass needs: place it again.
         this.pane.setOnPad(() => this.queue());
         // Each pane sits in a holder that places it, and keeps its finished glass
@@ -690,10 +722,13 @@ class WindowGlass {
             const h = holder();
             h._glass = this;
             h.add_child(p);
-            p.setKeep(true);
+            p.setKeep(this._mayKeep(p));
             return h;
         };
         this._holder = hold(this.pane);
+        // A menu's glass that reads the screen must be drawn on it: nothing to keep. It shows the
+        // window under it, so it reads that window's glass too: a new picture there asks for one here.
+
         // The rim only draws along the edge: four thin panes, top, bottom, left and
         // right, each copying and drawing only its own strip (top and bottom hold the
         // rounded corners). Up to 1.5.6 it was one pane the size of the window, shown
@@ -714,6 +749,7 @@ class WindowGlass {
 
     /** Let go of the glass and its pictures. */
     _release() {
+        this._holdNative(false);
         if (this._drop)
             GLib.source_remove(this._drop);
         this._drop = 0;
@@ -772,7 +808,7 @@ class WindowGlass {
     _applyLook() {
         if (!this.pane || !this.settings)
             return;
-        let look = lookFor(this.appIds(), this.settings);
+        let look = this.menu ? this.settings.menus?.look ?? null : lookFor(this.appIds(), this.settings);
         if (look?.ceiling > OWN_CEILING && this._isOwnApp())
             look = {...look, ceiling: OWN_CEILING};
         this.pane.setLook(look);
@@ -790,6 +826,13 @@ class WindowGlass {
         const w = this.win, s = this.settings;
         if (gone(w))
             return 'out';
+        // A menu while the glass is paused or in safe mode: solid, as the windows are then. GTK paints
+        // it see-through for a lens, and GNOME's plain blur left its words at 3 to 1 over a white page.
+        if (this.menu) {
+            if (!s.enabled || !s.menus?.enabled || w.minimized || !this._askedArea())
+                return 'out';
+            return s.allSolid ? 'solid' : null;
+        }
         if (!s.enabled || w.fullscreen || !WINDOW_TYPES.has(w.get_window_type()))
             return 'out';
         if (underFullscreen(this.actor, w))
@@ -867,7 +910,7 @@ class WindowGlass {
      */
     _sources(x, y, w, h) {
         const out = [{actor: wallpaper.current?.actor ?? Main.layoutManager._backgroundGroup, need: {x, y, width: w, height: h}, solid: []}];
-        if (this.settings.behind !== 'wallpaper' && global.display.focus_window === this.win) {
+        if (this.menu || this.owner.seesWindows(this.win)) {
             const ws = global.workspace_manager.get_active_workspace();
             for (const actor of global.get_window_actors()) {
                 if (actor === this.actor)
@@ -977,18 +1020,40 @@ class WindowGlass {
      * own body. And one in GNOME's own frame (X11): that is square below, and GNOME has a mask of its own on it.
      */
     _cutCorners(on) {
+        if (this.menu)
+            return;
         const w = this.win;
-        const f = on && !this._titleOnly ? w.get_frame_rect() : null;
+        const f = on ? w.get_frame_rect() : null;
         const b = f && w.get_buffer_rect();
         const k = cssScale();
-        if (!f || w.decorated || !isGtk3(f, b, k) || this._onWorkArea(f).snapped) {
+        const shadow = f && !this.menu && !this._onWorkArea(f).snapped ? this._cornerShadow(f, b, k) : null;
+        if (!shadow) {
             this._corners?.clear();
             this._corners = null;
             return;
         }
         const {radius, solidColor} = this.settings;
         this._corners ??= new RoundCorners(this.actor, () => this.queue());
-        this._corners.cut(f, b, this._pictureRect(f, b), radius, k, parseInt(solidColor.slice(1, 3), 16) < 128, w.appears_focused);
+        this._corners.cut(f, b, this._pictureRect(f, b), radius, k, parseInt(solidColor.slice(1, 3), 16) < 128, shadow);
+    }
+
+    /**
+     * Which windows get round lower corners (see corners.js), and the shadow that lies under them:
+     * null for none. GTK 3's windows, and apps that draw their own body under a title bar from the GTK
+     * theme (Slack, VS Code: square below up to 1.8.0). GTK 4 and Qt windows, and apps that draw their
+     * own frame (Electron without a system title bar), are round by themselves. Not X11 apps in
+     * GNOME's own frame (see below), and not a window with no room round it: there is no room to cut in.
+     */
+    _cornerShadow(f, b, k) {
+        const w = this.win, focused = w.appears_focused;
+        // An app that draws its own frame (Electron's frameless windows) rounds its own corners, and one
+        // in GTK 3's frame (Firefox) draws its own lower edge.
+        if (this._titleOnly)
+            return f.x - b.x >= THEME_SHADOW && !isGtk3(f, b, k) ? focused ? 'gtk4' : 'gtk4Other' : null;
+        // GNOME rounds the top of its own frame with a mask of its own, which ours would replace.
+        if (w.decorated)
+            return null;
+        return isGtk3(f, b, k) ? focused ? 'focused' : 'other' : null;
     }
 
     /** Where GNOME draws the window's picture. Only a Wayland window's goes from one whole px of the screen to another. */
@@ -1036,6 +1101,13 @@ class WindowGlass {
      */
     _frameShape() {
         const w = this.win;
+        if (this.menu) {
+            // Where the menu asked, with the corners of the app's menus (GTK's own, see asks.css).
+            const b = w.get_buffer_rect(), a = this._asked;
+            const frame = {x: b.x + a.x, y: b.y + a.y, width: a.width, height: a.height};
+            const r = Math.max(0, Math.min((this.settings.menus?.radius ?? 0) * cssScale(), frame.width / 2, frame.height / 2));
+            return {frame, onWa: [false, false, false, false], snapped: false, r, radii: [r, r, r, r]};
+        }
         const card = glassFrame(w.get_frame_rect(), clientCard(this.appIds()), isMaximized(w));
         let frame = card.rect;
         const {onWa, snapped} = this._onWorkArea(frame);
@@ -1091,12 +1163,14 @@ class WindowGlass {
         const scale = cssScale();
         // Its own size and corners change only when the window's do: a move only moves the
         // window's actor, which carries it along.
-        const key = `${at.x},${at.y},${at.width},${at.height},${radii},${scale},${this.settings.solidColor}`;
+        // A menu: its own colour (see _whyNot).
+        const color = (this.menu ? this.settings.menus?.solidColor : null) ?? this.settings.solidColor ?? '#242424';
+        const key = `${at.x},${at.y},${at.width},${at.height},${radii},${scale},${color}`;
         if (key !== this._solidKey) {
             this._solidKey = key;
             this._solid.set_position(at.x, at.y);
             this._solid.set_size(at.width, at.height);
-            this._solid.set_style(`background-color: ${this.settings.solidColor ?? '#242424'}; border-radius: ${radii.map(v => `${v}px`).join(' ')};`);
+            this._solid.set_style(`background-color: ${color}; border-radius: ${radii.map(v => `${v}px`).join(' ')};`);
         }
         this._solid.show();
         this._solidShape = {...at, r: r * scale};
@@ -1150,7 +1224,9 @@ class WindowGlass {
         this._holder.set_position(hx, hy);
         this._holder.set_size(W + 2 * p, H + 2 * p);
         this._holder._box = [hx, hy, W + 2 * p, H + 2 * p];    // read each time it is drawn (see _paintBox)
-        this._keepBelowWhole(sources.some(s => s.meta_window));
+        const seesWindows = sources.some(s => s.meta_window);
+        this._keepBelowWhole(seesWindows);
+        this._follow(seesWindows);
         // Restacked only when the window itself moved or changed size: this runs for
         // every window on every frame of any window's drag, and each restack makes the
         // pane lay out and render again, though nothing behind it changed.
@@ -1173,8 +1249,9 @@ class WindowGlass {
         const [x1, y1] = [W + (edges[2] ? rp : 2 * rp), H + (edges[3] ? rp : 2 * rp)];
         const parts = [[x0, y0, x1 - x0, rp + top - y0], [x0, rp + H - low, x1 - x0, y1 - rp - H + low],
             [x0, rp + top, rp + 4 - x0, H - top - low], [rp + W - 4, rp + top, x1 - rp - W + 4, H - top - low]];
-        // With edge reflections off the rim draws nothing: skip it and its cost.
-        const rimOn = (rims[0]._look?.highlight ?? 1) > 0;
+        // With edge reflections off the rim draws nothing: skip it and its cost. A menu draws its
+        // own edge and light (gtk4.css.tpl): a second line outside it would be one too many.
+        const rimOn = !this.menu && (rims[0]._look?.highlight ?? 1) > 0;
         rims.forEach((g, i) => {
             const [ax, ay, aw, ah] = parts[i];
             if (!rimOn || aw < 1 || ah < 1 || (i === 1 && this._titleOnly)) {
@@ -1195,6 +1272,9 @@ class WindowGlass {
             g.show();
         });
         this._syncHolder();
+        // GNOME's own blur shows only behind a Wayland menu that asks: an X11 one has nothing to hold down.
+        if (this.menu && !this._x11)
+            this._holdNative(true);
     }
 
     /**
@@ -1226,7 +1306,7 @@ class WindowGlass {
         this._settle = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
             this._settle = 0;
             for (const p of this.pane ? [this.pane, ...this.rims] : [])
-                p.setKeep(true);
+                p.setKeep(this._mayKeep(p));
             // Settled: it hides the windows below again (see covers), and the strips of its
             // rim meet on whole px of the screen (see _place).
             if (!this._dead) {
@@ -1235,6 +1315,109 @@ class WindowGlass {
             }
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    /** Whether a pane may keep its finished glass (see GlassPane.setKeep): not while it reads the screen. */
+    _mayKeep(p) {
+        return !p._reads;
+    }
+
+    /**
+     * How the glass follows the windows behind it. The window you use (and a menu) may read them
+     * from the screen with Smoother glass on (see GlassPane.setReadable), so a video behind it
+     * moves at its own rate, not in steps of a twentieth of a second. The others follow slowly
+     * (OTHERS_EVERY_US), and hold still under a video.
+     */
+    _follow(seesWindows) {
+        const mine = this.menu || global.display.focus_window === this.win;
+        const reads = seesWindows && mine;
+        for (const p of [this.pane, ...this.rims]) {
+            p.setSlow(seesWindows && !mine ? OTHERS_EVERY_US : 0);
+            if (!!p._readable === reads)
+                continue;
+            p.setReadable(reads);
+            if (!this._settle)
+                p.setKeep(this._mayKeep(p));
+        }
+    }
+
+    /**
+     * A menu: the area it asked GNOME to blur (see askedblur.js), or null when it asked for none.
+     * Worked out again only when the menu changes size. GTK may set it a frame after the menu
+     * first shows: it looks again a few times, a frame apart.
+     */
+    _askedArea() {
+        if (this._x11)
+            return this._x11Area();
+        const b = this.win.get_buffer_rect(), key = `${b.width}x${b.height}`;
+        if (key !== this._askedKey) {
+            this._askedKey = key;
+            this._askTries = 0;
+            this._asked = askedRect(this.actor, k => k.name?.startsWith?.('fedora-glass') || k === this._holder ||
+                this._rimHolders.includes(k));
+            this.asks = (this.asks ?? 0) + 1;     // read by the QA tools
+        }
+        if (!this._asked && this._askTries < ASK_TRIES && !this._askLater) {
+            this._askTries++;
+            this._askLater = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ASK_AGAIN_MS, () => {
+                this._askLater = 0;
+                this._askedKey = '';
+                this.queue();
+                return GLib.SOURCE_REMOVE;
+            });
+        }
+        return this._asked;
+    }
+
+    /**
+     * A GTK 4 app's menu through X11 (see x11menus.js): where the menu lies in its picture, found once
+     * for each size it takes, and only for an app that has GTK 4 loaded. GTK may draw it a frame late:
+     * it looks again a few times.
+     */
+    _x11Area() {
+        const b = this.win.get_buffer_rect(), key = `${b.width}x${b.height}`;
+        if (key !== this._askedKey && !this._finding) {
+            if (key !== this._x11Size)
+                this._askTries = 0;
+            this._x11Size = this._askedKey = key;
+            this._asked = null;
+            this._finding = true;
+            withGtk4(this.win.get_pid(), gtk4 => {
+                if (!gtk4 || this._dead) {
+                    this._finding = false;
+                    return;
+                }
+                findBody(this.actor, area => {
+                    this._finding = false;
+                    if (this._dead)
+                        return;
+                    this._asked = area;
+                    this.asks = (this.asks ?? 0) + 1;     // read by the QA tools
+                    if (!area && this._askTries++ < ASK_TRIES) {
+                        this._askLater ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, ASK_AGAIN_MS * 4, () => {
+                            this._askLater = 0;
+                            this._askedKey = '';
+                            this.queue();
+                            return GLib.SOURCE_REMOVE;
+                        });
+                    }
+                    this.queue();
+                });
+            });
+        }
+        return this._asked;
+    }
+
+    /**
+     * A menu with our lens behind it holds GNOME's own blur down (see holdNative). Not while
+     * another window on the screen asks for blur of its own: that one keeps GNOME's blur, and
+     * so does this menu then (no lens: GNOME would blur it a second time).
+     */
+    _holdNative(on) {
+        if (on === this._native)
+            return;
+        this._native = on;
+        holdNative(this, on);
     }
 
     /** Windows below this one are drawn whole, also where it covers them (see NoCull). */
@@ -1262,6 +1445,10 @@ class WindowGlass {
         if (this._later)
             global.compositor.get_laters().remove(this._later);
         this._later = 0;
+        if (this._askLater)
+            GLib.source_remove(this._askLater);
+        this._askLater = 0;
+        this._holdNative(false);
         this._signals.clear();
         this._tellApp(false);
         try {
@@ -1400,8 +1587,30 @@ export class Windows {
     _add(actor) {
         if (!actor || this._glass.has(actor) || !actor.meta_window)
             return;
+        // Glass behind an app's menus only where they are see-through (data/gtk/asks.css).
+        const menus = !!this.cfg.windows?.menus?.enabled;
+        // An X11 app's pop-up: glass only if it is a GTK 4 menu (see x11menus.js), found out on the way.
+        if (isX11Popup(actor.meta_window)) {
+            if (MENU_TYPES.has(actor.meta_window.get_window_type()))
+                this._addMenu(actor);
+            if (menus) {
+                const g = new WindowGlass(actor, this, true);
+                g._x11 = true;
+                this._glass.set(actor, g);
+                g.sync();
+            }
+            return;
+        }
         if (MENU_TYPES.has(actor.meta_window.get_window_type())) {
             this._addMenu(actor);
+            // Only a Wayland app can ask for blur (see askedblur.js); while another window asks for
+            // GNOME's blur of its own, menus keep GNOME's (see WindowGlass._holdNative).
+            if (menus && actor.meta_window.get_client_type() === Meta.WindowClientType.WAYLAND && !this._othersAsk(actor)) {
+                const g = new WindowGlass(actor, this, true);
+                this._glass.set(actor, g);
+                // Before it is first drawn: its first frame shows our glass, not GNOME's.
+                g.sync();
+            }
             return;
         }
         this._glass.set(actor, new WindowGlass(actor, this));
@@ -1433,9 +1642,39 @@ export class Windows {
         this._glass.delete(actor);
     }
 
-    /** Whether this window's glass copies the windows behind it (see WindowGlass._sources). */
+    /** Whether a window other than `menu` asks GNOME for blur of its own (see WindowGlass._holdNative). */
+    _othersAsk(menu) {
+        const ws = global.workspace_manager.get_active_workspace();
+        const others = global.get_window_actors().filter(a => {
+            const w = a.meta_window;
+            return a !== menu && a.visible && w && !gone(w) && !w.minimized && w.located_on_workspace(ws) &&
+                w.get_client_type() === Meta.WindowClientType.WAYLAND && !this._glass.get(a)?.menu;
+        });
+        return anyAsks(others, k => k.name?.startsWith?.('fedora-glass') || !!k._glass);
+    }
+
+    /**
+     * The glass of the window under `actor` drew a new picture: a menu of an app over it that
+     * reads the screen (Smoother glass) shows it, but isn't redrawn for it by itself, as the
+     * copies of windows are not drawn while it reads.
+     */
+    menusOver(actor) {
+        for (const g of this._glass.values()) {
+            if (g.menu && g.pane?._reads && g.pane._clones?.has(actor))
+                g.pane.queueFull();
+        }
+    }
+
+    /**
+     * Whether this window's glass copies the windows behind it (see WindowGlass._sources). Up to
+     * 1.8.0 only the focused window did: the others jumped to the bare wallpaper when you clicked
+     * away. Now they all do, slowly (WindowGlass._follow), but not on the lightest glass.
+     */
     seesWindows(win) {
-        return this.cfg.windows?.behind !== 'wallpaper' && global.display.focus_window === win;
+        const w = this.cfg.windows;
+        if (w?.behind === 'wallpaper')
+            return false;
+        return global.display.focus_window === win || (w?.othersSee !== false && getQuality() < 2);
     }
 
     /** The glass of a window actor, if it has any. */
@@ -1476,12 +1715,15 @@ export class Windows {
         }
         g.queue();
         const focus = global.display.focus_window;
-        for (const x of this._glass.values()) {
-            if (x.win === focus)
-                x.queue();
-        }
         const was = g.frame;
         g.frame = win.get_frame_rect();
+        // The windows that see it: the focused one, and the others it lies under or lay under.
+        const near = r => r && [was, g.frame].some(f => f && f.x < r.x + r.width && r.x < f.x + f.width &&
+            f.y < r.y + r.height && r.y < f.y + f.height);
+        for (const x of this._glass.values()) {
+            if (x.win === focus || (x !== g && !x.menu && x.shown && this.seesWindows(x.win) && near(x.frame)))
+                x.queue();
+        }
         if (g._coverKey)
             this.belowChanged(g, [was, g._coverRect, g.frame], false);
     }
@@ -1555,6 +1797,7 @@ export class Windows {
     }
 
     destroy() {
+        releaseNative();
         this._stack = null;
         windowWatch.current?.listeners.delete(this._onWindows);
         this._signals.clear();

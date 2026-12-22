@@ -1823,6 +1823,9 @@ class FedoraGlassEffect extends Clutter.Effect {
         this._readOn = null;    // the screen it may read now (see _canRead)
         this._renderedAt = 0;
         this._catchUp = 0;
+        this._slowUs = 0;       // see GlassPane.setSlow
+        this._runSince = 0;     // changes behind have come without a pause since then (see _rerenderWait)
+        this._changedAt = 0;
         this._radius = 0;
         this._target = null;     // {tex, fb, w, h, s}: the picture of what is behind
         this._targetFor = '';
@@ -1842,8 +1845,28 @@ class FedoraGlassEffect extends Clutter.Effect {
         // catch up at half the rate once it has kept going for a while: the blur
         // hides the difference, and the glass does half the work for as long as it runs.
         const busy = this._busySince && t - this._busySince > BUSY_AFTER_US;
-        const every = Math.max(dragging ? DRAG_RERENDER_US : RERENDER_US, busy ? BUSY_RERENDER_US : 0);
+        const every = Math.max(dragging ? DRAG_RERENDER_US : RERENDER_US, busy ? BUSY_RERENDER_US : 0, this._slowUs);
+        if (this._slowUs) {
+            // Glass that may follow slowly (a window you are not using, see setSlow): changes that
+            // keep coming for a while (a video behind) are not followed at all until they stop. A
+            // still picture looks better than one that steps twice a second, and costs nothing.
+            if (!this._runSince || t - this._changedAt > BUSY_GAP_US)
+                this._runSince = t;
+            this._changedAt = t;
+            if (t - this._runSince > BUSY_AFTER_US)
+                return Math.max(HOLD_QUIET_US, this._renderedAt + every - t);
+        }
         return this._renderedAt + every - t;
+    }
+
+    /** Whether changes behind this slow glass still come without a pause (see _rerenderWait): µs left to wait, or 0. */
+    _stillHolding() {
+        if (!this._slowUs || !this._runSince)
+            return 0;
+        const t = GLib.get_monotonic_time();
+        if (t - this._runSince <= BUSY_AFTER_US)
+            return 0;
+        return Math.max(0, this._changedAt + HOLD_QUIET_US - t);
     }
 
     /** Keep the picture for now, and render it in full `wait` µs from now. */
@@ -1853,7 +1876,10 @@ class FedoraGlassEffect extends Clutter.Effect {
             return;
         this._catchUp = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.ceil(wait / 1000), () => {
             this._catchUp = 0;
-            if (this._stale)
+            const more = this._stillHolding();
+            if (more > 0)
+                this._catchUpIn(more);
+            else if (this._stale)
                 this.get_actor()?.queueFull?.();
             return GLib.SOURCE_REMOVE;
         });
@@ -2390,6 +2416,8 @@ class FedoraGlassEffect extends Clutter.Effect {
         if (flags & dirty) {
             this.renders = (this.renders ?? 0) + 1;    // read by the QA tools
             renderTotal++;    // read by speed.js
+            // A menu above that reads the screen shows this glass: it has to read it again (windows.js).
+            a?._onRendered?.();
             // This frame redraws all of the pane: it gets everything behind it now, so a
             // full render asked for before it (the copies moved as the pane was placed)
             // would only draw the same picture again next frame.
@@ -2514,6 +2542,8 @@ let DRAG_RERENDER_US = 1e6 / RERENDER_HZ[1];
 // than BUSY_GAP_US apart) for BUSY_AFTER_US catches up at most every BUSY_RERENDER_US.
 const BUSY_AFTER_US = 3e6;
 const BUSY_GAP_US = 400e3;
+// Slow glass (GlassPane.setSlow) under changes that don't stop waits this long after the last one.
+const HOLD_QUIET_US = 500e3;
 let BUSY_RERENDER_US = 2 * RERENDER_US;
 const fullAfterDrag = new Set();
 
@@ -3063,6 +3093,18 @@ class FedoraGlassPane extends Clutter.Actor {
     setReadable(on) {
         this._readable = Boolean(on);
         this._syncReads();
+    }
+
+    /**
+     * us: follow changes behind at most once every that many µs, and not at all while they keep
+     * coming without a pause (a video): a window you are not using. 0: as usual.
+     */
+    setSlow(us) {
+        const v = Math.max(0, Number(us) || 0);
+        if (this._glass && this._glass._slowUs !== v) {
+            this._glass._slowUs = v;
+            this._glass._runSince = 0;
+        }
     }
 
     _syncReads() {
