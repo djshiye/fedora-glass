@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from ..i18n import _, N_
 from .. import distro, palette
+from ..palette import Tokens
+from ..color import WHITE, Color
 from ..env import Env
-from ..render import gtk3, gtk4, headerbar
+from ..render import gtk3, gtk4, halves, headerbar
 from .base import Action, Context, FlatpakOverride, Detection, GReset, GSet, Target, WriteFile
 
 def gtk3_partial() -> str:
@@ -68,17 +71,27 @@ def _is_dark_hex(h: str) -> bool:
     return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5
 
 
+_GTKS_OWN = ("Adwaita", "Default")
+
+
+def _theme_in_use(env: Env) -> str:
+    return (env.gsettings_get("org.gnome.desktop.interface", "gtk-theme") or "").strip().strip("'\"")
+
+
 def kept_theme_is_dark(env: Env) -> bool | None:
     """Whether the user's own GTK 3 theme draws dark windows: from its name (Orchis-Dark,
-    Foo_dark-compact) or the window background its gtk.css defines. None when unknown."""
-    raw = env.gsettings_get("org.gnome.desktop.interface", "gtk-theme") or ""
-    name = raw.strip().strip("'\"")
+    Foo_dark-compact) or the window background its gtk.css defines. None when it follows the
+    desktop, as GTK's own theme does, and when unknown."""
+    name = _theme_in_use(env)
     if not name:
         return None
     if _DARK_NAME.search(name):
         return True
-    if name in ("Adwaita", "Default"):
-        return False                # GTK 3's built-in themes are light
+    if name in _GTKS_OWN:
+        # GTK's own theme has a light and a dark half. On a dark desktop some apps ask for the dark
+        # one (GIMP, Lutris) and write white text, and the light sheet these got up to 1.7.20 put it
+        # on white. Our sheet colours all that either half would, so it can be the desktop's.
+        return None
     for d in adw_gtk3_dirs(env):
         css = d / name / "gtk-3.0/gtk.css"
         try:
@@ -135,7 +148,7 @@ def gedit_scheme(env: Env, dark: bool | None) -> list[Action]:
     other setting becomes the one it uses with the theme's own darkness. Restore (or a theme
     that follows the desktop) puts gedit's choice back; a choice the user makes later stays."""
     if dark is None:
-        return [GReset(GEDIT, k) for k in _GEDIT_KEYS.values()]
+        return [GReset(GEDIT, k) for k in _GEDIT_KEYS.values() if env.gsettings_get(GEDIT, k)]
     want = _gedit_own(env, _GEDIT_KEYS[dark])
     if not want:
         return []                   # gedit is not installed
@@ -144,6 +157,52 @@ def gedit_scheme(env: Env, dark: bool | None) -> list[Action]:
     if env.gsettings_get(GEDIT, other) != want:
         actions.append(GSet(GEDIT, other, want, keep_user_change=True))
     return actions
+
+
+def theme_tells_its_half(env: Env) -> bool:
+    """Whether the GTK 3 theme in use names the colour of its text, as GTK's own and every other
+    one we know does. The sheet for both halves is worked out from it, and without it GTK would
+    know none of the sheet's colours."""
+    name = _theme_in_use(env)
+    for d in adw_gtk3_dirs(env) if name and name not in _GTKS_OWN else ():
+        folder = d / name / "gtk-3.0"
+        if (folder / "gtk.css").is_file():
+            for f in folder.glob("*.css"):
+                try:
+                    text = f.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                # Yaru's file only points into a resource, which GTK alone can read.
+                if "theme_text_color" in text or "resource://" in text:
+                    return True
+            return False
+    return True         # GTK's own theme, which GTK also takes for one that is not there
+
+
+def gtk3_sheet(ctx: Context, t: Tokens, on_light_glass: bool, least: float,
+               half_with: Tokens | None = None) -> str:
+    return (gtk3.render(t, on_light_glass, half_with) + headerbar.gtk3_css(ctx.settings, t, least)
+            + headerbar.window_buttons_css(ctx.settings, gtk3=True))
+
+
+def gtk3_both(ctx: Context, light: Tokens, least: float, kept: bool = True) -> str:
+    """The light sheet, which turns dark in an app that asks for the dark half of the theme by
+    itself (GIMP, Lutris). Its window then lies on the desktop's light window glass, like that of
+    a dark theme kept on a light desktop. kept: the GTK 3 theme is the user's own."""
+    if kept and not theme_tells_its_half(ctx.env):
+        return gtk3_sheet(ctx, light, False, least)
+    dark = palette.build(ctx.settings, dark=True, system_accent=ctx.env.system_accent(),
+                         high_contrast=ctx.high_contrast)
+    # Its fill is only as solid as the light one, black at most. Pure white text makes up for some of it.
+    dark = replace(dark, fg=WHITE, **{k: WHITE.with_alpha(getattr(dark, k).a)
+                                      for k in ("fg_dim", "fg_hint", "fg_faint")})
+    window = gtk3.named_colors(dark, True)["window_bg_color"]
+    glass = light.window.with_alpha(1)
+
+    def behind(c: Color) -> Color:
+        return glass if c.css == window.css else halves.over(window, glass)
+    return halves.join(gtk3_sheet(ctx, light, False, least, light),
+                       gtk3_sheet(ctx, dark, True, window.a, light), behind)
 
 
 class Gtk3(Target):
@@ -190,8 +249,8 @@ class Gtk3(Target):
         # header bar stays as solid as the window under it, or its title cannot be read.
         least = gtk3.named_colors(t, on_light_glass)["window_bg_color"].a if t.dark != ctx.tokens.dark else 0.0
         css = WriteFile(ctx.env.config / "gtk-3.0/gtk.css",
-                        gtk3.render(t, on_light_glass) + headerbar.gtk3_css(ctx.settings, t, least)
-                        + headerbar.window_buttons_css(ctx.settings, gtk3=True))
+                        gtk3_sheet(ctx, t, on_light_glass, least) if t.dark
+                        else gtk3_both(ctx, t, least, kept))
         if kept:
             return [css, *gedit_scheme(ctx.env, dark)]
         # A GTK theme the user picks after Apply (in Tweaks) stays theirs: a dark/light switch

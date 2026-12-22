@@ -9,6 +9,7 @@ from fedoraglass.render import gtk3, gtk4
 from fedoraglass.settings import Settings
 from fedoraglass.targets import gtk as tg
 from fedoraglass.targets.base import Context, FlatpakOverride, GSet, WriteFile
+from tests.gtk3sheet import LIGHT_HALF, written_out
 
 CASES = [(d, f) for d in (True, False) for f in (0.0, 0.5, 1.0)]
 
@@ -189,16 +190,19 @@ def test_gtk3_works_without_adw_gtk3(fake_env):
     ("Orchis-Dark", None, True),                  # the name says so
     ("Orchis-Dark-Compact", None, True),
     ("Foo_dark", None, True),
-    ("Adwaita", None, False),                     # GTK 3's built-in theme is light
+    ("Adwaita", None, None),                      # GTK 3's own theme has a light and a dark half
+    ("Default", None, None),
     ("Mine", "@define-color theme_bg_color #2c2c2c;", True),
-    ("Mine", "@define-color window_bg_color #fafafa;", False),
+    ("Mine", "@define-color window_bg_color #fafafa; @define-color theme_text_color #222;", False),
     ("Mine", "window { color: red; }", None),     # can't tell: follow the desktop
     ("Missing", None, None),
 ])
 @pytest.mark.parametrize("desktop_dark", (True, False))
 def test_gtk3_sheet_follows_a_kept_themes_darkness(fake_env, theme, css, want_dark, desktop_dark):
     """Orchis-Dark kept in light mode: its tab strip stays dark, so our GTK 3 sheet must be
-    the dark one too, or tab labels go dark-on-dark."""
+    the dark one too, or tab labels go dark-on-dark. GTK 3's own theme follows the desktop: up to
+    1.7.20 a new user in the dark style got the light sheet, and with it the white "Welcome to
+    Lutris" and the white title of GIMP's first window on a nearly white window."""
     fake_env.gs[("org.gnome.desktop.interface", None)]["gtk-theme"] = f"'{theme}'"
     if css is not None:
         d = fake_env.home / ".themes" / theme / "gtk-3.0"
@@ -208,7 +212,10 @@ def test_gtk3_sheet_follows_a_kept_themes_darkness(fake_env, theme, css, want_da
     w = next(a for a in by_id("gtk3").plan(ctx) if isinstance(a, WriteFile))
     dark = desktop_dark if want_dark is None else want_dark
     # A dark sheet on the light desktop sits on light window glass: it gets a denser fill.
-    assert w.content.startswith(gtk3.render(ctx.dark if dark else ctx.light, dark and not desktop_dark))
+    names_its_text = css is None or "theme_text_color" in css
+    want = (gtk3.render(ctx.dark, not desktop_dark) if dark else
+            gtk3.render(ctx.light, half_with=ctx.light if names_its_text else None))
+    assert written_out(w.content, LIGHT_HALF).startswith(want)
 
 
 def test_gtk3_dark_sheet_on_light_glass_is_denser():
@@ -243,7 +250,8 @@ def test_gtk3_with_adw_gtk3_follows_the_desktop(fake_env, desktop_dark):
     fake_env.gs[("org.gnome.desktop.interface", None)]["gtk-theme"] = "'Orchis-Dark'"
     ctx = ctx_for(fake_env, dark=desktop_dark)
     w = next(a for a in by_id("gtk3").plan(ctx) if isinstance(a, WriteFile))
-    assert w.content.startswith(gtk3.render(ctx.tokens))
+    want = gtk3.render(ctx.tokens, half_with=None if desktop_dark else ctx.tokens)
+    assert written_out(w.content, LIGHT_HALF).startswith(want)
 
 
 def test_gtk3_also_found_in_dot_themes(fake_env):

@@ -17,7 +17,9 @@ import pytest
 
 from fedoraglass import palette
 from fedoraglass.render import glass, gtk3, gtk4
+from fedoraglass.render.halves import over
 from fedoraglass.settings import PRESETS, Settings, apply_preset
+from tests.gtk3sheet import colour, style
 
 EXT = Path(glass.__file__).parent.parent / "data/extension/liquid-glass@djshiye.github.io"
 WINDOWS = ("window", "dialog", "messagedialog", "assistant")
@@ -26,60 +28,6 @@ SQUARE = ("maximized", "fullscreen", "tiled", "tiled-top", "tiled-right", "tiled
 
 def toks(dark=True, **kw):
     return palette.build(Settings(**kw), dark=dark)
-
-
-# ---- a small part of GTK's own reading of a style sheet -------------------------------------
-def _parts(selector: str) -> list[tuple[str, str]]:
-    """'a > b c' as [('', 'a'), ('>', 'b'), (' ', 'c')]."""
-    out, joint = [], ""
-    for word in re.sub(r"\s*>\s*", " > ", selector).split():
-        if word == ">":
-            joint = ">"
-        else:
-            out.append((joint, word))
-            joint = " "
-    return out
-
-
-def _fits(simple: str, node: str) -> bool:
-    """Whether one node, written like 'dialog.background.csd:backdrop', is meant by a simple selector."""
-    name, *marks = re.findall(r"^[\w-]*|[.:#][\w-]+(?:\([^)]*\))?", simple) or [""]
-    own_name, *own = re.findall(r"^[\w-]*|[.:#][\w-]+", node)
-    if name not in ("", own_name):
-        return False
-    return all(not _fits(m[5:-1], node) if m.startswith(":not(") else m in own for m in marks)
-
-
-def _meant(selector: str, path: list[str]) -> bool:
-    parts = _parts(selector)
-
-    def back(i: int, at: int) -> bool:       # parts[i] stands for path[at]
-        if at < 0 or not _fits(parts[i][1], path[at]):
-            return False
-        if i == 0:
-            return True
-        return back(i - 1, at - 1) if parts[i][0] == ">" else any(back(i - 1, j) for j in range(at))
-    return back(len(parts) - 1, len(path) - 1)
-
-
-def _weight(selector: str) -> tuple[int, int]:
-    return (len(re.findall(r"[.:](?!not\()[\w-]+", selector)), len(re.findall(r"(?:^|[\s>(])[a-z][\w-]*", selector)))
-
-
-def style(css: str, *path: str) -> dict[str, str]:
-    """What GTK 3 gives the last node of a path from the window down to it."""
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    won: dict[str, tuple] = {}
-    for n, m in enumerate(re.finditer(r"([^{};]+)\{([^{}]*)\}", css)):
-        for sel in m.group(1).split(","):
-            sel = " ".join(sel.split())
-            if "(" in sel and ")" not in sel or not _meant(sel, list(path)):
-                continue
-            for decl in m.group(2).split(";"):
-                key, _, value = (x.strip() for x in decl.partition(":"))
-                if value and (*_weight(sel), n) >= won.get(key, ((-1, 0, 0), ""))[0]:
-                    won[key] = ((*_weight(sel), n), " ".join(value.split()))
-    return {k: v for k, (_, v) in won.items()}
 
 
 def test_the_reader_itself():
@@ -188,6 +136,20 @@ def test_dialogs_and_their_title_bars_are_solid(look, dark):
     assert style(css, "window.background.csd", "headerbar.titlebar")["background-color"] != "@dialog_bg_color"
 
 
+@pytest.mark.parametrize("dark", (True, False))
+@pytest.mark.parametrize("look", PRESETS)
+def test_links_can_be_read(look, dark):
+    """The dark sheet gave a link the accent colour of a button: 3.1 to 1 on a dialog."""
+    css = gtk3.render(palette.build(apply_preset(Settings(), look), dark=dark))
+    for ground in ("@dialog_bg_color", "@popover_bg_color"):
+        ground = colour(css, ground)
+        for state in (":link", ":visited", ":link:hover", ":visited:hover"):
+            link = colour(css, style(css, "dialog.background.csd", "label", f"link{state}")["color"])
+            assert link.contrast(ground) >= 4.5, state
+    # On a bar in the accent colour, and in a picked row, a link is written like the text around it.
+    assert style(css, "window.background", "infobar", "label", "link:link")["color"] == "inherit"
+
+
 def test_the_answers_of_a_question_are_buttons_of_their_own():
     css, r = gtk3.render(toks()), gtk4._geometry(toks())["r_s"]
     path = ("messagedialog.background.csd", "box.dialog-vbox", "buttonbox.linked.dialog-action-area",
@@ -217,7 +179,7 @@ def test_switched_off_boxes_are_fainter(box):
     # GTK 3 fades whole widgets only: `opacity` on a box inside a check button did nothing.
     css = gtk3.render(toks())
     on, off = (style(css, "window.background", f"checkbutton{s}", f"{box}{s}") for s in ("", ":disabled"))
-    strong, faint = (float(re.search(r"alpha\(@window_fg_color, ([\d.]+)\)", got["box-shadow"]).group(1))
+    strong, faint = (float(re.search(r"alpha\(@lg_fg, ([\d.]+)\)", got["box-shadow"]).group(1))
                      for got in (on, off))
     assert faint == pytest.approx(strong / 2)
     assert "opacity" not in off
@@ -225,3 +187,189 @@ def test_switched_off_boxes_are_fainter(box):
         on, off = (style(css, "window.background", f"checkbutton{s}", f"{box}{mark}{s}") for s in ("", ":disabled"))
         assert off["background-color"] == "alpha(@accent_bg_color, 0.5)" and off["background-image"] == "none"
         assert off["color"] == "alpha(@accent_fg_color, 0.75)" != on["color"]
+
+
+# ---- nothing of the theme below shows through -----------------------------------------------------
+# GTK's own theme writes its colours out, light or dark, and the half an app runs with need not be
+# ours. Whatever our sheet does not set comes from there. Each kind of part below was looked at over
+# both halves; these are the ones that differed.
+FROM_GTK = {
+    "theme": ("bg", "fg", "base", "text", "selected_bg", "selected_fg"),
+    "theme_unfocused": ("bg", "fg", "base", "text", "selected_bg", "selected_fg"),
+    "insensitive": ("bg", "fg", "base"), "unfocused_insensitive": ("",),
+}
+
+
+@pytest.mark.parametrize("dark", (True, False))
+def test_every_colour_gtk_names_for_apps_is_ours(dark):
+    # Meld draws its lines with `borders`: hard and white in a dark window.
+    colors = gtk3.named_colors(toks(dark))
+    names = [f"{a}_{b}_color".replace("__", "_") for a, parts in FROM_GTK.items() for b in parts]
+    names += ["borders", "unfocused_borders", "content_view_bg", "text_view_bg"]
+    assert [n for n in names if n not in colors] == []
+    assert colors["borders"] == colors["lg_divider"]
+    # GTK drops the alpha of this one (gtkentry.c), so it has to be the colour as it is seen.
+    hint = colors["placeholder_text_color"]
+    assert hint.a == 1 and hint.contrast(colors["dialog_bg_color"]) >= 4.5
+
+
+@pytest.mark.parametrize("path", [
+    ("toolbar",), ("searchbar", "revealer", "box"), ("actionbar", "revealer", "box"), ("menubar",),
+    ("scrollbar",), ("scrolledwindow", "junction"),
+    ("headerbar.titlebar", "box.vertical"),             # GIMP puts its title in one, on a grey box
+    ("menu", "menuitem"),                               # GIMP gives each a tile of its own grey
+])
+def test_parts_without_a_fill_of_their_own(path):
+    got = style(gtk3.render(toks()), "window.background.csd", *path)
+    assert got["background-color"] == "transparent"
+
+
+@pytest.mark.parametrize("path,part,want", [
+    (("filechooser", "actionbar#pathbarbox"), "border-color", "@lg_divider"),
+    (("filechooser", "box.dialog-action-box"), "border-color", "@lg_divider"),
+    (("calendar",), "color", "@lg_fg"), (("calendar:indeterminate",), "color", "@lg_fg_faint"),
+    (("label:disabled",), "color", "@lg_fg_faint"), (("label.error",), "color", "@error_color"),
+    ((".keycap",), "color", "@lg_fg"), (("menubar", "menuitem:hover"), "background-color", "@lg_hover"),
+    (("notebook", "header", "tabs", "arrow"), "color", "@lg_fg_dim"),
+])
+def test_parts_with_a_colour_of_their_own(path, part, want):
+    assert style(gtk3.render(toks()), "dialog.background.csd", *path)[part] == want
+
+
+def test_the_pages_of_an_assistant_are_the_window_itself():
+    css = gtk3.render(toks())
+    assert style(css, "assistant.background.csd", "box", "notebook", "stack")["background-color"] == "transparent"
+    assert style(css, "dialog.background.csd", "box", "notebook", "stack")["background-color"] == "@view_bg_color"
+
+
+@pytest.mark.parametrize("part", ("switch", "scale", "progressbar", "levelbar", "entry", "spinbutton"))
+def test_switched_off_parts_look_switched_off(part):
+    css = gtk3.render(toks())
+    assert style(css, "window.background", f"{part}:disabled")["opacity"] == "0.5"
+    assert "opacity" not in style(css, "window.background", part)
+
+
+def test_a_number_field_is_one_field():
+    css = gtk3.render(toks())
+    inner = style(css, "window.background", "spinbutton:focus", "entry")
+    assert (inner["background-color"], inner["box-shadow"], inner["padding"]) == ("transparent", "none", "0")
+    ring = [style(css, "window.background", f"{kind}:focus")["box-shadow"] for kind in ("spinbutton", "entry")]
+    assert ring[0] == ring[1] != "none"
+
+
+def test_a_popovers_shadow_ends_inside_its_room():
+    # GTK leaves 12 px around a popover and cuts there: a longer shadow drew a grey box around it.
+    css = gtk3.render(toks())
+    last = re.split(r",\s*(?![^()]*\))", style(css, "popover.background")["box-shadow"])[-1]
+    x, down, blur, spread, shade = last.split()
+    down, blur = (float(v.removesuffix("px")) for v in (down, blur))
+    left = 0.5 * math.erfc((12 - down) / (blur / 2 * math.sqrt(2))) * colour(css, shade).a
+    assert (x, spread) == ("0", "0") and left < 0.01
+
+
+def test_a_picked_row_of_a_table_is_one_strip():
+    # GTK 3 paints it column by column: with round corners it was one pill for each.
+    css = gtk3.render(toks())
+    assert style(css, "window.background", "treeview.view:selected")["border-radius"] == "0"
+
+
+@pytest.mark.parametrize("dark", (True, False))
+def test_a_message_bar_is_filled_once_and_can_be_read(dark):
+    css = gtk3.render(toks(dark))
+    bar = ("window.background", "infobar.info")
+    assert style(css, *bar)["background-color"] == "transparent"
+    fill = colour(css, style(css, *bar, "revealer", "box")["background-color"])
+    ground = over(fill, colour(css, "@window_bg_color").with_alpha(1))
+    assert colour(css, style(css, *bar, "revealer", "box", "label")["color"]).contrast(ground) >= 4.5
+
+
+def test_a_notice_over_the_page_has_corners_and_plain_text():
+    got = style(gtk3.render(toks()), "window.background.csd", "overlay", "revealer", "frame.app-notification")
+    assert (got["border-radius"], got["text-shadow"]) == (gtk4._geometry(toks())["r_s"], "none")
+
+
+# ---- the small windows GTK 3 opens over an app ----------------------------------------------
+@pytest.mark.parametrize("state", ("", ":backdrop"))
+@pytest.mark.parametrize("window,inside,radius,blur", [
+    ("window.background.csd.popup", "menu", "pop_m", "32px"),
+    ("tooltip.background.csd", None, "r_xs", "18px"),
+])
+def test_a_menu_and_a_tooltip_are_one_box_with_one_shadow(window, inside, radius, blur, state):
+    """Their window draws the shadow. It had the corners of an app's window, and in a tooltip it lay
+    four pixels outside the box, so that a second box was to be seen around it. A shadow of the menu
+    itself ends at the edge of its window: a darker square in each corner."""
+    css, r = gtk3.render(toks()), gtk4._geometry(toks())[radius]
+    frame = style(css, window + state, "decoration")
+    assert (frame["border-radius"], frame["margin"], frame["padding"]) == (r, "0", "0")
+    assert f" {blur} 0 @lg_deep_shadow" in frame["box-shadow"]
+    box = style(css, *([window + state, inside] if inside else [window + state]))
+    assert box["border-radius"] == r
+    assert all(s.strip().startswith("inset") for s in box["box-shadow"].split(","))
+
+
+def test_a_tooltip_has_no_window_corners():
+    """Its upper corners were square and its lower ones as round as a window's, and black: GTK had told
+    GNOME that all but the corners of the shadow is solid."""
+    css = gtk3.render(toks())
+    for state in ("", ":backdrop"):
+        assert style(css, "tooltip.background.csd" + state)["border-radius"] == gtk4._geometry(toks())["r_xs"]
+
+
+@pytest.mark.parametrize("dark", (True, False))
+@pytest.mark.parametrize("look", PRESETS)
+def test_what_a_field_offers_while_you_type_is_solid(look, dark):
+    """GTK gives this window no name, only a frame, and the app's own text showed through the words in it."""
+    t = palette.build(apply_preset(Settings(), look), dark=dark)
+    css = gtk3.render(t)
+    small = ("window.background:backdrop", "frame")
+    ground = colour(css, style(css, *small)["background-color"])
+    assert ground.a == 1
+    rows = (*small, "box.vertical", "scrolledwindow", "treeview.view", "treeview.view")   # as GTK paints them
+    assert style(css, *rows)["background-color"] == "transparent"
+    assert colour(css, style(css, *rows)["color"]).contrast(ground) >= 7
+    assert style(css, *rows[:-1], "treeview.view:selected")["border-radius"] == gtk4._geometry(t)["r_xs"]
+    assert style(css, "window.background.csd", "frame").get("background-color") != "@popover_bg_color"
+
+
+@pytest.mark.parametrize("dark", (True, False))
+def test_gedits_search_bar_is_solid(dark):
+    """It lies over the text, and gedit paints it with theme_bg_color, which is our glass."""
+    css = gtk3.render(toks(dark))
+    bar = style(css, "window.background.csd", "overlay", "revealer", "frame.gedit-search-slider")
+    assert colour(css, bar["background-color"]).a == 1
+
+
+def test_no_rule_calls_a_tree_the_child_of_anything():
+    """GTK 3 paints each row of a tree as if it lay one step deeper, in the tree itself. A rule for
+    "scrolledwindow > treeview" is right for the empty rest of the tree and never for its rows: the
+    side pane of Disks had the colour of a list behind its rows, and a blue one behind the picked row."""
+    css = re.sub(r"/\*.*?\*/", "", gtk3.render(toks()), flags=re.S)
+    assert not re.findall(r"> *treeview[^{},]*", css)
+    pane = ("window.background.csd", "leaflet", "box:first-child", "scrolledwindow", "treeview.view")
+    assert style(css, *pane, "treeview.view")["background-color"] == "transparent"
+    assert style(css, *pane, "treeview.view:selected")["background-color"] == "@lg_glass_hi"
+
+
+# ---- parts that are joined --------------------------------------------------------------------
+@pytest.mark.parametrize("row,ends", [
+    ("box.linked", ("{r} 0 0 {r}", "0 {r} {r} 0")),
+    ("box.linked.vertical", ("{r} {r} 0 0", "0 0 {r} {r}")),
+])
+@pytest.mark.parametrize("part", ("entry", "spinbutton", "button", "entry.search", "combobox"))
+def test_joined_parts_are_one_shape(row, ends, part):
+    """A field stayed round at both ends, so a gap opened between it and its button, and buttons one
+    above the other were three pills."""
+    css, r = gtk3.render(toks()), gtk4._geometry(toks())["r_s"]
+    inner = ("box.linked", "button.combo") if part == "combobox" else ()
+    for place, want in ((":first-child", ends[0]), (":last-child", ends[1]), ("", "0")):
+        assert style(css, row, part + place, *inner)["border-radius"] == want.format(r=r), (part, place)
+    if part != "combobox":
+        alone = style(css, row, part + ":first-child:last-child")["border-radius"]
+        assert alone == style(css, part)["border-radius"]
+
+
+@pytest.mark.parametrize("part", ("entry:first-child", "button.combo:last-child"))
+def test_the_arrow_of_a_field_lies_beside_the_field(part):
+    """Orchis pulls the field under its arrow (margin-right: -36px). With our own field that was a half
+    of a button over the field and the other half outside."""
+    assert style(gtk3.render(toks()), "combobox", "box.linked", part)["margin"] == "0"

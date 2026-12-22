@@ -12,6 +12,7 @@ from fedoraglass.settings import Settings
 from fedoraglass.targets import gtk as tg
 from fedoraglass.targets import terminal as tt
 from fedoraglass.targets.base import Context, WriteFile
+from tests.gtk3sheet import LIGHT_HALF, written_out
 
 from test_gtk import balanced
 
@@ -155,12 +156,15 @@ _HEADER_FILL = r"headerbar, \.titlebar, headerbar:backdrop, \.titlebar:backdrop 
 
 def _kept_gtk3(env, theme: str, desktop_dark: bool, **kw):
     """(the header bar's fill, the tokens of the sheet) for a GTK 3 theme the user kept."""
+    if theme == "Paper":            # a light theme, known by the colour of its windows
+        (d := env.home / ".themes/Paper/gtk-3.0").mkdir(parents=True, exist_ok=True)
+        (d / "gtk.css").write_text("@define-color theme_bg_color #fafafa;")
     env.gs[("org.gnome.desktop.interface", None)]["gtk-theme"] = f"'{theme}'"
     s = Settings(scheme="dark" if desktop_dark else "light", **kw)
     d, l = both(s)
     ctx = Context(settings=s, tokens=d if desktop_dark else l, dark=d, light=l, env=env)
     css = next(a for a in tg.Gtk3().plan(ctx) if isinstance(a, WriteFile)).content
-    m = re.search(_HEADER_FILL, css)
+    m = re.search(_HEADER_FILL, written_out(css, LIGHT_HALF))
     assert m, "no see-through rule for the header bar"
     r, g, b, *a = (float(n) for n in re.findall(r"[\d.]+", m[1]))
     dark = tg.kept_theme_is_dark(env)
@@ -174,8 +178,8 @@ def _over(c: Color, glass: Color) -> Color:
 @pytest.mark.parametrize("theme,desktop_dark,glass", [
     # a dark theme kept on a light desktop: white title, light glass, at worst a white wallpaper
     ("Orchis-Dark", False, Color(1.0, 1.0, 1.0)),
-    # GTK 3's own light theme on a dark desktop: dark title, the dark glass of a dark wallpaper
-    ("Adwaita", True, Color(0.12, 0.12, 0.13)),
+    # a light theme kept on a dark desktop: dark title, the dark glass of a dark wallpaper
+    ("Paper", True, Color(0.12, 0.12, 0.13)),
 ])
 @pytest.mark.parametrize("frost", (0.0, 0.4, 1.0))
 @pytest.mark.parametrize("chosen", (0.1, 0.5))
@@ -183,8 +187,8 @@ def test_gtk3_header_bar_of_a_kept_theme_unlike_the_desktop_stays_readable(fake_
                                                                          frost, chosen):
     """A see-through header bar took the sheet's colour at the chosen strength, with a floor
     worked out for glass as dark as the sheet. With Orchis-Dark kept on a light desktop that
-    was a 29 % dark bar with a white title over light glass (1.7:1), with Adwaita on a dark
-    desktop a 10 % light bar with a dark title over dark glass (1.4:1)."""
+    was a 29 % dark bar with a white title over light glass (1.7:1), with a light theme on a
+    dark desktop a 10 % light bar with a dark title over dark glass (1.4:1)."""
     fill, sheet = _kept_gtk3(fake_env, theme, desktop_dark, frost=frost, header_opacity=chosen)
     assert sheet.fg.contrast(_over(fill, glass)) >= 4.5
     # no clearer than the window under it, which has its own floor for this (0.82 dark on light)
@@ -192,16 +196,16 @@ def test_gtk3_header_bar_of_a_kept_theme_unlike_the_desktop_stays_readable(fake_
     assert fill.a == pytest.approx(max(chosen, body), abs=1e-3)
 
 
-@pytest.mark.parametrize("theme,desktop_dark", [("Orchis-Dark", False), ("Adwaita", True)])
+@pytest.mark.parametrize("theme,desktop_dark", [("Orchis-Dark", False), ("Paper", True)])
 def test_gtk3_header_bar_of_a_kept_theme_unlike_the_desktop_can_still_be_more_solid(fake_env, theme, desktop_dark):
     fill, _sheet = _kept_gtk3(fake_env, theme, desktop_dark, header_opacity=1.0)
     assert fill.a == 1.0
 
 
-@pytest.mark.parametrize("theme,desktop_dark", [("Orchis-Dark", True), ("Adwaita", False), ("Missing", True),
-                                                ("Missing", False)])
+@pytest.mark.parametrize("theme,desktop_dark", [("Orchis-Dark", True), ("Adwaita", False), ("Adwaita", True),
+                                                ("Missing", True), ("Missing", False)])
 def test_gtk3_header_bar_keeps_the_chosen_see_through_when_the_theme_is_like_the_desktop(fake_env, theme, desktop_dark):
-    """Orchis-Dark on a dark desktop, Adwaita on a light one, and a theme nothing is known
+    """Orchis-Dark on a dark desktop, GTK's own theme on either, and a theme nothing is known
     about (its sheet follows the desktop): the bar is as see-through as chosen, as before."""
     s = Settings(header_opacity=0.1)
     d, l = both(s)
