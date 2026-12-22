@@ -47,11 +47,11 @@ LIQUID_TEXT_SHADE = 0.15
 
 def test_paint_search_measures_colour_against_the_veil_box():
     s = main_body()
-    i = s.index("bool nearRim = inside < bevel + 4.0;")
-    cond = s[i:s.index("for (int i = 0; i < 8; i++)", i)]
-    assert "vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;" in cond
-    assert "(nearRim ? 0.0005 : 0.004) + 2.6 * vChroma" in cond
-    assert "max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma" in cond
+    own = s.index("glow *= 1.0 - paintNear(px);")
+    mirrored = s.index("mc *= 1.0 - paintNear(mp);")
+    assert "vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;" in s[:own]
+    assert s[:own].rstrip().endswith("if (WORTH(need > 0.004 + 2.6 * vChroma))")
+    assert s[:mirrored].rstrip().endswith("if (WORTH(max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma))")
 
 
 def test_text_shade_search_runs_only_where_it_can_shade_by_half_a_step():
