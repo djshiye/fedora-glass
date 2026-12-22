@@ -388,8 +388,8 @@
   background-color: transparent;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background-gradient-direction: vertical;
-  background-gradient-start: rgba(255, 255, 255, 0.14);
-  background-gradient-end: rgba(255, 255, 255, 0.08);
+  background-gradient-start: rgba(74, 74, 74, 0.484);
+  background-gradient-end: rgba(46, 46, 46, 0.448);
   box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.2); }
 .end-session-dialog {
   width: 30em; }
@@ -426,7 +426,8 @@
 
 /* Messages and the music: noteRules in locklook.js. */
 .unlock-dialog-notifications-container {
-  spacing: 8px; }
+  spacing: 8px;
+  width: 29em; }
 .unlock-dialog-notifications-container .message,
 .unlock-dialog-notifications-container .unlock-dialog-notification-source,
 .unlock-dialog-notifications-container .message:hover,
@@ -438,16 +439,16 @@
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background-gradient-direction: vertical;
-  background-gradient-start: rgba(255, 255, 255, 0.14);
-  background-gradient-end: rgba(255, 255, 255, 0.08);
+  background-gradient-start: rgba(74, 74, 74, 0.484);
+  background-gradient-end: rgba(46, 46, 46, 0.448);
   box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.2);
   border-radius: 18px; }
 .unlock-dialog-notifications-container .message.critical,
 .unlock-dialog-notifications-container .unlock-dialog-notification-source.critical {
   border: 1px solid rgba(255, 255, 255, 0.34);
   background-gradient-direction: vertical;
-  background-gradient-start: rgba(255, 255, 255, 0.24);
-  background-gradient-end: rgba(255, 255, 255, 0.17);
+  background-gradient-start: rgba(112, 112, 112, 0.544);
+  background-gradient-end: rgba(86, 86, 86, 0.502);
   box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.26); }
 .unlock-dialog-notifications-container .message:focus,
 .unlock-dialog-notifications-container .unlock-dialog-notification-source:focus,
@@ -460,7 +461,7 @@
   background-color: transparent;
   border-color: transparent;
   border-radius: 999px;
-  margin: 0px 6px;
+  margin: 0px 3px;
   padding: 0px 1.023em; }
 .unlock-dialog-notifications-container .message .message-media-control:hover {
   color: #ffffff;
@@ -475,7 +476,7 @@
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.14); }
 .fedora-glass-details .unlock-dialog-notification-label {
-  color: rgba(255, 255, 255, 0.72); }
+  color: rgba(255, 255, 255, 0.76); }
 .fedora-glass-details .unlock-dialog-notification-count-text {
   font-weight: 400;
   background-color: transparent; }

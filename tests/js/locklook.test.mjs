@@ -156,3 +156,29 @@ test('lock.css says what promptRules, menuRules and noteRules say today', () => 
     assert.equal(written('menuRules in locklook.js. */\n', '/* Messages and the music'), L.menuRules('-st-accent-color'));
     assert.equal(written('noteRules in locklook.js. */\n'), L.noteRules('-st-accent-color'));
 });
+
+test('messages and chips: small text is readable under a white wallpaper, and a dark sky still shows a light pane', () => {
+    const num = c => c.match(/rgba?\(([^)]*)\)/)[1].split(',').map(Number);
+    const over = ([r, , , a], sky) => sky * (1 - a) + r * a;
+    const light = v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    const ratio = (text, back) => (light(text) + 0.05) / (light(back) + 0.05);
+    const rules = rulesOf(L.noteRules(BLUE));
+    const get = (sel, p) => rules.find(r => r.selectors.includes(sel)).decls[p];
+    const card = '.unlock-dialog-notifications-container .message';
+    const name = num(get(`.${L.DETAILS} .unlock-dialog-notification-label`, 'color'));
+    const pill = num(get('.unlock-dialog-notification-count-text', 'background-color'));
+    // 101 of 255: the sheet's own brightness on the test desktop when the wallpaper is all white.
+    for (const [sel, sky] of [[card, 101], [`${card}.critical`, 101]]) {
+        const top = over(num(get(sel, 'background-gradient-start')), sky), bottom = over(num(get(sel, 'background-gradient-end')), sky);
+        assert.ok(top > bottom, 'lighter at the top');
+        assert.ok(ratio(255, top) >= 4.5, `${sel}: white text ${ratio(255, top).toFixed(2)} to 1`);
+        if (sel === card) {
+            assert.ok(top < sky - 8, 'a pane with a body on a bright sky');
+            assert.ok(ratio(over(name, top), top) >= 4.5, `the sender's name ${ratio(over(name, top), top).toFixed(2)} to 1`);
+            assert.ok(ratio(255, over(pill, top)) >= 4.5, 'the number in its pill');
+        }
+    }
+    const dark = over(num(get(card, 'background-gradient-start')), 12);
+    assert.ok(dark > 36 && dark < 48, `on a dark sky: ${dark.toFixed(0)}`);
+    assert.ok(L.CHIP.includes(get(card, 'background-gradient-start')) && L.MESSAGE.includes(get(card, 'background-gradient-end')), 'the chips are the same glass');
+});

@@ -492,12 +492,15 @@ ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], a
 /**
  * The messages and the music card at the bottom of the lock screen: small panes of the same glass.
  * One that is urgent is a little brighter, as with GNOME. The music's buttons are discs, as those
- * in the password field are: as tall as the picture beside them (48 px).
+ * in the password field are: as tall as the picture beside them (48 px), and no wider together
+ * than GNOME's, so a song's title is not cut sooner. The column is as wide as GNOME 51 has it:
+ * GNOME 50's (25em) had no room for "Midnight City" beside the buttons.
  */
 export function noteRules(accent) {
     const cards = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
     return `.unlock-dialog-notifications-container {
-  spacing: 8px; }
+  spacing: 8px;
+  width: 29em; }
 ${states(cards, '', ':hover', ':active', ':active:hover')} {
   color: #ffffff;
 ${slabLines()}
@@ -512,7 +515,7 @@ ${states(cards, ':focus', ':focus:hover')} {
   background-color: transparent;
   border-color: transparent;
   border-radius: 999px;
-  margin: 0px 6px;
+  margin: 0px 3px;
   padding: 0px ${em(15)}; }
 .unlock-dialog-notifications-container .message .message-media-control:hover {
   color: #ffffff;
@@ -527,7 +530,7 @@ ${states(cards, ':focus', ':focus:hover')} {
   color: #ffffff;
   background-color: ${w(0.14)}; }
 .${DETAILS} .unlock-dialog-notification-label {
-  color: ${w(0.72)}; }
+  color: ${w(0.76)}; }
 .${DETAILS} .unlock-dialog-notification-count-text {
   font-weight: 400;
   background-color: transparent; }
@@ -544,13 +547,20 @@ export const UNDER_DATE = 22, UNDER_CHIPS = 12;
 
 // The small panes of glass on the sky: the messages and the music, the chips under the clock (the
 // battery) and the owner's message. Lighter than the sky, with a fine line all round and the light
-// on the edge that faces it, as the desktop's cards and buttons have. The sheet's own ceiling keeps
-// white text readable on them.
+// on the edge that faces it, as the desktop's cards and buttons have.
 // top, bottom: how white it is there; line, light: its edge all round, and the one that faces the light.
 const slab = (top = 0.14, bottom = 0.08, line = 0.20, light = 0.20) => [
     `border: 1px solid ${w(line)};`, 'background-gradient-direction: vertical;',
-    `background-gradient-start: ${w(top)};`, `background-gradient-end: ${w(bottom)};`,
+    `background-gradient-start: ${smoked(top)};`, `background-gradient-end: ${smoked(bottom)};`,
     `box-shadow: inset 1px 1px 1px 0 ${w(light)};`];
+// Each pane first takes some of the sky away, then adds its white. On a dark sky that can't be seen.
+// On a bright one it makes the pane a darker glass with a body, and its small text stays readable
+// (4.5 to 1 and more under a white wallpaper; without it a message's title had 4.2).
+const SMOKE = 0.4;
+const smoked = white => {
+    const all = 1 - (1 - SMOKE) * (1 - white), grey = Math.round(255 * white / all);
+    return `rgba(${grey}, ${grey}, ${grey}, ${all.toFixed(3)})`;
+};
 const slabLines = (...a) => slab(...a).map(x => `  ${x}`).join('\n');
 const SLAB_RADIUS = 18;
 export const CHIP_TEXT = 'color: #ffffff; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.35);';
