@@ -196,19 +196,34 @@ C.AbstractButton {
                 readonly property bool dark: t.dark !== false
                 readonly property real k: 1             // px here per desktop px: full size
                 readonly property bool ready: width > 0 && wall.status !== Image.Loading
-                // The letters: 0.4 of the picture's height, 24 px in a 60 px picture.
-                readonly property int letters: Math.max(14, Math.round(height * 0.35))
-                // Room before the first letter, and where the pane's edge comes down: in the gap
-                // after "Aa" (after "A" alone in a narrow picture), always leaving at least 45 %
-                // of the picture to the glass.
+                // The pane's slider keeps room to read as one, whatever the picture's size: it starts
+                // inside the pane's round corner and ends 10 px before the picture's edge, at least
+                // 26 px long (its accent is how your own looks are told apart).
+                readonly property int sliderFrom: {
+                    const r = pane.radius, dy = Math.max(0, r - 10)    // its middle is 10 px below the pane's top
+                    return Math.max(12, Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy))) + 6)
+                }
+                readonly property int sliderEnd: 10
+                readonly property int sliderLeast: 26
+                // The letters stand beside the glass: they start a little in from the picture's edge,
+                // and the pane's edge comes down in the gap after "Aa" ("A" alone where that doesn't
+                // fit). The glass keeps at least 45 % of the picture and the room its slider needs;
+                // in a very narrow picture the letter grows smaller instead.
                 readonly property int inset: 7
-                readonly property real gap: Math.max(3, spaceWidth.advanceWidth * 0.5)
-                readonly property bool roomy: inset + firstTwo.advanceWidth + gap <= width * 0.55
+                readonly property real room: Math.min(width * 0.55, width - sliderFrom - sliderLeast - sliderEnd)
+                // Sizes worked out from the font at 100 px (no loop through the letters' own size).
+                function _gap(px) { return Math.max(3, probeSpace.advanceWidth * px / 200) }
+                function _fits(probe, px) { return inset + probe.advanceWidth * px / 100 + _gap(px) <= room }
+                // 0.35 of the picture's height: 21 px in a 60 px picture.
+                readonly property int fullSize: Math.max(14, Math.round(height * 0.35))
+                readonly property bool roomy: _fits(probeTwo, fullSize)
+                readonly property int letters: roomy || _fits(probeOne, fullSize) ? fullSize
+                    : Math.max(10, Math.floor((room - inset - 3) * 100 / Math.max(1, probeOne.advanceWidth)))
                 readonly property string sharp: roomy ? "Aa" : "A"
-                readonly property int glassFrom: Math.round(Math.min(width * 0.55, inset + (roomy ? firstTwo : firstOne).advanceWidth + gap))
-                TextMetrics { id: firstTwo; font: lettersText.font; text: "Aa" }
-                TextMetrics { id: firstOne; font: lettersText.font; text: "A" }
-                TextMetrics { id: spaceWidth; font: lettersText.font; text: " " }
+                readonly property int glassFrom: Math.round(Math.min(room, inset + (roomy ? probeTwo : probeOne).advanceWidth * letters / 100 + _gap(letters)))
+                TextMetrics { id: probeTwo; font.pixelSize: 100; font.weight: Font.Bold; text: "Aa" }
+                TextMetrics { id: probeOne; font.pixelSize: 100; font.weight: Font.Bold; text: "A" }
+                TextMetrics { id: probeSpace; font.pixelSize: 100; font.weight: Font.Bold; text: " " }
                 onReadyChanged: if (ready) shotTimer.restart()
                 layer.enabled: true
                 layer.effect: MultiEffect {
@@ -271,7 +286,6 @@ C.AbstractButton {
                             GradientStop { position: 0.45; color: "#ee4d6c" }
                         }
                         Text {
-                            id: lettersText
                             // Letters, not words: nothing to translate, and every look and
                             // language shows the same. Big and bold: a light blur only softens
                             // them, a strong one leaves a haze. They start a little in from the
@@ -315,9 +329,9 @@ C.AbstractButton {
                     radius: Math.round(24 * scene.k * Recipe.part(scene.t, "quicksettings", "radius", scene.t.radius || 18) / 18)
                     tint: veil
                     Item {      // a slider in the look's accent, along the pane's top
-                        x: Math.round(pane.radius * 0.7)
+                        x: scene.sliderFrom
                         y: 5
-                        width: scene.width - pane.x - x - 8; height: 10
+                        width: Math.max(scene.sliderLeast, scene.width - pane.x - x - scene.sliderEnd); height: 10
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width; height: 3; radius: 1.5
