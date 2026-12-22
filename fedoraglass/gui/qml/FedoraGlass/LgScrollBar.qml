@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Controls.Basic as C
 
-// A slim overlay scrollbar that widens on hover.
+// A slim overlay scrollbar that widens on hover. With nothing to scroll there is none: a pointer
+// passing by lit up a grey bar over the full height.
 C.ScrollBar {
     id: bar
+    visible: size < 1
     padding: 2
     minimumSize: 0.08
     policy: C.ScrollBar.AsNeeded

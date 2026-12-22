@@ -13,7 +13,7 @@ from pathlib import Path
 from string import Template
 
 from ..color import BLACK, WHITE, Color, lerp
-from ..palette import Tokens
+from ..palette import CHECK_LINE, CHECK_LINE_HOVER, Tokens
 from ..radius import FULL, scale
 from . import buttons
 
@@ -119,6 +119,7 @@ GLASS_BUTTONS = (
     ".message .message-header .message-close-button",
     ".calendar .calendar-month-header .pager-button",
     ".modal-dialog .modal-dialog-button-box .modal-dialog-button",
+    ".screenshot-ui-type-button", ".screenshot-ui-show-pointer-button",
 )
 # The ones filled with the accent: on, today, or the main button of a dialog.
 ACCENT_BUTTONS = (
@@ -127,6 +128,7 @@ ACCENT_BUTTONS = (
     ".quick-toggle-has-menu .quick-toggle-menu-button:checked",
     ".calendar .calendar-day.calendar-today",
     ".modal-dialog .modal-dialog-button-box .modal-dialog-button:default",
+    ".screenshot-ui-type-button:checked", ".screenshot-ui-show-pointer-button:checked",
 )
 # What a button's state is called in GNOME's sheet, alone and together with the keyboard focus or
 # the pointer. St keeps one colour for "background-color" and "background-gradient-start", so
@@ -178,7 +180,7 @@ def button_rules(t: Tokens) -> str:
         *(rule(GLASS_BUTTONS, states, *fill(look.face(name), t.fg_faint if name == "off" else t.fg))
           for name, states in _STATES),
         # On, for a button whose "on" is not the accent (GNOME has a few): held down.
-        rule(tuple(s for s in GLASS_BUTTONS if "quick-toggle" not in s),
+        rule(tuple(s for s in GLASS_BUTTONS if s + ":checked" not in ACCENT_BUTTONS),
              checked, *fill(look.press, t.fg)),
         rule(GLASS_BUTTONS, (":focus",), ring(look.ring)),
         rule(ACCENT_BUTTONS, ("",), f"border: 1px solid {look.on_edge.css}", "background-gradient-direction: vertical"),
@@ -195,13 +197,15 @@ def button_rules(t: Tokens) -> str:
 def contrast_rules(t: Tokens) -> str:
     """High Contrast's line where GNOME draws one that this theme leaves alone everywhere else: the
     menu row under the pointer, and the round picture at the top of an open tile. GNOME has one High
-    Contrast sheet, for dark surfaces, so its line is white and cannot be seen in the light style."""
+    Contrast sheet, for dark surfaces, so its line is white and cannot be seen in the light style.
+    The tile it puts behind an app's icon on a window of the overview is black, too."""
     if t.outline.a == 0:
         return ""
     rows = [f"{menu}.popup-menu-item:{state}" for menu in ("", ".popup-sub-menu ")
             for state in ("hover", "focus", "selected", "checked", "active")]
     return (",\n".join([*rows, ".quick-toggle-menu .header .icon"])
-            + f" {{\n  box-shadow: inset 0 0 0 1px {t.outline.css}; }}\n")
+            + f" {{\n  box-shadow: inset 0 0 0 1px {t.outline.css}; }}\n"
+            + f".window-icon {{\n  background-color: {t.floating.css};\n  border-color: {t.outline.css}; }}\n")
 
 
 def values(t: Tokens) -> dict[str, str]:
@@ -227,7 +231,7 @@ def values(t: Tokens) -> dict[str, str]:
 
     # `acc` is what text stands on (deep enough for it), `own` the accent as it was picked, for
     # rims and washes, which hold no text.
-    acc, own, look = t.accent, t.accent_picked, buttons.of(t)
+    acc, own, look, red = t.accent, t.accent_picked, buttons.of(t), buttons.red(t)
     fg_dim, fg_hint = small_print(t)
     card_hover = t.card.mix(ink, 0.0).with_alpha(min(1.0, t.card.a + 0.05))
     card_active = t.card.with_alpha(min(1.0, t.card.a + 0.10))
@@ -264,11 +268,20 @@ def values(t: Tokens) -> dict[str, str]:
         "button_rules": button_rules(t), "contrast_rules": contrast_rules(t),
         "btn_edge": look.edge.css, "btn_light": _light(look, look.rest),
         "on_edge": look.on_edge.css, "on_top": look.on_rest.top.css, "on_bot": look.on_rest.bottom.css,
-        "on_hover_top": look.on_hover.top.css, "on_hover_bot": look.on_hover.bottom.css,
+        "on_hover_top": look.on_hover.top.css, "on_hover_bot": look.on_hover.bottom.css, "on_press_top": look.on_press.top.css,
         "card_edge": _line(t, look.card_edge, look.card_light).css,
         "field": field.css, "field_hover": field_hover.css, "field_shadow": field_shadow.css,
-        # App grid labels are white on the blurred wallpaper; on a light one they need a shade.
-        "tile_label_shadow": BLACK.with_alpha(0.4 if t.dark else 0.7).css,
+        # The screenshot tool: the picked half of its picture or video switch, the disc of its
+        # shutter under the pointer and pressed (and in red, while it records), its round X.
+        "segment": (ink.with_alpha(0.20) if t.dark else WHITE).css,
+        "shutter_hover": t.fg.mix(t.popover.with_alpha(1.0), 0.18).css, "shutter_press": t.fg.mix(t.popover.with_alpha(1.0), 0.42).css,
+        "rec": red.on_rest.top.css, "rec_hover": red.on_hover.top.css, "rec_press": red.on_press.top.css,
+        "solid": t.floating.css, "solid_hover": t.floating.mix(ink, 0.08).css, "solid_press": t.floating.mix(ink, 0.16).css,
+        # The overview without our blurred wallpaper (glass off or paused), and the soft shade that
+        # white names of apps have on it. Dark ones need none: the wallpaper is light under them.
+        "ov_base": t.floating.mix(BLACK, 0.2 if t.dark else 0.08).css,
+        "tile_label_shadow": f"0 1px 3px {BLACK.with_alpha(0.4).css}" if t.dark else "none",
+        "check_line": t.fg.with_alpha(CHECK_LINE).css, "check_line_hover": t.fg.with_alpha(CHECK_LINE_HOVER).css,
         "switch_off": switch_off.css, "switch_off_hover": switch_hover.css,
         "track": track.css, "scroll": scroll.css, "scroll_hover": scroll_hover.css,
     }
@@ -398,6 +411,8 @@ def dtp_values(t: Tokens) -> dict[str, str]:
         # same see-through tint as a menu, not Dash to Panel's 80 % panel colour on top of it.
         "preview-use-custom-opacity": "true",
         "preview-custom-opacity": f"{max(0, min(100, round(surfaces(t)['popover'].a * 100)))}",
+        # And its title the menus' text: Dash to Panel writes its own pale grey on it, light or dark.
+        "window-preview-title-font-color": f"'{t.fg.hex6}'",
         "trans-use-custom-gradient": "false",
         "trans-use-border": "false" if t.glass_panel_edges else "true",
         "trans-border-width": "1",

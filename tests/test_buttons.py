@@ -104,6 +104,9 @@ GNOME_STATES = {
     _DIALOG: (*_PLAIN, ":insensitive", ":checked", ":checked:hover", ":checked:active"),
     _MENU: (*_PLAIN, ":checked", ":checked:focus", ":checked:focus:hover", ":checked:hover",
             ":checked:active", ":checked:active:hover", ":checked:active:focus"),
+    # The screenshot panel (screenshot.js): what to take, and whether the pointer is in the picture.
+    **{name: (*_PLAIN, ":insensitive", ":checked", ":checked:hover", ":checked:active")
+       for name in (".screenshot-ui-type-button", ".screenshot-ui-show-pointer-button")},
     **{name: ("", ":focus", ":focus:hover", ":hover", ":insensitive", ":active", ":active:hover", ":active:focus")
        for name in (".quick-toggle:checked", ".button.default", ".icon-button.default",
                     ".calendar .calendar-day.calendar-today")},
@@ -206,6 +209,8 @@ def test_high_contrast_lines_that_gnome_draws_in_white_only(dark):
     assert f"border-color: {t.outline.css};" in _rules(css, ".quick-toggle:checked:insensitive")
     # The card of an open tile is solid: the menu behind it, dimmed by GNOME, had made it grey.
     assert "background-color: rgb(" in _rules(css, ".quick-toggle-menu")
+    # The app's icon on a window of the overview: GNOME's tile there is black in the light style too.
+    assert f"background-color: {t.floating.css};" in _rules(css, ".window-icon")
     plain = palette.build(s, dark=dark)
     assert plain.outline.a == 0 and shell.contrast_rules(plain) == ""
 

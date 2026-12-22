@@ -90,10 +90,13 @@ def test_ensure_contrast_goes_dark_on_a_mid_grey():
     assert ensure_contrast(Color.hex("#ffd0d0"), bg, 4.5).contrast(bg) >= 4.5
 
 
-def test_reduce_transparency_is_nearly_opaque():
-    t = palette.build(Settings(reduce_transparency=True), dark=True)
-    assert min(t.window.a, t.chrome.a, t.view.a, t.popover.a) >= 0.95
-    assert t.blur_radius == 0
+@pytest.mark.parametrize("dark", [True, False])
+def test_reduce_transparency_is_solid(dark):
+    # At 97 % (up to 1.7.20), with no blur, the words of the window behind showed as sharp ghosts.
+    t = palette.build(Settings(reduce_transparency=True), dark=dark)
+    surfaces = [t.window, t.chrome, t.view, t.popover, t.dialog, t.osd, t.window_chrome]
+    surfaces += [part[k] for part in t.parts.values() for k in ("window", "chrome", "view", "popover", "dialog", "osd")]
+    assert {c.a for c in surfaces} == {1} and t.blur_radius == 0
 
 
 def test_settings_normalize_and_roundtrip(tmp_path):

@@ -158,16 +158,19 @@ def _items(root):
     return out
 
 
-def test_app_windows_in_the_preview_get_no_colour_bleed(preview):
-    """The desktop gives app windows no colour bleed (render/glass.py _window_look): the Files
-    folders and the terminal prompt keep their own colours. The panel and menus still bleed."""
-    t = preview.property("be").property("tokens")
-    assert t["bleed"] > 0.3 and t["parts"]["windows"]["bleed"] > 0.3
-    glass = [it for it in _items(preview) if it.property("rimOnTop") is not None]
-    windows = [g for g in glass if g.property("rimOnTop")]
-    assert len(windows) == 2                    # Files and the terminal
-    assert [w.property("bleed") for w in windows] == [0, 0]
-    assert any(g.property("bleed") > 0.3 for g in glass if not g.property("rimOnTop"))
+def test_only_glass_with_app_icons_is_lit_in_the_preview(preview):
+    """As on the desktop (render/glass.py ICON_PARTS): app icons light up the taskbar, GNOME's
+    dash and the start menu. Quick Settings, the calendar and app windows keep to themselves."""
+    looks = preview.property("be").property("tokens")["looks"]
+    assert looks["arcmenu"]["bleed"] > 0.4 and looks["panel"]["bleed"] > 0.3
+    lit: dict[str, set] = {}
+    for it in _items(preview):
+        if it.property("rimOnTop") is not None:
+            lit.setdefault(it.property("part"), set()).add(it.property("bleed"))
+    panel, menu = looks["panel"]["bleed"], looks["arcmenu"]["bleed"]
+    # "overview" is the dash in it (panels.js).
+    assert {part: light for part, light in lit.items() if light != {0}} == {"panel": {panel}, "arcmenu": {menu}, "overview": {panel}}
+    assert {"quicksettings", "calendar", "windows", "terminal"} <= set(lit), "there, and dark"
 
 
 # ---- the Shell's look (glass.js) ---------------------------------------------------------------

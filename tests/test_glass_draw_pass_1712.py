@@ -1,5 +1,5 @@
 """Guards for the glass drawing pass after 1.7.12, read from the Shell shader (glass.js):
-the content light's searches skip the theme's own veil box, dispersion reads once where
+the text shade's search skips the theme's own veil box, dispersion reads once where
 its rainbow is too narrow to see, the dither lies on the px drawn into, and the thin line
 along the edge is averaged over each px (even at 125 %, smooth round corners)."""
 from __future__ import annotations
@@ -45,15 +45,6 @@ LIQUID_TEXT_SHADE = 0.15
 # Finding glass-look-0 -------------------------------------------------------------
 
 
-def test_paint_search_measures_colour_against_the_veil_box():
-    s = main_body()
-    own = s.index("glow *= 1.0 - paintNear(px);")
-    mirrored = s.index("mc *= 1.0 - paintNear(mp);")
-    assert "vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;" in s[:own]
-    assert s[:own].rstrip().endswith("if (WORTH(need > 0.004 + 2.6 * vChroma))")
-    assert s[:mirrored].rstrip().endswith("if (WORTH(max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma))")
-
-
 def test_text_shade_search_runs_only_where_it_can_shade_by_half_a_step():
     s = main_body()
     assert "float shMost = text_shade * smoothstep(0.01, 0.12, lit);" in s
@@ -63,19 +54,14 @@ def test_text_shade_search_runs_only_where_it_can_shade_by_half_a_step():
     assert "lit > 0.01" not in s
 
 
-def test_liquid_veil_box_alone_skips_both_searches():
-    # The copy of a plain stretch of the panel is the veil's box, premultiplied.
+def test_liquid_veil_box_alone_skips_the_search_and_gives_no_light():
+    # The copy of a plain stretch of the panel is the veil's box, premultiplied. Up to 1.7.12 it
+    # passed as something bright, and the 16 reads ran over every px of the panel and menus. (That
+    # the box gives no light either: test_colour_glow.py.)
     r, g, b, a = LIQUID_VEIL
     box = (r * a, g * a, b * a)
-    chroma = max(box) - min(box)
-    glow = chroma * 2.6
-    mirror = chroma * 1.6
-    # Up to 1.7.12 both passed (the 16 + 16 reads ran over every px of the panel and menus).
-    assert glow > 0.004 and mirror > 0.0005
     assert min(box) > 0.01
-    # Now neither does, in the band by the rim or further in.
-    assert not (glow > 0.0005 + 2.6 * chroma or mirror > 0.0005 + 1.6 * chroma)
-    assert not (LIQUID_TEXT_SHADE * smoothstep(0.01, 0.12, min(box)) > 0.002)
+    assert not LIQUID_TEXT_SHADE * smoothstep(0.01, 0.12, min(box)) > 0.002
 
 
 # Finding glass-look-6 -------------------------------------------------------------

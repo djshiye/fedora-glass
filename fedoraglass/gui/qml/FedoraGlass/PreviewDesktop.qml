@@ -152,7 +152,6 @@ Item {
     // bar shows the lens best with a light blur, menus hold text and want more.
     readonly property var frostScale: ({ panel: 0.35, arcmenu: 1.2, quicksettings: 1.2, calendar: 1.2, overview: 1.0 })
     function partBlur(name) { return Math.round(part(name, "blur", t.blur_radius || 0) * (frostScale[name] ?? 1)) }
-    readonly property real bleedGlobal: t.bleed !== undefined ? t.bleed : 0.6
     // Window header bars: their height (47 px is GNOME's) and, when set, their own see-through glass.
     readonly property real headPx: (gtkThemed ? (Backend.headerHeight || 47) : 47) + 3      // on the 1080 px desktop
     readonly property real headH: u(headPx)
@@ -356,7 +355,7 @@ Item {
         refraction: !glass || root.reduceTransparency ? 0 : (part ? root.part(part, "lens_bend", 0) * root.s : root.refraction)
         bezel: part ? Math.max(4, root.part(part, "lens_width", 0) * root.s) : root.bezel
         fringe: glass ? root.fringe : 0
-        bleed: !glass ? 0 : part ? root.part(part, "bleed", root.bleedGlobal) : root.bleedGlobal
+        bleed: glass ? root.look(part, "bleed", 0) : 0      // only the parts with app icons have any
         sheen: part && t.glare > 0 ? Math.min(1, root.sheen * root.part(part, "glare", t.glare) / t.glare) : root.sheen
         rim: glass ? root.rimFor(part) : "transparent"
         // The desktop's numbers: reflections as strong as the part's glare, the lens of the
@@ -1478,6 +1477,7 @@ Item {
             part: "overview"
             visible: !root.showDock      // Dash to Dock takes the dash's place
             glass: root.panelGlass && root.overviewGlass   // real glass behind GNOME's dash, as on the desktop
+            bleed: glass ? root.look("panel", "bleed", 0) : 0       // its icons light it as the taskbar's do (panels.js)
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.topBar ? root.height - height - root.u(16) : panel.y - height - root.u(28)
             width: dashRow.width + root.u(24); height: root.u(72)

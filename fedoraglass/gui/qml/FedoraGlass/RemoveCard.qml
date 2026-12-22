@@ -79,6 +79,7 @@ Card {
                 kind: "secondary"
                 iconName: "logOut"
                 tip: qsTr("GNOME asks before it logs you out, so you can save your work first.")
+                tipBelow: true
                 onClicked: Backend.logOut()
             },
             LgButton { text: qsTr("Close Fedora Glass"); kind: "primary"; onClicked: Qt.quit() }

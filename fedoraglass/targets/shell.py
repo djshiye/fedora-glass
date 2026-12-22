@@ -242,6 +242,9 @@ class GlassState:
     kind: str
     version: str = ""       # the loaded extension's version-name, when GNOME says
     error: str = ""
+    # Whether glass of ours is drawn behind the windows now, by this version or an older one.
+    # Also True when GNOME gave no answer (a busy Shell): then nothing is known to be missing.
+    drawn: bool = True
 
     @property
     def blocked(self) -> bool:
@@ -301,7 +304,7 @@ def glass_state(env: Env) -> GlassState:
 
 def _glass_state(env: Env) -> GlassState:
     if env.extensions_switched_off():
-        return GlassState("off")
+        return GlassState("off", drawn=False)
     r = env.run(["gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell",
                  "--method", "org.gnome.Shell.Extensions.GetExtensionInfo", rg.UUID], timeout=5)
     if r.code != 0:
@@ -313,23 +316,23 @@ def _glass_state(env: Env) -> GlassState:
             and not _is_own_glass(_gvariant_str(r.out, "glass-id")):
         # The older version's code, or its list of GNOME versions: the next login
         # loads this version, which may well start.
-        return GlassState("old", version)
+        return GlassState("old", version, drawn=state == _RUNNING)
     if state == _RUNNING:
         return GlassState("running", version)
     # GNOME also marks an extension that is switched off as out of date or failed:
     # only the glass that is wanted (on GNOME's list) counts.
     if state in (_ERROR, _OUT_OF_DATE) and env.extension_enabled(rg.UUID):
         if state == _OUT_OF_DATE:
-            return GlassState("out-of-date", version)
+            return GlassState("out-of-date", version, drawn=False)
         error = _gvariant_str(r.out, "error") or ""
         if not error:
             # GNOME marks an extension as failed while it is still loading it at login
             # (loadExtension starts at ERROR and sets the real state once the code is
             # imported), and every real failure comes with GNOME's text. Asked in that
             # moment, the glass is starting, not failed: the Shell parts wait for it.
-            return GlassState("not-started", version)
-        return GlassState("error", version, error)
-    return GlassState("not-started", version)
+            return GlassState("not-started", version, drawn=False)
+        return GlassState("error", version, error, drawn=False)
+    return GlassState("not-started", version, drawn=False)
 
 
 def glass_blocked(env: Env) -> str:

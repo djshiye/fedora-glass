@@ -453,14 +453,17 @@ const ROWS = '.popup-menu-item';
 const ANSWER = '.modal-dialog .modal-dialog-button-box .modal-dialog-button';
 const NOTES = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
 // One plain colour and not a gradient: St gives a box with a gradient a hard black slab for a
-// shadow. A wide shadow: St ends one in a straight line, which only a faint end hides. And one
-// colour for the whole edge: St paints every straight side in the top's colour and only the
-// round corners in their own, so a brighter top breaks at the lower corners.
+// shadow. A clear outline as wide as the shadow reaches (1.5 times its blur, and the 12 px it is
+// lower): St asks for new pixels only as far as the blur, and cut the rest off in a straight line,
+// which showed round a menu on a bright sky. And one colour for the whole edge: St paints every
+// straight side in the top's colour and only the round corners in their own, so a brighter top
+// breaks at the lower corners.
 const PANE = (color) => `  color: ${ink()};
   background-color: ${color};
   background-gradient-direction: none;
   border: 1px solid ${w(0.24)};
-  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);`;
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);
+  outline: 84px solid transparent;`;
 const OPAQUE = '#272532';       // such a pane that nothing shines through
 
 /**
@@ -589,6 +592,22 @@ ${slabLines()} }
   background-color: rgba(245, 192, 79, 0.14); }
 ${buttonRules([ANSWER], accent, ink())}
 ${onRules([ANSWER], accent, ':default')}
+.check-box StIcon {
+  border-color: ${ink(0.55)}; }
+.check-box:hover StIcon {
+  border-color: ${ink(0.75)}; }
+.check-box:active StIcon {
+  border-color: ${ink()}; }
+.check-box:checked StIcon {
+  color: #ffffff;
+  background-color: ${deep(accent)};
+  border-color: transparent; }
+.check-box:checked:hover StIcon {
+  background-color: st-mix(${deep(accent)}, ${ON.hover[0]}); }
+.check-box:checked:active StIcon {
+  background-color: st-mix(${deep(accent)}, ${ON.press[0]}); }
+.check-box:focus StBin {
+  box-shadow: ${ring(accent)}; }
 .prompt-dialog .prompt-dialog-password-entry {
   color: ${ink(0.7)};
   background-color: rgba(32, 33, 39, 0.62);

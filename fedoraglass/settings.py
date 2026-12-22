@@ -110,7 +110,7 @@ class Settings:
     # Fine-tune overrides; None means "follow the frost slider".
     opacity: float | None = None    # 0..1, how solid chrome surfaces are
     blur: int | None = None         # blur radius in px
-    reduce_transparency: bool = False  # accessibility: near-opaque everything
+    reduce_transparency: bool = False  # accessibility: everything solid, no blur
 
     glass_quality: str = "auto"     # see GLASS_QUALITIES
     panel_style: str = "floating"   # Dash to Panel: floating pill or edge-docked
@@ -122,7 +122,7 @@ class Settings:
     refraction: float = 0.6         # 0..1, how strongly the rim bends what's behind
     dispersion: float = 0.3         # 0..1, rainbow split along the rim
     vibrancy: float = 0.85          # 0..1, how much colour shows through
-    bleed: float = 0.6              # 0..1, how much icon and text colours light up the glass around them
+    bleed: float = 0.6              # 0..1, how much the colours of app icons light up the glass around them
     pointer_light: float = 0.5      # 0..1, how far the light on the glass turns towards the pointer
     liquid_motion: bool = True      # glass springs a little when pressed and when a menu opens
     liquid_strength: float = 0.4    # 0..1, how far the glass gives under a press (0.4: the original feel)

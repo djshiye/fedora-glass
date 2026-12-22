@@ -9,6 +9,10 @@ C.ToolTip {
     id: tip
     property bool shown: false
     property bool below: false          // under the control instead of above it
+    // Not where the window ends right there: pushed back up, the hint would cover its control.
+    property bool _under: below
+    onAboutToShow: _under = below && (!parent || !parent.Window.window
+        || parent.mapToItem(null, 0, parent.height).y + 8 + implicitHeight <= parent.Window.window.height - margins)
     visible: shown && text.length > 0
     delay: 400
     timeout: 0
@@ -19,7 +23,7 @@ C.ToolTip {
     bottomPadding: 8
     leftPadding: 12
     rightPadding: 12
-    y: below ? (parent ? parent.height + 8 : 0) : -implicitHeight - 8
+    y: _under ? (parent ? parent.height + 8 : 0) : -implicitHeight - 8
     x: parent ? (parent.width - implicitWidth) / 2 : 0
     closePolicy: C.Popup.NoAutoClose
 

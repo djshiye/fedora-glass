@@ -29,6 +29,7 @@ class Gtk4(Target):
             # The file switches by itself (prefers-color-scheme), or holds the one style the
             # user picked: the same for GNOME's dark and light.
             scheme_dependent=False,
+            see_through=True,
         )
 
     def plan(self, ctx: Context) -> list[Action]:
@@ -158,6 +159,7 @@ class Gtk3(Target):
                     "They get the light or dark style in use when you press Apply."),
             plain=N_("Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, "
                   "unless adw-gtk3 is installed: then its light or dark version is picked."),
+            see_through=True,
         )
 
     def detect(self, env: Env) -> Detection:

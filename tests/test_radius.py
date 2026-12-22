@@ -46,6 +46,8 @@ CAPSULES = {
         ".quick-toggle-has-menu .quick-toggle:rtl, .quick-toggle-has-menu .quick-toggle-menu-button:ltr",
         ".quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child",
         ".search-entry",                                 # overview search
+        ".screenshot-ui-show-pointer-button",            # screenshot panel: a round icon button
+        ".candidate-page-button-previous", ".candidate-page-button-next",   # typing list: two halves of one pill
         ".wg-chip", ".wg-pill",                          # Wheelguard chips and pills (labels)
     },
 }

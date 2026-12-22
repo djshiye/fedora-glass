@@ -105,7 +105,7 @@ Item {
         interactive: overflows
         clip: overflows
         boundsBehavior: Flickable.StopAtBounds
-        C.ScrollBar.vertical: LgScrollBar { visible: sideFlick.overflows }
+        C.ScrollBar.vertical: LgScrollBar {}
 
         Column {
             id: sideCol

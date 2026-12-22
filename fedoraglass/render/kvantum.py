@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 
 from ..color import BLACK, WHITE, Color
-from ..palette import Tokens
+from ..palette import CHECK_LINE, Tokens
 from ..radius import scale
 from . import buttons
 
@@ -272,7 +272,7 @@ def _indicator_box(sh: Sheet, p: Palette, kind: str, prefix: str) -> None:
             else:
                 # An empty box is a wash of the text colour with a clear ring, as in GTK 4.
                 top = bot = t.fg.with_alpha((0.22 if hov else 0.16) if t.dark else (0.16 if hov else 0.11))
-                edge = t.fg.with_alpha(0.38 if t.dark else 0.34)
+                edge = t.fg.with_alpha(CHECK_LINE)
             glow = t.accent_text.with_alpha(0.9) if state == "pressed" and not on else None
             dim = 0.45 if state == "disabled" else 1.0
             gid = sh.gradient(top, bot)

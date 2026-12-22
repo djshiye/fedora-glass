@@ -60,6 +60,7 @@ class FakeEffect {
 const SHADERS = [
     {file: 'glass.js', name: 'SHADER', calls: ['setFloats', '_set', 'GLASS.setOn']},
     {file: 'animations.js', name: 'GENIE_SHADER', calls: ['_set', 'GENIE.set']},
+    {file: 'backdrop.js', name: 'TONE_SHADER', calls: ['setTone', 'TONE.set']},
 ];
 
 for (const {file, name, calls} of SHADERS) {
@@ -80,7 +81,7 @@ for (const {file, name, calls} of SHADERS) {
         if (new RegExp(`(${calls.map(c => c.replace('.', '\\.')).join('|')})\\((this, )?textureFrame\\(`).test(code(file)))
             for (const k of Object.keys(textureFrame(3, 3, {width: 0, height: 0})))
                 set.add(k);
-        assert.ok(declared.size > 10);
+        assert.ok(declared.size >= 3);
         assert.deepEqual([...declared].filter(k => !set.has(k)), [], 'declared but never set');
         assert.deepEqual([...set].filter(k => !declared.has(k)), [], 'set but not declared');
     });
@@ -393,8 +394,56 @@ test('no texture2DLod outside a GLSL version check (NVIDIA rejects it)', () => {
     }
 });
 
-test("the far side's shade is faint on light glass, where 0.08 was a grey band, and as ever on dark", () => {
-    const m = code('glass.js').match(/col\.rgb \*= 1\.0 - \((\S+) - (\S+) \* light_glass\) \* away/);
-    assert.ok(m, 'the shade depends on how light the glass is');
-    assert.deepEqual([Number(m[1]), Number((m[1] - m[2]).toFixed(3))], [0.08, 0.02]);
+test("the far side's shade lies on dark glass only: on light glass it was a grey frame inside the edge", () => {
+    const m = code('glass.js').match(/if \(shadow > OFF && x > 0\.0 && light_glass < 0\.5\) \{[^}]*col\.rgb \*= 1\.0 - (\S+) \* away/);
+    assert.ok(m, 'the shade asks how light the glass is');
+    assert.equal(Number(m[1]), 0.08);
+});
+
+// optics.js caustic(), on the side away from the light of a menu: the colour (0..1) at x.
+function caustic(c, x) {
+    const smooth = (a, b, v) => {
+        const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+    };
+    const luma = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    const L = y => 116 * Math.cbrt(y) - 16;
+    const gather = x * smooth(1, 0.88, x);
+    if (gather <= 0)
+        return c;
+    let dL = 15 * gather;
+    let lin = c.map(v => v ** 2.2);
+    const Y = Math.max(luma(lin), 1e-6);
+    lin = lin.map(v => Y + (v - Y) * (1 - 0.25 * gather));
+    const mc = Math.max(...lin, 1e-6), soft = Math.min(...lin) / mc;
+    let most = Math.min(Y / mc, 1);
+    most += (1 - most) * 0.08 * soft * soft;
+    dL *= Math.min(1, Math.max(0, (L(most) - L(Y)) / 15));
+    const Yn = ((L(Y) + dL * smooth(0, 20, L(Y)) + 16) / 116) ** 3;
+    let up = lin.map(v => v * Math.min(Yn / Y, 1 / mc));
+    const k = Math.min(0.08 * soft * soft, Math.max(0, (Yn - luma(up)) / Math.max(1 - luma(up), 1e-4)));
+    up = up.map(v => v + (1 - v) * k);
+    return up.map(v => v ** (1 / 2.2));
+}
+
+test('the light at the edge comes up evenly on light glass, and as ever on dark', () => {
+    // The model above, held to the shader's own lines.
+    const src = read('optics.js');
+    for (const line of ['most += (1.0 - most) * 0.08 * soft * soft;',
+        'dL *= clamp((116.0 * pow(most, 1.0 / 3.0) - 16.0 - Ls) / 15.0, 0.0, 1.0);',
+        'float gather = x * smoothstep(1.0, 0.88, x);', 'float dL = 15.0 * facing * gather * mix(0.85, 1.0, wide);'])
+        assert.ok(src.includes(line), line);
+    const across = c => Array.from({length: 19}, (_, px) => caustic(c.map(v => v / 255), px / 18 * 0.88)[1] * 255);
+    // Light glass over a dark wallpaper, a blue and a warm one: near white, with little room above
+    // it. Cut off at the top, the light was full 2 px in: a paler band with a hard inner line.
+    for (const c of [[236, 237, 247], [226, 236, 250], [246, 238, 226]]) {
+        const row = across(c), steps = row.slice(1).map((v, i) => v - row[i]);
+        assert.ok(Math.min(...steps) > -0.01 && Math.max(...steps) < 1, `${c}: ${steps.map(v => v.toFixed(2))}`);
+        const half = row[9] - row[0], all = row[18] - row[0];
+        assert.ok(all > 0.5 && half < 0.65 * all, `${c}: still rising past the middle`);
+    }
+    // Dark glass has all the room it needs: 15 steps of lightness, as before.
+    const L = v => 116 * Math.cbrt((v / 255) ** 2.2) - 16;
+    const dark = across([70, 72, 80]);
+    assert.ok(Math.abs(L(dark[18]) - L(dark[0]) - 15 * 0.88) < 0.6);
 });

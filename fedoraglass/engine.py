@@ -34,7 +34,7 @@ from .i18n import _, N_, gettext as tr
 from .settings import Settings, config_dir
 from .targets import all_targets
 from .render.glass import UUID as GLASS_UUID
-from .targets.shell import USER_THEME, GlassEffects, extension_info, park_arcmenu, unpark_arcmenu
+from .targets.shell import USER_THEME, GlassEffects, extension_info, glass_state, park_arcmenu, unpark_arcmenu
 from .targets.base import Action, Command, Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 from .render.apps import ini_set
 from .safefs import Box, LinkInside, box_root
@@ -1725,12 +1725,30 @@ class Engine:
             return True
         return GlassEffects.running(self.env)
 
-    def context(self, settings: Settings, check_glass: bool = False, auto: bool = False) -> Context:
+    def _windows_without_glass(self, settings: Settings, auto: bool) -> Callable[[str], bool]:
+        """Which see-through parts (Target.see_through) this Apply writes solid, by their id: all
+        of them while our glass is wanted but nothing of it is drawn behind the windows. An Apply
+        by itself (the watcher at login, while the Shell still loads its extensions) turns no
+        window solid that has glass, unless GNOME won't start the glass at all: it only leaves
+        solid what the user's own Apply made so."""
+        glass = next((t for t in self.targets if isinstance(t, GlassEffects)), None)
+        if glass is None or not settings.target_enabled(glass.id) or not glass.detect(self.env).available:
+            return lambda _id: False
+        st = glass_state(self.env)
+        if st.drawn:
+            return lambda _id: False
+        pending = read_pending()
+        return lambda part: not auto or st.blocked or part in pending
+
+    def context(self, settings: Settings, check_glass: bool = False, auto: bool = False, solid: bool = False) -> Context:
+        """`solid`: the same look with nothing see-through (as "Reduce transparency" draws it)."""
         high_contrast = self.env.high_contrast()
+        plain: dict = {"reduce_transparency": True} if solid else {}
         # High Contrast asks for solid surfaces and clear outlines (palette.build draws those): no
         # see-through glass and no shades for as long as it is on. The user's own settings stay.
-        plain = {"reduce_transparency": True, "button_style": "flat"}
         if high_contrast:
+            plain = {"reduce_transparency": True, "button_style": "flat"}
+        if plain:
             settings = dataclasses.replace(settings, **plain)
         accent = self.env.system_accent()
         if settings.scheme == "auto":
@@ -1743,7 +1761,7 @@ class Engine:
             other = looks.settings_for_other_style(settings, not use_dark)
             if other is not settings:
                 other = wallcolour.switched_in(self.env, other, not use_dark)
-            if high_contrast:
+            if plain:
                 other = dataclasses.replace(other, **plain)     # a look has its own say on both
             by_style[not use_dark] = other
         dark = palette.build(by_style[True], dark=True, system_accent=accent, high_contrast=high_contrast)
@@ -1845,6 +1863,7 @@ class Engine:
             # it would end the watcher, and its user service would start it again and again.
             return [Result("apply", _("Apply"), "failed", _("Couldn't start: {error}").format(
                 error=plain_error(e, self.env.home)))]
+        no_glass, solid = self._windows_without_glass(settings, auto), None
         results: list[Result] = []
         pending, asked = read_pending(), read_pending_asked()
         waiting, held = set(pending), set()
@@ -1882,12 +1901,18 @@ class Engine:
                 results.append(Result(t.id, tr(t.name), "info", tr(WAITING)))
                 continue
             waiting.discard(t.id)
+            part = ctx
+            # The windows of apps are see-through over the glass. Until it is there (a first
+            # Apply, before the log out) they are solid, and wait like the Shell parts do: the
+            # watcher makes them see-through as soon as the glass runs.
+            if t.see_through and no_glass(t.id):
+                part = solid = solid or self.context(settings, auto=auto, solid=True)
             actions: list[Action] = []
             self._notes = []        # what _run_actions has to say about this part
             self._settings_missing = False
             try:
                 backup.give_back(t.id, t.gives_back(self.env))
-                actions = t.plan(ctx)
+                actions = t.plan(part)
                 left = self._unsafe_links(actions, backup)
                 inside = self._links_inside(actions, backup)
                 if left or inside:
@@ -1899,6 +1924,8 @@ class Engine:
                 errs = self._run(t.id, actions, backup, auto and t.id not in asked)
                 if not errs:
                     backup.retire(t.id, {str(a.path) for a in actions if isinstance(a, WriteFile)})
+                    if part is solid and actions:
+                        waiting.add(t.id)
             except LinkInside as e:
                 # The app put a link in its own folder after the plan: nothing went through it.
                 errs = [str(e)]
@@ -1944,9 +1971,8 @@ class Engine:
                 memo.clear()    # the Shell runs the glass now: ask it again
             # The glass part too: what it hands over once the glass runs (Blur my Shell's blur
             # off, the old Alt+Tab extension off) was left out when it was planned without it.
-            later = self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)
-            done = {r.target for r in later}
-            results = [r for r in results if r.target not in done] + later
+            later = {r.target: r for r in self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)}
+            results = [later.pop(r.target, r) for r in results] + list(later.values())
         # GTK 4's style sheet is the file with both styles that every look has. A full Apply counts
         # with that part switched off, too: the app compares its looks with this note.
         if (full or not only or "gtk4" in only) and not self.env.dry_run:

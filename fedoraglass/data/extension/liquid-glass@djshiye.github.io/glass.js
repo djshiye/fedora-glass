@@ -211,25 +211,14 @@ vec4 at(vec2 px) {
     return texture2D(cogl_sampler0, (clamp(px, vec2(0.5), size - vec2(0.5)) + vec2(org_x, org_y)) / vec2(tex_w, tex_h));
 }
 
-// How much colour (what is left without the grey) a place holds; none past the pane's edge,
-// where at() would clamp back onto it (in a thin panel that is right next to an icon).
-float colourAt(vec2 p) {
-    vec4 t = at(p);
-    return step(0.0, p.x) * step(0.0, p.y) * step(p.x, width) * step(p.y, height)
-        * (max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)));
-}
-
-// Whether a large painted area (an accent-filled toggle, a slider fill) lies here or near by,
-// 0 to 1, read from the surface's blurred content. Colour then fills the blur at two places
-// 28 px apart along some direction; an icon has ended by the second one. The third place is for
-// what lies further off: from there the last of the blur still reaches this far.
-float paintNear(vec2 p) {
-    float paint = 0.0;
-    for (int i = 0; i < 8; i++) {
-        vec2 d = 28.0 * vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
-        paint = max(paint, min(colourAt(p + 2.0 * d), max(colourAt(p + d), colourAt(p + 3.0 * d))));
-    }
-    return smoothstep(0.16, 0.34, paint);
+// The light a place in the blurred copy of a surface's content gives: its colour, without its
+// grey. White and grey text and icons give none, or the glass would turn milky. The copy holds
+// the surface's own box too, in the theme's veil colour, and a tinted veil has a little colour
+// of its own: that is the glass, not a light in it (nor is a rounded-off step of 255).
+vec3 lightOf(vec4 t) {
+    vec3 box = vec3(veil_r, veil_g, veil_b) * veil_a;
+    vec3 own = box - vec3(min(box.r, min(box.g, box.b))) + vec3(1.0 / 255.0);
+    return max(t.rgb - vec3(min(t.r, min(t.g, t.b))) - own, 0.0);
 }
 
 ${OPTICS_GLSL}
@@ -541,37 +530,21 @@ void main() {
         // Light from each icon scatters into the glass around it, and light that
         // reflects inside the glass comes out at the nearest rim, mirrored there.
         vec4 g = at(px);
-        // Only colour bleeds: white and grey text and icons cast nothing, or the
-        // glass turns milky. What is left after taking out the grey is the colour.
-        vec3 glow = (g.rgb - vec3(min(g.r, min(g.g, g.b)))) * 2.6;
-        // A large painted area (an accent-filled toggle, a slider fill) is paint, not
-        // a light: its colour stays inside its own edge, with no halo around it. The 24
-        // reads that find one (paintNear) only matter where there is colour to keep in.
-        float need = max(glow.r, max(glow.g, glow.b));
-        // The copy also holds the surface's own box, in the theme's veil colour, and a
-        // tinted veil has a little colour of its own: on Liquid it passed the bars
-        // everywhere, so the reads ran over every pixel of the panel and menus and
-        // found nothing. Only colour beyond the box's own counts.
-        vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;
-        float vChroma = max(vbox.r, max(vbox.g, vbox.b)) - min(vbox.r, min(vbox.g, vbox.b));
-        if (WORTH(need > 0.004 + 2.6 * vChroma))
-            glow *= 1.0 - paintNear(px);
-        // Content near the edge, mirrored into it by reflection inside the glass. It leaves
-        // at the outer px of the edge, however wide the bevel is, as the caustic does: over
-        // the whole bevel (a quarter of a menu) the mirrored light of a lit tile, or of
-        // today's date, lay as a blue stain in the middle of the glass. Paint gives no such
-        // light either. On a thin panel this band is nearly all of it, and most of what it
-        // mirrors is grey text, symbolic icons or nothing at all: the bar is low there, so
-        // what is skipped stays far below one step of 255.
-        float outer = max(min(bevel, 18.0), 1.0);
-        if (WORTH(inside < outer)) {
-            vec2 mp = px - n * (2.0 * inside + 6.0);
-            vec4 m = at(mp);
-            vec3 mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
-            if (WORTH(max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma))
-                mc *= 1.0 - paintNear(mp);
-            float xo = clamp(1.0 - inside / outer, 0.0, 1.0);
-            glow += mc * (0.25 + 0.75 * F) * max(4.0 * xo * (1.0 - xo), xo) * 1.2;
+        // Only the places where app icons live have such light (render/glass.py ICON_PARTS): the
+        // taskbar, a dock, the start menu, Alt+Tab. A lit tile, a slider or today's date is paint,
+        // not a lamp. Up to 1.7.20 the shader told the two apart by how large the colour was, and
+        // every guess left a blue stain somewhere: over a tile, round a slider, on a big icon.
+        vec3 glow = vec3(0.0);
+        if (WORTH(bleed > OFF)) {
+            glow = lightOf(g) * 2.6;
+            // Content near the edge, mirrored into it by reflection inside the glass. It leaves
+            // at the outer px of the edge, however wide the bevel is, as the caustic does.
+            float outer = max(min(bevel, 18.0), 1.0);
+            if (WORTH(inside < outer)) {
+                float xo = clamp(1.0 - inside / outer, 0.0, 1.0);
+                glow += lightOf(at(px - n * (2.0 * inside + 6.0))) * 1.6
+                    * (0.25 + 0.75 * F) * max(4.0 * xo * (1.0 - xo), xo) * 1.2;
+            }
         }
         // The surface's light, caught inside the glass, leaves at the very edge: a
         // one px hairline in the surface's own colour, equally faint on every surface
@@ -989,11 +962,11 @@ void main() {
     }
     // A thick lens is darker inside on its far side, where the light inside it
     // leaves through the edge instead of reaching the eye: a soft shade across
-    // the middle of the far bevel, inside the caustic's bright band. Much less on light
-    // glass, where the same shade is a dirty grey band inside the edge.
-    if (shadow > OFF && x > 0.0) {
+    // the middle of the far bevel, inside the caustic's bright band. Dark glass only:
+    // on light glass even a quarter of it was a grey frame inside the edge.
+    if (shadow > OFF && x > 0.0 && light_glass < 0.5) {
         float away = smoothstep(-0.1, 0.6, dot(-n, L));
-        col.rgb *= 1.0 - (0.08 - 0.06 * light_glass) * away * smoothstep(0.0, 0.6, x) * smoothstep(1.0, 0.7, x);
+        col.rgb *= 1.0 - 0.08 * away * smoothstep(0.0, 0.6, x) * smoothstep(1.0, 0.7, x);
     }
     // The line of light at the very edge: the backdrop's own reflection mixed most
     // of the way to white, at most a little brighter than the glass around it, so

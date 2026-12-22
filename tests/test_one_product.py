@@ -71,6 +71,17 @@ def test_the_previews_small_panes_have_those_corners_too():
     assert f'corner: screen === "lock" && glass ? Math.round({m} * Backend.tokens.menu_radius / 18) : {m}' in qml
 
 
+@pytest.mark.parametrize("sheet, name", [(desktop, ".modal-dialog"), (desktop, ".run-dialog"), (desktop, ".app-folder-dialog"),
+                                         (lock, ".modal-dialog"), (lock, ".popup-menu-content")])
+def test_a_wide_shadow_fades_out_and_is_not_cut_off(sheet, name):
+    """St draws a shadow 1.5 times as far as its blur but asks for new pixels only as far as the blur
+    (st_shadow_get_box): over a bright wallpaper it ended in a straight line. A clear outline as wide as
+    the shadow reaches counts for the size too."""
+    d = sheet()[name]
+    _x, down, blur, _spread = (int(n.removesuffix("px")) for n in d["box-shadow"].split()[:4])
+    assert blur >= 40 and d["outline"] == f"{round(1.5 * blur) + down}px solid transparent"
+
+
 # ---------------------------------------------------------------- colours
 def _args(text: str) -> list[str]:
     """What is between the brackets of a CSS function, split at its own commas."""
@@ -141,6 +152,7 @@ SAME = [
     ".message-dialog-content .message-dialog-description",
     ".dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description",
     ".end-session-dialog .end-session-dialog-battery-warning", ".switcher-list .item-box:selected", ".switcher-list .item-box:highlighted",
+    *(f".check-box{s} StIcon" for s in ("", ":hover", ":active", ":checked", ":checked:hover", ":checked:active")), ".check-box:focus StBin",
     *(b + on + s for b, on in [*((t, on) for t in TILES for on in ("", ":checked")), (ANSWER, ""), (ANSWER, ":default"), (LEVEL, ":checked")] for s in STATES),
 ]
 # What the lock and login screen have under a name of their own.

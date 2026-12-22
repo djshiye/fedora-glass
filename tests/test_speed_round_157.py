@@ -59,14 +59,15 @@ def test_ceiling_reads_the_area_only_above_its_knee():
     assert block.index("if (WORTH(Yp > knee))") < block.index("at(px + vec2(6.0, 0.0))")
 
 
-def test_content_light_skips_the_paint_search_where_there_is_no_colour():
-    # Each of its two searches (paintNear) stands behind a look at the colour there is, and
-    # what is mirrored at the edge is only read in the edge's outer px.
+def test_content_light_reads_the_copy_once_and_once_more_at_the_edge():
+    # No search for buttons any more: the place decides what shines (render/glass.py ICON_PARTS).
+    # Glass without app icons skips the light whole, and what is mirrored at the edge is only
+    # read in the edge's outer px.
     s = " ".join(shader().split())
-    assert "if (WORTH(need > 0.004 + 2.6 * vChroma)) glow *= 1.0 - paintNear(px);" in s
-    assert "if (WORTH(max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma)) mc *= 1.0 - paintNear(mp);" in s
-    assert s.index("if (WORTH(inside < outer)) {") < s.index("vec4 m = at(mp);") < s.index("paintNear(mp)")
-    assert s.count("paintNear(") == 3                 # the function and its two uses
+    light = s[s.index("vec3 glow = vec3(0.0); if (WORTH(bleed > OFF)) { glow = lightOf(g) * 2.6;"):s.index("float hair = ")]
+    assert light.count(" at(") + light.count("(at(") == 1
+    assert light.index("if (WORTH(inside < outer)) {") < light.index("lightOf(at(px - n * (2.0 * inside + 6.0)))")
+    assert "paintNear" not in s and "colourAt" not in s
 
 
 def test_moving_window_keeps_no_copy_of_its_glass_until_it_settles():

@@ -72,8 +72,24 @@ StEntry StLabel.hint-text {
   -slider-handle-radius: 0.6em; }
 .slider:hover {
   color: ${fg}; }
-.check-box StBin, .check-box:focus StBin {
-  border-color: ${fg_faint}; }
+/* An empty check box is nothing but its line, and GNOME's has 1.5 to 1 against the menu: it takes 3
+   to be seen. The same line is on the boxes in app windows (CHECK_LINE in palette.py). */
+.check-box StIcon {
+  border-color: ${check_line}; }
+.check-box:hover StIcon {
+  border-color: ${check_line_hover}; }
+.check-box:active StIcon {
+  border-color: ${fg}; }
+.check-box:checked StIcon {
+  color: ${accent_fg};
+  background-color: ${accent};
+  border-color: transparent; }
+.check-box:checked:hover StIcon {
+  background-color: ${on_hover_top}; }
+.check-box:checked:active StIcon {
+  background-color: ${on_press_top}; }
+.check-box:focus StBin {
+  box-shadow: inset 0 0 0 2px ${focus_ring}; }
 StScrollBar > .vhandle, StScrollBar > .hhandle {
   background-color: ${scroll}; }
 StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
@@ -178,6 +194,25 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   color: ${fg}; }
 .popup-inactive-menu-item:insensitive {
   color: ${fg_faint}; }
+/* The list of words for typing Japanese, Chinese or Korean is a menu like any other, with the picked
+   word filled with the accent, its number too. */
+.candidate-index {
+  color: ${fg_dim}; }
+.candidate-box {
+  border-radius: ${r_xs}px; }
+.candidate-box:hover {
+  color: ${fg};
+  background-color: ${hover}; }
+.candidate-box:selected, .candidate-box:selected:hover {
+  color: ${accent_fg};
+  background-color: ${accent}; }
+.candidate-box:selected .candidate-index {
+  color: ${accent_fg}; }
+.candidate-page-button-previous {
+  border-radius: 999px 0 0 999px;
+  border-right-width: 0; }
+.candidate-page-button-next {
+  border-radius: 0 999px 999px 0; }
 .popup-sub-menu {
   background-color: ${card};
   border: 1px solid ${card_edge};
@@ -396,10 +431,15 @@ ${contrast_rules}
    row of window pictures makes the box big, and a flat fill that size reads as grey paint.
    The border is always there (clear when not picked), so picking moves nothing. */
 .switcher-list .item-box {
+  color: ${fg};
   border-radius: ${r_s}px;
   border: 1px solid transparent; }
-.switcher-list .item-box:hover, .switcher-list .item-box:focus {
+.switcher-list .item-box:hover, .switcher-list .item-box:focus, .switcher-list .item-box:active {
+  color: ${fg};
   background-color: ${hover}; }
+.switcher-list .item-box:insensitive {
+  color: ${fg_faint};
+  background-color: transparent; }
 .switcher-list .item-box:selected, .switcher-list .item-box:highlighted, .switcher-list .item-box:checked {
   color: ${fg};
   background-color: ${hover};
@@ -423,17 +463,88 @@ ${contrast_rules}
   color: ${accent_fg}; }
 /* @end-extension */
 
+/* ---------------------------------------------------------------- the screenshot tool */
+/* GNOME draws it for a dark panel only: white marks, dark slabs and a white shutter, which
+   could not be seen on light glass. Selection, Screen, Window and the pointer are buttons like
+   any other (render/shell.py); here is what only this panel has. */
+.screenshot-ui-type-button {
+  border-radius: ${r_m}px; }
+.screenshot-ui-show-pointer-button {
+  border-radius: 999px; }
+/* Picture or video: one well with the picked half raised, as the app's own switches of this kind. */
+.screenshot-ui-shot-cast-container {
+  background-color: ${field};
+  border: 1px solid ${btn_edge}; }
+.screenshot-ui-shot-cast-button {
+  color: ${fg_dim};
+  border: 1px solid transparent; }
+.screenshot-ui-shot-cast-button:hover, .screenshot-ui-shot-cast-button:focus {
+  color: ${fg};
+  background-color: ${hover}; }
+.screenshot-ui-shot-cast-button:active {
+  color: ${fg};
+  background-color: ${active}; }
+.screenshot-ui-shot-cast-button:checked {
+  color: ${fg};
+  background-color: ${segment};
+  border-color: ${btn_edge};
+  box-shadow: ${btn_light}; }
+.screenshot-ui-shot-cast-button:focus {
+  box-shadow: inset 0 0 0 2px ${focus_ring}; }
+.screenshot-ui-shot-cast-button:insensitive {
+  color: ${fg_faint}; }
+/* The shutter: a ring and a disc in the text's colour, so it is the strongest thing on the panel
+   in both styles. Red while it is set to video. */
+.screenshot-ui-capture-button {
+  border-color: ${fg}; }
+.screenshot-ui-capture-button:focus {
+  border-color: ${focus_ring}; }
+.screenshot-ui-capture-button .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button .screenshot-ui-capture-button-circle:hover,
+.screenshot-ui-capture-button .screenshot-ui-capture-button-circle:focus {
+  background-color: ${fg}; }
+.screenshot-ui-capture-button:hover .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button:focus .screenshot-ui-capture-button-circle {
+  background-color: ${shutter_hover}; }
+.screenshot-ui-capture-button:active .screenshot-ui-capture-button-circle {
+  background-color: ${shutter_press}; }
+.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle {
+  background-color: ${rec}; }
+.screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button:cast:focus .screenshot-ui-capture-button-circle {
+  background-color: ${rec_hover}; }
+.screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
+  background-color: ${rec_press}; }
+/* It hangs over the panel's corner, half of it over the screen, where there is no glass. The X of
+   a window in the overview is the same button. */
+.screenshot-ui-close-button, .window-close {
+  color: ${fg};
+  background-color: ${solid};
+  border: 1px solid ${edge}; }
+.screenshot-ui-close-button:hover, .screenshot-ui-close-button:focus, .window-close:hover {
+  background-color: ${solid_hover}; }
+.screenshot-ui-close-button:active, .window-close:active {
+  background-color: ${solid_press}; }
+
 /* ---------------------------------------------------------------- modal dialogs, polkit, end session */
+/* A shadow is drawn 1.5 times as far as its blur, but St asks for new pixels only as far as the blur:
+   the rest was cut off in a straight line, and over a bright wallpaper a question stood in a faint
+   rectangle. An outline counts for the size too, and a clear one can't be seen. */
 .modal-dialog, .run-dialog {
   color: ${fg};
   background-color: ${dialog};
   border: 1px solid ${edge};
   border-radius: ${r_l}px;
-  box-shadow: 0 24px 60px 0 ${shadow}; }
+  box-shadow: 0 24px 60px 0 ${shadow};
+  outline: 114px solid transparent; }   /* 1.5 times the blur and the 24 below: see above */
 /* GNOME's 24em left the last word of "... automatically in 60 seconds" alone on a line of its own. This
    is room for its longest sentence in every language of the app; the lock screen's (locklook.js) is as wide. */
 .end-session-dialog {
   width: 34em; }
+/* "... is not responding" lies inside the window it is about, where no glass can go under it, and
+   that window's own text came through the question. */
+.close-dialog {
+  background-color: ${solid}; }
 .end-session-dialog .end-session-dialog-battery-warning, .end-session-dialog .dialog-list-title {
   color: ${warning};
   background-color: ${warning_wash}; }
@@ -447,6 +558,13 @@ ${contrast_rules}
   background-color: ${card}; }
 
 /* ---------------------------------------------------------------- overview and app grid */
+/* Behind it lies the wallpaper, blurred and kept off the words: light enough for dark ones, dark
+   enough for white ones (backdrop.js, render/glass.py overview_tone). So everything here wears
+   the style's own colours. GNOME's overview is dark in both styles, and the names of apps stayed
+   white in the light one, on whatever the wallpaper was. This plain colour is what shows while
+   that wallpaper is off or paused. */
+#overviewGroup {
+  background-color: ${ov_base}; }
 /* Each workspace in the overview is the sharp wallpaper over the same wallpaper blurred:
    a lift keeps it apart from the glass behind it, as the grey overview does in GNOME. */
 .workspace-background {
@@ -462,7 +580,7 @@ ${contrast_rules}
   box-shadow: inset 0 0 0 2px ${focus_ring} !important; }
 .search-section-content {
   color: ${fg};
-  background-color: ${card};
+  background-color: ${ov_popover};
   border: 1px solid ${edge};
   border-radius: ${ov_r_m}px; }
 /* Rows sit flat on their section's card, as in GNOME; only hover and focus light them. */
@@ -482,21 +600,31 @@ ${contrast_rules}
   color: ${fg};
   background-color: ${hover};
   border-color: transparent; }
-.list-search-result:active, .search-provider-icon:active, .list-search-result:selected, .search-provider-icon:selected {
+.list-search-result:focus, .search-provider-icon:focus {
+  box-shadow: inset 0 0 0 2px ${focus_ring} !important; }
+.list-search-result:active, .search-provider-icon:active, .list-search-result:selected, .search-provider-icon:selected,
+.list-search-result:highlighted, .search-provider-icon:highlighted {
   background-color: ${active}; }
+/* The picked row is the lightest of a dark card: its small print goes to full strength there. */
+.list-search-result:selected .list-search-result-description, .list-search-result:highlighted .list-search-result-description,
+.list-search-result:active .list-search-result-description {
+  color: ${fg}; }
 .search-statustext, .search-section .search-section-separator {
-  color: ${fg_dim}; }
-/* App grid and search icon labels are white over the blurred wallpaper, which in
-   light mode is often light too: a soft shade under the text keeps them readable. */
-.icon-grid .overview-tile, .grid-search-result {
-  text-shadow: 0 1px 3px ${tile_label_shadow}; }
+  color: ${fg}; }
+.overview-tile, .grid-search-result {
+  color: ${fg};
+  text-shadow: ${tile_label_shadow}; }
 .icon-grid .app-folder {
-  text-shadow: none; }   /* a folder has its own glass card and dark text */
-.overview-tile:hover, .grid-search-result:hover {
+  text-shadow: none; }   /* a folder has its own glass card */
+.overview-tile:insensitive, .grid-search-result:insensitive {
+  color: ${fg_faint};
+  background-color: transparent; }
+.overview-tile:hover, .grid-search-result:hover, .overview-tile:focus, .grid-search-result:focus {
   background-color: ${hover}; }
-.overview-tile:focus, .grid-search-result:focus {
-  box-shadow: inset 0 0 0 2px ${focus_ring}; }
-.overview-tile:selected, .overview-tile:active, .grid-search-result:active {
+.overview-tile:focus, .grid-search-result:focus, .app-folder:focus {
+  box-shadow: inset 0 0 0 2px ${focus_ring} !important; }
+.overview-tile:selected, .overview-tile:highlighted, .overview-tile:checked, .overview-tile:active,
+.grid-search-result:selected, .grid-search-result:highlighted, .grid-search-result:checked, .grid-search-result:active {
   background-color: ${active}; }
 .app-folder {
   color: ${fg};
@@ -506,14 +634,15 @@ ${contrast_rules}
 .app-folder:hover, .app-folder:focus {
   color: ${fg};
   background-color: ${card_hover}; }
-.app-folder:active, .app-folder:selected, .app-folder:highlighted {
+.app-folder:active, .app-folder:selected, .app-folder:highlighted, .app-folder:checked {
   background-color: ${card_active}; }
 .app-folder-dialog {
   color: ${fg};
   background-color: ${ov_dialog};
   border: 1px solid ${edge};
   border-radius: ${ov_r_l}px;
-  box-shadow: 0 24px 60px 0 ${shadow}; }
+  box-shadow: 0 24px 60px 0 ${shadow};
+  outline: 114px solid transparent; }
 .app-folder-dialog .folder-name-container .folder-name-entry,
 .app-folder-dialog .folder-name-container .folder-name-label {
   color: ${fg}; }
@@ -523,6 +652,13 @@ ${contrast_rules}
   background-color: ${ov_chrome};
   border: 1px solid ${edge};
   box-shadow: 0 2px 6px 0 ${shadow}; }
+/* An icon in the dash lights up itself, never the place it stands in: that reaches down to the
+   edge of the screen, and was a dark column across the dash. */
+#dash .dash-item-container .overview-tile, #dash .dash-item-container .overview-tile:hover,
+#dash .dash-item-container .overview-tile:focus, #dash .dash-item-container .overview-tile:active,
+#dash .dash-item-container .overview-tile:checked, #dash .dash-item-container .overview-tile:selected {
+  background-color: transparent;
+  box-shadow: none !important; }
 #dash .dash-item-container .show-apps .overview-icon,
 #dash .dash-item-container .overview-tile .overview-icon {
   color: ${fg};
@@ -530,6 +666,9 @@ ${contrast_rules}
 #dash .dash-item-container .show-apps:hover .overview-icon,
 #dash .dash-item-container .overview-tile:hover .overview-icon {
   background-color: ${hover}; }
+#dash .dash-item-container .show-apps:active .overview-icon, #dash .dash-item-container .show-apps:checked .overview-icon,
+#dash .dash-item-container .overview-tile:active .overview-icon {
+  background-color: ${active}; }
 #dash .dash-separator {
   background-color: ${divider}; }
 .workspace-thumbnails .workspace-thumbnail {
@@ -539,16 +678,31 @@ ${contrast_rules}
 .workspace-thumbnail-indicator {
   border-color: ${accent};
   border-radius: ${ov_r_xs}px; }
-.page-indicator, .page-indicator-icon {
-  background-color: ${fg_faint}; }
+.page-indicator-icon {
+  background-color: ${fg}; }
+/* GNOME draws the arrows beside a full page as discs in its own dark grey. */
+.page-navigation-arrow, .page-navigation-arrow > StIcon {
+  color: ${fg}; }
+.page-navigation-arrow {
+  background-color: transparent; }
+.page-navigation-arrow:hover, .page-navigation-arrow:focus {
+  background-color: ${hover}; }
+.page-navigation-arrow:active {
+  background-color: ${active}; }
+.page-navigation-hint.dnd {
+  background: ${hover}; }
+/* Lock, log out and the like, found by the search. */
+.system-action-icon {
+  color: ${fg};
+  background-color: ${active}; }
+/* Hints and window names have no glass behind them, and what they cover showed through their words
+   ("Show Pointer" over the name of the button Window): solid. */
 .dash-label, .window-caption, .screenshot-ui-tooltip {
   color: ${fg};
-  background-color: ${ov_osd};
+  background-color: ${solid};
   border: 1px solid ${edge};
   border-radius: ${ov_r_xs}px;
   box-shadow: 0 4px 14px 0 ${shadow}; }
-.window-caption {
-  border-radius: ${ov_r_xs}px; }
 .select-area-rubberband {
   background-color: ${selection};
   border-color: ${accent}; }

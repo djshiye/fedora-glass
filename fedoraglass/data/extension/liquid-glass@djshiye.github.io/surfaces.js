@@ -3,11 +3,9 @@
 // and app menus), notification banners, the volume OSD, Alt+Tab, app windows and
 // the overview background.
 
-import Clutter from 'gi://Clutter';
-import Shell from 'gi://Shell';
-
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {OverviewBackdrop} from './backdrop.js';
 import {moving, stopMoving, releaseAllPanes} from './glass.js';
 import {WindowWatch, windowWatch, motion, wallpaper, Signals} from './common.js';
 import {GrabMove} from './grabmove.js';
@@ -20,31 +18,6 @@ import {TileGlass} from './tile.js';
 import {Wallpaper} from './wallpaper.js';
 import {WeatherHold} from './weatherhold.js';
 import {Windows} from './windows.js';
-
-// ---- overview background ---------------------------------------------------------------
-class OverviewBackdrop {
-    constructor(cfg) {
-        this.actor = new Clutter.Actor({name: 'fedora-glass-overview', clip_to_allocation: true, reactive: false});
-        this.actor.add_constraint(new Clutter.BindConstraint({source: global.stage, coordinate: Clutter.BindCoordinate.ALL}));
-        this._clone = new Clutter.Clone({source: Main.layoutManager._backgroundGroup});
-        this.actor.add_child(this._clone);
-        this._blur = new Shell.BlurEffect({mode: Shell.BlurMode.ACTOR});
-        this.actor.add_effect(this._blur);
-        Main.layoutManager.overviewGroup.insert_child_at_index(this.actor, 0);
-        this.update(cfg);
-    }
-
-    update(cfg) {
-        const o = cfg.overview;
-        this.actor.visible = o.enabled;
-        this._blur.radius = o.blur;
-        this._blur.brightness = o.brightness;
-    }
-
-    destroy() {
-        this.actor.destroy();
-    }
-}
 
 export class GlassManager {
     constructor(cfg) {

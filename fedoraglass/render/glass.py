@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 
-from ..color import Color, lerp
+from ..color import WHITE, Color, lerp
 from ..palette import Tokens
 from ..radius import scale
 from ..settings import MOTION_EVENTS, Settings
@@ -22,7 +22,7 @@ from . import shell
 
 UUID = "liquid-glass@djshiye.github.io"
 SOURCE = Path(__file__).resolve().parent.parent / "data/extension" / UUID
-FILES = ("metadata.json", "extension.js", "glass.js", "config.js", "surfaces.js", "common.js", "follower.js",
+FILES = ("metadata.json", "extension.js", "glass.js", "config.js", "surfaces.js", "backdrop.js", "common.js", "follower.js",
          "lock.js", "lock.css", "locklook.js", "promptcard.js", "lockwidgets.js", "frost.js", "frostmath.js", "optics.js", "motion.js", "panels.js", "popups.js", "wallpaper.js", "windows.js", "desktop.js",
          "animations.js", "curves.js", "glide.js", "grabhover.js", "grabmove.js", "dtpquiet.js", "hold.js", "holdstate.js", "glsl.js", "arcrescue.js", "themetidy.js", "gcsweep.js", "safety.js",
          "speed.js", "tuning.js", "popupstyle.js", "paused.js", "pausestate.js", "stackclip.js", "weatherhold.js", "prefs.js", "power.js",
@@ -207,11 +207,43 @@ def light_floor(t: Tokens, veil: list[float], shade: float = 0.0) -> float:
     return round(min(0.9, max(0.0, v_glass) ** 2.2), 3)
 
 
+# The names of apps in GNOME's overview stand right on the blurred wallpaper, and on a wash of their
+# own while they are pointed at or picked. The wallpaper keeps this far from them. (With High
+# Contrast on there is no wallpaper behind them, only the plain ground: `ov_base` in shell.py.)
+NAME_CONTRAST = 5.0
+
+
+def overview_tone(t: Tokens, ours: bool = True) -> dict[str, float]:
+    """How far the overview's wallpaper gives way to the words on it (linear Y, see backdrop.js):
+    the darkest it may get under the light style's dark names (`floor`), the brightest under the dark
+    style's white ones (`ceiling`). `ours`: whether our Shell theme colours those names. GNOME's own
+    are white in both styles, and lie on a card of its dark grey when picked."""
+    white = t.dark or not ours
+    ink, wash = (t.fg, t.active) if ours else (WHITE, WHITE.with_alpha(0.0))
+    dark, light = 0.0, 1.0
+    for _ in range(20):
+        v = (dark + light) / 2
+        paper = Color(v, v, v).mix(wash.with_alpha(1.0), wash.a)
+        if (ink.contrast(paper) < NAME_CONTRAST) == white:
+            light = v
+        else:
+            dark = v
+    y = round((dark if white else light) ** 2.2, 3)
+    return {"floor": 0.0, "ceiling": y} if white else {"floor": y, "ceiling": 0.0}
+
+
+# Where the colours of the content light up the glass around it (Colour bleed), and how strongly:
+# the places where app icons live. A thin bar holds its icons close to both edges, so the same
+# light reads stronger there. All other glass has none: a lit tile, a slider or today's date is
+# paint, not a lamp, and left a blue stain in the glass beside it. Alt+Tab has the menus' glass, but
+# app icons: popups.js gives it this light back (SWITCHER_GLOW).
+ICON_PARTS = {"panel": 0.7, "arcmenu": 1.0}
+
+
 def _part_config(t: Tokens, name: str, veiled: bool) -> dict:
     p = t.parts[name]
     look = {"blur": round(p["blur"] * FROST_SCALE.get(name, 1.0)), "refraction": p["lens_width"], "bend": p["lens_bend"],
-            # A thin bar holds its icons close to both edges, so the same glow reads stronger there.
-            "bleed": round(p["bleed"] * (0.7 if name == "panel" else 1.0), 3), "highlight": p["glare"],
+            "bleed": round(p["bleed"] * ICON_PARTS.get(name, 0.0), 3), "highlight": p["glare"],
             # A soft contact shadow, cast away from the light (it follows the pointer light).
             "shadow": _shadow(t, name), "rim": _rim(t, p["glare"]), **_milk(t, name)}
     if veiled and name != "overview":
@@ -427,7 +459,7 @@ def config(s: Settings, t: Tokens) -> dict:
                     # than that terminal's normal look, whatever the windows' look is.
                     "terminalAppLooks": window_variants(t, terminal_look)},
         "overview": {"enabled": s.glass_overview and not off, "blur": max(30, t.parts["overview"]["blur"]),
-                     "brightness": 0.62 if t.dark else 0.85},
+                     "brightness": 0.62 if t.dark else 0.85, **overview_tone(t, s.target_enabled("shell"))},
         "parts": parts,
         "lock": _lock_config(s, t, off),
         "grow": {"enabled": s.menu_grow,

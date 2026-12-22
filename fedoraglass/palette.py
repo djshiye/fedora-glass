@@ -111,6 +111,9 @@ def _jsonable(v: object) -> object:
 
 DARK_FG = Color.hex("#f4f5f9")       # text on dark glass
 MIN_TEXT_CONTRAST = 4.5              # WCAG AA for body text
+# An empty check box is nothing but its line: this much of the text's colour gives it the 3:1 it
+# needs to be seen, in GNOME's questions and in app windows, dark and light. GNOME's own has 1.5.
+CHECK_LINE, CHECK_LINE_HOVER = 0.55, 0.75
 
 # A menu, dropdown list, popover, sheet or tooltip that an app draws over its own content has
 # nothing blurred behind it: whatever it covers shows through sharp. Measured on the test
@@ -157,7 +160,9 @@ def _surfaces(s: Settings, dark: bool, tint: Color, strength: float, f: float) -
         a_chrome, a_window = o, min(1.0, o + 0.08)
         a_view, a_pop = min(1.0, o + 0.22), max(a_pop, min(1.0, o + 0.25))
     if s.reduce_transparency:
-        a_chrome = a_window = a_view = a_pop = 0.97
+        # Fully solid: nothing is blurred then, so at 97 % (up to 1.7.20) the words of the
+        # window behind showed as sharp ghosts.
+        a_chrome = a_window = a_view = a_pop = 1.0
 
     return {
         "window": surface.with_alpha(a_window),

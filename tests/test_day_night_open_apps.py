@@ -117,7 +117,7 @@ def test_high_contrast_holds_for_both_looks(fake_env, monkeypatch, dark):
     monkeypatch.setattr(type(fake_env), "high_contrast", lambda self: True)
     ctx = _context(fake_env, s)
     for t in (ctx.dark, ctx.light):
-        assert t.window.a == pytest.approx(0.97) and t.blur_radius == 0
+        assert t.window.a == 1 and t.blur_radius == 0
         # A line all round every button, whatever style is picked.
         assert buttons.of(t).style == "flat" and buttons.of(t).edge == t.outline and t.outline.a >= 0.4
     assert all(x.reduce_transparency for x in ctx.switching_settings())
