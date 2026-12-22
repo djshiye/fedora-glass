@@ -2580,10 +2580,11 @@ def check_app_glass(ctx: Ctx) -> Check:
 # ---------------------------------------------------------------------------------------------
 # Pop-ups inside apps
 # ---------------------------------------------------------------------------------------------
-def _through_popup(ctx: Ctx, kit: str, shot: str) -> tuple[float, float]:
+def _through_popup(ctx: Ctx, kit: str, shot: str) -> tuple[float, float, float]:
     """Opens the test window (a white half and a black half, an empty pop-up across the split).
     Gives back how different the two halves still are under the pop-up, as a share of their
-    difference on the bare window, and that bare difference (0-255)."""
+    difference on the bare window, that bare difference (0-255), and how sharp the split still is
+    under the pop-up: its steepest step from one column to the next, as a share of the bare one."""
     sh = ctx.sh
     lgqa.launch(["python3", str(HERE / "pop-board.py"), kit], log=f"pop-board-{kit}")
     w = sh.wait_window(rf"PopBoard GTK {kit}")
@@ -2598,30 +2599,56 @@ def _through_popup(ctx: Ctx, kit: str, shot: str) -> tuple[float, float]:
         black = lgqa.lum(lgqa.crop(a, [v * s for v in (cx + 30, y, 100, h)]))
         return float(np.median(white) - np.median(black))
 
+    def steepest(y: float, h: float) -> float:
+        across = np.median(lgqa.lum(lgqa.crop(a, [v * s for v in (cx - 130, y, 260, h)])), axis=0)
+        return float(np.abs(np.diff(across)).max()) if across.size > 1 else 0.0
+
     bare = halves(fy + fh - 60, 40)         # below the pop-up
     under = halves(fy + 170, 110)           # inside it, well clear of its edges
+    step = steepest(fy + fh - 60, 40)
     lgqa.save(lgqa.crop(a, [v * s for v in (fx - 10, fy - 10, fw + 20, fh + 20)]), REPORT / f"{shot}.png")
-    return (under / bare if bare > 1 else 1.0), bare
+    return (under / bare if bare > 1 else 1.0), bare, (steepest(fy + 170, 110) / step if step > 1 else 1.0)
+
+
+def _gtk4_menus_ask() -> bool:
+    """Whether GTK 4 pop-ups are see-through glass that asks GNOME for blur (data/gtk/asks.css,
+    imported by gtk.css only where GTK and GNOME can do it and our lens comes behind)."""
+    try:
+        return "asks.css" in (HOME_DINO / ".config/gtk-4.0/gtk.css").read_text(encoding="utf-8")
+    except OSError:
+        return False
 
 
 def check_app_popups(ctx: Ctx) -> Check:
     c = Check("apppopups", "Pop-ups inside apps hide what is behind them",
               "Opens a window that is half white and half black, in GTK 4 and in GTK 3 (on Orchis Dark), with "
-              "an empty pop-up across the two halves. Nothing is blurred behind a pop-up inside an app, so "
+              "an empty pop-up across the two halves. Where nothing is blurred behind a pop-up inside an app, "
               "the pop-up must look the same over white and over black: any difference is the window "
-              "showing through it.")
+              "showing through it. Where GTK 4's pop-ups are glass that asks GNOME for blur (GNOME 51), the "
+              "window may show through only blurred: no sharp step at the split, and no more than the "
+              "glass's own share.")
     sh = ctx.sh
     limit = LIMITS["apppopups"]["max_see_through"]
     try:
         for kit, name in (("4", "GTK 4"), ("3", "GTK 3")):
             sh.close_all()
             lgqa.kill_apps()
-            share, bare = _through_popup(ctx, kit, f"apppopups-gtk{kit}")
+            share, bare, sharp = _through_popup(ctx, kit, f"apppopups-gtk{kit}")
             pic = f"apppopups-gtk{kit}.png"
+            glass = kit == "4" and _gtk4_menus_ask()
             if bare < 150:
                 c.add(False, f"{name}: the test window did not show its white and black halves.", pic)
             elif share > 0.6:
                 c.add(False, f"{name}: the pop-up did not open.", pic)
+            elif glass:
+                most, softest = LIMITS["apppopups"]["max_see_through_glass"], LIMITS["apppopups"]["max_sharp_glass"]
+                ok = abs(share) <= most and sharp <= softest
+                c.add(ok, f"{name}: the pop-up is glass with the window blurred behind it ({abs(share) * 100:.1f} % "
+                      f"shows through, the limit is {most * 100:.0f} %; the split's sharpest step is "
+                      f"{sharp * 100:.1f} % of the bare one, the limit is {softest * 100:.0f} %)." if ok else
+                      f"{name}: the window shows through the glass pop-up too clearly ({abs(share) * 100:.1f} % of "
+                      f"it, the limit is {most * 100:.0f} %; the split's sharpest step is {sharp * 100:.1f} % of "
+                      f"the bare one, the limit is {softest * 100:.0f} %).", pic)
             else:
                 ok = abs(share) <= limit
                 c.add(ok, f"{name}: the pop-up hides the window behind it ({abs(share) * 100:.1f} % of it shows "
