@@ -46,11 +46,17 @@ function textBox(label) {
         const [top, right, bottom, left] = [St.Side.TOP, St.Side.RIGHT, St.Side.BOTTOM, St.Side.LEFT].map(s => node.get_padding(s));
         const words = label.clutter_text;
         const room = label.get_parent().allocation.get_width() - left - right;
-        const text = words.get_preferred_height(Math.min(room, words.get_preferred_width(-1)[1]))[1];
+        const wide = Math.min(room, words.get_preferred_width(-1)[1]);
+        const text = words.get_preferred_height(wide)[1];
         if (text > 0)
             b[3] = Math.min(b[3], top + text + bottom);
         b[0] += left;
         b[2] -= left + right;
+        // In the middle of a wider box, as a login name GNOME shows for a full name that has no room.
+        if (wide > 0 && wide < b[2] && node.get_text_align() === St.TextAlign.CENTER) {
+            b[0] += (b[2] - wide) / 2;
+            b[2] = wide;
+        }
     } catch {}   // its whole box, then
     return b;
 }

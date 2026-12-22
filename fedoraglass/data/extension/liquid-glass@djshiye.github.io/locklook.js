@@ -259,7 +259,9 @@ ${root} .login-dialog-prompt-layout {
   min-width: ${PROMPT_WIDTH}em;
   spacing: 0px; }
 ${root} .user-widget.vertical {
-  spacing: ${PORTRAIT_GAP}px; }
+  spacing: ${PORTRAIT_GAP}px;
+  padding-left: ${CARD_SIDE}px;
+  padding-right: ${CARD_SIDE}px; }
 ${root} .user-widget.vertical .user-icon {
   icon-size: ${PORTRAIT}px;
   border: 2px solid ${PORTRAIT_EDGE};
@@ -347,7 +349,6 @@ ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-
   margin: 0px;
   padding: ${MESSAGE_GAP}px ${CARD_SIDE}px 0px ${CARD_SIDE}px;
   min-height: 4.1em;
-  max-width: none;
   color: ${w(0.92)}; }
 ${root} .login-dialog-input-well > .login-dialog-message-warning,
 ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-message-warning {

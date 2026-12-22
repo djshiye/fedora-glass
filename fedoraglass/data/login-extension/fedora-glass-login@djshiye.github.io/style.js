@@ -6,7 +6,7 @@
 // stylesheet: colours as #rrggbb and plain numbers. The message is never part of it; it is
 // set as a label's text.
 
-import {CARD_PAD, PROMPT_WIDTH, menuRules, promptRules, promptSize, promptTop} from './locklook.js';
+import {CARD_PAD, CARD_SIDE, PROMPT_WIDTH, menuRules, promptRules, promptSize, promptTop} from './locklook.js';
 
 export const LOOK_VERSION = 1;
 export const MESSAGE_MAX = 120;
@@ -309,7 +309,9 @@ ${ROW}:active:focus {
   margin-top: ${Math.round(unit(margin, 0, MARGIN_MAX))}px;`, `
 .login-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout {
   margin-top: 0px; }`];
-    // The only user: no row around them, only the picture's edge is lit under the pointer.
+    // The only user: no row around them, only the picture's edge is lit under the pointer. Their
+    // name has as much room as in the prompt, so the same one shows (GNOME takes the login name
+    // for a full name that has no room).
     // The big picture's shadow on the card is one of our own (login.js, _placeShade). Two rules
     // for it: St gives a rule that names the same thing twice the weight of the last name.
     const bare = `  background-color: transparent;
@@ -321,6 +323,8 @@ ${ROW}:active:focus {
   padding: 0;
   border-width: 0;
 ${bare} }
+${ONLY} .user-widget.vertical {
+  padding: 0px ${CARD_SIDE - CARD_PAD}px; }
 ${ONLY}:hover .user-widget .user-icon {
   border-color: #ffffff; }
 ${ONLY} .user-widget .user-icon {
