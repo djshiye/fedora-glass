@@ -72,6 +72,12 @@ export class Actor extends Emitter {
         return this._visible && Boolean(this._parent) && !this.needsLayout;
     }
 
+    // As Clutter: a layout that is due is done here and now, before the box is told.
+    get_allocation_box() {
+        globalThis.fake?.layOutDue?.();
+        return {x1: this.x, y1: this.y, x2: this.x + this.width, y2: this.y + this.height};
+    }
+
     get mapped() {
         return this._visible && !this.destroyed && (this._parent ? this._parent.mapped : this._root === true);
     }
@@ -568,25 +574,39 @@ function addRow(fake, d, name) {
     row.user = user;
     row.add_child(row._userWidget = new UserWidget(user));
     layOutUser(row._userWidget, row, {s: 1, avatar: 64, gap: 0, name: 30, header: 84});
-    // Turned: GNOME lays it out again before the next frame.
-    row._userWidget.onTurned = () => fake.laters.add(0, () => {
-        if (fake.relayout)
-            layOutList(fake, d);
-        return false;
-    });
+    // Turned: GNOME lays it out again before the next frame, or as soon as someone asks for a box.
+    row._userWidget.onTurned = () => {
+        fake.layOutDue = () => {
+            fake.layOutDue = null;
+            if (fake.relayout)
+                layOutList(fake, d);
+        };
+        fake.laters.add(0, () => {
+            fake.layOutDue?.();
+            return false;
+        });
+    };
     list._box.add_child(row);
     list._items.set(name, row);
 }
 
-function setUsers(fake, d, names) {
+function setUsers(fake, d, names, {due = false} = {}) {
     const list = d._userList;
     for (const row of list._box.get_children())
         row.destroy();
     list._items.clear();
     for (const name of names)
         addRow(fake, d, name);
-    if (fake.relayout)
+    if (due) {
+        d.needsLayout = true;
+        fake.layOutDue = () => {
+            fake.layOutDue = null;
+            d.needsLayout = false;
+            layOutList(fake, d);
+        };
+    } else if (fake.relayout) {
         layOutList(fake, d);
+    }
 }
 
 /**
@@ -625,13 +645,16 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
             remove(id) {
                 laters.delete(id);
             },
-            run() {
-                for (let i = 0; i < 10 && laters.size; i++) {
-                    for (const [id, fn] of [...laters]) {
-                        laters.delete(id);
-                        fn();
-                    }
+            // One frame: what was asked for before it, not what that asks for in turn.
+            frame() {
+                for (const [id, fn] of [...laters]) {
+                    laters.delete(id);
+                    fn();
                 }
+            },
+            run() {
+                for (let i = 0; i < 10 && laters.size; i++)
+                    this.frame();
             },
         },
     };
@@ -731,8 +754,9 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
         d.add_child(prompt);
         fake.screenShield._dialog = d;
         fake.foreign = foreign;     // a test may switch the theme of someone else's off
-        fake.users = names => setUsers(fake, d, typeof names === 'number'
-            ? ['dino', 'ada', 'bob', 'eve', 'kim', 'lee', 'max', 'zoe'].slice(0, names) : names);
+        // due: GNOME has yet to lay the new rows out, which it does before the next frame.
+        fake.users = (names, how) => setUsers(fake, d, typeof names === 'number'
+            ? ['dino', 'ada', 'bob', 'eve', 'kim', 'lee', 'max', 'zoe'].slice(0, names) : names, how);
         if (laidOut) {
             fake.relayout = () => {
                 layOut(fake, d, gnome, {foreign: fake.foreign, ignoreMargin});

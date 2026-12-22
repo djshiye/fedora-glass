@@ -58,6 +58,7 @@ const CARD_JUMP_MS = 250;    // after the user list was given its place: the car
 const LIST_GAP = 8;          // px kept free between the user list's card and GNOME's logo
 const LIST_TRIES = 8;        // times the user list is given a new place before a new row comes or goes
 const EARLY_TRIES = 5;       // frames in a row to look again while GNOME has yet to lay its dialog out
+const SETTLE_TRIES = 4;      // times in one frame the user list is laid out and looked at again, until it stands
 const PLACE_SLACK = 2;       // px GNOME's prompt may stand off where it should before its margin is set from what is seen
 const PLACE_TRIES = 4;       // times the prompt's margin is set from what is seen, for each build
 // GNOME's own clocks follow GnomeDesktop's wall clock, which also speaks up as soon as the
@@ -854,6 +855,9 @@ export class LoginGlass {
             .filter(x => x instanceof Clutter.Actor))
             for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
                 this._drawn.on(a, s, () => this._queue());
+        // A row comes: it gets its place before it is drawn for the first time.
+        if (d._userList?._box)
+            this._drawn.on(d._userList._box, 'child-added', () => this._queue());
         // A user is picked: the card sets off at once, while GDM still starts the password check.
         this._drawn.on(d._userList, 'activate', (_list, item) => {
             this._markPicked(item);
@@ -972,7 +976,22 @@ export class LoginGlass {
             // once more (a few times, while something in the dialog keeps growing).
             const d = this._dialog;
             this._early = d.mapped && !d.has_allocation() ? (this._early ?? 0) + 1 : 0;
-            this._safe(() => this._sync());
+            this._safe(() => {
+                // The user list does not wait for that: it stood where GNOME puts it, and a frame or
+                // two later where we do, each time the login screen came up. A layout that is due is
+                // done here and now (asking for the box does that), and once more after a change of
+                // ours that moves something, until the list stands.
+                const list = d._userSelectionBox;
+                this._again = this._early > 0;
+                for (let i = 0; i < SETTLE_TRIES && this._layer; i++) {
+                    if (this._again && list?.visible)
+                        d.get_allocation_box();
+                    this._again = false;
+                    this._sync();
+                    if (!this._again || !list?.visible)
+                        break;
+                }
+            });
             if (this._early > 0 && this._early <= EARLY_TRIES)
                 this._queue();
             return GLib.SOURCE_REMOVE;
@@ -1005,6 +1024,7 @@ export class LoginGlass {
         const w = item?._userWidget;
         if (!(w instanceof St.BoxLayout) || !w.has_style_class_name('horizontal'))
             return;    // not as we know it: GNOME's row, as with several people
+        this._again = true;
         this._only = {item, w, orientation: w.orientation, align: w.x_align};
         this._drawn.on(item, 'destroy', () => {
             this._only = null;
@@ -1025,6 +1045,7 @@ export class LoginGlass {
         this._dropStandIn();
         if (!o || this._gone.has(o.item))
             return;
+        this._again = true;
         o.w.orientation = o.orientation;
         o.w.x_align = o.align;
         o.w.remove_style_class_name('vertical');
@@ -1249,6 +1270,7 @@ export class LoginGlass {
 
     // The stylesheet again, with the places as they are now.
     _restyle() {
+        this._again = true;
         this._css = stylesheet(this.look, {margin: this._place.margin, list: this._listMargin});
         this._unloadStyle();
         this._writeStyle();

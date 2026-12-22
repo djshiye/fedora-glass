@@ -460,6 +460,33 @@ test('a long list of users grows downward: one margin above the list, and the cl
     assertPlain(fake, group, before);
 });
 
+test('the user list and its card have their place in the first frame they show in: one person or several', async () => {
+    for (const n of [1, 5]) {
+        const {fake, ext} = await started();
+        const d = fake.screenShield._dialog, list = d._userList;
+        const card = ours().find(a => a.name === 'fedora-glass-login-card');
+        const placed = [];
+        card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
+        const stands = () => ({list: list.y, picture: list._box.get_children()[0]._userWidget._avatar.y, card: placed.at(-1)});
+        fake.laters.run();
+        placed.length = 0;
+        // GNOME brings the rows in one step, and has yet to lay them out as we look.
+        fake.users(n, {due: true});
+        const drawn = [];
+        for (let i = 0; i < 6; i++) {
+            fake.laters.frame();
+            drawn.push(stands());
+        }
+        const [first] = drawn;
+        assert.equal(n === 1 ? first.picture : first.list, n === 1 ? TOP : TOP + CARD_PAD);
+        assert.equal(first.card[1] + first.card[3], list.y + list.height + 4 + 31 + (n === 1 ? 18 : CARD_PAD), 'the card goes around it');
+        for (const later of drawn)
+            assert.deepEqual(later, first, 'it stands from the first frame on');
+        assert.deepEqual(logged, []);
+        ext.disable();
+    }
+});
+
 test('what GNOME shows under the field never ends below the screen: the prompt gets GNOME\'s own place back', async () => {
     const {fake, ext} = await started();
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
