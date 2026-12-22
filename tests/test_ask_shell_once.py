@@ -91,14 +91,14 @@ def test_the_memo_ends_with_the_apply_even_when_a_part_fails(fake_env, monkeypat
 # ---- the wallpaper, read in a helper ---------------------------------------------------
 
 def _png(path, rgb, w=96, h=54):
-    """A plain one-colour PNG, written without any picture library."""
+    """A plain one-colour PNG (a fourth number: how see-through), written without any picture library."""
     import struct
     import zlib
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6 if len(rgb) == 4 else 2, 0, 0, 0))
                      + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
     return str(path)
 
@@ -145,6 +145,50 @@ def test_a_helper_that_hangs_gives_up(monkeypatch):
         raise subprocess.TimeoutExpired(argv, kw["timeout"])
     monkeypatch.setattr(subprocess, "run", run)
     assert wallcolour.pixbuf_pixels_apart("/x.png") is None
+
+
+# A whole picture through GNOME's loaders, for one Qt can't read (Fedora's .jxl wallpapers).
+
+def test_a_whole_picture_comes_as_it_is_or_smaller_never_larger(tmp_path):
+    if not wallcolour.can_read_pictures():
+        pytest.skip("GdkPixbuf isn't installed")
+    pic = _png(tmp_path / "orange.png", (230, 120, 30), 97, 54)     # 97: rows that need padding
+    whole = wallcolour.pixbuf_picture_apart(pic, 5000, 5000 * 5000)
+    if whole is None:
+        pytest.skip("GdkPixbuf can't read PNG here")
+    assert whole == (97, 54, bytes((230, 120, 30)) * (97 * 54))
+    assert wallcolour.pixbuf_picture_apart(pic, 50, 5000 * 5000)[:2] == (50, 27), "the long side"
+    w, h, data = wallcolour.pixbuf_picture_apart(pic, 5000, 1310)
+    assert (w, h) == (48, 27) and len(data) == w * h * 3, "the number of pixels"
+    clear = wallcolour.pixbuf_picture_apart(_png(tmp_path / "clear.png", (200, 100, 50, 0), 31, 17), 5000, 5000 * 5000)
+    assert clear == (31, 17, bytes(31 * 17 * 3)), "see-through parts sit on black"
+
+
+def test_what_is_not_a_picture_is_none(tmp_path):
+    (tmp_path / "broken.jxl").write_bytes(b"not a picture")
+    assert wallcolour.pixbuf_picture_apart(str(tmp_path / "broken.jxl"), 100, 10000) is None
+    assert wallcolour.pixbuf_picture_apart(str(tmp_path / "missing.jxl"), 100, 10000) is None
+
+
+@pytest.mark.parametrize("out, code", [
+    (b"2 1\n" + b"\x01" * 5, 0), (b"2 1\n" + b"\x01" * 7, 0), (b"2 1\n" + b"\x01" * 6, 3), (b"0 1\n", 0), (b"-2 1\n", 0),
+    (b"200 1\n" + b"\x01" * 600, 0), (b"90 90\n" + b"\x01" * 24300, 0), (b"2 1", 0), (b"warning\n2 1\n" + b"\x01" * 6, 0), (b"", 0)])
+def test_an_odd_answer_is_never_taken_as_a_whole_picture(monkeypatch, out, code):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, code, out, b""))
+    assert wallcolour.pixbuf_picture_apart("/x.jxl", 100, 5000) is None
+
+
+def test_the_whole_picture_is_read_isolated_too(monkeypatch):
+    seen = {}
+
+    def run(argv, **kw):
+        seen.update(argv=argv, kw=kw)
+        return subprocess.CompletedProcess(argv, 0, b"2 1\n" + b"\x01\x02\n" * 2, b"")
+    monkeypatch.setattr(subprocess, "run", run)
+    assert wallcolour.pixbuf_picture_apart("/home/d/it's; rm -rf ~.jxl", 100, 5000) == (2, 1, b"\x01\x02\n" * 2)
+    argv = seen["argv"]
+    assert argv[:3] == [sys.executable, "-I", "-c"] and argv[-3:] == ["100", "5000", "/home/d/it's; rm -rf ~.jxl"]
+    assert "shell" not in seen["kw"] and seen["kw"]["timeout"] == wallcolour.HELPER_TIMEOUT_S
 
 
 def test_the_watcher_reads_wallpapers_in_the_helper(fake_env, monkeypatch):

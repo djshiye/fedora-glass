@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QProcess, QThread, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QColor, QFontDatabase, QFontInfo, QGuiApplication, QIcon
+from PySide6.QtGui import QColor, QFontDatabase, QFontInfo, QGuiApplication, QIcon, QImageReader
 
 from .. import APP_ID, cursors, distro, login_screen, openapps, palette
 from .. import looks as looks_mod
@@ -571,6 +571,11 @@ class Backend(QObject):
         self.installedAppsChanged.connect(self.noGlassAppsChanged)
         # GNOME's two wallpapers (picture-uri for light, picture-uri-dark for dark), as file URLs.
         self._wallpapers = self._read_wallpapers()
+        # The previews' copy of one Qt can't read, while it is made (its picture_key), and those
+        # nothing could read.
+        self._copying = ""
+        self._copy_task: _Task | None = None
+        self._cant_copy: set[str] = set()
         # How the desktop places it (picture-options): the login screen places its copy the same way.
         self._wall_fit = self._read_wall_fit()
         self._wall_monitor: QProcess | None = None
@@ -856,10 +861,66 @@ class Backend(QObject):
         except Exception:  # noqa: BLE001 (not known: GNOME's default)
             return "zoom"
 
-    def _wallpaper_for(self, dark: bool) -> str:
+    def _wallpaper_file(self, dark: bool) -> str:
         """GNOME shows picture-uri-dark in dark style; without one, picture-uri."""
         first, other = ("dark", "light") if dark else ("light", "dark")
-        return self._wallpapers.get(first) or self._wallpapers.get(other) or ""
+        return QUrl(self._wallpapers.get(first) or self._wallpapers.get(other) or "").toLocalFile()
+
+    # The previews' copy of a picture Qt can't read: room for one over two screens, sharp enough
+    # for the close-up. A few are kept: the light and the dark style's, and the ones before them.
+    COPY_MAX_SIDE = 5120
+    COPY_MAX_PIXELS = 3840 * 2160
+    COPIES_KEPT = 4
+
+    def _shown(self, path: str) -> str:
+        """The wallpaper at `path` as the previews load it, a file URL. Qt reads most pictures
+        itself. A slideshow is the picture it shows now. A picture only GNOME's own loaders
+        read (Fedora's wallpapers are .jxl) is a copy, made on a worker thread the first time;
+        until that is there, or when nothing can read it: "", and they show their own sky."""
+        if path.lower().endswith(".xml"):
+            path = wallcolour.slideshow_now(path, time.time())[0]
+        key = wallcolour.picture_key(path)
+        if not key:
+            return ""
+        if not QImageReader(path).canRead():
+            copy = self._copy_file(key)
+            if not copy.is_file():
+                self._copy_wallpaper(path, key, copy)
+                return ""
+            path = str(copy)
+        return QUrl.fromLocalFile(path).toString()
+
+    def _copy_file(self, key: str) -> Path:
+        import hashlib
+        return self._env.cache / "liquid-glass" / f"wallpaper-{hashlib.sha256(key.encode()).hexdigest()[:16]}.jpg"
+
+    def _copy_wallpaper(self, path: str, key: str, to: Path) -> None:
+        if self._copy_task is not None or key in self._cant_copy:
+            return      # one at a time: wallpaperChanged at its end asks for the next
+
+        def job(_report) -> bool:
+            from ..engine import atomic_write
+            img = loginlook.gnome_picture(path, self.COPY_MAX_SIDE, self.COPY_MAX_PIXELS)
+            data = loginlook.jpeg(img, 90)
+            if data:
+                atomic_write(to, data, 0o600)
+                for old in sorted(to.parent.glob("wallpaper-*.jpg"), key=os.path.getmtime)[:-self.COPIES_KEPT]:
+                    old.unlink(missing_ok=True)
+            return bool(data)
+        self._copying = key
+        self._copy_task = _Task(job, self)
+        self._copy_task.finishedWith.connect(self._copied)      # bound: arrives on the GUI thread
+        self._copy_task.start()
+
+    @Slot(object)
+    def _copied(self, made: Any) -> None:
+        task, self._copy_task = self._copy_task, None
+        if task is not None:
+            task.wait()
+            task.deleteLater()
+        if made is not True:
+            self._cant_copy.add(self._copying)
+        self.wallpaperChanged.emit()
 
     def _watch_wallpaper(self) -> None:
         """Follow a wallpaper change while the app is open."""
@@ -1105,7 +1166,7 @@ class Backend(QObject):
             self._gl_status_proc.kill()
             self._gl_status_proc.waitForFinished(500)
         for t in [*self._wall_tasks.values(), getattr(self, "_weather_task", None),
-              self._apps_task, self._gl_pic_task]:
+              self._apps_task, self._gl_pic_task, self._copy_task]:
             if t is not None:
                 t.wait(2000)
 
@@ -1840,12 +1901,12 @@ class Backend(QObject):
     @Property(str, notify=wallpaperChanged)
     def wallpaper(self) -> str:
         """The wallpaper the preview shows: the dark one when the preview is dark."""
-        return self._wallpaper_for(self._preview_dark)
+        return self._shown(self._wallpaper_file(self._preview_dark))
 
     @Property(str, notify=wallpaperChanged)
     def appWallpaper(self) -> str:
         """The wallpaper behind this window's own glass: the one GNOME shows now."""
-        return self._wallpaper_for(self._system_dark)
+        return self._shown(self._wallpaper_file(self._system_dark))
 
     @Property(bool, constant=True)
     def hasBattery(self) -> bool:
@@ -3138,7 +3199,7 @@ class Backend(QObject):
         timer = QElapsedTimer()
         timer.start()
         def running() -> bool:
-            return any(t is not None for t in (self._task, self._open_task, self._files_task))
+            return any(t is not None for t in (self._task, self._open_task, self._files_task, self._copy_task))
         while running() and timer.elapsed() < 30000:
             QCoreApplication.processEvents()
             QThread.msleep(5)
@@ -3582,7 +3643,7 @@ class Backend(QObject):
     @Property(str, notify=wallpaperChanged)
     def loginWallpaper(self) -> str:
         """The wallpaper the login screen copies (and its preview shows): the dark style's."""
-        return self._wallpaper_for(True)
+        return self._shown(self._login_picture_path())
 
     @Property("QVariantMap", notify=loginLookChanged)
     def glassLoginLook(self) -> dict:
@@ -3610,8 +3671,7 @@ class Backend(QObject):
 
     # ---- the glass login screen: the copy of the wallpaper ------------------------------
     def _login_picture_path(self) -> str:
-        url = self._wallpaper_for(True)
-        return loginlook.picture_file(QUrl(url).toLocalFile() if url else "")
+        return loginlook.picture_file(self._wallpaper_file(True))
 
     def _cached_login_picture(self) -> tuple[bytes | None, str] | None:
         """(bytes or None when unreadable, their sha256) for the wallpaper as it is now, or
@@ -4637,8 +4697,7 @@ class Backend(QObject):
         own style, also when the look's Style is a fixed Dark or Light."""
         if dark is None:
             dark = self._system_dark
-        url = self._wallpaper_for(dark)
-        return QUrl(url).toLocalFile() if url else ""
+        return self._wallpaper_file(dark)
 
     def _known_colours(self, path: str) -> dict | None:
         c = self._wall_colours.get(path)

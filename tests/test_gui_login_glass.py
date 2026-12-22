@@ -17,6 +17,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtGui = pytest.importorskip("PySide6.QtGui")
+QtCore = pytest.importorskip("PySide6.QtCore")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes back as a QQuickWindow
 
@@ -862,6 +863,85 @@ def test_an_unreadable_wallpaper_offers_glow(backend, helper, tmp_path):
     assert json.loads(call["argv"][1])["picture"] == "glow" and call["stdin"] == 0
     assert b.settings().login_picture == "glow" and not b.property("dirty")
     assert not b.property("glassLoginPictureFailed")
+
+
+# ---- a wallpaper only GNOME's own loaders read. Fedora's are .jxl, which Qt reads only with KDE's picture
+# plugins: on a new PC the glass login screen could not be turned on, and the previews showed their own sky.
+
+def _only_gnome_reads(tmp_path, monkeypatch, name="wall.jxl", colour=(0x22, 0x55, 0x88)):
+    """A picture Qt can't read, and GNOME's loaders played by a plain colour. (path, the reads)"""
+    pic = tmp_path / name
+    pic.write_bytes(b"\xff\x0a not for Qt")
+    asked: list = []
+
+    def read(path, side, pixels):
+        asked.append(path)
+        return (64, 36, bytes(colour) * (64 * 36)) if path == str(pic) else None
+    monkeypatch.setattr(loginlook.wallcolour, "pixbuf_picture_apart", read)
+    return pic, asked
+
+
+def test_fedoras_own_wallpaper_goes_on_the_login_screen(backend, helper, tmp_path, monkeypatch):
+    pic, asked = _only_gnome_reads(tmp_path, monkeypatch)
+    b = backend()
+    b._wallpapers = {"light": f"file://{pic}", "dark": ""}
+    b.turnOnGlassLogin()
+    _wait(b)
+    assert not b.property("glassLoginPictureFailed") and len(helper.calls("on")) == 1 and asked == [str(pic)]
+    sent = (helper.dir / "last-stdin.bin").read_bytes()
+    img = QtGui.QImage.fromData(sent, "JPG")
+    assert (img.width(), img.height()) == (64, 36)
+    c = img.pixelColor(30, 20)
+    assert abs(c.red() - 0x22) < 6 and abs(c.green() - 0x55) < 6 and abs(c.blue() - 0x88) < 6
+
+
+def test_the_previews_show_fedoras_own_wallpaper(backend, fake_env, tmp_path, monkeypatch):
+    pic, asked = _only_gnome_reads(tmp_path, monkeypatch)
+    b = backend()
+    changed: list = []
+    b.wallpaperChanged.connect(lambda: changed.append(1))
+    b._wallpapers = {"light": f"file://{pic}", "dark": ""}
+    assert b.property("wallpaper") == "", "their own sky while the copy is made"
+    assert b.waitIdle() and changed
+    shown = b.property("wallpaper")
+    copy = Path(QtCore.QUrl(shown).toLocalFile())
+    assert copy.parent == fake_env.cache / "liquid-glass" and QtGui.QImageReader(str(copy)).canRead()
+    assert copy.stat().st_mode & 0o077 == 0, "a picture of yours: nobody else reads it"
+    assert b.property("loginWallpaper") == shown == b.property("appWallpaper")
+    again = backend()
+    again._wallpapers = b._wallpapers
+    assert again.property("wallpaper") == shown and asked == [str(pic)], "made once, also for the next start"
+
+
+def test_a_wallpaper_nothing_can_read_is_tried_once(backend, tmp_path, monkeypatch):
+    _pic, asked = _only_gnome_reads(tmp_path, monkeypatch)
+    bad = tmp_path / "other.jxl"
+    bad.write_bytes(b"nothing")
+    b = backend()
+    b._wallpapers = {"light": f"file://{bad}", "dark": ""}
+    for _ in range(3):
+        assert b.property("wallpaper") == ""
+        assert b.waitIdle()
+    assert asked == [str(bad)]
+
+
+def test_the_previews_show_a_slideshows_picture_of_now(backend, tmp_path):
+    pic = _wallpaper(tmp_path / "slide.png", 64, 36)
+    show = tmp_path / "show.xml"
+    show.write_text(f"<background><static><duration>3600</duration><file>{pic}</file></static></background>")
+    b = backend()
+    b._wallpapers = {"light": f"file://{show}", "dark": ""}
+    assert b.property("wallpaper") == f"file://{pic}" == b.property("loginWallpaper")
+
+
+def test_only_a_few_copies_are_kept(backend, fake_env, tmp_path, monkeypatch):
+    b = backend()
+    for i in range(6):
+        pic, _asked = _only_gnome_reads(tmp_path, monkeypatch, f"wall{i}.jxl")
+        b._wallpapers = {"light": f"file://{pic}", "dark": ""}
+        b.property("wallpaper")
+        assert b.waitIdle() and b.property("wallpaper")
+    assert len(list((fake_env.cache / "liquid-glass").glob("wallpaper-*.jpg"))) == b.COPIES_KEPT
 
 
 def test_the_picture_is_kept_until_the_wallpaper_changes(backend, helper, monkeypatch):

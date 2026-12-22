@@ -215,7 +215,7 @@ def prepare_picture(path: str) -> bytes | None:
     along. The quality steps down while the file is over PICTURE_MAX_BYTES; never more is
     sent. None when it can't be read (or won't fit). Call it off the UI thread: a big
     picture takes a moment."""
-    from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QSize
+    from PySide6.QtCore import QSize
     from PySide6.QtGui import QColor, QImage, QImageReader, QPainter
     if not path:
         return None
@@ -228,6 +228,8 @@ def prepare_picture(path: str) -> bytes | None:
         if k < 1:
             r.setScaledSize(QSize(max(1, int(size.width() * k)), max(1, int(size.height() * k))))
     img = r.read()
+    if img.isNull():
+        img = gnome_picture(path, PICTURE_MAX_SIDE, PICTURE_MAX_PIXELS)
     if img.isNull():
         return None
     k = _shrink(img.width(), img.height())                     # a size only known once decoded
@@ -242,17 +244,35 @@ def prepare_picture(path: str) -> bytes | None:
     p.drawImage(0, 0, img)
     p.end()
     for quality in PICTURE_QUALITY_STEPS:
-        data = QByteArray()
-        buf = QBuffer(data)
-        buf.open(QIODevice.OpenModeFlag.WriteOnly)
-        ok = flat.save(buf, "JPG", quality)
-        buf.close()
-        out = bytes(data.data())
-        if not ok or not out:
+        out = jpeg(flat, quality)
+        if not out:
             return None
         if len(out) <= PICTURE_MAX_BYTES:
             return out
     return None
+
+
+def jpeg(img, quality: int) -> bytes:
+    """A QImage as a JPEG file; b"" for a null one."""
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    data = QByteArray()
+    buf = QBuffer(data)
+    buf.open(QIODevice.OpenModeFlag.WriteOnly)
+    ok = img.save(buf, "JPG", quality)
+    buf.close()
+    return bytes(data.data()) if ok else b""
+
+
+def gnome_picture(path: str, side: int, pixels: int):
+    """A picture Qt can't read, read by GNOME's own loaders, as a QImage no larger than `side`
+    and `pixels` (a null one when they can't read it either). Fedora's own wallpapers are such
+    pictures: .jxl, which Qt reads only with KDE's picture plugins."""
+    from PySide6.QtGui import QImage
+    pic = wallcolour.pixbuf_picture_apart(path, side, pixels)
+    if pic is None:
+        return QImage()
+    w, h, data = pic
+    return QImage(data, w, h, w * 3, QImage.Format.Format_RGB888).copy()     # its own memory
 
 
 def _shrink(w: int, h: int) -> float:

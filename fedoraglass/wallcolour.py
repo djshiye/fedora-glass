@@ -243,26 +243,87 @@ _HELPER = (
     "sys.stdout.buffer.write(bytes(c for p in px for c in p) if px else b'')\n"
     "sys.exit(0 if px else 3)\n"
 )
+_PICTURE_HELPER = (
+    "import sys\n"
+    "sys.path.insert(0, sys.argv[1])\n"
+    "from fedoraglass.wallcolour import pixbuf_picture\n"
+    "pic = pixbuf_picture(sys.argv[4], int(sys.argv[2]), int(sys.argv[3]))\n"
+    "if pic:\n"
+    "    sys.stdout.buffer.write(b'%d %d\\n' % pic[:2] + pic[2])\n"
+    "sys.exit(0 if pic else 3)\n"
+)
+
+
+def _helped(code: str, *args: str) -> bytes | None:
+    """What a helper process running `code` wrote; None when it failed, hung or wrote nothing."""
+    import subprocess
+    import sys
+    here = str(Path(__file__).resolve().parent.parent)
+    try:
+        # -I: the helper imports only this Fedora Glass and the system's own modules.
+        p = subprocess.run([sys.executable, "-I", "-c", code, here, *args], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=HELPER_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return p.stdout if p.returncode == 0 and p.stdout else None
 
 
 def pixbuf_pixels_apart(path: str) -> list[tuple[int, int, int]] | None:
     """pixbuf_pixels, in a helper process that ends once the picture is read (see _HELPER).
     None when the picture can't be read, as pixbuf_pixels says."""
-    import subprocess
     import sys
     if not sys.executable:
         return pixbuf_pixels(path)      # no Python to start a helper with (embedded)
-    here = str(Path(__file__).resolve().parent.parent)
-    try:
-        # -I: the helper imports only this Fedora Glass and the system's own modules.
-        p = subprocess.run([sys.executable, "-I", "-c", _HELPER, here, path], capture_output=True,
-                           stdin=subprocess.DEVNULL, timeout=HELPER_TIMEOUT_S)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    data = p.stdout
-    if p.returncode != 0 or not data or len(data) % 3 or len(data) > SAMPLE * SAMPLE * 3:
+    data = _helped(_HELPER, path)
+    if not data or len(data) % 3 or len(data) > SAMPLE * SAMPLE * 3:
         return None
     return [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data), 3)]
+
+
+def pixbuf_picture(path: str, side: int, pixels: int) -> tuple[int, int, bytes] | None:
+    """The whole picture as GNOME's own loaders read it (.jxl among them): its width, its
+    height, and red, green and blue for each pixel, row by row. Scaled down, keeping its
+    shape, only beyond `side` or `pixels`; see-through parts sit on black. None when
+    GdkPixbuf isn't there or can't read it."""
+    try:
+        import gi
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import GdkPixbuf, GLib
+    except (ImportError, ValueError):
+        return None
+    try:
+        pb = GdkPixbuf.Pixbuf.new_from_file(path)
+        pb = (pb.apply_embedded_orientation() or pb) if pb else None
+        if pb is None:
+            return None
+        w, h = pb.get_width(), pb.get_height()
+        k = min(1.0, side / max(w, h), math.sqrt(pixels / (w * h)))
+        if k < 1:
+            w, h = (max(1, int(v * k + 1e-6)) for v in (w, h))      # 49.99… is 50, not 49
+            pb = pb.scale_simple(w, h, GdkPixbuf.InterpType.BILINEAR)
+        if pb.get_has_alpha():
+            black = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, w, h)
+            black.fill(0x000000ff)
+            pb.composite(black, 0, 0, w, h, 0, 0, 1, 1, GdkPixbuf.InterpType.NEAREST, 255)
+            pb = black
+        stride, n, data = pb.get_rowstride(), pb.get_n_channels(), memoryview(pb.get_pixels())
+    except (GLib.Error, OSError, ValueError, TypeError, AttributeError, ZeroDivisionError):
+        return None
+    if n != 3 or len(data) < stride * (h - 1) + w * 3:
+        return None
+    return w, h, b"".join(data[y * stride:y * stride + w * 3] for y in range(h))
+
+
+def pixbuf_picture_apart(path: str, side: int, pixels: int) -> tuple[int, int, bytes] | None:
+    """pixbuf_picture, in a helper process that ends once the picture is read (see _HELPER)."""
+    import sys
+    if not sys.executable:
+        return pixbuf_picture(path, side, pixels)
+    head, _nl, data = (_helped(_PICTURE_HELPER, str(side), str(pixels), path) or b"").partition(b"\n")
+    if not re.fullmatch(rb"[1-9]\d{0,5} [1-9]\d{0,5}", head):
+        return None
+    w, h = map(int, head.split())
+    return (w, h, data) if max(w, h) <= side and w * h <= pixels and len(data) == w * h * 3 else None
 
 
 def colours_of(path: str, read: Callable[[str], list[tuple[int, int, int]] | None] = pixbuf_pixels) -> dict:
