@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import stat
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, fields, replace
@@ -24,7 +25,7 @@ from typing import Any
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QProcess, QThread, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QIcon
 
-from .. import APP_ID, cursors, distro, login_screen, palette
+from .. import APP_ID, cursors, distro, login_screen, openapps, palette
 from .. import looks as looks_mod
 from .. import weather as weather_mod
 from .. import settings as settings_mod
@@ -48,6 +49,16 @@ def _join_names(names: list[str]) -> str:
     if len(names) == 1:
         return names[0]
     return _("{start} and {last}").format(start=", ".join(names[:-1]), last=names[-1])
+
+
+def _stale_apps_in_time(env: Env, proc: Path, seconds: float = 0.6) -> tuple | None:
+    """openapps.stale_apps, waited for only so long: an app that doesn't answer never holds up Apply.
+    (its answer,), or None when it was not in time."""
+    out: list = []
+    thread = threading.Thread(target=lambda: out.append(openapps.stale_apps(env, None, proc)), daemon=True)
+    thread.start()
+    thread.join(seconds)
+    return (out[0],) if out else None
 
 
 def _group_rank(group: str) -> tuple[int, str]:
@@ -360,6 +371,9 @@ class Backend(QObject):
     undone = Signal()                   # Undo dropped changes: the window offers to put them back
     restorableChanged = Signal()
     headerNoteChanged = Signal()
+    staleAppsChanged = Signal()         # which open apps still show the old look
+    filesStateChanged = Signal()        # restarting Files: waiting, restarting, how it ended
+    newAppsChanged = Signal()           # parts installed since the last Apply
     loginGlassChanged = Signal()
     loginLookChanged = Signal()         # the login preview's values: an edit or GNOME's accent
     safeModeChanged = Signal()
@@ -435,6 +449,30 @@ class Backend(QObject):
         # Set when the last Apply or Restore changed the header bars, so the card can
         # offer to restart Files (it keeps running with the old style sheet).
         self._header_note = ""
+        # Open apps that still show the look from before (openapps.py), looked up on a worker
+        # thread of its own, so Apply is never held up by it.
+        self._proc = Path("/proc")
+        self._stale: list = []
+        self._stale_known = False       # False: nothing could be asked, not "nothing is stale"
+        self._open_task: _Task | None = None
+        self._open_again = False
+        # Restarting Files: it waits while Files is copying (see restartFiles).
+        self._files_state = ""
+        self._files_doing = ""
+        self._files_wanted = False      # asked for, and neither ended nor called off
+        self._files_task: _Task | None = None
+        # The last Apply kept the look it replaced: the results sheet offers the way back.
+        self._apply_changed_look = False
+        self._files_done: Callable[[Any], None] = lambda out: None
+        self._files_timer = QTimer(self)
+        self._files_timer.setSingleShot(True)
+        self._files_timer.setInterval(1000)
+        self._files_timer.timeout.connect(self._ask_files)
+        # Parts installed since the last Apply, and when the system was last looked at.
+        self._new_apps: list[str] = []
+        self._checked_at = 0.0
+        self._seen: str = ""            # what the last look found, to leave the pages alone when nothing changed
+        self._quiet_check = False
         # Glass on the login screen (opt in, needs the password): off, on, undone, busy
         # or unavailable, and a sentence about the last change.
         self._login_proc: QProcess | None = None
@@ -1034,6 +1072,12 @@ class Backend(QObject):
         self._speed_watch.removePaths(self._speed_watch.files() + self._speed_watch.directories())
         if self._task is not None:
             self._task.wait(30000)    # let a running Apply or Restore finish first
+        self._files_wanted = False
+        self._files_timer.stop()        # closing while we wait for Files: nothing was touched
+        if self._files_task is not None:
+            self._files_task.wait(60000)        # a restart under way gives the folders back first
+        if self._open_task is not None:
+            self._open_task.wait(5000)
         for name in ("_monitor", "_accent_monitor", "_wall_monitor"):
             proc = getattr(self, name)
             if proc is not None:
@@ -2189,8 +2233,15 @@ class Backend(QObject):
 
     @Slot()
     def refreshTargets(self) -> None:
+        self._refresh_targets()
+
+    def _refresh_targets(self, quiet: bool = False) -> None:
+        """`quiet`: nobody asked (the window became active), so the pages are only rebuilt when
+        something changed: a rebuilt row loses the keyboard and folds its notes."""
         s = self._s.normalized()
+        saved = self._saved.normalized()
         glass_wanted = self._saved.target_enabled("glass")
+        failed_now = {r["id"] for r in self._partial if r["status"] == "failed"}
 
         def job(report):
             engine = self._engine_obj()
@@ -2216,6 +2267,9 @@ class Backend(QObject):
                             "hideWhenMissing": bool(getattr(t, "hide_when_missing", False)),
                             # Off until the user turns it on: off is its normal state, not a warning.
                             "optIn": t.id in settings_mod.OPT_IN_TARGETS})
+            new = self._parts_without_look(engine, saved, out, failed_now)
+            for row in out:
+                row["isNew"] = row["id"] in new
             names = {t["id"]: t["name"] for t in out}
             lost = [names.get(tid, tid) for tid in self._overwritten(engine)]
             package = self._remove_package
@@ -2228,7 +2282,41 @@ class Backend(QObject):
                     self._terminal_palette(engine), lost, self._motion_env(engine), self._extension_names(engine),
                     self._extensions_on(engine)[2], self._glass_problem(engine, s), self._find_leftovers(engine),
                     package, self._old_alt_tab_on(engine))
-        self._run("detect", job, self._targets_done, show_busy=False)
+        if self._run("detect", job, self._targets_done, show_busy=False):
+            self._quiet_check = quiet
+
+    @staticmethod
+    def _parts_without_look(engine: Any, saved: Settings, rows: list[dict], failed: set[str]) -> set[str]:
+        """Parts that are installed, switched on and never got the look: not in the backup, and
+        an Apply of the saved settings would write a file that isn't there. Only while a look
+        is applied. Not the ones Apply can't help with: they wait for a log out, failed last
+        time, or sit behind a link it leaves alone."""
+        try:
+            from ..engine import Backup, read_pending, restored_path
+            from ..targets.base import WriteFile
+            backup = Backup(engine.env)
+            have = backup.targets_with_changes()
+            if not have or restored_path(engine.env).exists():
+                return set()
+            have |= read_pending() | failed
+            found = {r["id"] for r in rows if r["available"]}
+            todo = [t for t in engine.targets
+                    if t.id in found and t.id not in have and saved.target_enabled(t.id)]
+            if not todo:
+                return set()
+            ctx = engine.context(saved)
+        except Exception:
+            return set()
+        new = set()
+        for t in todo:
+            try:
+                actions = t.plan(ctx)
+                if (any(isinstance(a, WriteFile) and not a.path.exists() for a in actions)
+                        and not engine._unsafe_links(actions, backup) and not engine._links_inside(actions, backup)):
+                    new.add(t.id)
+            except Exception:
+                pass        # a part that can't be planned is not offered
+        return new
 
     @staticmethod
     def _extensions_on(engine: Any) -> tuple[bool, bool, bool]:
@@ -2427,6 +2515,13 @@ class Backend(QObject):
             return ""
 
     def _targets_done(self, out: Any) -> None:
+        self._checked_at = time.monotonic()
+        quiet, self._quiet_check = self._quiet_check, False
+        seen = "" if isinstance(out, Exception) else repr(out)
+        if quiet and (seen == self._seen or isinstance(out, Exception)):
+            return
+        self._seen = seen
+        self._set_new_apps([] if isinstance(out, Exception) else [r["name"] for r in out[0] if r["isNew"]])
         dtp_before = self.hasDashToPanel
         if isinstance(out, Exception):
             self._targets, self._has_backup = [], False
@@ -2587,7 +2682,7 @@ class Backend(QObject):
             ts = list(engine.targets)
             if not ts:
                 report(0.5, _("Writing tokens"))
-                return [], self._backup_exists(engine), self._restart_state(engine, glass_wanted)
+                return [], self._backup_exists(engine), self._restart_state(engine, glass_wanted), None
             # One Apply of every part (one lock, one read of the extensions' schemas), which
             # also says the look is this version's. It tells each part as it starts, for
             # the progress line. Switching the glass on can finish parts that waited for it
@@ -2595,8 +2690,11 @@ class Backend(QObject):
             results = {}
             for r in engine.apply(s, progress=lambda i, n, name: report(i / n, name)):
                 results[r.target] = r
+            state = self._backup_exists(engine), self._restart_state(engine, glass_wanted)
+            # Looked up here, so the results sheet and "Apply and close" know at once.
+            open_apps = _stale_apps_in_time(self._env, self._proc)
             report(1.0, _("Done"))
-            return list(results.values()), self._backup_exists(engine), self._restart_state(engine, glass_wanted)
+            return (list(results.values()), *state, open_apps)
 
         def done(out):
             # "Remove only" (undoOnRemove) and the day and night looks may have been switched
@@ -2631,7 +2729,7 @@ class Backend(QObject):
                 self._refresh_damage()
                 self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=self._plain(out)))
                 return
-            results, self._has_backup, (self._glass_live, restart) = out
+            results, self._has_backup, (self._glass_live, restart), open_apps = out
             self._saved = replace(s, **uor)
             self._usable = True         # settings.json is the look the user applied now
             self._apply_step = ""
@@ -2650,6 +2748,9 @@ class Backend(QObject):
             self.savedChanged.emit()
             self.partialChanged.emit()
             self._set_restart_needed(restart)    # before applyFinished: the results sheet reads it
+            self._reset_files_state()
+            done_parts = {r["name"] for r in rows if r["status"] == "applied"}
+            self._set_new_apps([n for n in self._new_apps if n not in done_parts])
             self.targetsChanged.emit()
             self.refreshTargets()          # the glass may be live now, and notes change
             if header_changed:
@@ -2661,6 +2762,11 @@ class Backend(QObject):
             self._login_state = self._read_login_state()
             self._login_refresh(self._saved)
             self._check_speed_watch()       # the first Apply is what makes the extension's folder
+            if open_apps is None:
+                self._look_up_open_apps()   # an app was slow to answer: the sheet learns it later
+            else:
+                self._open_again = self._open_task is not None
+                self._set_open_apps(open_apps[0])
             self.applyFinished.emit(rows)
             self._lock_if_asked(results)
         self._run("apply", job, done)
@@ -2700,9 +2806,13 @@ class Backend(QObject):
             self._set_partial([])
             self.targetsChanged.emit()
             self._set_restart_needed(False)
+            self._reset_files_state()
+            self._set_new_apps([])
+            self._set_apply_changed_look(False)
             if header_changed:
                 self._set_header_note("pending")
-            self.revertFinished.emit(problems)
+            self.revertFinished.emit(problems)      # at once: "Close when done" reads it
+            self._look_up_open_apps()
             # What keeps the glass from running, the old copy and the parts' notes change
             # with the files Restore took away: checked again, as after an Apply.
             self.refreshTargets()
@@ -2752,18 +2862,206 @@ class Backend(QObject):
     def canRestartFiles(self) -> bool:
         return bool(self._env.which("nautilus"))
 
+    # ---- open apps that still show the old look (openapps.py) ----------------------
+    def _look_up_open_apps(self) -> None:
+        """Ask on a worker thread which open apps still show what an earlier style sheet said."""
+        if self._open_task is not None:
+            self._open_again = True     # what it is finding may be out of date already
+            return
+        env, proc = self._env, self._proc
+        task = _Task(lambda _report: openapps.stale_apps(env, None, proc), self)
+        self._open_task = task
+        task.finishedWith.connect(self._open_apps_found)
+        task.start()
+
+    @Slot(object)
+    def _open_apps_found(self, out: Any) -> None:
+        task, self._open_task = self._open_task, None
+        if task is not None:
+            task.wait()
+            task.deleteLater()
+        if self._open_again:
+            self._open_again = False
+            self._look_up_open_apps()
+            return
+        self._set_open_apps(None if isinstance(out, Exception) else out)
+
+    def _set_open_apps(self, found: list | None) -> None:
+        """`found` None: it couldn't be told, which is not the same as "no app is old"."""
+        apps, known = list(found or []), found is not None
+        if apps != self._stale or known != self._stale_known:
+            self._stale, self._stale_known = apps, known
+            if self._files_state == "failed" and not self.filesStale:
+                self._set_files_state("")       # Files was closed by hand: nothing left to say
+            self.staleAppsChanged.emit()
+
+    @Property("QStringList", notify=staleAppsChanged)
+    def staleApps(self) -> list[str]:
+        """The open apps that still show the look from before, by name."""
+        return [a.name for a in self._stale]
+
+    @Property(bool, notify=staleAppsChanged)
+    def staleKnown(self) -> bool:
+        """The open apps could be asked at all."""
+        return self._stale_known
+
+    @Property(bool, notify=staleAppsChanged)
+    def filesStale(self) -> bool:
+        return any(a.id == openapps.FILES_ID for a in self._stale)
+
+    def _still_old(self, names: list[str], files: str = "") -> str:
+        """The line about the apps in `names`. `files`: Files' name when it is one of them and can be
+        restarted here; closing its window is not enough, as it keeps running."""
+        if not names:
+            return ""
+        if files:
+            others = [n for n in names if n != files]
+            if not others:
+                return _("{app} still shows the old look. Press Restart Files to see the new one.").format(
+                    app=files)
+            if len(others) == 1:
+                return _("{apps} still show the old look. For Files, press Restart Files. Close {app} and open "
+                         "it again to see the new one.").format(apps=_join_names(names), app=others[0])
+            return _("{apps} still show the old look. For Files, press Restart Files. Close the others and "
+                     "open them again to see the new one.").format(apps=_join_names(names))
+        if len(names) == 1:
+            return _("{app} still shows the old look. Close it and open it again to see the new one.").format(
+                app=names[0])
+        return _("{apps} still show the old look. Close them and open them again to see the new one.").format(
+            apps=_join_names(names))
+
+    @Property(str, notify=staleAppsChanged)
+    def staleAppsText(self) -> str:
+        files = next((a.name for a in self._stale if a.id == openapps.FILES_ID), "")
+        return self._still_old(self.staleApps, files if self.canRestartFiles else "")
+
+    @Property(str, notify=staleAppsChanged)
+    def staleOthersText(self) -> str:
+        """The same without Files, to follow the line about what happened to Files."""
+        return self._still_old([a.name for a in self._stale if a.id != openapps.FILES_ID])
+
+    @Slot()
+    def windowActivated(self) -> None:
+        """The window is in front again: the user may have reopened an app or installed one."""
+        if self._stale:
+            self._look_up_open_apps()
+        if self._targets_ready and time.monotonic() - self._checked_at > 20 and self._task is None \
+                and not self.busy:
+            self._refresh_targets(quiet=True)
+
+    # ---- apps installed since the last Apply ---------------------------------------
+    def _set_new_apps(self, names: list[str]) -> None:
+        if names != self._new_apps:
+            self._new_apps = names
+            self.newAppsChanged.emit()
+
+    @Property("QStringList", notify=newAppsChanged)
+    def newApps(self) -> list[str]:
+        """Parts installed and switched on that never got the look, by name."""
+        return list(self._new_apps)
+
+    @Property(str, notify=newAppsChanged)
+    def newAppsText(self) -> str:
+        names = self._new_apps
+        if not names:
+            return ""
+        if len(names) == 1:
+            return _("{app} can have your look too").format(app=names[0])
+        if len(names) == 2:
+            return _("{apps} can have your look too").format(apps=_join_names(names))
+        return _("{count} apps can have your look too").format(count=len(names))
+
+    # ---- restarting Files ----------------------------------------------------------
+    def _set_files_state(self, state: str, doing: str = "") -> None:
+        if (state, doing) != (self._files_state, self._files_doing):
+            self._files_state, self._files_doing = state, doing
+            self.filesStateChanged.emit()
+
+    def _reset_files_state(self) -> None:
+        """A new Apply or Restore: how the last restart ended is old news. One still waiting
+        or under way goes on."""
+        if self._files_state in ("done", "unknown", "failed"):
+            self._set_files_state("")
+
+    @Property(str, notify=filesStateChanged)
+    def filesState(self) -> str:
+        """"" (nothing going on), "waiting" (Files is busy), "restarting", "done", "unknown"
+        (can't tell whether it is busy: only its windows were closed) or "failed"."""
+        return self._files_state
+
+    @Property(str, notify=filesStateChanged)
+    def filesDoing(self) -> str:
+        """Files' own words for what it is doing while we wait, else ""."""
+        return self._files_doing
+
     @Slot(result=bool)
     def restartFiles(self) -> bool:
-        """Quit Files (`nautilus -q`) so it starts with the new header bars next time.
+        """Quit Files and open it again at the same folders, so it starts with the new look. While
+        Files is copying or deleting, wait until that is done.
 
-        Only ever on the user's click: open Files windows close. Terminal is never touched,
-        since quitting it would end running shells."""
-        path = self._env.which("nautilus")
-        if not path or not QProcess.startDetached(path, ["-q"]):
+        Only ever on the user's click. Terminal is never touched, since quitting it would end
+        running shells."""
+        if not self._env.which("nautilus"):
             self.failed.emit(_("Could not restart Files. Close all Files windows, or restart your PC instead."))
             return False
-        self._set_header_note("restarted")
+        if not self._files_wanted:
+            self._files_wanted = True
+            self._set_files_state("")
+            self._ask_files()
         return True
+
+    @Slot()
+    def cancelRestartFiles(self) -> None:
+        """Stop waiting for Files. A restart that already began goes on."""
+        if self._files_state == "waiting":
+            self._files_wanted = False
+            self._files_timer.stop()
+            self._set_files_state("")
+
+    def _run_files(self, fn: Callable[[Any], Any], done: Callable[[Any], None]) -> None:
+        def job(_report):
+            return fn(openapps.session_bus())
+        task = _Task(job, self)
+        self._files_task, self._files_done = task, done
+        task.finishedWith.connect(self._files_task_done)
+        task.start()
+
+    @Slot(object)
+    def _files_task_done(self, out: Any) -> None:
+        task, self._files_task = self._files_task, None
+        if task is not None:
+            task.wait()
+            task.deleteLater()
+        self._files_done(out)
+
+    @Slot()
+    def _ask_files(self) -> None:
+        if self._files_task is None:
+            self._run_files(lambda bus: openapps.files_busy(bus) if bus is not None else None, self._files_asked)
+
+    def _files_asked(self, doing: Any) -> None:
+        if not self._files_wanted:
+            return      # called off while the answer was on its way
+        if doing and not isinstance(doing, Exception):
+            self._set_files_state("waiting", doing)
+            self._files_timer.start()
+        else:
+            # Also when it can't be told: then only its windows are closed (see restart_files).
+            self._set_files_state("restarting")
+            env, proc = self._env, self._proc
+            self._run_files(lambda bus: openapps.restart_files(env, bus, env.sleep, proc), self._files_restarted)
+
+    def _files_restarted(self, result: Any) -> None:
+        if result == "busy" and self._files_wanted:
+            # A copy started just now. Its words come with the next question.
+            self._set_files_state("waiting", self._files_doing or _("working"))
+            self._files_timer.start()
+            return
+        self._files_wanted = False
+        if result == "done":
+            self._set_header_note("restarted")
+        self._set_files_state({"done": "done", "unknown": "unknown"}.get(result, "failed"))
+        self._look_up_open_apps()
 
     @Slot(result=bool)
     def waitIdle(self) -> bool:
@@ -2771,10 +3069,12 @@ class Backend(QObject):
         from PySide6.QtCore import QCoreApplication, QElapsedTimer
         timer = QElapsedTimer()
         timer.start()
-        while self._task is not None and timer.elapsed() < 30000:
+        def running() -> bool:
+            return any(t is not None for t in (self._task, self._open_task, self._files_task))
+        while running() and timer.elapsed() < 30000:
             QCoreApplication.processEvents()
             QThread.msleep(5)
-        return self._task is None
+        return not running()
 
     # ---- glass on the login screen -------------------------------------------------
     # Two helpers, both run as root through pkexec, one step at a time (_login_proc):
@@ -4195,6 +4495,7 @@ class Backend(QObject):
         now = time.time()
         applied_before = before_at > 0
         self._saved_at = now
+        self._set_apply_changed_look(False)
         if not applied_before or _effective(before) == _effective(self._saved):
             return
         try:
@@ -4202,7 +4503,18 @@ class Backend(QObject):
         except OSError:
             return      # the way back is a nicety: never a reason for Apply to fail
         self._previous = settings_mod.load_previous(self._path)
+        self._apply_changed_look = True
         self.previousChanged.emit()
+
+    def _set_apply_changed_look(self, changed: bool) -> None:
+        if changed != self._apply_changed_look:
+            self._apply_changed_look = changed
+            self.previousChanged.emit()
+
+    @Property(bool, notify=previousChanged)
+    def applyChangedLook(self) -> bool:
+        """The last Apply replaced a look and kept it: "Go back" means the look before that Apply."""
+        return self._apply_changed_look and self._previous is not None
 
     @Property(bool, notify=previousChanged)
     def hasPrevious(self) -> bool:

@@ -168,7 +168,8 @@ Window {
             Backend.dismissWelcome()
     }
     // GNOME Weather may have been installed or a place chosen while the app was in the background.
-    onActiveChanged: if (active) Backend.refreshWeather()
+    // Apps may have been reopened or installed meanwhile, too.
+    onActiveChanged: if (active) { Backend.refreshWeather(); Backend.windowActivated() }
 
     // Tab and Shift+Tab scroll the focused control into view, so the keyboard never
     // lands on a switch hidden below the fold of a scrolling column.
@@ -857,7 +858,7 @@ Window {
                     readonly property string phase: Backend.dirty || Backend.otherStyleStale ? "dirty" : Backend.partlyApplied > 0 ? "partial"
                         : Backend.lostNote !== "" ? "lost"
                         : Backend.loginGlassStale ? "login" : Backend.restartNeeded ? "restart"
-                        : Backend.hasBackup ? "done" : "none"
+                        : Backend.newApps.length > 0 ? "new" : Backend.hasBackup ? "done" : "none"
                     // The room left of the right-hand buttons: a long sentence (German, French)
                     // is cut with "…" instead of running under them.
                     readonly property real room: footer.width - footerButtons.width - x - 20 - 16
@@ -867,18 +868,25 @@ Window {
                     readonly property int buttonsN: (logOutButton.visible ? 1 : 0)
                         + (partialButton.visible ? 1 : 0) + (discardButton.visible ? 1 : 0)
                     // What is left for the sentence once the dot and the buttons have their room.
-                    readonly property real spare: room - 8 - buttonsW - (buttonsN + 1) * spacing
+                    readonly property real spare: room - (phase === "new" ? newMark.width : 8) - buttonsW - (buttonsN + 1) * spacing
                     // Too little for even a few words: the buttons keep the room, the dot goes too.
                     readonly property bool fits: spare >= 48
                     Rectangle {
                         id: statusDot
                         objectName: "statusDot"
-                        visible: !Backend.busy && footerStatus.fits
+                        visible: !Backend.busy && footerStatus.fits && footerStatus.phase !== "new"
                         width: 8; height: 8; radius: 4
                         anchors.verticalCenter: parent.verticalCenter
                         color: footerStatus.phase === "dirty" ? Theme.accent
                              : footerStatus.phase === "done" ? Theme.good
                              : footerStatus.phase === "none" ? Theme.textFaint : Theme.warn
+                    }
+                    Icon {
+                        id: newMark
+                        objectName: "newMark"
+                        visible: !Backend.busy && footerStatus.fits && footerStatus.phase === "new"
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "sparkle"; size: 16; color: Theme.accentText
                     }
                     Text {
                         id: statusText
@@ -897,11 +905,17 @@ Window {
                                  partial: Backend.partlyApplied === 1 ? qsTr("1 part didn't change.")
                                           : qsTr("%1 parts didn't change.").arg(Backend.partlyApplied),
                                  lost: qsTr("Needs re-apply"), login: qsTr("Login screen needs Apply"),
-                                 restart: qsTr("Log out to finish"), done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
+                                 restart: qsTr("Log out to finish"), "new": Backend.newAppsText, done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
                         color: Theme.textDim
                         font.pixelSize: 14
                         HoverHandler { id: statusHover }
-                        LgToolTip { shown: statusText.truncated && statusHover.hovered; text: statusText.text }
+                        LgToolTip {
+                            objectName: "statusTip"
+                            readonly property bool news: footerStatus.phase === "new"
+                            shown: (statusText.truncated || news) && statusHover.hovered
+                            text: !news ? statusText.text
+                                : (statusText.truncated ? statusText.text + ". " : "") + qsTr("Installed since your last Apply.")
+                        }
                     }
                     LgButton {
                         id: logOutButton
@@ -1001,7 +1015,8 @@ Window {
                         rightPadding: 22
                         enabled: !Backend.busy
                         busy: Backend.busyKind === "apply"
-                        tip: upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
+                        tip: footerStatus.phase === "new" ? qsTr("Gives them your look")
+                           : upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
                                       : qsTr("Save and apply the look everywhere (Ctrl+Enter)")
                         onClicked: Backend.apply()
                     }
@@ -1021,10 +1036,10 @@ Window {
             if (win.closeAfterApply) {
                 win.closeAfterApply = false
                 // "Apply and close": done quietly, unless something needs a look.
-                // A log out to finish, or Files still on the old header bars, is shown, not hidden.
+                // A log out to finish, or an open Files still on the old look, is shown, not hidden.
                 if (!results.some(r => r.status === "failed") && !Backend.dirty
                         && !resultsSheet.restartNeeded(results) && !Backend.glassBlocked
-                        && Backend.headerNote !== "pending") {
+                        && !Backend.filesStale) {
                     // The login screen step asks for the password: closing now would cut it off.
                     if (Backend.loginGlass === "busy") {
                         win.closeAfterLogin = true

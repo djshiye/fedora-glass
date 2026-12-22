@@ -13,6 +13,7 @@ FocusRing 1.0 FocusRing.qml
 FrostSlider 1.0 FrostSlider.qml
 GlassSurface 1.0 GlassSurface.qml
 HeaderBarCard 1.0 HeaderBarCard.qml
+FilesNote 1.0 FilesNote.qml
 PopupGlass 1.0 PopupGlass.qml
 LockPage 1.0 LockPage.qml
 LockPreview 1.0 LockPreview.qml

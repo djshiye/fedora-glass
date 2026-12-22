@@ -10,6 +10,8 @@ C.Popup {
     property color iconColor: Theme.accent
     default property alias body: bodyHolder.data
     property alias buttons: buttonRow.data
+    // Quiet buttons at the left end of the button row (never the one Enter presses).
+    property alias leading: leadingRow.data
     property real maxBodyHeight: (parent ? parent.height : 600) * 0.62 - 160
     // An image in place of the round icon (the About sheet shows the app's own icon).
     property url iconSource: ""
@@ -201,6 +203,12 @@ C.Popup {
         Item {
             width: parent.width
             height: 80
+            Row {
+                id: leadingRow
+                x: 6        // a flat button's icon then lines up with the sheet's text
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+            }
             Row {
                 id: buttonRow
                 anchors.right: parent.right

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -447,6 +448,7 @@ def test_flipping_one_app_keeps_every_row_and_its_open_notes(qml):
         b._targets = [{"id": i, "name": i.title(), "group": "Apps", "summary": "", "notes": ["a note"],
                        "available": True, "detail": "", "hideWhenMissing": False} for i in ("one", "two")]
         b._targets_ready = True
+        b._checked_at = time.monotonic()      # just looked: showing the window must not look again
         b.targetsChanged.emit()
         win.show()
         _spin(200)

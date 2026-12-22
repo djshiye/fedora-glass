@@ -28,7 +28,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import __version__, looks, palette, wallcolour
+from . import __version__, looks, openapps, palette, wallcolour
 from .env import Env, RunResult
 from .i18n import _, N_, gettext as tr
 from .settings import Settings, config_dir
@@ -1705,11 +1705,18 @@ class Engine:
             self.env.forget_cache()     # extensions may have come or gone since last time
             self.env._keep_appimages = True
             try:
+                self._remember_styles()     # what open apps have read so far
                 yield
+                self._remember_styles()     # and what they read from now on (openapps.py)
             finally:
                 self.env._keep_appimages = False
                 self.env._appimages = None
                 fcntl.flock(f, fcntl.LOCK_UN)
+
+    def _remember_styles(self) -> None:
+        if not self.env.dry_run:
+            with contextlib.suppress(Exception):    # only a nicety: never a reason for Apply to fail
+                openapps.remember_styles(self.env)
 
     def glass_running(self, settings: Settings) -> bool:
         """False only when our glass is wanted but GNOME Shell isn't running it yet."""

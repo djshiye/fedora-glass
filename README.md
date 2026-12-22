@@ -70,8 +70,8 @@ upgrade. It may be large, and may want a reboot.
 Then:
 
 1. Open **Fedora Glass** from the app grid.
-2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Your apps change straight
-   away.
+2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Apps you open from now on
+   have it at once; apps that are open take it when you reopen them.
 3. Log out and back in once. That is enough: the glass on the panel and menus appears when GNOME
    starts again, so a full restart is not needed. The app's **Log out now** button opens GNOME's
    log out dialog for you, also on a PC whose system menu has no Log Out item.

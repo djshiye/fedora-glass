@@ -15,6 +15,8 @@ Item {
     // A part that is off until the user turns it on (the Firefox theme): off is how it
     // starts, so it gets a calm "Optional" pill, not the amber "Off" of a part switched off.
     readonly property bool optionalOff: available && !on && item.optIn === true
+    // Installed after the last Apply, so it never got the look.
+    readonly property bool isNew: available && on && item.isNew === true
     property bool notesOpen: false
 
     implicitHeight: body.height + 32
@@ -35,7 +37,8 @@ Item {
             id: dot
             y: 6
             width: 10; height: 10; radius: 5
-            color: !row.available || row.optionalOff ? Theme.textFaint : row.on ? Theme.good : Theme.warn
+            objectName: "statusMark"
+            color: !row.available || row.optionalOff ? Theme.textFaint : row.isNew ? Theme.accent : row.on ? Theme.good : Theme.warn
             opacity: row.available ? 1 : 0.6
         }
 
@@ -61,6 +64,16 @@ Item {
                     radius: height / 2
                     color: Theme.well
                     Text { id: naLabel; anchors.centerIn: parent; text: qsTr("Not available"); color: Theme.textDim; font.pixelSize: 11; font.weight: Font.DemiBold }
+                }
+                Rectangle {
+                    objectName: "newPill"
+                    visible: row.isNew
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 20
+                    width: newLabel.implicitWidth + 16
+                    radius: height / 2
+                    color: Theme.alpha(Theme.accent, 0.16)
+                    Text { id: newLabel; anchors.centerIn: parent; text: qsTr("New"); color: Theme.accentText; font.pixelSize: 11; font.weight: Font.DemiBold }
                 }
                 Rectangle {
                     objectName: "optionalPill"
@@ -91,6 +104,16 @@ Item {
                 font.pixelSize: 13
                 wrapMode: Text.WordWrap
                 lineHeight: 1.1
+            }
+            Text {
+                objectName: "newHint"
+                visible: row.isNew
+                width: parent.width
+                textFormat: Text.PlainText
+                text: qsTr("Installed since your last Apply. Press Apply to give it your look.")
+                color: Theme.textDim
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
             }
             Text {
                 objectName: "optionalHint"
