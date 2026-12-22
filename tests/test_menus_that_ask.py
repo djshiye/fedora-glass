@@ -104,6 +104,19 @@ def test_the_rules_use_colours_that_gtk_css_defines(dark: bool) -> None:
     assert colours["lg-dialog-frost"].a == pytest.approx(gtk4.DIALOG_FROST)
 
 
+def test_shortcut_hints_are_strong_enough_on_glass() -> None:
+    css = _css("asks.css").partition("@media (prefers-contrast: more)")[0]
+    strength = lambda sel: float(re.search(re.escape(sel) + r"[^}]*?--dim-opacity: (\d+)%", css).group(1))
+    # Stronger than libadwaita's 55 % on glass, and stronger again on the row under the pointer,
+    # whose lighter fill takes some of it back (4.1 to 1 in dark over a white page at 82 %).
+    plain = strength("popover.background:not(.lg-solid) > contents {")
+    hovered = strength("popover.background:not(.lg-solid) > contents modelbutton:selected")
+    assert 55 < plain < hovered < 100
+    assert "popover.background:not(.lg-solid) > contents modelbutton:hover," in css
+    # Apps without libadwaita: GTK's own sheet has a fixed 55 % (3.9 to 1); they follow the same.
+    assert re.search(r"> contents accelerator \{\s*color: color-mix\(in srgb, currentColor var\(--dim-opacity\), transparent\);", css)
+
+
 def test_menu_and_dialog_strengths_keep_text_readable() -> None:
     # 62 % keeps menu text at 4.5:1 over a white page with GNOME's plain blur (see the analysis).
     assert gtk4.MENU_ASKS == 0.62

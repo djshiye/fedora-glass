@@ -19,6 +19,15 @@ popover.background:not(.lg-solid) > contents {
      menus). Greyed-out items keep their own, fainter look. */
   --dim-opacity: 82%;
 }
+/* The row under the pointer (or the keys) has a lighter fill, which takes some of that back from
+   its shortcut hint: there the hint is nearly as strong as the item's name. */
+popover.background:not(.lg-solid) > contents modelbutton:hover,
+popover.background:not(.lg-solid) > contents modelbutton:selected { --dim-opacity: 92%; }
+/* Apps without libadwaita: GTK's own sheet gives shortcut hints a fixed 55 %, too faint on glass
+   (about 3.9 to 1 in dark). They follow the same strength as in libadwaita apps. */
+popover.background:not(.lg-solid) > contents accelerator {
+  color: color-mix(in srgb, currentColor var(--dim-opacity), transparent);
+}
 popover.background:not(.lg-solid) > arrow {
   background-color: var(--lg-menu-asks);
   background-image: none;

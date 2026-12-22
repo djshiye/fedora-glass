@@ -181,9 +181,9 @@ C.AbstractButton {
     // pane of this look's glass, with a slider in its accent. At full size the glass blurs the
     // letters as much as the desktop does: Clear keeps them, Liquid softens them, Balanced
     // smears them, Frosted evens them out and Solid hides them. (A small copy of a whole pane
-    // shrinks the blur with it, and then four looks show the same.) The first letters stay
-    // beside the glass, sharp, to compare with; where the letters run in under the pane's
-    // edge, its lens bends them.
+    // shrinks the blur with it, and then four looks show the same.) The first two letters stay
+    // beside the glass, whole and sharp, to compare with; the pane's edge comes down in the gap
+    // after them, and its lens bends the next ones where they run in under it.
     Component {
         id: sampleScene
         // The picture is taken of this item, so that the thumb's round corners are in it.
@@ -197,7 +197,18 @@ C.AbstractButton {
                 readonly property real k: 1             // px here per desktop px: full size
                 readonly property bool ready: width > 0 && wall.status !== Image.Loading
                 // The letters: 0.4 of the picture's height, 24 px in a 60 px picture.
-                readonly property int letters: Math.max(14, Math.round(height * 0.4))
+                readonly property int letters: Math.max(14, Math.round(height * 0.35))
+                // Room before the first letter, and where the pane's edge comes down: in the gap
+                // after "Aa" (after "A" alone in a narrow picture), always leaving at least 45 %
+                // of the picture to the glass.
+                readonly property int inset: 7
+                readonly property real gap: Math.max(3, spaceWidth.advanceWidth * 0.5)
+                readonly property bool roomy: inset + firstTwo.advanceWidth + gap <= width * 0.55
+                readonly property string sharp: roomy ? "Aa" : "A"
+                readonly property int glassFrom: Math.round(Math.min(width * 0.55, inset + (roomy ? firstTwo : firstOne).advanceWidth + gap))
+                TextMetrics { id: firstTwo; font: lettersText.font; text: "Aa" }
+                TextMetrics { id: firstOne; font: lettersText.font; text: "A" }
+                TextMetrics { id: spaceWidth; font: lettersText.font; text: " " }
                 onReadyChanged: if (ready) shotTimer.restart()
                 layer.enabled: true
                 layer.effect: MultiEffect {
@@ -260,12 +271,14 @@ C.AbstractButton {
                             GradientStop { position: 0.45; color: "#ee4d6c" }
                         }
                         Text {
+                            id: lettersText
                             // Letters, not words: nothing to translate, and every look and
                             // language shows the same. Big and bold: a light blur only softens
-                            // them, a strong one leaves a haze.
-                            x: 12 + 4
+                            // them, a strong one leaves a haze. They start a little in from the
+                            // picture's edge (the photo starts 12 px before it).
+                            x: 12 + scene.inset
                             y: Math.round(scene.height * 0.32 - height / 2)
-                            text: "Aa Bb Cc Dd"
+                            text: scene.sharp + " Bb Cc Dd"
                             textFormat: Text.PlainText
                             font.pixelSize: scene.letters
                             font.weight: Font.Bold
@@ -291,7 +304,7 @@ C.AbstractButton {
                     backdrop: back
                     sourceRect: Qt.rect(x + back.m - pad, y + back.m - pad, width + 2 * pad, height + 2 * pad)
                     pad: 40
-                    x: Math.round(scene.width * 0.3); y: Math.round(scene.height * 0.12)
+                    x: scene.glassFrom; y: Math.round(scene.height * 0.12)
                     width: scene.width - x + 24; height: scene.height - y + 24
                     t: scene.t
                     part: "quicksettings"
