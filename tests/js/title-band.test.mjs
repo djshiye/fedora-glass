@@ -208,3 +208,53 @@ test('the strips of the line meet on whole px of the screen once the window lies
     }
     ws.destroy();
 });
+
+test('a snapped window: its edge line ends at its lower corner, and does not hang out below', () => {
+    globalThis.fake.pads = {rim: 10};
+    const [W, H] = [1024, 1092];
+    const snapped = windowAt({x: 0, y: 0, width: W, height: H}, 'org.gnome.gedit', 0), free = windowAt(AT, 'org.gnome.gedit', 46);
+    for (const a of [snapped, free])
+        a.meta_window.get_work_area_current_monitor = () => ({x: 0, y: 0, width: 2048, height: H});
+    const ws = start(snapped, free);
+    ws.previewing = true;
+    ws.sync();
+    runLaters();
+    // Where the strips lie, in the px of the window: from, to.
+    const reach = a => {
+        const parts = ws.glassOf(a).rims.map(r => r.part);
+        return [Math.min(...parts.map(q => q[0])) - 10, Math.min(...parts.map(q => q[1])) - 10,
+            Math.max(...parts.map(q => q[0] + q[2])) - 10, Math.max(...parts.map(q => q[1] + q[3])) - 10];
+    };
+    assert.deepEqual(reach(snapped), [0, 0, W + 10, H], 'only its free side, the right one, has room for a line');
+    assert.deepEqual(reach(free), [-10, -10, AT.width + 10, AT.height + 10], 'a free window: all round');
+    delete globalThis.fake.pads;
+    ws.destroy();
+});
+
+test('snapped or maximized, the glass stops with the window where that meets the taskbar', () => {
+    const [W, H] = [1024, 1092], find = globalThis.fake.layoutManager.findMonitorForActor;
+    globalThis.fake.layoutManager.findMonitorForActor = () => ({x: 0, y: 0, width: 2048, height: 1152});
+    // At 125 % GNOME draws a window from one whole px of the screen to another.
+    globalThis.fake.pictureRect = (_f, b) => ({...b, height: b.height - 0.2});
+    const half = windowAt({x: 0, y: 0, width: W, height: H}, 'org.gnome.gedit', 0);
+    const full = windowAt({x: 0, y: 0, width: 2048, height: H}, 'org.gnome.gedit', 0);
+    full.meta_window.maximized = true;
+    const band = windowAt({x: 0, y: 0, width: 2048, height: H}, 'Slack', 0);
+    Object.assign(band.meta_window, {maximized: true, decorated: true});
+    const free = windowAt({...AT, y: H - AT.height}, 'org.gnome.gedit', 46);
+    const list = [half, full, band, free];
+    for (const a of list)
+        a.meta_window.get_work_area_current_monitor = () => ({x: 0, y: 0, width: 2048, height: H});
+    const ws = start(...list);
+    ws.previewing = true;
+    ws.sync();
+    runLaters();
+    const ends = a => ws.glassOf(a).pane.ends;
+    assert.deepEqual(ends(half), [null, null, null, H - 0.2], 'at the screen\'s own edges it runs on, as before');
+    assert.deepEqual(ends(full), [null, null, null, H - 0.2]);
+    assert.equal(ends(band), null, 'a title band\'s glass runs on under the app\'s own body');
+    assert.equal(ends(free), null, 'a window that only happens to stand there has its line and shadow');
+    globalThis.fake.layoutManager.findMonitorForActor = find;
+    delete globalThis.fake.pictureRect;
+    ws.destroy();
+});

@@ -33,7 +33,8 @@ def test_window_rim_is_four_strip_panes_not_clones_of_a_window_sized_pane():
     w = code(src("windows.js"))
     assert "Clutter.Clone" not in w
     assert "new GlassPane('rim')" in w and "setPart(parts[i])" in w
-    assert len(re.findall(r"\[\s*0, 0, W \+ 2 \* rp|\[0, rp \+ H - low|\[0, rp \+ t|\[rp \+ W - 4", w)) == 4
+    strips = re.search(r"const parts = \[(.*?)\];", w, re.S)[1]
+    assert len(re.findall(r"\[x0, y0, x1 - x0, rp \+ top|\[x0, rp \+ H - low, x1 - x0|\[x0, rp \+ top, rp \+ 4|\[rp \+ W - 4, rp \+ top", strips)) == 4
 
 
 def test_part_shape_is_laid_out_over_the_whole_glass():

@@ -213,7 +213,7 @@ def _geometry(t: Tokens) -> dict[str, str]:
         "r_xs": f"{w['xs']}px", "r_s": f"{w['s']}px", "r_m": f"{w['m']}px", "r_l": f"{w['l']}px",
         "pop_xs": f"{m['xs']}px", "pop_m": f"{m['m']}px",
         "r_check": f"{check(t.window_radius)}px",
-        "check_line": f"{CHECK_LINE}", "check_line_hover": f"{CHECK_LINE_HOVER}",
+        "check_line": f"{CHECK_LINE}", "check_line_hover": f"{CHECK_LINE_HOVER}", "check_line_off": f"{CHECK_LINE / 2:g}",
         "glass_btn": glass,
         # Files' folder segments: as strong as $glass_btn plus two classes, so they stay flat.
         "path_btn": f".nautilus-pathbar {glass}.nautilus-path-button",

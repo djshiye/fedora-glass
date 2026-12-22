@@ -1602,7 +1602,7 @@ export const copying = {pane: null};
 // copy of this one, with its own uniforms and texture), on GNOME 50 and 51 alike.
 let lensTemplate = null;
 let plainTemplate = null;
-function coglContext() {
+export function coglContext() {
     return global.stage.get_context().get_backend().get_cogl_context();
 }
 function lensPipeline() {
@@ -1642,6 +1642,30 @@ export function wholePx(x, y, dir = 1) {
             [best, least] = [y + dir * i, off];
     }
     return best;
+}
+
+/**
+ * Where GNOME draws a window's picture, in the stage's px: from a whole px of the screen to another, though
+ * at 125 % a window's rect starts and ends between two of them more often than not (Mutter's
+ * meta-window-actor-wayland.c and meta-surface-actor-wayland.c). What has to fit that picture to the
+ * px goes by this. frame, buffer: the window's rects.
+ */
+export function pictureRect(frame, buffer) {
+    let s = null;     // of the screens the window is on, the one with the largest scale: as GNOME does
+    try {
+        if (!painting.ids.length)
+            forgetScreens();     // no glass anywhere (paused): nobody tells of new screens (see followPainting)
+        for (const q of screenList()) {
+            if (q.scale > (s?.scale ?? 0) && frame.x < q.x + q.width && frame.x + frame.width > q.x &&
+                frame.y < q.y + q.height && frame.y + frame.height > q.y)
+                s = q;
+        }
+    } catch {}   // never stop the glass from drawing
+    const {x, y, width, height} = buffer;
+    if (!s || Number.isInteger(s.scale))
+        return {x, y, width, height};
+    const whole = v => Math.sign(v) * Math.round(Math.abs(v) * s.scale) / s.scale;     // C's roundf
+    return {x: s.x + whole(x - s.x), y: s.y + whole(y - s.y), width: whole(width), height: whole(height)};
 }
 
 /**
@@ -3249,14 +3273,20 @@ class FedoraGlassPane extends Clutter.Actor {
         }
     }
 
-    /** Which sides touch the screen edge ([left, top, right, bottom], booleans): those get no rim. */
-    setEdges(edges) {
-        const key = edges.map(Number).join();
-        if (key === this._edges)
+    /**
+     * Which sides touch the screen edge ([left, top, right, bottom], booleans): those get no rim.
+     * ends: where on the stage the glass stops at such a side, when that is not the screen's edge: a
+     * number for each side, or null (see _applyClip).
+     */
+    setEdges(edges, ends = null) {
+        const key = edges.map(Number).join(), endsKey = ends?.join() ?? '';
+        if (key === this._edges && endsKey === this._endsKey)
             return;
-        this._edges = key;
-        const [l, t, r, b] = edges.map(e => (e ? 1 : 0));
-        this._glass.setFloats({edge_l: l, edge_t: t, edge_r: r, edge_b: b});
+        if (key !== this._edges) {
+            const [l, t, r, b] = edges.map(e => (e ? 1 : 0));
+            this._glass.setFloats({edge_l: l, edge_t: t, edge_r: r, edge_b: b});
+        }
+        [this._edges, this._ends, this._endsKey] = [key, ends, endsKey];
         this._applyClip();
     }
 
@@ -3271,7 +3301,9 @@ class FedoraGlassPane extends Clutter.Actor {
     /**
      * A side on the screen edge carries its glass on out to the edge of the pane.
      * Where that edge is the seam with a second screen, the glass would show on the
-     * other screen as a strip beside the window or panel: cut it at the seam.
+     * other screen as a strip beside the window or panel: cut it at the seam. And where a
+     * window only meets the taskbar, cut it at the window (ends, see setEdges): a taskbar that
+     * floats leaves a gap there, and up to 1.7.20 the glass of a maximized window filled it.
      *
      * A panel's or menu's glass that sits on one screen stops at that screen's edge
      * on every side: its room for the blur, rim and shadow reached 27 px over the seam,
@@ -3296,10 +3328,11 @@ class FedoraGlassPane extends Clutter.Actor {
         const inside = onOne && px + p >= m.x - 1 && py + p >= m.y - 1 &&
             px + pw - p <= m.x + m.width + 1 && py + ph - p <= m.y + m.height + 1;
         const cut = i => inside || sides[i];
-        const x0 = cut(0) ? Math.max(0, m.x - px) : 0;
-        const y0 = cut(1) ? Math.max(0, m.y - py) : 0;
-        const x1 = cut(2) ? Math.min(pw, m.x + m.width - px) : pw;
-        const y1 = cut(3) ? Math.min(ph, m.y + m.height - py) : ph;
+        const ends = this._ends ?? [];     // null for a side: the screen's edge
+        const x0 = cut(0) ? Math.max(0, (ends[0] ?? m.x) - px) : 0;
+        const y0 = cut(1) ? Math.max(0, (ends[1] ?? m.y) - py) : 0;
+        const x1 = cut(2) ? Math.min(pw, (ends[2] ?? m.x + m.width) - px) : pw;
+        const y1 = cut(3) ? Math.min(ph, (ends[3] ?? m.y + m.height) - py) : ph;
         if (x0 <= 0 && y0 <= 0 && x1 >= pw && y1 >= ph) {
             if (this.has_clip)
                 this.remove_clip();

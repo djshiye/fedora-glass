@@ -140,7 +140,9 @@ def test_window_radius_is_one_value_everywhere():
         t = _toks(True, radius=base)
         large = radius.scale(base)["l"]
         assert f"--window-radius: {large}px" in gtk4.render(t, _toks(False, radius=base))
-        assert f"border-top-left-radius: {large}px" in gtk3.render(t)
+        css = gtk3.render(t)
+        assert f".background.csd {{ border-radius: {large}px; }}" in css
+        assert f".background.csd > .titlebar {{ border-radius: {large}px {large}px 0 0;" in css
         assert glass.config(Settings(radius=base), t)["windows"]["radius"] == large
 
 

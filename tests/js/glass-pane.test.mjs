@@ -176,3 +176,20 @@ test('a new screen size gives a pane that stayed where it is its new valid part 
     stage.size = [1920, 1080];
     display.monitors = [{x: 0, y: 0, width: 1920, height: 1080}];
 });
+
+test('a window\'s glass stops where its window ends above the taskbar, not at the end of the screen', () => {
+    const pane = new GlassPane();
+    const cut = () => (pane.has_clip ? [pane.clip[0] + pane._stage[0], pane.clip[1] + pane._stage[1],
+        pane.clip[0] + pane.clip[2] + pane._stage[0], pane.clip[1] + pane.clip[3] + pane._stage[1]] : null);
+    const right = 960 + pane.pad;     // its free side keeps its line and shadow
+    pane.setEdges([true, true, false, true], [null, null, null, 1000]);
+    pane.place(pane.pad, pane.pad, 960, 1000, [0, 0, 0, 0], 0, 0);
+    assert.deepEqual(cut(), [0, 0, right, 1000]);
+    pane.setEdges([true, true, false, true], [null, null, null, 999.2]);
+    assert.deepEqual(cut().map(v => Math.round(v * 10) / 10), [0, 0, right, 999.2], 'the end alone moved');
+    pane.setEdges([true, true, false, true]);
+    assert.deepEqual(cut(), [0, 0, right, 1000 + pane.pad], 'no end told: out to the end of the pane');
+    pane.setEdges([false, false, false, false]);
+    assert.equal(cut(), null, 'free again: whole');
+    pane.destroy?.();
+});

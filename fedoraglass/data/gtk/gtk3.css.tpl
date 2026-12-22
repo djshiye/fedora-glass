@@ -1,7 +1,19 @@
 /* ---- windows ---------------------------------------------------------------- */
 window.background { background-color: @window_bg_color; color: @window_fg_color; }
-window.csd, window.csd.background { border-radius: $r_l; }
-window.csd > decoration, decoration {
+/* A dialog is a window by another name in GTK 3: dialog, messagedialog or assistant. It is solid,
+   and so is its title bar. GTK tells GNOME that all of such a window but its corners is solid, so
+   a see-through bar showed a square patch in each upper corner. */
+dialog.background, messagedialog.background, assistant.background,
+dialog.background > .titlebar, messagedialog.background > .titlebar, assistant.background > .titlebar {
+  background-color: @dialog_bg_color; color: @dialog_fg_color;
+}
+/* GTK 3 draws a window's background below its title bar only. So the bar has the two upper corners
+   and the window the two lower ones: with all four, the glass showed through a notch under each
+   end of the bar. libhandy's windows (.unified) draw it under everything, menus (.popup) have no bar. */
+.background.csd { border-radius: $r_l; }
+.background.csd:not(.popup) { border-radius: 0 0 $r_l $r_l; }
+.background.csd.unified { border-radius: $r_l; }
+.background.csd > decoration, decoration {
   border-radius: $r_l;
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.30),
@@ -9,13 +21,13 @@ window.csd > decoration, decoration {
     0 4px 12px 0 @lg_shadow;
   margin: 24px;
 }
-window.csd.maximized > decoration, window.csd.fullscreen > decoration, window.csd.tiled > decoration {
-  border-radius: 0; box-shadow: none; margin: 0;
-}
 /* Same reach as the focused shadow (only colours change), or the window grows when a
    click focuses it and that click is lost. */
-window.csd:backdrop > decoration {
+.background.csd:backdrop > decoration {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.22), 0 18px 44px 2px transparent, 0 8px 24px 2px @lg_shadow;
+}
+.background.csd.maximized > decoration, .background.csd.fullscreen > decoration, .background.csd.tiled > decoration {
+  box-shadow: none; margin: 0;
 }
 
 /* ---- header bars -------------------------------------------------------------- */
@@ -28,7 +40,17 @@ headerbar, .titlebar, headerbar:backdrop, .titlebar:backdrop {
   box-shadow: inset 0 -1px 0 @lg_divider;
   border-radius: 0;
 }
-window.csd > .titlebar, window.csd > headerbar { border-top-left-radius: $r_l; border-top-right-radius: $r_l; box-shadow: inset 0 -1px 0 @lg_divider; }
+.background.csd > .titlebar { border-radius: $r_l $r_l 0 0; box-shadow: inset 0 -1px 0 @lg_divider; }
+/* Maximized, or snapped to an edge of the screen, a window is square, as its glass is. (Its shadow
+   stays while it is snapped: GTK 3 takes the room to resize it from there.) */
+.background.csd.maximized, .background.csd.fullscreen, .background.csd.tiled,
+.background.csd.tiled-top, .background.csd.tiled-right, .background.csd.tiled-bottom, .background.csd.tiled-left,
+.background.csd.maximized > .titlebar, .background.csd.fullscreen > .titlebar, .background.csd.tiled > .titlebar,
+.background.csd.tiled-top > .titlebar, .background.csd.tiled-right > .titlebar, .background.csd.tiled-bottom > .titlebar, .background.csd.tiled-left > .titlebar,
+.background.csd.maximized > decoration, .background.csd.fullscreen > decoration, .background.csd.tiled > decoration,
+.background.csd.tiled-top > decoration, .background.csd.tiled-right > decoration, .background.csd.tiled-bottom > decoration, .background.csd.tiled-left > decoration {
+  border-radius: 0;
+}
 /* A title bar made of several header bars (gedit: side panel and document): the outer one paints
    the glass with the rounded corners, so the inner ones stay clear instead of painting square
    corners over it and a second, darker layer. */
@@ -77,6 +99,9 @@ row:hover:not(:selected) { background-color: @lg_hover; }
 treeview.view header button { background-color: transparent; background-image: none; border-radius: 0; box-shadow: inset 0 -1px 0 @lg_divider; }
 scrolledwindow { border-color: @lg_divider; }
 separator { background-color: @lg_divider; }
+/* The line between two panes is 1 px of a handle that lies 8 px over the second pane: filled, it was
+   a grey strip beside every sidebar. */
+paned > separator { background-color: transparent; background-image: image(@lg_divider); }
 frame > border, .frame { border-color: @lg_edge; }
 .card, list.content { border-radius: $r_m; box-shadow: $card_shadow; }
 
@@ -246,7 +271,15 @@ check:checked, radio:checked, check:indeterminate, radio:indeterminate {
 check:checked { -gtk-icon-source: -gtk-recolor(url("resource:///org/gtk/libgtk/theme/Adwaita/assets/check-symbolic.svg")); }
 radio:checked { -gtk-icon-source: -gtk-recolor(url("resource:///org/gtk/libgtk/theme/Adwaita/assets/bullet-symbolic.svg")); }
 check:indeterminate, radio:indeterminate { -gtk-icon-source: -gtk-recolor(url("resource:///org/gtk/libgtk/theme/Adwaita/assets/dash-symbolic.svg")); }
-check:disabled, radio:disabled { opacity: 0.5; }
+/* Switched off. GTK 3 fades whole widgets only, never a box inside one, so its parts are fainter. */
+check:disabled, radio:disabled {
+  background-color: alpha(@lg_glass_hi, 0.5);
+  box-shadow: inset 0 0 0 1px alpha(@window_fg_color, $check_line_off);
+}
+check:checked:disabled, radio:checked:disabled, check:indeterminate:disabled, radio:indeterminate:disabled {
+  background-color: alpha(@accent_bg_color, 0.5); background-image: none; box-shadow: none;
+  color: alpha(@accent_fg_color, 0.75);
+}
 /* Room between the box and its label, and in menus, where themes pull the box sideways. */
 checkbutton.text-button > check, radiobutton.text-button > radio { margin: 0 6px 0 2px; }
 checkbutton.text-button, radiobutton.text-button { padding: 2px 0; }
@@ -303,7 +336,13 @@ menu separator, .menu separator { background-color: @lg_divider; }
 .csd menu, .csd .menu { border-radius: $pop_m; }
 
 /* ---- dialogs, tooltips, notifications ------------------------------------------------------------------------- */
-window.dialog.background, messagedialog.background, window.messagedialog { background-color: @dialog_bg_color; color: @dialog_fg_color; }
+/* The answers of a question are buttons of their own, as in GTK 4. GTK 3 themes join them into one
+   bar along the lower edge, which the round corners would cut. */
+messagedialog.csd .dialog-action-area { padding: 0 8px; }
+messagedialog.csd .dialog-action-area.linked:not(.vertical) > button { border-radius: $r_s; margin: 0 4px 12px; padding: 5px 14px; }
+/* GTK 3 never cuts what lies in a window to its round corners. The extension does it (corners.js),
+   but the file dialog is right without it too: its panes paint nothing, the solid dialog shows. */
+dialog filechooser, dialog filechooser placessidebar, dialog filechooser scrolledwindow, dialog filechooser .view { background-color: transparent; }
 tooltip, tooltip.background {
   border-radius: $r_xs;
   border: none;

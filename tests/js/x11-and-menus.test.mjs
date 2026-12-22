@@ -43,7 +43,7 @@ globalThis.fake = {Actor, ui: new Actor(), uiGroup: new Actor(), overview: new E
     layoutManager: {monitors: []}};
 let actors = [];
 globalThis.global = {
-    display, workspace_manager: new Emitter(), get_window_actors: () => actors,
+    display, stage: new Emitter(), workspace_manager: new Emitter(), get_window_actors: () => actors,
     compositor: {get_laters: () => ({add: (_t, fn) => { const id = nextLater++; laters.set(id, fn); return id; },
         remove: id => laters.delete(id)})},
 };

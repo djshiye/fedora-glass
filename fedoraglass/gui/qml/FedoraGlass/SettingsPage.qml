@@ -45,7 +45,10 @@ Item {
         y: page.stacked ? sideCol.height + 14 : 0
         width: page.stacked ? page.width + 12 : page.hasSide ? page.width - page.sideW - page.gap + 12 : Math.min(page.width, page.maxColumn + 12)
         height: page.height - y + page.under
-        contentHeight: col.height + 20 + page.under
+        // Room is left after the last card only when the cards do not fit: with it always there, Home had
+        // four px to scroll in the window as it opens, so a grey bar came up beside a page that was all there.
+        readonly property bool overflows: col.height > page.height - y
+        contentHeight: overflows ? col.height + 20 + page.under : height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         C.ScrollBar.vertical: LgScrollBar {}

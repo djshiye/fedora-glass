@@ -24,7 +24,10 @@ const STUBS = {
             return true;
         },
     };`,
-    'gi/Cogl': "export default {SnippetHook: {FRAGMENT: 'fragment', VERTEX: 'vertex'}, Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace(c) { this.replace = c; }})}};",
+    'gi/Cogl': `export default {SnippetHook: {FRAGMENT: 'fragment', VERTEX: 'vertex'},
+        Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace(c) { this.replace = c; }})},
+        // Textures (corners.js): a test hands in its own.
+        PixelFormat: {A_8: 'A8'}, get Texture2D() { return globalThis.fake.Texture2D; }, get SubTexture() { return globalThis.fake.SubTexture; }};`,
     'gi/Meta': `export default {LaterType: {BEFORE_REDRAW: 0},
         KeyBindingAction: {SWITCH_GROUP: 27, SWITCH_GROUP_BACKWARD: 28, SWITCH_APPLICATIONS: 25, SWITCH_APPLICATIONS_BACKWARD: 26},
         WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4,
@@ -39,6 +42,7 @@ const STUBS = {
         BindCoordinate: {X: 0, Y: 1, WIDTH: 2, HEIGHT: 3, ALL: 4}, RotateAxis: {Z_AXIS: 2},
         Clone: globalThis.fake?.Clone ?? globalThis.fake?.Actor ?? class {}, Effect: class {},
         Timeline: globalThis.fake?.Timeline ?? class {}, PropertyTransition: globalThis.fake?.PropertyTransition ?? class {},
+        TextureContent: {new_from_texture: tex => ({tex})},
         BindConstraint: class { constructor(p = {}) { Object.assign(this, {offset: 0}, p); } }};`,
     'gi/Shell': `export default {
         AppSystem: {get_default: () => globalThis.fake.appSystem},
@@ -53,6 +57,8 @@ const STUBS = {
         Object: class { toString() {
             return this?.[Symbol.for('fake-disposed')] ? '[object (DISPOSED) instance wrapper]' : '[object instance wrapper]';
         } },
+        // GNOME 50's stage tells of lost pictures, GNOME 51's has no such signal: a test names what there is.
+        signal_lookup: name => (globalThis.fake.stageSignals?.includes(name) ? 1 : 0),
         signal_handler_find: (obj, m) => globalThis.fake.gobject.find(obj, m),
         signal_handler_block: (obj, id) => globalThis.fake.gobject.block(obj, id),
         signal_handler_unblock: (obj, id) => globalThis.fake.gobject.unblock(obj, id),
@@ -152,9 +158,9 @@ const STUBS = {
         class AppSwitcherPopup { _select() {} _timeoutPopupThumbnails() {} };`,
     'resource/messageList.js': 'export const NotificationMessageGroup = globalThis.fake.NotificationMessageGroup ?? class {};',
     'glass': `export class GlassPane extends globalThis.fake.Actor {
-        constructor(name) { super(); this.name = name; this.pad = 0; }
+        constructor(name) { super(); this.name = name; this.pad = globalThis.fake.pads?.[name] ?? 0; }
         setLook(look) { if (globalThis.fake.glassFails) throw new Error('forced test failure'); this._look = look; }
-        setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
+        setSources() {} setEdges(e, ends) { this.edges = e; this.ends = ends; } place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
         setRimEnd(px) { this.rimEnd = px; }
         setOnIce(fn) { this.onIce = fn; fn(false); } setShadeShed(v) { this._shadeShed = v; }
         setOnPad(fn) { this.onPad = fn; } shareIce(pane) { this.iceWith = pane; }
@@ -179,6 +185,8 @@ const STUBS = {
     export function hasRedrawArea(ctx) { return Boolean(ctx.get_redraw_clip()); }
     export function paintCount() { return globalThis.fake.paints ?? 0; }
     export function wholePx(x, y, dir = 1) { return globalThis.fake.wholePx?.(x, y, dir) ?? y; }
+    export function pictureRect(frame, buffer) { return globalThis.fake.pictureRect?.(frame, buffer) ?? buffer; }
+    export function coglContext() { return 'cogl'; }
     // The real one tells of paints only while glass is drawn or someone holds them
     // (paint-leftovers.test.mjs); here every paint of the fake stage is told of.
     const told = new Map();
