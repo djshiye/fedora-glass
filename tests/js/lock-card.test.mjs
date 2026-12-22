@@ -35,10 +35,14 @@ function prompt({visible = true, due = false, lays = true, got = 420, wants = 1}
 test('nothing to sit behind: the card hides, and no layout is asked for', () => {
     assert.equal(L.cardStep(box(), null), 'hide');
     assert.equal(L.cardStep(null, prompt()), 'hide');
-    for (const [b, p] of [[box({visible: false}), prompt()], [box({opacity: 0}), prompt()], [box(), prompt({visible: false})]]) {
+    for (const [b, p] of [[box({visible: false}), prompt()], [box(), prompt({visible: false})]]) {
         assert.equal(L.cardStep(b, p), 'hide');
         assert.equal(p.asked, 0);
     }
+});
+
+test('a prompt still fully see-through has its card already: both fade in together', () => {
+    assert.equal(L.cardStep(box({opacity: 0}), prompt()), 'place');
 });
 
 test('a prompt GNOME has laid out is read as it is', () => {

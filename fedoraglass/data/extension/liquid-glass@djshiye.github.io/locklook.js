@@ -71,11 +71,9 @@ export function promptSize(textScale = 1) {
  * for it ends (the screen's bottom, unless something stands there).
  */
 export function promptTop({screen, content, foot = 0, above = 0, end = screen}) {
-    let top = screen * PROMPT_AT - content / 2;
-    if (above > top)
-        top = above;
-    top = Math.max(0, Math.min(top, end - content - foot));
-    return Math.round(top / GRID) * GRID;
+    const top = Math.max(above, screen * PROMPT_AT - content / 2);
+    const lowest = end - content - foot;
+    return Math.max(0, Math.min(Math.round(top / GRID), Math.floor(lowest / GRID)) * GRID);
 }
 
 /** Where the clock's block (h px tall) begins above a prompt that begins at limit, or null for no room. */

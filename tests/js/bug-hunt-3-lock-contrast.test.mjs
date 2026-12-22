@@ -65,6 +65,11 @@ function lockDialog() {
     return d;
 }
 
+// GNOME's text size, which the card goes by.
+class Settings extends Actor {
+    get_double() { return 1; }
+}
+
 const stylesheets = [];
 const theme = {
     get_custom_stylesheets: () => [...stylesheets],
@@ -84,7 +89,7 @@ const layoutManager = Object.assign(new Actor(), {monitors: [{x: 0, y: 0, width:
 globalThis.fake = {
     timeouts: {add: () => 1, remove() {}}, Actor, Widget: Actor, St: {Label, Icon: Actor, BoxLayout: Actor},
     stSettings, themeContext, screenShield: shield, layoutManager, sessionMode: {isLocked: true},
-    BackgroundManager: class { destroy() {} },
+    BackgroundManager: class { destroy() {} }, Settings,
     panel: {statusArea: {}},
 };
 globalThis.global = {

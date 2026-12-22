@@ -1,0 +1,206 @@
+// promptcard.js: what GNOME's password prompt shows, the glass card around it, the Back button
+// in the card's corner, and how the card moves. Shared by the lock and the login screen.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+
+import {makeGreeter, registerStubs} from './login-fake.mjs';
+
+let fake = makeGreeter();
+registerStubs();
+const {default: St} = await import('gi://St');
+const P = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/promptcard.js');
+
+const {Actor, Label, Entry, Button, Icon} = fake;
+
+/** An actor on the stage (only what is in the stage's tree is mapped). */
+function shown(a) {
+    global.stage.add_child(a);
+    return a;
+}
+const actor = (p, ...kids) => {
+    const a = new (p.kind ?? Actor)({...p, kind: undefined});
+    kids.forEach(k => a.add_child(k));
+    return a;
+};
+
+test('a place is the one GNOME laid out last, not the size an actor would like while a layout is due', () => {
+    const a = shown(actor({x: 1, y: 2, width: 443, height: 90}));
+    a.get_transformed_extents = () => ({origin: {x: 10, y: 20}, size: {width: 425, height: 80}});
+    assert.deepEqual(P.frameOf(a), [10, 20, 425, 80]);
+    const none = shown(actor({x: 1, y: 2, width: 1, height: 80}));
+    assert.equal(P.frameOf(none), null, 'not laid out yet');
+    assert.equal(P.frameOf(new Actor({width: 50, height: 50})), null, 'not on screen');
+    const faded = shown(actor({opacity: 0, width: 50, height: 50}));
+    assert.deepEqual([P.frameOf(faded), P.boxOf(faded)], [[0, 0, 50, 50], null], 'it has a place, but nothing is seen');
+});
+
+/** A prompt with a picture, a short name in a wide box, a field, a Back button and a message. */
+function prompt({align = 'center', words = 60} = {}) {
+    const name = new Label({text: 'Dino', x: 0, y: 160, width: 396, height: 29, textW: words, textH: 29, textAlign: align});
+    const avatar = new Icon({x: 126, y: 0, width: 144, height: 144});
+    const entry = new Entry({x: 46, y: 205, width: 304, height: 44});
+    const back = new Button({name: 'back', x: 0, y: 210, width: 34, height: 34});
+    const message = new Label({text: '', x: 0, y: 249, width: 396, height: 70, pad: [10, 0], sidePad: 28, textW: 200, textH: 20});
+    const widget = actor({x: 0, y: 0, width: 396, height: 189}, avatar, name);
+    widget._avatar = avatar;
+    const well = actor({x: 0, y: 0, width: 396, height: 205}, widget);
+    const input = actor({x: 0, y: 205, width: 396, height: 114}, actor({x: 0, y: 205, width: 396, height: 44}, back, entry), message);
+    const p = shown(actor({x: 0, y: 0, width: 396, height: 319}, well, input));
+    return Object.assign(p, {_userWell: well, cancelButton: back, name_: name, avatar, entry, message});
+}
+
+test('the prompt shows its picture, name and field: a message only while it has words, the Back button never', () => {
+    const p = prompt();
+    assert.deepEqual(P.promptContent(p), {rect: [46, 0, 350, 249], text: false});
+    // The message's words end 20 px under its 10 px of air, far above its box's end.
+    p.message.text = 'Sorry';
+    assert.deepEqual(P.promptContent(p), {rect: [28, 0, 368, 249 + 10 + 20], text: true});
+    p.message.opacity = 0;
+    assert.equal(P.promptContent(p).text, false, 'a message GNOME has faded out');
+    p.entry.visible = false;
+    p.avatar.visible = false;
+    assert.deepEqual(P.promptContent(p).rect, [168, 160, 228, 189], 'only the name');
+    p.name_.text = '';
+    assert.equal(P.promptContent(p), null);
+});
+
+test('a short text in the middle of a wide box counts only as wide as its words', () => {
+    const only = p => P.promptContent(p, [p._userWell]).rect;
+    const centred = prompt({words: 180});
+    centred.avatar.visible = false;
+    assert.deepEqual(only(centred), [108, 160, 288, 189]);
+    const left = prompt({words: 180, align: 'left'});
+    left.avatar.visible = false;
+    assert.deepEqual(only(left), [0, 160, 396, 189], 'text at its box\'s edge: the whole box');
+});
+
+test('the card begins at the picture\'s middle, is as wide as the prompt, and ends under the field', () => {
+    const content = {rect: [46, 100, 350, 349], text: false};
+    const portrait = [126, 100, 144, 144];
+    assert.deepEqual(P.cardAround({content, portrait, across: [0, 396]}), [0, 172, 396, 349 + 36 - 172]);
+    // A line of text has air of its own.
+    assert.deepEqual(P.cardAround({content: {...content, text: true}, portrait, across: [0, 396]}), [0, 172, 396, 349 + 24 - 172]);
+    // Something close to the prompt's edge: 28 px of card beside it, on both sides alike.
+    assert.deepEqual(P.cardAround({content: {rect: [10, 100, 350, 349], text: false}, portrait, across: [0, 396]}),
+        [-18, 172, 432, 213]);
+    assert.deepEqual(P.cardAround({content, portrait: null, across: [0, 396]}), [0, 72, 396, 349 + 36 - 72], 'no picture: all around');
+    const twice = {rect: [92, 200, 700, 698], text: false};
+    assert.deepEqual(P.cardAround({content: twice, portrait: [252, 200, 288, 288], across: [0, 792], scale: 2}),
+        [0, 344, 792, 698 + 72 - 344], 'at a scale factor of 2');
+});
+
+test('the card is as tall as with the field while GNOME has only the picture there', () => {
+    const content = {rect: [126, 100, 270, 289], text: true};
+    const portrait = [126, 100, 144, 144];
+    assert.deepEqual(P.cardAround({content, portrait, across: [0, 396], usual: 247}), [0, 172, 396, 100 + 247 + 36 - 172]);
+    // More than usual to show: as tall as that.
+    const tall = {rect: [46, 100, 350, 500], text: false};
+    assert.equal(P.cardAround({content: tall, portrait, across: [0, 396], usual: 247})[3], 500 + 36 - 172);
+});
+
+test('GNOME\'s Back button is shown in the card\'s corner, on the right where text runs right to left', () => {
+    const card = [100, 200, 396, 211];
+    for (const [direction, x] of [[1, 100 + 18], [2, 100 + 396 - 18 - 34]]) {
+        const p = prompt();
+        p.cancelButton.textDirection = direction;
+        P.placeBack(p, card);
+        assert.deepEqual(p.cancelButton.get_transformed_position(), [x, 218]);
+        P.placeBack(p, card);
+        assert.deepEqual(p.cancelButton.get_transformed_position(), [x, 218], 'asked again: it stays');
+        assert.deepEqual([p.cancelButton.x, p.cancelButton.y], [0, 210], 'GNOME\'s own place is not touched');
+        P.freeBack(p);
+        assert.deepEqual(p.cancelButton.get_transformed_position(), [0, 210]);
+    }
+});
+
+test('the picture in GNOME\'s prompt, while it shows', () => {
+    const p = prompt();
+    assert.deepEqual(P.portraitOf(p), [126, 0, 144, 144]);
+    p.avatar.visible = false;
+    assert.equal(P.portraitOf(p), null);
+});
+
+/** A card on its way, with every place it was given: [x, y, w, h] of the shape, the pane's, the radius. */
+function moving() {
+    fake = makeGreeter();
+    const placed = [];
+    const pane = {place: (x, y, w, h, r, _sx, _sy, shape) => placed.push({pane: [x, y, w, h], shape: shape ?? [x, y, w, h], r: r[0],
+        moving: Boolean(shape)})};
+    const move = new P.CardMove(pane, {local: (x, y) => [x, y], safe: fn => fn()});
+    const frame = (n = 1) => {
+        for (let i = 0; i < n; i++) {
+            fake.now = (fake.now ?? 0) + 16000;
+            fake.timeouts.run(16);
+        }
+    };
+    return {move, placed, frame};
+}
+
+test('the card moves one step for each frame, in a pane that covers all of its way', () => {
+    const {move, placed, frame} = moving();
+    move.set([0, 100, 396, 100]);
+    move.go([0, 100, 396, 200]);
+    assert.equal(placed.length, 1, 'nothing before the first frame');
+    frame(5);
+    assert.equal(placed.length, 6);
+    assert.equal(new Set(placed.slice(1).map(p => p.pane.join())).size, 1, 'the pane stays: only the shape changes');
+    assert.ok(placed.every((p, i) => i === 0 || p.shape[3] > placed[i - 1].shape[3]));
+    // Half the 160 ms: seven eighths of the way, slowing down.
+    assert.equal(placed.at(-1).shape[3], 187.5);
+    frame(5);
+    assert.deepEqual([placed.at(-1).shape, placed.at(-1).moving], [[0, 100, 396, 200], false], 'there, the pane its size again');
+    assert.equal(fake.timeouts.list.size, 0);
+    assert.equal(placed.at(-1).r, 36);
+});
+
+test('a goal that shifts by a few px carries the same move on; more starts a new one', () => {
+    const near = moving();
+    near.move.set([0, 100, 396, 100]);
+    near.move.go([0, 100, 396, 200]);
+    near.frame(5);
+    near.move.go([0, 100, 396, 208]);
+    near.frame(5);
+    assert.deepEqual(near.placed.at(-1).shape, [0, 100, 396, 208], 'done when the first move would have been');
+    assert.equal(near.placed.at(-1).moving, false);
+
+    const far = moving();
+    far.move.set([0, 100, 396, 100]);
+    far.move.go([0, 100, 396, 200]);
+    far.frame(5);
+    far.move.go([0, 100, 396, 300]);
+    far.frame(5);
+    assert.equal(far.placed.at(-1).moving, true, 'on its way again, from where it was');
+    assert.deepEqual(far.move.goal, [0, 100, 396, 300]);
+});
+
+test('with animations off or less motion asked for the card is there at once', () => {
+    for (const settings of [{enable_animations: false}, {reduced_motion: 1}]) {
+        const {move, placed} = moving();
+        Object.assign(fake.stSettings, settings);
+        if (settings.reduced_motion)
+            Object.defineProperty(St, 'ReducedMotion', {value: {REDUCE: 1}, configurable: true});
+        try {
+            assert.equal(P.still(), true);
+            move.set([0, 0, 396, 100]);
+            move.go([0, 0, 396, 200]);
+            assert.deepEqual([placed.length, placed.at(-1).shape, fake.timeouts.list.size], [2, [0, 0, 396, 200], 0]);
+        } finally {
+            delete St.ReducedMotion;
+        }
+    }
+    moving();
+    assert.equal(P.still(), false);
+});
+
+test('a card that was forgotten takes its next place at once, and nothing is left running', () => {
+    const {move, placed, frame} = moving();
+    move.set([0, 0, 396, 100]);
+    move.go([0, 0, 396, 200]);
+    frame(2);
+    move.forget();
+    assert.deepEqual([move.rect, move.goal, fake.timeouts.list.size], [null, null, 0]);
+    move.go([500, 500, 396, 50]);
+    assert.deepEqual(placed.at(-1).shape, [500, 500, 396, 50]);
+    assert.equal(placed.at(-1).r, 25, 'never rounder than half its height');
+    assert.equal(fake.timeouts.list.size, 0);
+});
