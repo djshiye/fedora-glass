@@ -1,5 +1,14 @@
+/* Below this sheet lies the GTK 3 theme the user kept. adw-gtk3 takes every colour from the names
+   above, but GTK's own theme (what a new Fedora user has) writes many of them out: #f6f5f4 for a tool
+   bar, black for the days of a calendar. And it can be the light one below a dark sheet, or the other
+   way round: a theme's name says dark while only its light half is installed, or an app asks for dark
+   by itself. So every part that shows text or a line gets its colours here, or it is dark on dark. */
+
 /* ---- windows ---------------------------------------------------------------- */
-window.background { background-color: @window_bg_color; color: @window_fg_color; }
+window.background { background-color: @window_bg_color; color: @lg_fg; }
+label:disabled { color: @lg_fg_faint; }
+button label:disabled { color: inherit; }
+label.error { color: @error_color; }
 /* A dialog is a window by another name in GTK 3: dialog, messagedialog or assistant. It is solid,
    and so is its title bar. GTK tells GNOME that all of such a window but its corners is solid, so
    a see-through bar showed a square patch in each upper corner. */
@@ -56,8 +65,13 @@ headerbar, .titlebar, headerbar:backdrop, .titlebar:backdrop {
    corners over it and a second, darker layer. */
 .titlebar headerbar:not(.selection-mode), .titlebar .titlebar:not(.selection-mode) { background-color: transparent; box-shadow: none; }
 headerbar.selection-mode { background-color: @accent_bg_color; color: @accent_fg_color; }
+/* GIMP gives every upright box a grey fill, the one around a window's title too. */
+headerbar box.vertical, .titlebar box.vertical { background-color: transparent; }
 searchbar, .search-bar, actionbar { background-color: @lg_bar; border: none; box-shadow: inset 0 -1px 0 @lg_divider; }
 actionbar { box-shadow: inset 0 1px 0 @lg_divider; }
+searchbar > revealer > box, actionbar > revealer > box { background-color: transparent; border-color: transparent; }
+toolbar { background-color: transparent; }
+.inline-toolbar, .location-bar { background-color: @lg_bar; border-color: @lg_divider; }
 
 /* ---- sidebars --------------------------------------------------------------------- */
 .sidebar, placessidebar, stacksidebar, placessidebar.sidebar {
@@ -65,7 +79,7 @@ actionbar { box-shadow: inset 0 1px 0 @lg_divider; }
   color: @sidebar_fg_color;
   border-color: @lg_divider;
 }
-placessidebar list, stacksidebar list, .sidebar list { background-color: transparent; }
+placessidebar list, stacksidebar list, .sidebar list { background-color: transparent; border-color: @lg_divider; }
 placessidebar row, stacksidebar row, .sidebar row {
   border-radius: $r_xs;
   margin: 1px 6px;
@@ -76,28 +90,51 @@ placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected {
   color: @sidebar_fg_color;
   box-shadow: $tile_shadow;
 }
+placessidebar row.sidebar-new-bookmark-row { color: @accent_color; }
+assistant .sidebar label.highlight { background-color: @lg_glass_hi; }
 
 /* ---- views, lists -------------------------------------------------------------------- */
-.view, iconview, textview text, treeview.view, list, .content-view { background-color: @view_bg_color; color: @view_fg_color; }
+.view, iconview, textview text, treeview.view, list, .content-view { background-color: @view_bg_color; color: @lg_fg; }
 list row, .content-view .view { background-color: transparent; }
 /* libhandy apps (Disks) put a tree view in the side pane of a leaflet: it is their
-   sidebar, so it gets the same glass as Files' sidebar instead of the solid view fill. */
-leaflet > box:first-child > scrolledwindow > treeview.view,
+   sidebar, so it gets the same glass as Files' sidebar instead of the solid view fill.
+   (Never "> treeview": GTK paints the rows of a tree as if they lay one step deeper in it.) */
+leaflet > box:first-child treeview.view,
 leaflet > box:first-child > scrolledwindow > viewport { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
-leaflet > box:first-child > scrolledwindow > treeview.view:selected { background-color: @lg_glass_hi; color: @sidebar_fg_color; }
+leaflet > box:first-child treeview.view:not(:selected) { background-color: transparent; }
+leaflet > box:first-child > scrolledwindow { background-color: @sidebar_bg_color; }
+leaflet > box:first-child treeview.view:selected { background-color: @lg_glass_hi; color: @sidebar_fg_color; }
 /* Text editors (gedit): the line-number gutter shows the same glass as the text beside it.
    The editor's colour scheme paints it otherwise (teal in Solarized, white in Tango) while
    the text area takes the glass, which split the window into two colours. */
 textview border { background-color: transparent; color: @lg_fg_dim; }
 .view:selected, iconview:selected, textview text:selected, treeview.view:selected, row:selected,
-.view:selected:focus, treeview.view:selected:focus {
+flowbox flowboxchild:selected, .view:selected:focus, treeview.view:selected:focus {
   background-color: @lg_selection;
-  color: @view_fg_color;
+  color: @lg_fg;
   border-radius: $r_xs;
 }
+/* A tree paints its selected row column by column: round, each column was a pill of its own. */
+treeview.view:selected, treeview.view:selected:focus { border-radius: 0; }
 row:hover:not(:selected) { background-color: @lg_hover; }
+.view:disabled, iconview:disabled, textview text:disabled, treeview.view:disabled { color: @lg_fg_faint; }
+rubberband, .rubberband { border-color: @accent_color; background-color: alpha(@accent_color, 0.2); }
+/* A tree draws its lines in border colours: its branches in the left one, its grid in the top one. */
+treeview.view { border-left-color: @lg_fg_faint; border-top-color: @lg_divider; }
+treeview.view:drop(active) { border-color: @accent_color; }
+treeview.view.separator { color: @lg_divider; }
+treeview.view.trough, treeview.view.trough:selected, treeview.view.trough:selected:focus { background-color: @lg_glass_hi; }
+treeview.view.progressbar, treeview.view.progressbar:selected, treeview.view.progressbar:selected:focus {
+  background-color: @accent_bg_color; background-image: none; color: @accent_fg_color;
+}
 treeview.view header button { background-color: transparent; background-image: none; border-radius: 0; box-shadow: inset 0 -1px 0 @lg_divider; }
 scrolledwindow { border-color: @lg_divider; }
+/* The glow at the end of a list that is pulled further. */
+scrolledwindow overshoot { background-size: 100% 100%; }
+scrolledwindow overshoot.top { background-image: -gtk-gradient(radial, center top, 0, center top, 0.6, from(@lg_active), to(transparent)); }
+scrolledwindow overshoot.bottom { background-image: -gtk-gradient(radial, center bottom, 0, center bottom, 0.6, from(@lg_active), to(transparent)); }
+scrolledwindow overshoot.left { background-image: -gtk-gradient(radial, left center, 0, left center, 0.6, from(@lg_active), to(transparent)); }
+scrolledwindow overshoot.right { background-image: -gtk-gradient(radial, right center, 0, right center, 0.6, from(@lg_active), to(transparent)); }
 separator { background-color: @lg_divider; }
 /* The line between two panes is 1 px of a handle that lies 8 px over the second pane: filled, it was
    a grey strip beside every sidebar. */
@@ -115,8 +152,9 @@ button {
   border: none;
   background-color: transparent;
   background-image: $btn;
-  color: @window_fg_color;
+  color: @lg_fg;
   box-shadow: $btn_shadow;
+  text-shadow: none; -gtk-icon-shadow: none;
 }
 button:hover { background-color: transparent; background-image: $btn_hover; box-shadow: $btn_hover_shadow; }
 button:active, button:checked { background-color: transparent; background-image: $btn_press; box-shadow: $btn_press_shadow; }
@@ -143,9 +181,29 @@ button.suggested-action:disabled { background-color: alpha(@accent_bg_color, $of
 button.destructive-action:disabled { background-color: alpha(@destructive_bg_color, $off_alpha); }
 button.suggested-action:focus { outline-color: $on_ring; }
 button.destructive-action:focus { outline-color: rgba(255, 255, 255, 0.92); }
-.linked > button:not(:first-child):not(:last-child) { border-radius: 0; }
-.linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: $r_s 0 0 $r_s; }
-.linked:not(.vertical) > button:last-child:not(:first-child) { border-radius: 0 $r_s $r_s 0; }
+/* Parts that are joined are one shape: side by side, and round at its two ends only. (Orchis lays the
+   arrow of a field into the field, which fits its own fields only.) */
+.linked > entry, .linked > spinbutton, .linked > button { margin: 0; }
+.linked > entry:not(:first-child):not(:last-child), .linked > spinbutton:not(:first-child):not(:last-child),
+.linked > button:not(:first-child):not(:last-child), .linked > combobox:not(:first-child):not(:last-child) > box > button { border-radius: 0; }
+.linked:not(.vertical) > entry:first-child:not(:last-child), .linked:not(.vertical) > spinbutton:first-child:not(:last-child),
+.linked:not(.vertical) > button:first-child:not(:last-child), .linked:not(.vertical) > combobox:first-child:not(:last-child) > box > button { border-radius: $r_s 0 0 $r_s; }
+.linked:not(.vertical) > entry:last-child:not(:first-child), .linked:not(.vertical) > spinbutton:last-child:not(:first-child),
+.linked:not(.vertical) > button:last-child:not(:first-child), .linked:not(.vertical) > combobox:last-child:not(:first-child) > box > button { border-radius: 0 $r_s $r_s 0; }
+.linked.vertical > entry:first-child:not(:last-child), .linked.vertical > spinbutton:first-child:not(:last-child),
+.linked.vertical > button:first-child:not(:last-child), .linked.vertical > combobox:first-child:not(:last-child) > box > button { border-radius: $r_s $r_s 0 0; }
+.linked.vertical > entry:last-child:not(:first-child), .linked.vertical > spinbutton:last-child:not(:first-child),
+.linked.vertical > button:last-child:not(:first-child), .linked.vertical > combobox:last-child:not(:first-child) > box > button { border-radius: 0 0 $r_s $r_s; }
+
+/* ---- links --------------------------------------------------------------------------------- */
+/* The accent made for text. Its fill is too dark to be read on a dark window. */
+*:link, button:link > label { color: @accent_color; }
+*:visited, button:visited > label { color: mix(@accent_color, @lg_fg, 0.35); }
+*:link:hover, *:visited:hover, button:link:hover > label, button:visited:hover > label { color: mix(@accent_color, @lg_fg, 0.2); }
+*:link:disabled, *:visited:disabled, button:link:disabled > label, button:visited:disabled > label { color: @lg_fg_faint; }
+/* On a coloured fill a link has the colour of the text around it. The line below it says what it is. */
+infobar *:link, infobar *:visited, *:selected *:link, *:selected *:visited,
+headerbar.selection-mode *:link, headerbar.selection-mode *:visited { color: inherit; }
 
 /* ---- header bar buttons: flat icons on one glass bar (same look as GTK 4) ---------------------- */
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
@@ -211,14 +269,21 @@ entry, spinbutton {
   border: none;
   background-color: @lg_glass;
   background-image: none;
-  color: @view_fg_color;
+  color: @lg_fg;
   box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px @lg_edge, 0 1px 0 0 @lg_rim;
 }
-entry:focus, spinbutton:focus-within {
+entry:focus, spinbutton:focus {
   background-color: @lg_glass_hi;
   box-shadow: inset 0 0 0 2px $ring;
 }
-entry selection, textview text selection { background-color: @lg_selection; }
+entry selection, spinbutton selection, textview text selection, label selection { background-color: @lg_selection; color: @lg_fg; }
+entry image, spinbutton image { color: @lg_fg_dim; }
+entry image:hover, spinbutton image:hover { color: @lg_fg; }
+entry progress, spinbutton progress { border-color: @accent_color; }
+entry.error, entry.error:focus, spinbutton.error, spinbutton.error:focus { box-shadow: inset 0 0 0 2px @error_color; }
+entry.warning, entry.warning:focus, spinbutton.warning, spinbutton.warning:focus { box-shadow: inset 0 0 0 2px @warning_color; }
+/* The field inside a spin button is a part of it, not a second box. */
+spinbutton entry, spinbutton entry:focus { background-color: transparent; box-shadow: none; padding: 0; }
 spinbutton button, spinbutton button:hover, spinbutton button:active, spinbutton button:disabled {
   border-radius: $r_s; box-shadow: none; background-image: none;
 }
@@ -253,15 +318,15 @@ check, radio {
   border-radius: $r_check;
   background-color: @lg_glass_hi; background-image: none; border: none; outline-offset: 2px;
   /* A clear 1 px ring, so an empty box reads on any backdrop (the same as GTK 4). */
-  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@window_fg_color, $check_line);
-  color: @window_fg_color;
+  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@lg_fg, $check_line);
+  color: @lg_fg;
   -gtk-icon-source: none; -gtk-icon-shadow: none; -gtk-icon-transform: none;
   transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
   animation: none;
 }
 radio { border-radius: 999px; }
 check:hover:not(:checked):not(:indeterminate), radio:hover:not(:checked):not(:indeterminate) {
-  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@window_fg_color, $check_line_hover), inset 0 0 0 9px @lg_hover;
+  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@lg_fg, $check_line_hover), inset 0 0 0 9px @lg_hover;
 }
 check:checked, radio:checked, check:indeterminate, radio:indeterminate {
   background-color: @accent_bg_color; color: @accent_fg_color;
@@ -274,7 +339,7 @@ check:indeterminate, radio:indeterminate { -gtk-icon-source: -gtk-recolor(url("r
 /* Switched off. GTK 3 fades whole widgets only, never a box inside one, so its parts are fainter. */
 check:disabled, radio:disabled {
   background-color: alpha(@lg_glass_hi, 0.5);
-  box-shadow: inset 0 0 0 1px alpha(@window_fg_color, $check_line_off);
+  box-shadow: inset 0 0 0 1px alpha(@lg_fg, $check_line_off);
 }
 check:checked:disabled, radio:checked:disabled, check:indeterminate:disabled, radio:indeterminate:disabled {
   background-color: alpha(@accent_bg_color, 0.5); background-image: none; box-shadow: none;
@@ -287,7 +352,7 @@ popover modelbutton check.left, popover modelbutton radio.left,
 menu menuitem check, menu menuitem radio { margin: 0 8px 0 0; }
 popover modelbutton check.right, popover modelbutton radio.right { margin: 0 0 0 8px; }
 treeview.view check, treeview.view radio { margin: 0; }
-treeview.view check:selected:not(:checked):not(:indeterminate), treeview.view radio:selected:not(:checked):not(:indeterminate) { color: @window_fg_color; }
+treeview.view check:selected:not(:checked):not(:indeterminate), treeview.view radio:selected:not(:checked):not(:indeterminate) { color: @lg_fg; }
 scale trough, progressbar trough, levelbar trough {
   border-radius: 999px; border: none; background-image: none;
   background-color: @lg_glass_hi;
@@ -303,6 +368,10 @@ scale highlight, progressbar progress, levelbar block.filled {
   background-image: none;
   box-shadow: none;
 }
+scale fill { border: none; background-color: @lg_glass_hi; background-image: none; }
+progressbar { color: @lg_fg_dim; }
+levelbar block { border-color: transparent; }
+levelbar block.empty { border-color: @lg_edge; }
 scale slider {
   min-width: 18px; min-height: 18px; margin: -7px;
   border-radius: 999px; border: none;
@@ -311,13 +380,19 @@ scale slider {
   box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* Switched off: these fade as a whole, as they do in GTK 4. */
+switch:disabled, scale:disabled, progressbar:disabled, levelbar:disabled, entry:disabled, spinbutton:disabled { opacity: 0.5; }
+spinbutton:disabled button:disabled { color: inherit; }
+
 /* ---- popovers and menus ----------------------------------------------------------------------------------- */
+/* A popover has 12 px of room around it, for its arrow. A longer shadow ended in a straight line there:
+   a grey box around every menu. */
 popover.background, popover {
   border-radius: $pop_m;
   border: none;
   background-color: @popover_bg_color;
   color: @popover_fg_color;
-  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 0 0 1px rgba(0, 0, 0, 0.30), 0 12px 32px 0 @lg_deep_shadow;
+  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 0 0 1px rgba(0, 0, 0, 0.30), 0 3px 8px 0 @lg_deep_shadow;
 }
 popover.background > box, popover > box { background-color: transparent; }
 popover modelbutton { border-radius: $pop_xs; }
@@ -328,11 +403,46 @@ menu, .menu, .context-menu {
   padding: 6px;
   background-color: @popover_bg_color;
   color: @popover_fg_color;
-  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 12px 32px 0 @lg_deep_shadow;
+  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge;
 }
-menu menuitem, .menu menuitem { border-radius: $pop_xs; padding: 6px 10px; }
+/* A menu and a tooltip lie in a window of their own, which draws their shadow: around their corners, not
+   those of an app's window, and all of it, for a shadow of the menu itself ends at the edge of that
+   window and left a darker square in each corner. (GTK gives everything in a tooltip some room, the
+   shadow too, which then lay around it like a second, larger box.) */
+.background.csd.popup > decoration, .background.csd.popup:backdrop > decoration {
+  border-radius: $pop_m; margin: 0; padding: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.30), 0 12px 32px 0 @lg_deep_shadow;
+}
+tooltip.background.csd:not(.popup) { border-radius: $r_xs; }
+tooltip.background.csd > decoration, tooltip.background.csd:backdrop > decoration {
+  border-radius: $r_xs; margin: 0; padding: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.30), 0 6px 18px 0 @lg_deep_shadow;
+}
+/* gedit lays its search bar over the text, in the colour of a window: the text showed through. */
+.gedit-search-slider {
+  background-color: @popover_bg_color; background-image: none; color: @popover_fg_color;
+  border: 1px solid @lg_divider; border-top: none; border-radius: 0 0 $r_m $r_m; padding: 6px; box-shadow: none;
+}
+/* What a field offers while you type, and the search in a list: small windows over the app that GTK
+   gives no name, only a frame. It is solid, or the app's own text shows through the words in it. */
+window.background:not(.csd) > frame {
+  border-radius: $r_xs;
+  background-color: @popover_bg_color;
+  color: @popover_fg_color;
+}
+window.background:not(.csd) > frame > border { border: 1px solid @lg_divider; border-radius: $r_xs; }
+window.background:not(.csd) > frame > box.vertical > scrolledwindow { border: none; background-color: transparent; }
+window.background:not(.csd) > frame > box.vertical treeview.view:not(:selected) { background-color: transparent; color: @popover_fg_color; }
+window.background:not(.csd) > frame > box.vertical treeview.view:selected { border-radius: $r_xs; }
+/* No fill of their own: GIMP gives each one a grey tile, and round tiles close together look like beads. */
+menu menuitem, .menu menuitem { background-color: transparent; border-radius: $pop_xs; padding: 6px 10px; }
 menu menuitem:hover, .menu menuitem:hover { background-color: @lg_glass_hi; color: @popover_fg_color; }
 menu separator, .menu separator { background-color: @lg_divider; }
+/* The strips to scroll a menu that is taller than the screen. */
+menu > arrow, .menu > arrow { background-color: @popover_bg_color; border-color: @lg_divider; color: @popover_fg_color; }
+/* GTK fills the menu bar of a window behind others. */
+menubar, .menubar { background-color: transparent; }
+menubar > menuitem:hover, .menubar > menuitem:hover { background-color: @lg_hover; color: @lg_fg; border-radius: $pop_xs; box-shadow: none; }
 .csd menu, .csd .menu { border-radius: $pop_m; }
 
 /* ---- dialogs, tooltips, notifications ------------------------------------------------------------------------- */
@@ -343,25 +453,37 @@ messagedialog.csd .dialog-action-area.linked:not(.vertical) > button { border-ra
 /* GTK 3 never cuts what lies in a window to its round corners. The extension does it (corners.js),
    but the file dialog is right without it too: its panes paint nothing, the solid dialog shows. */
 dialog filechooser, dialog filechooser placessidebar, dialog filechooser scrolledwindow, dialog filechooser .view { background-color: transparent; }
+filechooser #pathbarbox, filechooser .dialog-action-box { border-color: @lg_divider; }
 tooltip, tooltip.background {
   border-radius: $r_xs;
   border: none;
   background-color: @lg_tooltip;
   color: @lg_tooltip_fg;
-  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 6px 18px 0 @lg_deep_shadow;
+  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge;
 }
 tooltip * { color: @lg_tooltip_fg; }
-.app-notification, .osd { background-color: @lg_tooltip; color: @lg_tooltip_fg; box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 10px 28px 0 @lg_deep_shadow; border: none; }
+.app-notification, .osd {
+  background-color: @lg_tooltip; color: @lg_tooltip_fg; text-shadow: none; -gtk-icon-shadow: none;
+  box-shadow: inset 0 1px 0 @lg_rim, inset 0 0 0 1px @lg_edge, 0 10px 28px 0 @lg_deep_shadow; border: none;
+}
+.app-notification { border-radius: $r_s; }
 .osd { background-color: @lg_osd; }
-infobar > revealer > box, infobar { background-color: alpha(@accent_bg_color, 0.55); border: none; }
+/* One fill, on the inner box: laid on twice, it was too strong for its text. */
+infobar { background-color: transparent; border: none; }
+infobar > revealer > box { background-color: alpha(@accent_bg_color, 0.55); border: none; }
+infobar label { color: @lg_fg; }
+infobar button label { color: inherit; }
 
 /* ---- tabs ------------------------------------------------------------------------------------------------------------ */
 notebook > header { background-color: transparent; box-shadow: inset 0 -1px 0 @lg_divider; border: none; }
 notebook > header > tabs > tab { border-radius: $r_s $r_s 0 0; border: none; background-image: none; }
-notebook > header > tabs > tab { color: @theme_fg_color; }
+notebook > header > tabs > tab { color: @lg_fg; }
 notebook > header > tabs > tab:hover { background-color: @lg_hover; }
+notebook > header > tabs > arrow { background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; color: @lg_fg_dim; }
+notebook > header > tabs > arrow:hover { color: @lg_fg; }
+notebook > header > tabs > arrow:disabled { color: @lg_fg_faint; }
 /* The open tab: full-strength text and an accent line, so it reads in light and dark alike. */
-notebook > header > tabs > tab:checked { color: @theme_fg_color; background-color: @lg_glass_hi; box-shadow: ${tile_lead}inset 0 -2px 0 @lg_accent; }
+notebook > header > tabs > tab:checked { color: @lg_fg; background-color: @lg_glass_hi; box-shadow: ${tile_lead}inset 0 -2px 0 @lg_accent; }
 /* Tabs on the other sides round toward the page they open, with the accent line on that side. */
 notebook > header.bottom { box-shadow: inset 0 1px 0 @lg_divider; }
 notebook > header.left { box-shadow: inset -1px 0 0 @lg_divider; }
@@ -373,10 +495,29 @@ notebook > header.bottom > tabs > tab:checked { box-shadow: ${tile_lead}inset 0 
 notebook > header.left > tabs > tab:checked { box-shadow: ${tile_lead}inset -2px 0 0 @lg_accent; }
 notebook > header.right > tabs > tab:checked { box-shadow: ${tile_lead}inset 2px 0 0 @lg_accent; }
 notebook > stack { background-color: @view_bg_color; }
+/* The pages of an assistant are a notebook without tabs. */
+assistant notebook > stack { background-color: transparent; }
 stackswitcher button { border-radius: $r_s; }
 
 /* ---- Nautilus-like file managers, path bars, scrollbars ----------------------------------------------------------------------- */
 .path-bar button, pathbar button { border-radius: $r_s; }
+/* The strip a scroll bar runs in stays clear, or there is a light one beside every dark list. */
+scrollbar, scrolledwindow junction { background-color: transparent; border-color: transparent; border-image: none; }
 scrollbar slider { border-radius: 999px; background-color: @lg_fg_faint; border: none; min-width: 6px; min-height: 6px; }
 scrollbar.overlay-indicator:not(.hovering) slider { background-color: @lg_fg_dim; }
 scrollbar trough { background-color: transparent; border: none; }
+
+/* ---- calendars, keys, colours ------------------------------------------------------------------------------------------------- */
+calendar { color: @lg_fg; border-color: @lg_edge; border-radius: $r_s; }
+calendar.header { border-color: @lg_divider; }
+calendar.button, calendar.highlight { color: @lg_fg_dim; }
+calendar.button:hover { color: @lg_fg; }
+calendar:indeterminate, calendar.button:disabled { color: @lg_fg_faint; }
+calendar:selected { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: $r_xs; }
+.keycap { background-color: @lg_glass_hi; color: @lg_fg; border-color: @lg_edge; box-shadow: inset 0 -2px 0 @lg_divider; }
+colorswatch overlay { border-color: rgba(0, 0, 0, 0.3); }
+button.color colorswatch:only-child { box-shadow: none; }
+colorswatch#add-color-button overlay {
+  background-color: @lg_glass_hi; background-image: none; border-color: transparent; box-shadow: none;
+  color: @lg_fg; text-shadow: none; -gtk-icon-shadow: none;
+}

@@ -5920,59 +5920,59 @@ msgstr "Les styles de pointeur ne sont pas installés avec cette copie"
 msgid "The pointer style you picked is not installed, so your own pointer stays. Reinstall Fedora Glass to get it back."
 msgstr "Le style de pointeur choisi n’est pas installé : votre propre pointeur reste donc en place. Réinstallez Fedora Glass pour le retrouver."
 
-#: fedoraglass/targets/gtk.py:157
-msgid "Older apps (GTK 3)"
-msgstr "Applications plus anciennes (GTK 3)"
-
-#: fedoraglass/targets/gtk.py:158
-msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the light or dark style in use when you press Apply."
-msgstr "Du verre pour les anciennes applications GTK 3, par-dessus votre thème GTK 3. Elles reçoivent le style clair ou sombre en cours quand vous cliquez sur Appliquer."
-
-#: fedoraglass/targets/gtk.py:160
-msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
-msgstr "Ajoute un fichier de style Fedora Glass pour les anciennes applications GTK 3. Votre thème GTK 3 est conservé, sauf si adw-gtk3 est installé : sa version claire ou sombre est alors choisie."
-
-#: fedoraglass/targets/gtk.py:168
-msgid "On your current GTK 3 theme"
-msgstr "Sur votre thème GTK 3 actuel"
-
-#: fedoraglass/targets/gtk.py:169
-msgid "adw-gtk3 found in {folder}"
-msgstr "adw-gtk3 trouvé dans {folder}"
-
-#: fedoraglass/targets/gtk.py:17
+#: fedoraglass/targets/gtk.py:20
 msgid "Some GTK 3 details need adw-gtk3: {how}"
 msgstr "Certains détails GTK 3 nécessitent adw-gtk3 : {how}"
 
-#: fedoraglass/targets/gtk.py:18
+#: fedoraglass/targets/gtk.py:21
 msgid "Some GTK 3 details need the adw-gtk3 theme (github.com/lassekongo83/adw-gtk3)"
 msgstr "Certains détails GTK 3 nécessitent le thème adw-gtk3 (github.com/lassekongo83/adw-gtk3)"
 
-#: fedoraglass/targets/gtk.py:208
+#: fedoraglass/targets/gtk.py:216
+msgid "Older apps (GTK 3)"
+msgstr "Applications plus anciennes (GTK 3)"
+
+#: fedoraglass/targets/gtk.py:217
+msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the light or dark style in use when you press Apply."
+msgstr "Du verre pour les anciennes applications GTK 3, par-dessus votre thème GTK 3. Elles reçoivent le style clair ou sombre en cours quand vous cliquez sur Appliquer."
+
+#: fedoraglass/targets/gtk.py:219
+msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
+msgstr "Ajoute un fichier de style Fedora Glass pour les anciennes applications GTK 3. Votre thème GTK 3 est conservé, sauf si adw-gtk3 est installé : sa version claire ou sombre est alors choisie."
+
+#: fedoraglass/targets/gtk.py:227
+msgid "On your current GTK 3 theme"
+msgstr "Sur votre thème GTK 3 actuel"
+
+#: fedoraglass/targets/gtk.py:228
+msgid "adw-gtk3 found in {folder}"
+msgstr "adw-gtk3 trouvé dans {folder}"
+
+#: fedoraglass/targets/gtk.py:267
 msgid "Flatpak apps"
 msgstr "Applications Flatpak"
 
-#: fedoraglass/targets/gtk.py:209
+#: fedoraglass/targets/gtk.py:268
 msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
 msgstr "Permet aux applications GTK en bac à sable de lire les fichiers de style GTK 3 et 4 de Fedora Glass."
 
-#: fedoraglass/targets/gtk.py:210
+#: fedoraglass/targets/gtk.py:269
 msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
 msgstr "Permet aux applications Flatpak de lire les fichiers de style Fedora Glass, pour qu’elles aient la même apparence. Elles peuvent les lire, pas les modifier."
 
-#: fedoraglass/targets/gtk.py:213
-msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
-msgstr "Les applications Flatpak GTK 3 ont aussi besoin de l’environnement du thème adw-gtk3 depuis Flathub : flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
-
-#: fedoraglass/targets/gtk.py:24
+#: fedoraglass/targets/gtk.py:27
 msgid "GNOME apps (GTK 4)"
 msgstr "Applications GNOME (GTK 4)"
 
-#: fedoraglass/targets/gtk.py:25
+#: fedoraglass/targets/gtk.py:272
+msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
+msgstr "Les applications Flatpak GTK 3 ont aussi besoin de l’environnement du thème adw-gtk3 depuis Flathub : flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
+
+#: fedoraglass/targets/gtk.py:28
 msgid "Glass windows, header bars, sidebars, menus and controls in Files, Settings and other GTK 4 apps. They follow GNOME's light and dark style."
 msgstr "Du verre pour les fenêtres, barres d’en-tête, barres latérales, menus et contrôles de Fichiers, Paramètres et des autres applications GTK 4. Elles suivent le style clair ou sombre de GNOME."
 
-#: fedoraglass/targets/gtk.py:27
+#: fedoraglass/targets/gtk.py:30
 msgid "Adds a Fedora Glass style file that GTK 4 apps, such as Files and Settings, read when they open."
 msgstr "Ajoute un fichier de style Fedora Glass que les applications GTK 4, comme Fichiers et Paramètres, lisent à leur ouverture."
 

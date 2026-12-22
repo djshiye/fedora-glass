@@ -161,7 +161,7 @@ def test_app_windows_draw_the_same_check_box(dark):
     assert f"inset 0 0 0 1px alpha(currentColor, {CHECK_LINE})" in gtk4.render(t)
     old = gtk3.render(t)
     for part in (CHECK_LINE, CHECK_LINE_HOVER):
-        assert f"inset 0 0 0 1px alpha(@window_fg_color, {part})" in old
+        assert f"inset 0 0 0 1px alpha(@lg_fg, {part})" in old
     qt = kvantum.build_svg(t)
     for box in ("checkbox-normal", "radio-normal"):
         drawn = re.search(rf'id="{box}".*?stroke="([^"]+)" stroke-opacity="([^"]+)"', qt, re.S)

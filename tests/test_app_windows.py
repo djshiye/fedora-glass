@@ -80,12 +80,15 @@ GEDIT = ("org.gnome.gedit.preferences.editor", None)
 @pytest.mark.parametrize("theme,desktop_dark,key,value", [
     ("Orchis-Dark", False, "style-scheme-for-light-theme-variant", "'solarized-dark'"),
     ("Orchis-Dark", True, "style-scheme-for-light-theme-variant", "'solarized-dark'"),
-    ("Adwaita", True, "style-scheme-for-dark-theme-variant", "'tango'"),
+    ("Paper", True, "style-scheme-for-dark-theme-variant", "'tango'"),      # a light theme on a dark desktop
 ])
 def test_gedit_scheme_follows_the_kept_gtk3_theme(fake_env, theme, desktop_dark, key, value):
     """gedit picks its scheme by the desktop's light/dark, but draws with the GTK 3 theme.
     Orchis-Dark on a light desktop gave Tango: a white gutter with white numbers and dark
     syntax colours on dark glass."""
+    if theme == "Paper":
+        (d := fake_env.home / ".themes/Paper/gtk-3.0").mkdir(parents=True)
+        (d / "gtk.css").write_text("@define-color theme_bg_color #fafafa;")
     fake_env.gs[("org.gnome.desktop.interface", None)]["gtk-theme"] = f"'{theme}'"
     fake_env.gs[GEDIT] = {"style-scheme-for-dark-theme-variant": "'solarized-dark'",
                           "style-scheme-for-light-theme-variant": "'tango'"}
@@ -104,10 +107,15 @@ def test_gedit_left_alone_when_absent_or_already_matching(fake_env):
     assert not [a for a in tg.Gtk3().plan(ctx_for(fake_env, dark=False)) if isinstance(a, GSet)]
 
 
-def test_gedit_put_back_when_the_theme_darkness_is_unknown(fake_env):
-    fake_env.gs[("org.gnome.desktop.interface", None)]["gtk-theme"] = "'Unknown'"
+@pytest.mark.parametrize("theme", ("Unknown", "Adwaita"))
+def test_gedit_put_back_when_the_theme_follows_the_desktop_or_is_unknown(fake_env, theme):
+    fake_env.gs[("org.gnome.desktop.interface", None)]["gtk-theme"] = f"'{theme}'"
+    assert not [a for a in tg.Gtk3().plan(ctx_for(fake_env, dark=False)) if isinstance(a, GReset)], "no gedit"
+    fake_env.gs[GEDIT] = {"style-scheme-for-dark-theme-variant": "'cobalt'",
+                          "style-scheme-for-light-theme-variant": "'cobalt'"}
     acts = tg.Gtk3().plan(ctx_for(fake_env, dark=False))
     assert {a.key for a in acts if isinstance(a, GReset)} == set(tg._GEDIT_KEYS.values())
+    assert not [a for a in acts if isinstance(a, GSet)]
 
 
 @pytest.mark.parametrize("dark", (True, False))

@@ -11,6 +11,7 @@ from fedoraglass.engine import Engine
 from fedoraglass.render import apps as ra
 from fedoraglass.settings import Settings
 from fedoraglass.targets import apps as ta
+from tests.gtk3sheet import LIGHT_HALF, written_out
 
 
 # ---- Restore gives back a theme of the person's that only carries our name ------------------
@@ -101,7 +102,7 @@ _DARK_KEY, _LIGHT_KEY = "style-scheme-for-dark-theme-variant", "style-scheme-for
 
 
 @pytest.mark.parametrize("desktop_dark, before, after, want", [
-    (True, "Orchis-Dark", "Adwaita", "'tango'"),            # dark desktop, dark theme -> light theme
+    (True, "Orchis-Dark", "Paper", "'tango'"),              # dark desktop, dark theme -> light theme
     (False, "Adwaita", "Orchis-Dark", "'solarized-dark'"),  # light desktop, light theme -> dark theme
 ])
 def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_dark, before, after, want):
@@ -112,6 +113,8 @@ def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_d
     from fedoraglass.targets.gtk import Gtk3, find_adw_gtk3
     if find_adw_gtk3(fake_env) is not None:
         pytest.skip("adw-gtk3 is installed here: the theme is not kept")
+    (paper := fake_env.home / ".themes/Paper/gtk-3.0").mkdir(parents=True)
+    (paper / "gtk.css").write_text("@define-color theme_bg_color #fafafa;")
     iface = fake_env.gs[("org.gnome.desktop.interface", None)]
     iface["color-scheme"] = "'prefer-dark'" if desktop_dark else "'default'"
     fake_env.gs[GEDIT] = {_DARK_KEY: "'solarized-dark'", _LIGHT_KEY: "'tango'"}
@@ -193,7 +196,7 @@ def test_a_gtk3_theme_picked_after_apply_gets_a_sheet_of_its_darkness_at_a_switc
     (fake_env.data / "themes/adw-gtk3/gtk-3.0").mkdir(parents=True)
     mine = fake_env.home / ".themes/Mine/gtk-3.0"
     mine.mkdir(parents=True)
-    (mine / "gtk.css").write_text("@define-color window_bg_color #fafafa;\n")
+    (mine / "gtk.css").write_text("@define-color window_bg_color #fafafa;\n@define-color theme_text_color #222;\n")
     start = "'prefer-dark'" if to == "'default'" else "'default'"
     fake_env.gs[iface]["color-scheme"] = start
     eng = Engine(fake_env, [tg.Gtk3()])
@@ -207,8 +210,11 @@ def test_a_gtk3_theme_picked_after_apply_gets_a_sheet_of_its_darkness_at_a_switc
     assert ctx.tokens.dark != want_dark
     sheet = (fake_env.config / "gtk-3.0/gtk.css").read_text()
     t = ctx.dark if want_dark else ctx.light
-    assert sheet.startswith(gtk3.render(t, t.dark and not ctx.tokens.dark))
+    want = gtk3.render(t, not ctx.tokens.dark) if want_dark else gtk3.render(t, half_with=t)
+    assert written_out(sheet, LIGHT_HALF).startswith(want)
     # Their own Apply still sets adw-gtk3 again, with the desktop's sheet.
     eng.apply(Settings())
     assert fake_env.gs[iface]["gtk-theme"] == ("'adw-gtk3'" if to == "'default'" else "'adw-gtk3-dark'")
-    assert (fake_env.config / "gtk-3.0/gtk.css").read_text().startswith(gtk3.render(ctx.tokens, False))
+    sheet = (fake_env.config / "gtk-3.0/gtk.css").read_text()
+    want = gtk3.render(ctx.tokens, half_with=None if ctx.tokens.dark else ctx.tokens)
+    assert written_out(sheet, LIGHT_HALF).startswith(want)
