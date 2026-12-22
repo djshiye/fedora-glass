@@ -191,16 +191,21 @@ vec3 caustic(vec3 c, vec2 n, vec2 L, float x, vec2 h) {
     // A thin bar is nearly all edge, so it eases less.
     lin = mix(vec3(Y), lin, 1.0 - 0.25 * mix(0.6, 1.0, wide) * facing * gather);
     float Ls = 116.0 * pow(Y, 1.0 / 3.0) - 16.0;
-    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
-    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
     // Brighter in the backdrop's own hue, as far as its fullest channel allows;
     // past that a little of the light comes in whiter on soft colours only, so a
     // vivid colour never turns pale or dusty: there the lift stays short instead.
     float mc = max(lin.r, max(lin.g, lin.b));
+    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
+    // Short all along: light glass is near white already, and cut off at the top the light
+    // was full 2 px in from where it starts, a paler band with a hard line inside the edge.
+    float most = min(Y / max(mc, 1e-6), 1.0);
+    most += (1.0 - most) * 0.08 * soft * soft;
+    dL *= clamp((116.0 * pow(most, 1.0 / 3.0) - 16.0 - Ls) / 15.0, 0.0, 1.0);
+    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
+    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
     vec3 up = lin * min(Yn / Y, 1.0 / max(mc, 1e-6));
     float left = Yn - dot(up, vec3(0.2126, 0.7152, 0.0722));
     float room = dot(vec3(1.0) - up, vec3(0.2126, 0.7152, 0.0722));
-    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
     up += (vec3(1.0) - up) * clamp(left / max(room, 1e-4), 0.0, 0.08 * soft * soft);
     return pow(up, vec3(1.0 / 2.2));
 }
@@ -319,22 +324,45 @@ vec4 env(vec2 p) {
          + at(p + vec2(0.0, sp)) + at(p - vec2(0.0, sp))) * 0.15;
 }
 
-// The content's light: each coloured icon lights the glass around it, and light
-// caught inside the glass comes out at the nearest edge, mirrored there. Only
-// colour bleeds (white and grey cast nothing, or the glass turns milky); the
-// surface's light also leaves at the very edge as a faint one px hairline.
-vec3 glow(vec2 px, vec2 n, float inside, float bev, float F, float crest) {
+// A faint one px hairline in the surface's own colour, where its light leaves at the very edge.
+vec3 hairline(vec2 px, float inside) {
     vec4 g = texture(content, px / size);
-    vec3 c = (g.rgb - vec3(min(g.r, min(g.g, g.b)))) * 2.86;
-    if (inside < bev + 4.0) {
-        vec4 m = texture(content, (px - n * (2.0 * inside + 6.0)) / size);
-        vec3 mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
-        c += mc * (0.25 + 0.75 * F) * max(crest, 1.0 - inside / max(bev, 1.0)) * 1.2;
-    }
     float hair = smoothstep(2.2, 0.9, inside) * smoothstep(0.0, 0.6, inside);
     float gm = max(g.r, max(g.g, g.b));
-    vec3 tone = mix(vec3(1.0), g.rgb / max(gm, 1e-3), 0.5 * step(0.01, gm));
-    return vec3(1.0) - exp(-c * bleed * 2.6) + tone * hair * 0.065;
+    return mix(vec3(1.0), g.rgb / max(gm, 1e-3), 0.5 * step(0.01, gm)) * hair * 0.065;
+}
+
+// The light a place in the blurred content gives: its colour without its grey, as glass.js
+// lightOf() (white and grey text and icons cast nothing, or the glass would turn milky).
+vec3 lightOf(vec2 px) {
+    vec3 t = texture(content, px / size).rgb;
+    return max(t - vec3(min(t.r, min(t.g, t.b)) + 1.0 / 255.0), 0.0);
+}
+
+// The light that app icons cast into the glass around them, as glass.js draws it: it scatters
+// round each icon, and what is caught inside the glass comes out at the outer 18 px of the
+// nearest edge, mirrored there (half as much as on the desktop: Qt's blur has a sharper middle,
+// and the mirrored icon would show as a second spot). In dark glass the light adds up; light
+// glass is near white already, so there it tints the milk. On the desktop the theme's veil lies
+// over it, here the pane has its veil already: `through` is what the veil lets by.
+// Premultiplied. k: preview px per desktop px.
+vec4 glow(vec2 px, vec2 n, float inside, float bev, float F, float k) {
+    vec3 c = vec3(0.0);
+    if (bleed > OFF) {
+        float outer = max(min(bev, 18.0 * k), 1.0);
+        float xo = clamp(1.0 - inside / outer, 0.0, 1.0);
+        c = lightOf(px) * 2.6;
+        if (xo > 0.0)
+            c += lightOf(px - n * (2.0 * inside + 6.0 * k)) * 0.8
+                * (0.25 + 0.75 * F) * max(4.0 * xo * (1.0 - xo), xo) * 1.2;
+    }
+    float through = 1.0 - tint.a;
+    if (lift > OFF || dot(tint.rgb, vec3(0.2126, 0.7152, 0.0722)) > 0.5 * tint.a) {
+        float m = max(c.r, max(c.g, c.b));
+        float a = (1.0 - exp(-m * bleed * 4.6)) * 0.42;
+        return vec4((tint.rgb + through * c / max(m, 1e-3)) * a, a);
+    }
+    return vec4((vec3(1.0) - exp(-c * bleed * 4.6) + hairline(px, inside)) * through, 0.0);
 }
 
 // Pressed, the glass gives under the finger, as in glass.js touch() and dent():
@@ -614,8 +642,7 @@ void main() {
     float crest = 4.0 * x * (1.0 - x);
 
     if (mode > 2.5) {
-        vec3 b = glow(px0, n, inside, bev, F, crest);
-        fragColor = vec4(b, 0.0) * cov * qt_Opacity;     // added light: nothing under it dims
+        fragColor = glow(px0, n, inside, bev, F, k) * cov * qt_Opacity;
         return;
     }
 
@@ -847,8 +874,8 @@ void main() {
     vec3 lc = mix(le, vec3(1.0), 0.8);
     vec3 shine = mix(le, vec3(1.0), 0.85);
     if (mode > 1.5) {
-        // Over the content: the reflection and the line blend in, the bleed adds light.
-        vec3 b = glow(px0, n, inside, bev, F, crest);
+        // Over the content: the reflection and the line blend in, the hairline adds light.
+        vec3 b = hairline(px0, inside);
         vec3 c2 = min(seen * a, vec3(1.0));
         float a2 = a + (1.0 - a) * ln;
         c2 = c2 * (1.0 - ln) + lc * ln;

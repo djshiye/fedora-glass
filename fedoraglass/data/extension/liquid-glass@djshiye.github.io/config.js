@@ -22,7 +22,7 @@ export const DEFAULTS = Object.freeze({
     // solidColor instead (windows.js).
     windows: {enabled: true, behind: 'windows', radius: 12, skip: [], solid: [], solidColor: '#242424',
         look: {refraction: 14, bend: 16, dispersion: 0.2, depth: 0.1, highlight: 0.45, bleed: 0, blur: 30}},
-    overview: {enabled: true, blur: 40, brightness: 0.7},
+    overview: {enabled: true, blur: 40, brightness: 0.7, floor: 0, ceiling: 0},
     desktop: {startOnDesktop: false, overviewOff: false, altTabApps: false},
     // The glass lock screen: frost, darkening and tint of the sheet, the password card,
     // GNOME's clock look and place, and how the sheet slides away on unlock.
@@ -79,6 +79,9 @@ function cleanSurface(raw, def) {
         out.blur = num(raw.blur, def.blur, 0, 100);
     if ('brightness' in def)
         out.brightness = num(raw.brightness, def.brightness, 0, 1);
+    // The overview's limits (backdrop.js), linear Y: 0 = none.
+    for (const k of ['floor', 'ceiling'].filter(l => l in def))
+        out[k] = num(raw[k], def[k], 0, 0.95);
     if ('look' in def && raw.look && typeof raw.look === 'object')
         out.look = {...def.look, ...raw.look};
     return out;

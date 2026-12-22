@@ -53,9 +53,11 @@ export class Follower {
      * plainParent: the anchor's parent is never moved, scaled or turned (the window group),
      * so a place in it is the stage place less its own. The window group cannot map stage
      * points into itself (transform_stage_point fails there), which left the glass hidden.
+     * still: it appears as it is, without the springs that open a menu.
      */
-    constructor(target, anchor, settings, onGone, {onlyBehind = false, sources = null, glow = null, plainParent = false} = {}) {
+    constructor(target, anchor, settings, onGone, {onlyBehind = false, sources = null, glow = null, plainParent = false, still = false} = {}) {
         this.target = target;
+        this._still = still;
         this._plainParent = plainParent;
         this._onlyBehind = onlyBehind;
         this._sources = sources;
@@ -292,7 +294,7 @@ export class Follower {
         // A menu that is appearing starts condensing now, so that its first frame
         // already has the starting size.
         const appearing = !pane.visible;
-        if (appearing)
+        if (appearing && !this._still)
             motion.current?.opened(this);
         const [sx, sy] = target.get_transformed_position();
         // Size from the allocation, which is what is painted: width/height (and so

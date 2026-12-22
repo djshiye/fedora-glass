@@ -138,7 +138,7 @@ SettingsPage {
                         value: Backend.bleed
                         defaultValue: Backend.defaults.bleed
                         onMoved: (v) => Backend.bleed = v
-                        tip: qsTr("How much the colours of icons and text light up the glass around them, like light spreading inside real glass. Left keeps the glass neutral; right gives them a coloured glow.")
+                        tip: qsTr("How much the colours of app icons light up the glass around them, like light spreading inside real glass. Left keeps the glass neutral; right gives them a coloured glow.")
                     }
                     LabeledSlider {
                         objectName: "lightFollowsPointer"

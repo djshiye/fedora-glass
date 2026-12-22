@@ -228,7 +228,7 @@ check, radio {
   border-radius: $r_check;
   background-color: @lg_glass_hi; background-image: none; border: none; outline-offset: 2px;
   /* A clear 1 px ring, so an empty box reads on any backdrop (the same as GTK 4). */
-  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@window_fg_color, 0.34);
+  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@window_fg_color, $check_line);
   color: @window_fg_color;
   -gtk-icon-source: none; -gtk-icon-shadow: none; -gtk-icon-transform: none;
   transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
@@ -236,7 +236,7 @@ check, radio {
 }
 radio { border-radius: 999px; }
 check:hover:not(:checked):not(:indeterminate), radio:hover:not(:checked):not(:indeterminate) {
-  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@window_fg_color, 0.5), inset 0 0 0 9px @lg_hover;
+  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px alpha(@window_fg_color, $check_line_hover), inset 0 0 0 9px @lg_hover;
 }
 check:checked, radio:checked, check:indeterminate, radio:indeterminate {
   background-color: @accent_bg_color; color: @accent_fg_color;

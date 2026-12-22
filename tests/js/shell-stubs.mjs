@@ -35,7 +35,7 @@ const STUBS = {
         Event: {add_filter: (_stage, fn) => globalThis.fake.filters.add(fn),
             remove_filter: id => globalThis.fake.filters.remove(id)},
         ActorBox: class { constructor(b) { Object.assign(this, b); } },
-        Actor: globalThis.fake?.Actor ?? class {}, ShaderEffect: class {},
+        Actor: globalThis.fake?.Actor ?? class {}, ShaderEffect: globalThis.fake?.ShaderEffect ?? class {},
         BindCoordinate: {X: 0, Y: 1, WIDTH: 2, HEIGHT: 3, ALL: 4}, RotateAxis: {Z_AXIS: 2},
         Clone: globalThis.fake?.Clone ?? globalThis.fake?.Actor ?? class {}, Effect: class {},
         Timeline: globalThis.fake?.Timeline ?? class {}, PropertyTransition: globalThis.fake?.PropertyTransition ?? class {},
@@ -44,6 +44,8 @@ const STUBS = {
         AppSystem: {get_default: () => globalThis.fake.appSystem},
         AppState: {STOPPED: 0, STARTING: 1, RUNNING: 2},
         WindowTracker: {get_default: () => globalThis.fake.windowTracker},
+        BlurMode: {ACTOR: 0, BACKGROUND: 1},
+        BlurEffect: class { constructor(p) { Object.assign(this, p); } },
     };`,
     'gi/GObject': `export default {
         registerClass: (...a) => a[a.length - 1],

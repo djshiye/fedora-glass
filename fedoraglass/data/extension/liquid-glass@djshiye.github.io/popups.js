@@ -32,6 +32,16 @@ export function partOf(bp) {
     return 'quicksettings';      // app menus and the rest look like quick settings
 }
 
+// Alt+Tab with app icons: the menus' glass, lit by the icons as the taskbar's is
+// (render/glass.py ICON_PARTS). They are three times as big, so the same light is stronger.
+const SWITCHER = 'switcher';
+const SWITCHER_GLOW = 0.35;
+
+/** Whether a switcher shows the icons of apps, not pictures of windows, keyboards or places. */
+export function showsApps(list) {
+    return Array.isArray(list?.icons?.[0]?.cachedWindows);
+}
+
 /**
  * Quick Settings places its toggle menus (Wired, Wi-Fi, ...) in an overlay beside the
  * box pointer, offset by where its grid is inside the box pointer. GNOME measures
@@ -211,6 +221,13 @@ export class Popups {
         const shotPanel = Main.screenshotUI?._panel;
         if (shotPanel?.get_parent?.())
             this._follow(shotPanel, shotPanel.get_parent(), 'quicksettings');
+        // The list of words for typing Japanese, Chinese or Korean: GNOME 51 has moved it out of
+        // the UI group, to the on-screen keyboard.
+        const typing = global.compositor.get_input_panel_group?.();
+        if (typing) {
+            this._signals.on(typing, 'child-added', (_g, c) => this._soon(c, () => this._words(c)));
+            typing.get_children().forEach(c => this._words(c));
+        }
         // Banners come and go inside the message tray.
         const tray = Main.messageTray, bin = tray?._bannerBin;
         if (bin) {
@@ -256,6 +273,8 @@ export class Popups {
             }
             return;
         }
+        if (this._words(child))
+            return;
         // Menus: a BoxPointer, or one wrapped in a widget (quick settings).
         const bp = child instanceof BoxPointer ? child
             : child.get_children?.().find(c => c instanceof BoxPointer) ?? null;
@@ -281,9 +300,18 @@ export class Popups {
         }
         // Alt+Tab and friends.
         if (child._switcherList) {
-            this._follow(child._switcherList, child, 'quicksettings');
+            this._follow(child._switcherList, child, showsApps(child._switcherList) ? SWITCHER : 'quicksettings');
             this._watchSwitcher(child);
         }
+    }
+
+    // The list of words for typing Japanese, Chinese or Korean. It comes and goes with every word,
+    // right at the text, so it is simply there: it does not grow and nothing springs.
+    _words(child) {
+        if (!(child instanceof BoxPointer) || !child.has_style_class_name?.('candidate-popup-boxpointer'))
+            return false;
+        this._follow(child.bin?.get_child?.(), child, 'quicksettings', null, {still: true, plainParent: true});
+        return true;
     }
 
     // A Shell dialog: the glass sits over its dimmed backdrop and under its box.
@@ -299,23 +327,26 @@ export class Popups {
     }
 
     // Alt+Tab shows an app's windows in a second list under the first one, made only
-    // when that app is picked: glass for it too.
+    // when that app is picked: glass for it too. Alt+` (an app's own windows) makes it at
+    // once, before we get to look at the pop-up.
     _watchSwitcher(popup) {
         if (this._switchers.has(popup))
             return;
-        const added = popup.connect('child-added', (_p, c) => {
+        const look = (_p, c) => {
             if (c !== popup._switcherList && c.has_style_class_name?.('switcher-list'))
                 this._follow(c, popup, 'quicksettings');
-        });
+        };
+        const added = popup.connect('child-added', look);
         const gone = popup.connect('destroy', () => this._switchers.delete(popup));
         this._switchers.set(popup, [added, gone]);
+        popup.get_children().forEach(c => look(popup, c));
     }
 
-    _follow(surface, anchor, part = 'menus', source = null) {
+    _follow(surface, anchor, part = 'menus', source = null, how = {}) {
         if (!surface || this._followers.has(surface) || this._waiting.has(surface))
             return;
         if (surface.mapped) {
-            const f = this._makeFollower(surface, anchor, part, source);
+            const f = this._makeFollower(surface, anchor, part, source, how);
             if (f && this._starting) {
                 motion.current?.forget(f);
                 f.setMotion({open: 1});
@@ -332,7 +363,7 @@ export class Popups {
                 // It is about to be seen: hold it back until its glass is up. The hold
                 // gives up after HOLD_MAX_MS, and if the glass cannot be built at all
                 // the menu shows as it is, without glass.
-                this._makeFollower(surface, anchor, part, source)?._hold();
+                this._makeFollower(surface, anchor, part, source, how)?._hold();
             }),
             surface.connect('destroy', () => this._stopWaiting(surface)),
         ];
@@ -347,19 +378,19 @@ export class Popups {
         ids.forEach(id => surface.disconnect(id));
     }
 
-    _makeFollower(surface, anchor, part, source = null) {
+    _makeFollower(surface, anchor, part, source = null, how = {}) {
         let f;
         try {
             f = new Follower(surface, anchor, this._settings(part), () => {
                 this._followers.delete(surface);
                 this._forgetMenu(surface, part);
-            });
+            }, how);
         } catch (e) {
             report('menu shown without glass', e);
             return null;
         }
         f.part = part;
-        f.condense = true;
+        f.condense = !how.still;
         const qs = quickSettingsOf(anchor);
         if (qs)
             f.onFullSize = () => {
@@ -396,6 +427,11 @@ export class Popups {
     }
 
     _settings(part) {
+        if (part === SWITCHER) {
+            // The menus' glass, and the light of app icons in it, which the menus have not.
+            const base = this.cfg.parts.quicksettings ?? this.cfg.menus;
+            return {...base, look: {...base.look, bleed: SWITCHER_GLOW * (this.cfg.look?.bleed ?? 0)}};
+        }
         return this.cfg.parts[part] ?? this.cfg.menus;
     }
 

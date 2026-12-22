@@ -97,7 +97,7 @@ globalThis.global = {compositor: {get_laters: () => laters}, stage: Object.assig
 
 const Clutter = (await import('gi://Clutter')).default;
 const {BoxPointer} = await import('resource:///org/gnome/shell/ui/boxpointer.js');
-const {Popups, partOf, quickSettingsOf, workspaceLists} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
+const {Popups, partOf, quickSettingsOf, showsApps, workspaceLists} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
 
 const look = {enabled: true, look: {}};
 const cfg = {menus: look, parts: {quicksettings: look, calendar: look}};
@@ -156,6 +156,59 @@ test('the workspace switcher gets glass on each screen once it shows, and nothin
     popup.destroy();
     screens.forEach(m => m._list.destroy());
     assert.equal(p._followers.size, 0);
+    p.destroy();
+});
+
+// altTab.js: a pop-up whose first list has one icon per app (with that app's open windows).
+function altTab(...lists) {
+    const popup = new Actor();
+    for (const list of lists)
+        popup.add_child(Object.assign(list, {mapped: true}));
+    popup._switcherList = lists[0];
+    return popup;
+}
+const appList = () => Object.assign(new Actor('switcher-list'), {icons: [{cachedWindows: []}]});
+
+test('the icons of Alt+Tab light up its glass a little; pictures of windows and keyboards do not', () => {
+    const quiet = {enabled: true, look: {blur: 12, bleed: 0}};
+    const lit = {look: {blur: 9, bleed: 0.492}, menus: quiet, parts: {quicksettings: quiet, calendar: quiet}};
+    const p = new Popups(lit);
+    const partFor = list => {
+        const popup = altTab(list);
+        add(popup);
+        const part = p._followers.get(list).part;
+        popup.destroy();
+        list.destroy();
+        return part;
+    };
+    assert.deepEqual(p._settings(partFor(appList())), {enabled: true, look: {blur: 12, bleed: 0.35 * 0.492}},
+        "the menus' glass, with a third of the start menu's light: the icons are three times as big");
+    // WindowSwitcherPopup has icons too, but each is one window; the keyboard switcher has none.
+    for (const icons of [[{window: {}}], [], undefined]) {
+        const list = Object.assign(new Actor('switcher-list'), {icons});
+        assert.equal(showsApps(list), false);
+        assert.equal(p._settings(partFor(list)).look.bleed, 0);
+    }
+    p.destroy();
+});
+
+test("the list of one app's windows has glass, also when GNOME made it before the pop-up was looked at", () => {
+    const p = new Popups(cfg);
+    // Alt+`: both lists are there at once. Up to 1.7.20 only the first got glass, and what is
+    // behind the second showed sharp between the names of the windows.
+    const [apps, windows, next] = [appList(), new Actor('switcher-list'), new Actor('switcher-list')];
+    const glass = () => ['apps', 'windows', 'next'].filter((_n, i) => p._followers.has([apps, windows, next][i]));
+    const popup = altTab(apps, windows);
+    add(popup);
+    assert.deepEqual(glass(), ['apps', 'windows']);
+    assert.equal(p._followers.get(windows).part, 'quicksettings');
+    // Another app's windows replace them (Alt+Tab, then the arrow keys): a new list, glass again.
+    windows.destroy();
+    popup.add_child(Object.assign(next, {mapped: true}));
+    popup.emit('child-added', next);
+    assert.deepEqual(glass(), ['apps', 'next']);
+    popup.destroy();
+    assert.equal(p._switchers.size, 0);
     p.destroy();
 });
 

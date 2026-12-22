@@ -13,7 +13,7 @@ from pathlib import Path
 from string import Template
 
 from ..color import BLACK, Color
-from ..palette import Tokens, floating
+from ..palette import CHECK_LINE, CHECK_LINE_HOVER, Tokens, floating
 from ..radius import scale, check
 from . import buttons
 
@@ -213,6 +213,7 @@ def _geometry(t: Tokens) -> dict[str, str]:
         "r_xs": f"{w['xs']}px", "r_s": f"{w['s']}px", "r_m": f"{w['m']}px", "r_l": f"{w['l']}px",
         "pop_xs": f"{m['xs']}px", "pop_m": f"{m['m']}px",
         "r_check": f"{check(t.window_radius)}px",
+        "check_line": f"{CHECK_LINE}", "check_line_hover": f"{CHECK_LINE_HOVER}",
         "glass_btn": glass,
         # Files' folder segments: as strong as $glass_btn plus two classes, so they stay flat.
         "path_btn": f".nautilus-pathbar {glass}.nautilus-path-button",

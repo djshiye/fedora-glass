@@ -102,6 +102,7 @@ Sheet {
             iconName: sheet.needsRestart ? "logOut" : ""
             kind: "primary"
             tip: sheet.needsRestart ? qsTr("GNOME asks before it logs you out, so you can save your work first.") : ""
+            tipBelow: true      // the pointer still rests here from "Apply": above, it covered the note
             onClicked: {
                 const logOut = sheet.needsRestart
                 sheet.close()

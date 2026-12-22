@@ -337,7 +337,7 @@ def _guarded(what: str, fn, *args, **kwargs):
         return None
 
 
-def finish_pending(eng, wait_s: float = 120.0, step_s: float = 2.0, sleep=time.sleep) -> bool:
+def finish_pending(eng, wait_s: float = 120.0, step_s: float = 0.5, sleep=time.sleep) -> bool:
     """At login, finish the Shell parts an Apply left waiting for the glass extension
     (see engine.WAITING). GNOME starts extensions a little after the session, so wait
     for ours to run. Returns True when there was nothing left to do or it finished."""

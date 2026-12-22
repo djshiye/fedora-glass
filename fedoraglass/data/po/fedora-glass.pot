@@ -149,20 +149,20 @@ msgstr ""
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
 msgstr ""
 
-#: fedoraglass/engine.py:1788
-#: fedoraglass/engine.py:1810
+#: fedoraglass/engine.py:1806
+#: fedoraglass/engine.py:1828
 msgid "Backup"
 msgstr ""
 
-#: fedoraglass/engine.py:1846
+#: fedoraglass/engine.py:1864
 msgid "Couldn't start: {error}"
 msgstr ""
 
-#: fedoraglass/engine.py:1933
+#: fedoraglass/engine.py:1960
 msgid "Colours for other apps"
 msgstr ""
 
-#: fedoraglass/engine.py:2112
+#: fedoraglass/engine.py:2138
 msgid "missing setting {schema} {key}"
 msgstr ""
 
@@ -1057,7 +1057,7 @@ msgid "Show this sheet"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutSheet.qml:34
-#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:84
+#: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:85
 msgid "Close Fedora Glass"
 msgstr ""
 
@@ -1226,7 +1226,7 @@ msgid "Go back to the colour bleed used everywhere"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AdvancedPage.qml:253
-msgid "How much the colours of icons and text light up the glass of this part. Left keeps it neutral; right gives them a coloured glow."
+msgid "How much the colours of app icons light up the glass of this part. Left keeps it neutral; right gives them a coloured glow."
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AdvancedPage.qml:262
@@ -1315,11 +1315,11 @@ msgid "Reduce transparency"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AdvancedPage.qml:338
-msgid "Nearly opaque surfaces and no blur, for readability"
+msgid "Solid surfaces and no blur, for readability"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AdvancedPage.qml:339
-msgid "Makes every surface nearly solid and turns the blur off. Easier to read, but no longer see-through."
+msgid "Makes every surface solid and turns the blur off. Easier to read, but no longer see-through."
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AdvancedPage.qml:349
@@ -1415,7 +1415,7 @@ msgid "Look of terminal windows"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/AdvancedPage.qml:45
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1454
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1453
 #: fedoraglass/gui/backend.py:41
 msgid "Terminal"
 msgstr ""
@@ -1971,7 +1971,7 @@ msgid "Custom"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/GlassPage.qml:141
-msgid "How much the colours of icons and text light up the glass around them, like light spreading inside real glass. Left keeps the glass neutral; right gives them a coloured glow."
+msgid "How much the colours of app icons light up the glass around them, like light spreading inside real glass. Left keeps the glass neutral; right gives them a coloured glow."
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/GlassPage.qml:146
@@ -3499,7 +3499,7 @@ msgid "Glass behind app windows is off on the Glass page, so no app gets it righ
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/PointerPage.qml:19
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:657
 #: fedoraglass/gui/backend.py:41
 msgid "Desktop"
 msgstr ""
@@ -3554,88 +3554,88 @@ msgstr ""
 msgid "Alt+Tab shows one icon per app. Picking an app brings it forward with the window you used last, and the row of window previews that opens after a short pause never appears. Alt+` still switches between the windows of one app. Off, Alt+Tab works as in GNOME."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1097
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1096
 msgid "Search…"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1103
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1102
 msgid "Pinned"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1112
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1111
 msgid "Text Editor"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1113
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1112
 msgid "Calculator"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1114
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1113
 msgid "Extensions"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1114
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1158
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1113
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1157
 msgid "Settings"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1158
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1312
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1157
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1311
 msgid "Software"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1259
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1258
 msgid "Bluetooth"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1259
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1258
 msgctxt "wifi network"
 msgid "Home"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1259
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1258
 msgid "Wi-Fi"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1260
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1259
 msgctxt "power mode"
 msgid "Balanced"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1260
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1259
 msgid "Night Light"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1260
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1259
 msgid "Power Mode"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1261
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1260
 msgid "Dark Style"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1261
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1342
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1260
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1341
 msgid "Do Not Disturb"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1311
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1310
 msgid "2 min"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1311
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1310
 msgid "Copied 12 photos to Pictures"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1312
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1311
 msgid "1 h"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1312
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1311
 msgid "3 updates are ready to install"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1429
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1428
 msgid "Type to search"
 msgstr ""
 
@@ -3647,73 +3647,73 @@ msgstr ""
 msgid "Glass edge at full size"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:582
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1111
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1311
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:581
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1110
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1310
 msgid "Files"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1157
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:590
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:657
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1156
 msgid "Documents"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:634
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1157
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:590
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:633
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1156
 msgctxt "folder"
 msgid "Home"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:590
 msgid "Recent"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:590
 msgid "Starred"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:592
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1157
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:657
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1156
 msgid "Downloads"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:592
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:657
 msgid "Music"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:592
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1158
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:591
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:657
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1157
 msgid "Pictures"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:593
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:592
 msgid "Trash"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:593
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:659
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:592
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
 msgid "Videos"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:657
 #: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:1649
 msgid "Projects"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:659
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
 msgid "Games"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:659
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
 msgid "Public"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:659
+#: fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml:658
 msgid "Templates"
 msgstr ""
 
@@ -3836,61 +3836,61 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:116
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:117
 msgid "%1 applied"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:116
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:117
 msgid "Applied"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:117
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:118
 msgid "%1 restored"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:117
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:118
 msgid "Restored"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:118
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:119
 msgid "Note"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:119
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:120
 #: fedoraglass/gui/qml/FedoraGlass/TargetRow.qml:157
 msgid "%1 notes"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:119
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:120
 #: fedoraglass/gui/qml/FedoraGlass/TargetRow.qml:157
 msgid "1 note"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:120
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:121
 msgid "%1 skipped"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:120
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:121
 msgid "Skipped"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:121
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:122
 msgid "%1 failed"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:121
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:122
 msgid "Failed"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:243
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:244
 msgid "%1 parts not installed here, skipped"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:275
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:276
 msgid "Finishes when you log out."
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:311
+#: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:312
 msgid "GNOME needs you to log out or restart to finish applying the change. To save time, just press Log out now below instead of restarting."
 msgstr ""
 
@@ -5920,23 +5920,23 @@ msgstr ""
 msgid "The pointer style you picked is not installed, so your own pointer stays. Reinstall Fedora Glass to get it back."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:156
+#: fedoraglass/targets/gtk.py:157
 msgid "Older apps (GTK 3)"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:157
+#: fedoraglass/targets/gtk.py:158
 msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the light or dark style in use when you press Apply."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:159
+#: fedoraglass/targets/gtk.py:160
 msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:166
+#: fedoraglass/targets/gtk.py:168
 msgid "On your current GTK 3 theme"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:167
+#: fedoraglass/targets/gtk.py:169
 msgid "adw-gtk3 found in {folder}"
 msgstr ""
 
@@ -5948,19 +5948,19 @@ msgstr ""
 msgid "Some GTK 3 details need the adw-gtk3 theme (github.com/lassekongo83/adw-gtk3)"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:206
+#: fedoraglass/targets/gtk.py:208
 msgid "Flatpak apps"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:207
+#: fedoraglass/targets/gtk.py:209
 msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:208
+#: fedoraglass/targets/gtk.py:210
 msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:211
+#: fedoraglass/targets/gtk.py:213
 msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 msgstr ""
 
@@ -6037,19 +6037,19 @@ msgstr ""
 msgid "If you set QT_QPA_PLATFORMTHEME to qt6ct, pick 'kvantum' there too; QT_STYLE_OVERRIDE alone already wins for the widget style."
 msgstr ""
 
-#: fedoraglass/targets/qt.py:54
+#: fedoraglass/targets/qt.py:55
 msgid "Kvantum found"
 msgstr ""
 
-#: fedoraglass/targets/qt.py:56
+#: fedoraglass/targets/qt.py:57
 msgid "Install Kvantum (the kvantum package)"
 msgstr ""
 
-#: fedoraglass/targets/qt.py:56
+#: fedoraglass/targets/qt.py:57
 msgid "Install Kvantum: {how}"
 msgstr ""
 
-#: fedoraglass/targets/qt.py:83
+#: fedoraglass/targets/qt.py:84
 msgid "Left alone because kvantum.kvconfig is a link or not text: select the FedoraGlass theme in Kvantum Manager."
 msgstr ""
 
@@ -6101,24 +6101,24 @@ msgstr ""
 msgid "Left as it is: the glass effects hit an error, and this part needs them."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:456
+#: fedoraglass/targets/shell.py:459
 msgid "Sets Dash to Panel's colours, border and hover effect so your panel looks like glass."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:459
+#: fedoraglass/targets/shell.py:462
 msgid "Turns the panel into glass, floating or docked, with matching hover highlights and running-app dots."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:492
+#: fedoraglass/targets/shell.py:495
 msgid "Sets ArcMenu's colours and corners so the menu and its button look like glass."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:495
-#: fedoraglass/targets/shell.py:515
+#: fedoraglass/targets/shell.py:498
+#: fedoraglass/targets/shell.py:518
 msgid "Turns the start menu and its button into glass, with matching colours, corners, search box and hover highlights."
 msgstr ""
 
-#: fedoraglass/targets/shell.py:512
+#: fedoraglass/targets/shell.py:515
 msgid "Sets Spawn's colours and corners so the menu and its button look like glass."
 msgstr ""
 
@@ -6150,137 +6150,137 @@ msgstr ""
 msgid "Install the User Themes extension: {how}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:181
+#: fedoraglass/targets/terminal.py:182
 msgid "Ptyxis from Flatpak keeps its settings in its own file, which Fedora Glass changes. Restart Ptyxis to see it."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:186
+#: fedoraglass/targets/terminal.py:187
 msgid "The Flatpak Ptyxis settings file is a link or can't be read, so its profiles were not changed."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:194
+#: fedoraglass/targets/terminal.py:195
 msgid "Sets the colours and the see-through background on every GNOME Terminal profile."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:196
+#: fedoraglass/targets/terminal.py:197
 msgid "Glass palette, colours and transparency on every profile."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:197
+#: fedoraglass/targets/terminal.py:198
 msgid "GNOME Terminal has one colour set per profile, so it follows the scheme in use when you Apply."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:234
+#: fedoraglass/targets/terminal.py:236
 msgid "Adds a Fedora Glass colour theme for btop and selects it, without btop's own background."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:236
+#: fedoraglass/targets/terminal.py:238
 msgid "Glass colour theme; btop's own background is dropped so the terminal glass shows."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:237
+#: fedoraglass/targets/terminal.py:239
 msgid "Restart btop to load the theme. Only color_theme and theme_background are set in btop.conf (made if btop hasn't written one yet)."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:261
+#: fedoraglass/targets/terminal.py:263
 msgid "Adds a Fedora Glass colour scheme for micro and selects it."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:263
+#: fedoraglass/targets/terminal.py:265
 msgid "Glass colour scheme with a transparent background."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:264
+#: fedoraglass/targets/terminal.py:266
 msgid "Needs a true-colour terminal (Ptyxis is one)."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:344
+#: fedoraglass/targets/terminal.py:347
 msgid "{name}'s settings folder is a link, so Fedora Glass left it alone."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:393
+#: fedoraglass/targets/terminal.py:396
 msgid ""
 "Your {name} settings file is a link or can't be read, so Fedora Glass did not change it. Add this to it yourself:\n"
 "{line}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:396
+#: fedoraglass/targets/terminal.py:399
 msgid "Your {name} settings already have an import list, so Fedora Glass did not change it. Add this file to it yourself: {path}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:414
+#: fedoraglass/targets/terminal.py:417
 msgid "Glass colours and see-through background, in a file Kitty includes."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:415
+#: fedoraglass/targets/terminal.py:418
 msgid "Adds a Fedora Glass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:420
+#: fedoraglass/targets/terminal.py:423
 msgid "Open a new Kitty window, or press Ctrl+Shift+F5, to load it. Colours and opacity you set in kitty.conf yourself win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:421
-#: fedoraglass/targets/terminal.py:442
-#: fedoraglass/targets/terminal.py:472
+#: fedoraglass/targets/terminal.py:424
+#: fedoraglass/targets/terminal.py:445
+#: fedoraglass/targets/terminal.py:475
 msgid "Follows the GNOME dark or light style in use when you Apply."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:434
+#: fedoraglass/targets/terminal.py:437
 msgid "Glass colours and see-through background, in a file Ghostty includes."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:435
+#: fedoraglass/targets/terminal.py:438
 msgid "Adds a Fedora Glass colour file for Ghostty and one config-file line to its config. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:441
+#: fedoraglass/targets/terminal.py:444
 msgid "Reload Ghostty's settings or restart it. Ghostty reads the Fedora Glass file after your own, so its colours and opacity win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:462
+#: fedoraglass/targets/terminal.py:465
 msgid "Glass colours and see-through background, in a file Alacritty imports."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:463
+#: fedoraglass/targets/terminal.py:466
 msgid "Adds a Fedora Glass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:471
+#: fedoraglass/targets/terminal.py:474
 msgid "Needs Alacritty 0.14 or newer. It reloads by itself. Colours and opacity you set in alacritty.toml yourself win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:501
+#: fedoraglass/targets/terminal.py:504
 msgid "{name} is using its old alacritty.yml file, so Fedora Glass left it alone."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:520
+#: fedoraglass/targets/terminal.py:523
 msgid ""
 "Fedora Glass could not add its line to your {name} settings safely, so it did not change them. Add this to the general table yourself:\n"
 "{line}"
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:529
+#: fedoraglass/targets/terminal.py:532
 msgid "Glass colours and see-through background, in a file Foot includes."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:530
+#: fedoraglass/targets/terminal.py:533
 msgid "Adds a Fedora Glass colour file for Foot and one include line to foot.ini. Restore original takes the line away."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:536
+#: fedoraglass/targets/terminal.py:539
 msgid "Open a new Foot window to see it. Colours and opacity you set in foot.ini yourself win."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:551
+#: fedoraglass/targets/terminal.py:554
 msgid "A Fedora Glass colour scheme for WezTerm; you choose it once yourself."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:552
+#: fedoraglass/targets/terminal.py:555
 msgid "Adds a Fedora Glass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add."
 msgstr ""
 
-#: fedoraglass/targets/terminal.py:558
+#: fedoraglass/targets/terminal.py:562
 msgid "WezTerm settings are a Lua program, so Fedora Glass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."
 msgstr ""
 

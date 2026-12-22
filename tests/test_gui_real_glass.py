@@ -621,7 +621,10 @@ def test_the_counts_on_the_results_sheet_wrap_instead_of_leaving_it(qml, backend
         words = sorted(t.property("text") for c in pills for t in _texts(c))
         assert words == ["1 note", "12 applied", "12 failed", "12 restored", "12 skipped"]
         chips.setWidth(200)             # as in a language with longer words
-        _spin(50)
+        for _ in range(40):             # laid out with the next frame, which a busy machine draws late
+            _spin(50)
+            if len({c.y() for c in pills}) > 1:
+                break
         assert all(c.x() + c.width() <= 200.5 for c in pills) and len({c.y() for c in pills}) > 1
         sheet.close()
     finally:

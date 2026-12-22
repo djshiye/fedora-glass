@@ -122,21 +122,23 @@ Item {
         smooth: true
     }
 
-    // A blurred copy of the content: the light its icons and text cast.
+    // A blurred copy of the content: the light its app icons cast. Drawn at half the desktop's
+    // px, where Qt's blur at its full 32 has a sigma of 8 px: the desktop's is 15 of its px.
     readonly property bool _bleeds: bleed > 0.01
+    readonly property size _lightSize: Qt.size(width / (2 * Math.max(iceScale, 0.05)), height / (2 * Math.max(iceScale, 0.05)))
     ShaderEffectSource {
         id: contentGrab
         sourceItem: root._bleeds ? contentLayer : null
-        width: root.width
-        height: root.height
+        width: root._lightSize.width
+        height: root._lightSize.height
         live: root.live
         visible: false
         smooth: true
     }
     MultiEffect {
         id: contentBlur
-        width: root.width
-        height: root.height
+        width: root._lightSize.width
+        height: root._lightSize.height
         source: contentGrab
         visible: false
         autoPaddingEnabled: false

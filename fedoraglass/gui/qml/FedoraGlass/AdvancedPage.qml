@@ -61,8 +61,8 @@ SettingsPage {
         // Which settings make sense for the chosen part.
         readonly property bool hasRadius: part !== "terminal"
         readonly property bool hasLens: part !== "overview"
-        // App windows keep their content as the app draws it: no colour bleed there.
-        readonly property bool hasBleed: hasLens && part !== "windows" && part !== "terminal"
+        // Only app icons light up the glass, so only the parts that hold them (render/glass.py ICON_PARTS).
+        readonly property bool hasBleed: part === "panel" || part === "arcmenu"
         readonly property int moreCount: 1 + (hasLens ? 2 : 0) + (hasBleed ? 1 : 0)
         function val(key) { return own[key] !== undefined ? own[key] : -1 }
         function setOrClear(key, v) { v < 0 ? Backend.clearPart(part, key) : Backend.setPart(part, key, v) }
@@ -250,7 +250,7 @@ SettingsPage {
                         label: qsTr("Colour bleed")
                         autoTip: qsTr("Follows Colour bleed under Glass effects on the Glass page")
                         resetTip: qsTr("Go back to the colour bleed used everywhere")
-                        tip: qsTr("How much the colours of icons and text light up the glass of this part. Left keeps it neutral; right gives them a coloured glow.")
+                        tip: qsTr("How much the colours of app icons light up the glass of this part. Left keeps it neutral; right gives them a coloured glow.")
                         value: partsCard.val("bleed")
                         autoValue: Backend.bleed
                         onChanged: (v) => partsCard.setOrClear("bleed", v)
@@ -335,8 +335,8 @@ SettingsPage {
             SwitchRow {
                 objectName: "reduceTransparency"
                 label: qsTr("Reduce transparency")
-                caption: qsTr("Nearly opaque surfaces and no blur, for readability")
-                tip: qsTr("Makes every surface nearly solid and turns the blur off. Easier to read, but no longer see-through.")
+                caption: qsTr("Solid surfaces and no blur, for readability")
+                tip: qsTr("Makes every surface solid and turns the blur off. Easier to read, but no longer see-through.")
                 checked: Backend.reduceTransparency
                 onToggled: (on) => Backend.reduceTransparency = on
             }

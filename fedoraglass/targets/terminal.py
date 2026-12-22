@@ -71,6 +71,7 @@ class Ptyxis(Target):
         N_("Profiles keep their own colours unless you choose Fedora Glass terminal colours."),
         N_("Profiles are changed in place; reverting restores each profile's old palette and opacity."),
         N_("Ptyxis creates its first profile on first launch: open it once, then Apply again.")])
+    see_through: bool = True
 
     def detect(self, env: Env) -> Detection:
         if ptyxis_native(env) or ptyxis_flatpak(env):
@@ -195,6 +196,7 @@ class GnomeTerminal(Target):
     group: str = "Terminal"
     summary: str = N_("Glass palette, colours and transparency on every profile.")
     notes: list[str] = field(default_factory=lambda: [N_("GNOME Terminal has one colour set per profile, so it follows the scheme in use when you Apply.")])
+    see_through: bool = True
 
     def detect(self, env: Env) -> Detection:
         if env.which("gnome-terminal"):
@@ -296,6 +298,7 @@ class IncludeTerminal(Target):
     own_file: str = "fedora-glass.conf"    # ours, in the same folder
     where: str = "top"
     extra_dirs: tuple[str, ...] = ()       # paths under $HOME that also mean "installed"
+    see_through: bool = True
 
     def detect(self, env: Env) -> Detection:
         if (any(env.which(c) for c in self.cmds) or (env.config / self.folder).exists()
@@ -554,6 +557,7 @@ class WezTerm(IncludeTerminal):
     folder: str = "wezterm"
     main_files: tuple[str, ...] = ()
     extra_dirs: tuple[str, ...] = (".wezterm.lua",)
+    see_through: bool = False       # the colours only: how solid it is stays the user's
     notes: list[str] = field(default_factory=lambda: [
         N_("WezTerm settings are a Lua program, so Fedora Glass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."),
     ])
