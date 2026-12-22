@@ -38,7 +38,7 @@ Card {
             Accessible.name: parent.label
         }
     }
-    component Divider: Rectangle { width: parent.width; height: 1; color: Theme.divider }
+    component Divider: HairLine {}
     component Faint: Text {
         width: parent.width
         wrapMode: Text.WordWrap

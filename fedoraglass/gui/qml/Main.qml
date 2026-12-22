@@ -206,6 +206,8 @@ Window {
     Binding { target: Theme; property: "backdrop"; value: frame }
     Binding { target: Theme; property: "windowMargin"; value: win.margin }
     Binding { target: Theme; property: "windowRadius"; value: win.cornerRadius }
+    property real dpr: 1                    // dots of the screen per px, told by app.py
+    Binding { target: Theme; property: "dpr"; value: win.dpr }
     Binding { target: Theme; property: "preview"; value: previewPane.preview }
 
     // ------------------------------------------------------------ shadow
@@ -899,7 +901,7 @@ Window {
                 width: parent.width
                 height: 72
 
-                Rectangle { x: 0; width: parent.width; height: 1; color: Theme.divider }
+                HairLine {}
 
                 // status
                 Row {

@@ -20,6 +20,7 @@ ShaderEffect {
     property vector2d reach: Qt.vector2d(buttons.light_at[0] * k, buttons.light_at[1] * k)
     property real soft: buttons.light_at[2] * k
     property real hair: k
+    property real dpr: Theme.dpr            // dots of the screen per px: the edges lie on whole ones
     property size size: Qt.size(width, height)
 
     property bool animated: true

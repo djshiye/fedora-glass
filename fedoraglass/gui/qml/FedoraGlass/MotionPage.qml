@@ -96,7 +96,7 @@ SettingsPage {
                     }
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             Item {
                 id: speedRow
                 objectName: "motionSpeed"
@@ -176,7 +176,7 @@ SettingsPage {
                 onMoved: (v) => Backend.liquidStrength = v
                 tip: qsTr("How much the glass gives when you press it, like on the taskbar. Right makes it softer: a deeper, wider dip that stretches after your pointer as you drag and wobbles as it settles. Press and drag the taskbar in the preview to try it.")
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             SwitchRow {
                 objectName: "menuGrow"
                 label: qsTr("Menus grow from their button")
@@ -188,7 +188,7 @@ SettingsPage {
                 checked: Backend.menuGrow
                 onToggled: (on) => { Backend.menuGrow = on; if (Theme.preview) Theme.preview.showPopup() }
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             SwitchRow {
                 objectName: "pressLight"
                 label: qsTr("Light where you press")
@@ -199,7 +199,7 @@ SettingsPage {
                 checked: Backend.pressLight
                 onToggled: (on) => Backend.pressLight = on
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             SwitchRow {
                 objectName: "menuMelt"
                 label: qsTr("Menus melt out of the panel")
@@ -211,7 +211,7 @@ SettingsPage {
                 checked: Backend.menuMelt
                 onToggled: (on) => Backend.menuMelt = on
             }
-            Rectangle { visible: glide.visible; width: parent.width; height: 1; color: Theme.divider }
+            HairLine { visible: glide.visible }
             SwitchRow {
                 id: glide
                 objectName: "motionGlide"

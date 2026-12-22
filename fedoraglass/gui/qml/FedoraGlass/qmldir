@@ -16,6 +16,7 @@ FloatSurface 1.0 FloatSurface.qml
 FocusRing 1.0 FocusRing.qml
 FrostSlider 1.0 FrostSlider.qml
 GlassSurface 1.0 GlassSurface.qml
+HairLine 1.0 HairLine.qml
 HeaderBarCard 1.0 HeaderBarCard.qml
 FilesNote 1.0 FilesNote.qml
 PopupGlass 1.0 PopupGlass.qml

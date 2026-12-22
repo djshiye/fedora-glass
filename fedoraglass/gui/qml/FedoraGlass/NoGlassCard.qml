@@ -113,11 +113,7 @@ Card {
                         width: list.width
                         // Two lines: the app and Remove, then its choice under its name.
                         height: 92
-                        Rectangle {
-                            visible: row.index > 0
-                            x: 16; width: parent.width - 32; height: 1
-                            color: Theme.divider
-                        }
+                        HairLine { visible: row.index > 0; x: 16; width: parent.width - 32 }
                         Component.onCompleted: if (root._refocus === modelData.key) { root._refocus = ""; choice.forceActiveFocus(Qt.TabFocusReason) }
                         AppIcon {
                             x: 14

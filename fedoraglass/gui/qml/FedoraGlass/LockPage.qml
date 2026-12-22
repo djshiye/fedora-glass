@@ -35,7 +35,7 @@ SettingsPage {
             Accessible.name: parent.label
         }
     }
-    component Divider: Rectangle { width: parent.width; height: 1; color: Theme.divider }
+    component Divider: HairLine {}
 
     // The unlock animation, played on the preview with the chosen curve and time.
     SequentialAnimation {
@@ -459,9 +459,10 @@ SettingsPage {
                 Item {
                     visible: screenSeg.visible && modeSeg.visible
                     width: 1; height: modeSeg.height
-                    Rectangle {
+                    HairLine {
                         anchors.centerIn: parent
-                        width: 1; height: 20
+                        upright: true
+                        height: 20
                         color: page.pillsBelow ? Theme.divider : Qt.rgba(1, 1, 1, 0.18)
                     }
                 }

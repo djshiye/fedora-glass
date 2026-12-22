@@ -119,7 +119,7 @@ SettingsPage {
                     autoValue: Backend.tintStrength
                     onChanged: (v) => partsCard.setOrClear("tint_strength", v)
                 }
-                Rectangle { width: parent.width; height: 1; color: Theme.divider }
+                HairLine {}
                 OverrideSlider {
                     objectName: "partFrost"
                     inline: true
@@ -131,7 +131,7 @@ SettingsPage {
                     autoValue: Backend.frost
                     onChanged: (v) => partsCard.setOrClear("frost", v)
                 }
-                Rectangle { visible: partsCard.hasRadius; width: parent.width; height: 1; color: Theme.divider }
+                HairLine { visible: partsCard.hasRadius }
                 OverrideSlider {
                     objectName: "partCorners"
                     visible: partsCard.hasRadius

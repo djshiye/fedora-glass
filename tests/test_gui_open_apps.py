@@ -245,6 +245,8 @@ def test_go_back_then_go_forward(qml, b, world, monkeypatch):
             button = _by_name(sheet, "resultsGoBack")
             main = _by_name(sheet, "resultsDone")
             assert button.property("visible") and button.property("text") == label
+            assert (sheet.property("title") == "Your last look is back") is forward
+            assert (sheet.property("subtitle") == "Go forward puts the newer one on again.") is forward
             assert button.property("iconName") == icon and button.property("tip") == tip
             assert button.property("kind") == "flat" and main.property("kind") == "primary"
             assert button.mapToScene(button.boundingRect().topLeft()).x() < \

@@ -16,6 +16,10 @@ Item {
         spread: -2
         color: Theme.shadow
     }
-    Rectangle { anchors.fill: parent; radius: root.radius; color: Theme.sheet }
-    EdgeLight { anchors.fill: parent; radius: root.radius }
+    EdgeLight {
+        anchors.fill: parent
+        radius: root.radius
+        high: Theme.sheet
+        low: Theme.sheet
+    }
 }

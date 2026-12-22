@@ -71,6 +71,10 @@ QtObject {
     // dimmed to its own edge, not over its shadow. Set from Main.qml.
     property real windowMargin: 0
     property real windowRadius: 0
+    // Dots of the screen per px (1.25 at 125 %; QML's Screen says 2 there), set from Main.qml, and
+    // how thick a thin line is in px so that it is whole dots.
+    property real dpr: 1
+    readonly property real hair: Math.max(1, Math.round(dpr)) / dpr
 
     // One corner scale for the app (fedoraglass/radius.py at its default base, 18). The app's own
     // chrome is fixed: it does not follow the user's radius slider, which only styles the desktop.

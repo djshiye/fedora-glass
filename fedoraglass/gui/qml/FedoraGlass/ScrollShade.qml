@@ -19,10 +19,9 @@ Item {
         width: parent.width
         opacity: Math.max(0, Math.min(1, hidden / 24))
         visible: opacity > 0.01
-        Rectangle {
+        HairLine {
             visible: root.bleed > 0
             y: parent.upper ? 0 : parent.height - 1
-            width: parent.width; height: 1
             color: Theme.border
         }
     }

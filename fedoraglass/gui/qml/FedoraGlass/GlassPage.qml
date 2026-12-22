@@ -220,7 +220,7 @@ SettingsPage {
                     onSwitched: (v) => Backend.glassSeeWindows = v
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             // The Glass tile in GNOME's Quick Settings, drawn as GNOME draws it (an accent pill
             // when on), next to the switch that puts it there. Clicking it works the switch too.
             Item {

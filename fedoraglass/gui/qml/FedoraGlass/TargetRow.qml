@@ -21,11 +21,7 @@ Item {
 
     implicitHeight: body.height + 32
 
-    Rectangle {
-        visible: !row.first
-        x: 20; width: parent.width - 40; height: 1
-        color: Theme.divider
-    }
+    HairLine { visible: !row.first; x: 20; width: parent.width - 40 }
 
     Item {
         id: body

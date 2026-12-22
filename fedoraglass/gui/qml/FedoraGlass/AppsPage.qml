@@ -197,7 +197,7 @@ Item {
                             required property var modelData
                             width: rows.width
                             height: Math.max(nameText.height, why.height) + 22
-                            Rectangle { x: 20; width: parent.width - 40; height: 1; color: Theme.divider }
+                            HairLine { x: 20; width: parent.width - 40 }
                             Text {
                                 id: nameText
                                 x: 48; y: 11

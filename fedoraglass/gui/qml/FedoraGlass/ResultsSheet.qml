@@ -31,11 +31,14 @@ Sheet {
     // Open apps that still show the old look, or what became of the restart of Files. Not while a
     // log out is due: that reopens every app anyway.
     readonly property bool appsBox: !needsRestart && (Backend.staleApps.length > 0 || Backend.filesState !== "")
+    // This Apply was the way back to the look from before.
+    readonly property bool wentBack: Backend.applyChangedLook && Backend.previousIsForward
     title: failedCount > 0 ? (failedCount === 1 ? qsTr("Applied, with 1 problem") : qsTr("Applied, with %1 problems").arg(failedCount))
          : results.length === 0 ? qsTr("Settings saved")
          : needsRestart ? qsTr("Applied. Log out to finish")
          : Backend.glassBlocked ? qsTr("Applied, but the glass can't start")
          : glassOff ? qsTr("Your new look is saved")
+         : wentBack ? qsTr("Your last look is back")
          : Backend.glassLive ? qsTr("Fedora Glass is on") : qsTr("Your new look is applied")
     subtitle: results.length === 0 ? qsTr("Nothing to theme was found yet, so only your settings were saved.")
             : failedCount > 0 ? qsTr("Everything else was applied. The details are below.")
@@ -43,6 +46,7 @@ Sheet {
             : Backend.glassBlocked ? Backend.glassProblemNote
             : glassOff && Backend.glassPaused && !needsRestart ? qsTr("Glass is paused from Quick Settings, so your desktop shows the new look once you resume it.")
             : glassOff && Backend.safeMode && !needsRestart ? qsTr("Glass is off right now, so your desktop shows the new look once you turn it back on.")
+            : wentBack ? qsTr("Go forward puts the newer one on again.")
             : appsBox ? qsTr("Your desktop has the new look.")
             : qsTr("Open apps pick up the new look when you reopen them.")
     iconName: failedCount > 0 || Backend.glassBlocked ? "alert" : "okCircle"
@@ -182,7 +186,7 @@ Sheet {
                             visible: !underFold || sheet.skippedOpen
                             width: list.width
                             height: !visible ? 0 : isFold ? 40 : Math.max(40, txt.height + 18)
-                            Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: Theme.divider }
+                            HairLine { visible: row.index > 0 }
 
                             // The folded "not installed here" row.
                             C.AbstractButton {
@@ -240,9 +244,12 @@ Sheet {
                                 spacing: 2
                                 Text { id: nameLabel; textFormat: Text.PlainText; text: row.modelData.name || ""; color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium; width: parent.width; elide: Text.ElideRight }
                                 TextEdit {
-                                    visible: (row.modelData.message || "").length > 0
+                                    visible: text.length > 0
                                     width: parent.width
-                                    text: row.modelData.message || ""
+                                    // Why a log out is due stands at the top and in the box below:
+                                    // here it is enough to say which parts wait for it.
+                                    text: sheet.needsRestart && row.modelData.restart === true && row.modelData.status === "info"
+                                        ? qsTr("Finishes when you log out.") : row.modelData.message || ""
                                     readOnly: true
                                     selectByMouse: true
                                     wrapMode: TextEdit.Wrap

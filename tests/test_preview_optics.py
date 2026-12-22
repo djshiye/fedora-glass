@@ -110,6 +110,15 @@ def test_the_preview_draws_the_shells_milk_and_its_floor():
         assert "lift" not in look and "floor" not in look, part
 
 
+def test_the_line_of_light_ends_at_the_edge():
+    """rimLine raises how far in a pixel lies to a power: outside the edge (the soft outer half px) that
+    has no value, and the round corners got a row of white dots. Both shaders ask first."""
+    js, frag = _squash((EXT / "glass.js").read_text()), _squash(FRAG.read_text())
+    assert "return d <= 0.0 ? 0.0 : rimLine(d, n, L)" in js
+    assert re.search(r"float ln = rimL > OFF && inside > 0\.0 \? .*rimLine\(inside, n, LIGHT\)", frag)
+    assert frag.count("rimLine(") == 2      # what it is, and the one place that draws it
+
+
 def test_the_preview_light_rests_and_turns_as_the_shells():
     """The room's light comes from DEFAULT_LOOK.lightAngle, and turns towards the pointer once
     per pane (lightDir), not from each pixel: that drew a spot following the pointer."""

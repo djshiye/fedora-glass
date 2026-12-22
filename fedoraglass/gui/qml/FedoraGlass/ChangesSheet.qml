@@ -315,7 +315,7 @@ Sheet {
                                         textFormat: Text.PlainText
                                         text: act.modelData.text
                                         color: Theme.text
-                                        wrapMode: Text.WrapAnywhere
+                                        wrapMode: Text.Wrap
                                         maximumLineCount: act.full ? 1000 : 2
                                         elide: Text.ElideRight
                                         font.family: Theme.mono

@@ -296,6 +296,11 @@ def test_results_sheet_offers_log_out_now_or_later(qml, tmp_path, monkeypatch):
         waiting = {"id": "shell", "name": "GNOME Shell", "status": "info", "message": WAITING, "restart": True}
         sheet.setProperty("results", [gtk, waiting])      # the results alone still say so
         assert sheet.property("needsRestart") is True
+        # The sheet says once why; the parts that wait for it say only that they do.
+        sheet.open()
+        _spin(300)
+        said = [t for t in (i.property("text") for i in _items(sheet.property("contentItem"))) if isinstance(t, str)]
+        assert "Finishes when you log out." in said and WAITING not in said
     finally:
         b._set_restart_needed(False)
         win.close()

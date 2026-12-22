@@ -530,12 +530,7 @@ Card {
                         }
                     }
 
-                    Rectangle {
-                        visible: row.index < root.events.length - 1
-                        width: parent.width
-                        height: 1
-                        color: Theme.divider
-                    }
+                    HairLine { visible: row.index < root.events.length - 1 }
                 }
             }
         }

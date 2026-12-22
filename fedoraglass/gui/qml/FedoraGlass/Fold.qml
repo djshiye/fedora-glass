@@ -15,25 +15,14 @@ Item {
     width: parent ? parent.width : 300
     implicitHeight: (card ? 0 : 0) + header.height + body.height + (divider ? 6 : 0)
 
-    Rectangle {
+    EdgeLight {
         visible: root.card
         anchors.fill: parent
         radius: Theme.rM
-        color: Theme.surface
-        Face {
-            anchors.fill: parent
-            radius: Theme.rM
-            high: "transparent"
-            low: "transparent"
-            light: Theme.buttons.card_light
-            edge: Theme.buttons.card_edge
-        }
+        high: Theme.surface
+        low: Theme.surface
     }
-    Rectangle {
-        visible: root.divider
-        width: parent.width; height: 1
-        color: Theme.divider
-    }
+    HairLine { visible: root.divider }
 
     C.AbstractButton {
         id: header

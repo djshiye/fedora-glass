@@ -190,12 +190,14 @@ def main(argv: list[str] | None = None) -> int:
         page = "advanced"
         win.setProperty("page", page)
         win.setProperty("fineTuneOpen", True)
+    unfollow = follow_scale(win)
     win.show()
     # First launch: a short welcome. Screenshots ask for it with --sheet welcome.
     if backend.firstRun and not args.screenshot:
         win.setProperty("startSheet", "welcome")
 
     signal.signal(signal.SIGINT, signal.SIG_DFL)
+    app.aboutToQuit.connect(unfollow)
     app.aboutToQuit.connect(backend.shutdown)
 
     if args.screenshot:
@@ -297,6 +299,28 @@ def main(argv: list[str] | None = None) -> int:
             QTimer.singleShot(args.delay_ms, grab)
 
     return app.exec()
+
+
+def follow_scale(win):
+    """Keep the window's `dpr` at its real number of screen dots per px, so thin lines can be whole
+    dots. QML's own Screen.devicePixelRatio says 2 at 125 % on Wayland. Returns what ends it."""
+    from PySide6.QtCore import QEvent, QObject
+    news = {QEvent.Type.Expose, getattr(QEvent.Type, "DevicePixelRatioChange", None)}     # the second since Qt 6.6
+
+    def tell() -> None:
+        if win.property("dpr") != win.devicePixelRatio():
+            win.setProperty("dpr", win.devicePixelRatio())
+
+    class Watch(QObject):
+        def eventFilter(self, _win, event) -> bool:
+            if event.type() in news:
+                tell()
+            return False
+
+    watch = Watch(win)
+    win.installEventFilter(watch)
+    tell()
+    return lambda: win.removeEventFilter(watch)
 
 
 def fit_size(avail, margin: int) -> tuple[int, int]:

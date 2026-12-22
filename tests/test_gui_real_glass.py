@@ -83,6 +83,54 @@ def test_the_compiled_face_shader_is_up_to_date(tmp_path):
         "rebuild face.frag.qsb: qsb --qt6 -o face.frag.qsb face.frag"
 
 
+# ---- thin lines -------------------------------------------------------------------------
+@pytest.mark.parametrize("scale, dots", [(1, 1), (1.25, 1), (4 / 3, 1), (1.5, 2), (1.75, 2), (2, 2), (3, 3)])
+def test_a_thin_line_is_whole_dots_of_the_screen(qml, scale, dots):
+    theme = _theme(qml)
+    before = theme.property("dpr")
+    try:
+        theme.setProperty("dpr", scale)
+        assert theme.property("hair") * scale == pytest.approx(dots)
+    finally:
+        theme.setProperty("dpr", before)
+
+
+def test_every_thin_line_of_the_app_is_a_hairline():
+    """At 125 % a Rectangle of 1 px is one dot thick in some places and two in others."""
+    assert re.search(r"^HairLine 1\.0 HairLine\.qml$", (QML / "qmldir").read_text(), re.M)
+    line = re.compile(r"\bRectangle \{[^{}]*(?<![.\w])(?:width|height): 1(?=[;\s])[^{}]*\}")
+    for f in sorted(QML.glob("*.qml")):
+        if f.name != "PreviewDesktop.qml":      # the picture of the desktop, drawn at a size of its own
+            assert not line.search(f.read_text()), f.name
+
+
+def test_the_window_knows_its_real_scale():
+    """Told by app.py: QML's own Screen.devicePixelRatio says 2 on a screen at 125 %."""
+    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QExposeEvent, QRegion, QWindow
+
+    from fedoraglass.gui.app import follow_scale
+
+    class Window(QWindow):
+        scale = 1.25
+
+        def devicePixelRatio(self):
+            return self.scale
+
+    win = Window()
+    unfollow = follow_scale(win)
+    assert win.property("dpr") == 1.25
+    win.scale = 2.0                             # dragged to another screen
+    QCoreApplication.sendEvent(win, QExposeEvent(QRegion()))
+    assert win.property("dpr") == 2.0
+    unfollow()
+    win.scale = 1.0
+    QCoreApplication.sendEvent(win, QExposeEvent(QRegion()))
+    assert win.property("dpr") == 2.0
+    main = (QML.parent / "Main.qml").read_text()
+    assert "property real dpr: 1" in main and re.search(r'target: Theme; property: "dpr"; value: win\.dpr', main)
+
+
 def test_the_app_draws_every_state_of_a_button_from_the_desktops_table(backend):
     look = backend.uiButtons
     for name in (on + s for on in ("", "on_", "red_") for s in STATES):
@@ -249,7 +297,10 @@ def test_nothing_in_a_card_moves_when_its_reset_pill_comes_up(qml, backend):
         win.show()
         _spin(300)
         tile = _find(win, "buttonStyle_flat")
-        before = tile.mapToScene(QPointF(0, 0)).y()
+        before = None
+        while before != tile.mapToScene(QPointF(0, 0)).y():     # the page glides in
+            before = tile.mapToScene(QPointF(0, 0)).y()
+            _spin(80)
         backend.buttonStyle = "flat"
         _spin(80)
         assert "button_style" in backend.changedFromDefault

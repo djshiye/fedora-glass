@@ -29,7 +29,7 @@ Item {
         visible: !Theme.glass
         color: Theme.dark ? Qt.rgba(1, 1, 1, 0.025) : Qt.rgba(1, 1, 1, 0.35)
     }
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }
+    HairLine { upright: true; anchors.right: parent.right }
 
     // ---- the app name: drags the window, and goes Home on a click ------------------
     C.AbstractButton {

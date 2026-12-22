@@ -387,9 +387,10 @@ SettingsPage {
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 background: Item {
-                    Rectangle {     // where the switch ends and the way to its page begins
+                    HairLine {      // where the switch ends and the way to its page begins
                         visible: qt.isSwitch
-                        y: 10; width: 1; height: parent.height - 20
+                        upright: true
+                        y: 10; height: parent.height - 20
                         color: Theme.alpha(qt.ink, qt.lit ? 0.28 : 0.14)
                     }
                     Rectangle {

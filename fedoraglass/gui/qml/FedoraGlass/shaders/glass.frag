@@ -809,7 +809,9 @@ void main() {
     }
     // The line of light at the very edge and the glint on the curve of the bevel, as in
     // glass.js: the backdrop beyond it mixed most of the way to white, read through the veil.
-    float ln = rimL > OFF ? min(1.0, (rimLine(inside, n, LIGHT) * 0.42 + edgeLine(inside) * 0.12) * rimL) : 0.0;
+    // Only inside the edge: in its soft outer half px rimLine has no value, and the round
+    // corners got a row of white dots.
+    float ln = rimL > OFF && inside > 0.0 ? min(1.0, (rimLine(inside, n, LIGHT) * 0.42 + edgeLine(inside) * 0.12) * rimL) : 0.0;
     float gw = clamp(0.008 * shortSide, 1.8, 3.5);
     float gl = rimL > OFF && inside < 2.2 * gw ? min(1.0, glint(inside, n, LIGHT, gw) * 0.85 * rimL * (1.0 - 0.6 * lightGlass)) : 0.0;
     vec3 le = vec3(0.0);
