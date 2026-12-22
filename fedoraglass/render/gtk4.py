@@ -232,9 +232,12 @@ def rules(t: Tokens) -> str:
     return Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(_geometry(t))
 
 
-def render(dark: Tokens, light: Tokens | None = None) -> str:
+def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = None) -> str:
     """Full gtk.css. With both schemes the file switches live with GNOME's
-    light/dark setting through prefers-color-scheme; with one it is fixed."""
+    light/dark setting through prefers-color-scheme; with one it is fixed.
+
+    Only the colours switch: the rules, with their corner radii, are in the file once, so
+    with day and night looks they take the radii of `shown`, the look on the desktop now."""
     parts = [HEADER]
     if light is not None:
         for name, t in (("light", light), ("dark", dark)):
@@ -243,5 +246,5 @@ def render(dark: Tokens, light: Tokens | None = None) -> str:
     else:
         parts.append(f":root {{\n{scheme_vars(dark)}\n}}\n"
                      f"{named_colors(dark).replace('  ', '')}\n")
-    parts.append(rules(dark))
+    parts.append(rules(shown or dark))
     return "\n".join(parts)

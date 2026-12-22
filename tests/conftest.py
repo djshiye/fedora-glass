@@ -26,6 +26,7 @@ class FakeEnv(Env):
         self.glass_loaded = True    # whether the fake GNOME Shell runs our glass extension
         self.ext_info: dict[str, tuple[str, str]] = {}   # uuid -> (state, error) the fake Shell reports
         self.ext_version: dict[str, str] = {}           # uuid -> the version-name the fake Shell has loaded
+        self.ext_glass_id: dict[str, str] = {}          # uuid -> the glass-id in the metadata it has loaded
         self.naps: list[float] = []
 
     def sleep(self, seconds):
@@ -88,6 +89,8 @@ class FakeEnv(Env):
         if "org.gnome.Shell.Extensions.GetExtensionInfo" in argv:
             v = self.ext_version.get(argv[-1])
             version = f", 'version-name': <'{v}'>" if v is not None else ""
+            if (mark := self.ext_glass_id.get(argv[-1])) is not None:
+                version += f", 'glass-id': <'{mark}'>"
             if argv[-1] in self.ext_info:
                 state, error = self.ext_info[argv[-1]]
                 return RunResult(0, f"({{'uuid': <'{argv[-1]}'>, 'state': <{state}>, 'error': <'{error}'>{version}}},)", "")

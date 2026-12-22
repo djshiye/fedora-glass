@@ -376,6 +376,7 @@ class Backend(QObject):
     noGlassAppsChanged = Signal()       # the rows of apps without glass
     # Feature stream "looks": saved looks, the look before the last Apply, wallpaper colours.
     looksChanged = Signal()
+    otherStyleChanged = Signal()
     lookProblem = Signal(str)       # a look that couldn't be saved, read or written, in plain words
     previousChanged = Signal()
     wallpaperMatchChanged = Signal()
@@ -662,6 +663,10 @@ class Backend(QObject):
         other change is left alone: the app never loads a look under the user's hands."""
         if self._task is not None or self._applying is not None:
             return      # an Apply or Restore of its own writes the file now
+        # The watcher notes what it wrote only after saving the settings.
+        if (styles := self._file_styles_stamp()) != self._styles_stamp:
+            self._styles_stamp = styles
+            self._check_other_style()
         stamp = self._settings_stamp()
         if stamp is None or stamp == self._saved_stamp:
             return
@@ -985,6 +990,7 @@ class Backend(QObject):
                 self._preview_dark = self._effective_dark()
                 self.previewChanged.emit()
                 self._rebuild_tokens()
+            self._check_other_style()
             self.uiChanged.emit()
 
     def _watch_accent(self) -> None:
@@ -3834,6 +3840,12 @@ class Backend(QObject):
         # time: the "Remove only" switch and a day or night look save that file with no Apply.
         self._saved_at = settings_mod.applied_at(self._path)
         self._previous = settings_mod.load_previous(self._path)
+        # Day and night looks: the files hold another look for the other style (see
+        # _check_other_style). Looked at again when what it is worked out from changes.
+        self._other_stale = False
+        self._styles_stamp = self._file_styles_stamp()
+        for changed in (self.savedChanged, self.looksChanged, self.targetsChanged):
+            changed.connect(self._check_other_style)
         self._shut_down = False
         self._apply_step = ""          # "back" or "forward" while that Apply is on its way
         # Wallpaper colours: picture path -> {"key", "tint", "accent"}, worked out off the UI thread.
@@ -4013,6 +4025,34 @@ class Backend(QObject):
         if look is not None:
             self.noticed.emit(said.format(name=look["name"]))
         return True
+
+    def _file_styles_stamp(self) -> int | None:
+        from ..engine import file_styles_path
+        try:
+            return file_styles_path(self._env).lstat().st_mtime_ns
+        except OSError:
+            return None
+
+    def _check_other_style(self) -> None:
+        """A day or night look picked or updated is saved at once, but the files that hold
+        both styles only change at Apply (or GNOME's next switch): until then an open app
+        would switch to the old colours, so the footer says there is something to apply."""
+        from ..engine import read_file_styles
+        stale = False
+        if self._has_backup:
+            dark = not self._system_dark
+            other = looks_mod.settings_for_other_style(self._saved, dark, self._library)
+            # No note (written by an older version): the files hold the applied look for both.
+            written = read_file_styles(self._env).get("dark" if dark else "light") \
+                or looks_mod.fingerprint(self._saved)
+            stale = looks_mod.fingerprint(other) != written
+        if stale != self._other_stale:
+            self._other_stale = stale
+            self.otherStyleChanged.emit()
+
+    @Property(bool, notify=otherStyleChanged)
+    def otherStyleStale(self) -> bool:
+        return self._other_stale
 
     # ---- day and night looks ---------------------------------------------------------
     # A saved look for GNOME's light style and one for its dark style: the watcher puts the

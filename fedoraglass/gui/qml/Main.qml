@@ -854,7 +854,7 @@ Window {
                     spacing: 10
                     // Applied, but the glass only starts at the next login: not "Up to date" yet.
                     // Some parts failed on the last Apply: said until the next Apply or Undo.
-                    readonly property string phase: Backend.dirty ? "dirty" : Backend.partlyApplied > 0 ? "partial"
+                    readonly property string phase: Backend.dirty || Backend.otherStyleStale ? "dirty" : Backend.partlyApplied > 0 ? "partial"
                         : Backend.lostNote !== "" ? "lost"
                         : Backend.loginGlassStale ? "login" : Backend.restartNeeded ? "restart"
                         : Backend.hasBackup ? "done" : "none"
