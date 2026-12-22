@@ -38,6 +38,14 @@ def test_css_renders_cleanly(frost, dark):
 
 
 @pytest.mark.parametrize("frost,dark", GRID)
+def test_a_border_has_one_colour_all_round(frost, dark):
+    """With a lighter top (up to 1.7.20), St drew the straight sides of a card or a dialog in that
+    colour and its lower corners in the other: a line that broke off at both, plain to see."""
+    css = rs.render_css(tokens(frost, dark))
+    assert not re.findall(r"border-(?:top|right|bottom|left)-color", css)
+
+
+@pytest.mark.parametrize("frost,dark", GRID)
 def test_css_never_asks_for_multiple_shadows(frost, dark):
     """St draws one box-shadow per node; a comma-separated list would be dropped."""
     css = rs.render_css(tokens(frost, dark))
@@ -518,7 +526,7 @@ def test_the_glass_css_covers_spawns_menu_and_tooltip():
     rules = {s.strip(): body for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", plain)
              for s, body in [(m.group(1), m.group(2))]}
     menu = next(b for s, b in rules.items() if ".spawn-menu-popup .popup-menu-content" in s and "#uiGroup" not in s)
-    assert "border-top-color" in menu and "box-shadow" in menu
+    assert "border-color" in menu and "box-shadow" in menu
     assert any(".spawn-tooltip" in s and "background-color" in b for s, b in rules.items())
 
 
@@ -611,11 +619,14 @@ def test_glass_surfaces_drop_the_drawn_outline():
     assert rs.dtp_values(on)["trans-use-border"] == "false"
     assert "rgba(0,0,0,0)" in rs.arcmenu_values(on)["menu-border-color"]
 
+    # Without the extension's glass the border is all the edge there is: a little of the light in it.
+    line = rs._line(on, on.edge, on.highlight)
+    assert on.edge.a < line.a < on.highlight.a
     off = palette.build(Settings(glass_menus=False, glass_panel=False), dark=True)
-    assert on.edge.css in block(rs.render_css(off), ".quick-settings")
+    assert f"border: 1px solid {line.css}" in block(rs.render_css(off), ".quick-settings")
     assert rs.dtp_values(off)["trans-use-border"] == "true"
     no_ext = palette.build(Settings(targets={"glass": False}), dark=True)
-    assert on.edge.css in block(rs.render_css(no_ext), ".quick-settings")
+    assert f"border: 1px solid {line.css}" in block(rs.render_css(no_ext), ".quick-settings")
 
 
 def test_dash_to_panel_window_previews_get_the_menu_tint():
@@ -877,7 +888,7 @@ def test_light_glass_keeps_a_thin_dark_hairline_and_a_solid_focus_ring():
     css = rs.render_css(light)
     for sel in (".popup-menu-content, .candidate-popup-content", ".quick-settings"):
         b = block(css, sel)
-        assert f"border: 1px solid {hair}" in b and f"border-top-color: {hair}" in b, sel
+        assert f"border: 1px solid {hair}" in b, sel
     # The panel's hairline is drawn in its glass: Dash to Panel's own border (a lit
     # line over dark wallpapers) stays off, and dark output is as before.
     assert rs.dtp_values(light)["trans-use-border"] == "false"

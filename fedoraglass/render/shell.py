@@ -133,6 +133,13 @@ def _light(look: buttons.Buttons, face: buttons.Face) -> str:
     return f"inset {x}px {y}px {blur}px 0 {face.light.css}"
 
 
+def _line(t: Tokens, edge: Color, light: Color) -> Color:
+    """A hairline and the light that falls on it as the one colour St can draw a border in
+    (see the top of glass.css.tpl): in the dark style, where both are white, a third of the way
+    from one to the other; in the light style the hairline, which is what shows the shape."""
+    return edge.with_alpha(edge.a + (light.a - edge.a) * 0.33) if t.dark else edge
+
+
 def button_rules(t: Tokens) -> str:
     """The rules for every button, in every state."""
     look = buttons.of(t)
@@ -206,8 +213,7 @@ def values(t: Tokens) -> dict[str, str]:
         # Dark glass gets its edge from the extension's optics, not a drawn line. Light
         # glass on a light wallpaper would have no edge at all, so it keeps a thin dark
         # hairline all round: a contact line, never a lit one.
-        "glass_edge": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else t.edge.css,
-        "glass_rim": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else t.highlight.css,
+        "glass_edge": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else _line(t, t.edge, t.highlight).css,
         "divider": t.divider.css, "shadow": t.shadow.css,
         "fg": t.fg.css, "fg_dim": t.fg_dim.css, "fg_hint": t.fg_hint.css, "fg_faint": t.fg_faint.css,
         "accent": acc.css, "accent_fg": t.accent_fg.css, "accent_text": t.accent_text.css,
@@ -226,7 +232,7 @@ def values(t: Tokens) -> dict[str, str]:
         "btn_edge": look.edge.css, "btn_light": _light(look, look.rest),
         "on_edge": look.on_edge.css, "on_top": look.on_rest.top.css, "on_bot": look.on_rest.bottom.css,
         "on_hover_top": look.on_hover.top.css, "on_hover_bot": look.on_hover.bottom.css,
-        "card_edge": look.card_edge.css, "card_light": look.card_light.css,
+        "card_edge": _line(t, look.card_edge, look.card_light).css,
         "field": field.css, "field_hover": field_hover.css, "field_shadow": field_shadow.css,
         # App grid labels are white on the blurred wallpaper; on a light one they need a shade.
         "tile_label_shadow": BLACK.with_alpha(0.4 if t.dark else 0.7).css,
