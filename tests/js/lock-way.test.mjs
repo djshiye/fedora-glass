@@ -107,7 +107,7 @@ test('GNOME\'s password view gets its place once GNOME has laid it out, and neve
     lock._dialog._adjustment.value = 0.5;
     stage.call(lock);
     assert.equal(box.translation_y, 0);
-    box.prompt.allocation = place(762, 400, 396, 300);
+    box.prompt.allocation = place(760, 400, 400, 300);
     stage.call(lock);
     assert.ok(Number.isFinite(box.translation_y) && box.translation_y !== 0);
 });

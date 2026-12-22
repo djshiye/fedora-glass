@@ -144,8 +144,8 @@ test('the prompt\'s rules keep to the dialog they are for, at the sizes promptSi
     assert.equal(get('.user-widget.vertical .user-icon', 'icon-size'), `${L.PORTRAIT}px`);
     assert.equal(get('.user-widget.vertical', 'spacing'), `${L.PORTRAIT_GAP}px`);
     assert.equal(get('.user-widget.vertical .user-widget-label', 'margin-bottom'), `${L.NAME_GAP}px`);
-    assert.equal(get('.login-dialog-prompt-layout', 'width'), `${L.PROMPT_WIDTH}em`);
-    assert.equal(L.PROMPT_WIDTH, 27);
+    assert.equal(get('.login-dialog-prompt-layout', 'width'), L.em(L.PROMPT_WIDTH));
+    assert.equal(Math.round(parseFloat(L.em(L.PROMPT_WIDTH)) * 44 / 3), 400, 'at GNOME\'s 11pt');
 });
 
 test('lock.css says what promptRules, menuRules and noteRules say today', () => {
@@ -184,10 +184,8 @@ test('messages and chips: small text is readable under a white wallpaper, and a 
 });
 
 test('the light around the picture: an edge beyond the picture\'s own, with no gap between the two', () => {
-    const get = p => Number(L.PORTRAIT_GLOW.match(new RegExp(`(?:^| )${p}: (\\d+)px`))[1]);
-    assert.equal(get('width') + 2 * get('border'), L.PORTRAIT + 2 * L.GLOW_OUT);
-    assert.equal(get('height'), get('width'));
-    assert.ok(get('border') > L.GLOW_OUT, 'it begins under the picture\'s own edge');
-    const edge = L.PORTRAIT_GLOW.match(/border: \d+px solid (#\w{6});/)[1];
+    const [, wide, edge] = L.PORTRAIT_GLOW.match(/border: (\d+)px solid (#\w{6});/);
+    // Up to half a px of the screen farther out where the screen's scale asks for it (whole).
+    assert.ok(Number(wide) > L.GLOW_OUT + 0.5, 'it begins under the picture\'s own edge');
     assert.ok(L.promptRules('.x', BLUE).includes(`border: 2px solid ${edge};`), 'one colour, one line');
 });

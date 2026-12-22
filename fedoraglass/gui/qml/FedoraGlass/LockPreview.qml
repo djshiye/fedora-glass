@@ -443,7 +443,7 @@ Item {
             objectName: prompt.objectName.replace("Prompt", "Card")
             visible: prompt.card
             backdrop: prompt.under
-            width: root.u(396)
+            width: root.u(400)
             x: (parent.width - width) / 2
             y: root.u(prompt.from + prompt.size / 2)
             height: root.u(prompt.to + root.at.CARD_FOOT) - y

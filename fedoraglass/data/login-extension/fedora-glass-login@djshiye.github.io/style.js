@@ -6,7 +6,7 @@
 // stylesheet: colours as #rrggbb and plain numbers. The message is never part of it; it is
 // set as a label's text.
 
-import {CARD_PAD, CARD_SIDE, PROMPT_WIDTH, menuRules, promptRules, promptSize, promptTop} from './locklook.js';
+import {CARD_PAD, CARD_SIDE, PROMPT_WIDTH, em, menuRules, promptRules, promptSize, promptTop} from './locklook.js';
 
 export const LOOK_VERSION = 1;
 export const MESSAGE_MAX = 120;
@@ -347,15 +347,15 @@ ${promptRules('.login-dialog', accent)}
   padding-top: 4em;
   padding-bottom: 4em; }
 .login-dialog .login-dialog-user-list-view {
-  width: ${PROMPT_WIDTH}em;${listPlace ? `
+  width: ${em(PROMPT_WIDTH)};${listPlace ? `
   margin-top: ${listPlace}px;` : ''} }
 .login-dialog .login-dialog-user-list-view .login-dialog-user-list {
   margin: 0 ${look.card ? CARD_PAD : 0}px;
   spacing: ${look.card ? 4 : 12}px; }
 ${rows}
 ${LINK} {
-  width: ${PROMPT_WIDTH - 2.2}em;
-  margin: 4px 1.1em 0px 1.1em;
+  width: ${em(PROMPT_WIDTH - 2 * CARD_PAD)};
+  margin: 4px ${em(CARD_PAD)} 0px ${em(CARD_PAD)};
   padding: 0;
   background-color: transparent;
   border-width: 0;
@@ -372,6 +372,7 @@ ${LINK}:active:hover,
 ${LINK}:active:focus {
   background-color: ${white(0.21)}; }
 .login-dialog .login-dialog-not-listed-label {
+  min-height: ${em(20)};
   padding: 6px;
   font-weight: 500;
   text-align: center;

@@ -602,14 +602,15 @@ function setUsers(fake, d, names) {
  * takes no notice of the margin (St still puts it on the prompt).
  */
 export function makeGreeter({dialog = true, look = LOOK, note = null, highContrast = false, gnome50 = false,
-    gnome = gnome50 ? '50' : '51.0', layout: laidOut = true, foreign = false, ignoreMargin = false} = {}) {
+    gnome = gnome50 ? '50' : '51.0', layout: laidOut = true, foreign = false, ignoreMargin = false,
+    monitorScale = 1} = {}) {
     const stage = new Actor({name: 'stage', width: 1920, height: 1080});
     stage._root = true;
     const laters = new Map();
     let nextLater = 1;
     const fs = new Map();
     const fake = {
-        Actor, Label, Icon, Entry, Button, Clone, BoxLayout, UserWidget, ModalDialog, fs, writes: [],
+        Actor, Label, Icon, Entry, Button, Clone, BoxLayout, UserWidget, ModalDialog, fs, writes: [], monitorScale,
         gsettings: {
             'org.gnome.desktop.background': {'picture-uri': `file://${PICTURE_PATH}`,
                 'picture-uri-dark': `file://${PICTURE_PATH}`, 'picture-options': 'zoom'},
@@ -678,17 +679,17 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
         const verifier = new Emitter();
         // Until a stylesheet of ours lays it out: a prompt as GNOME's own theme has it,
         // 300 px tall with room under the entry for messages.
-        const prompt = new Actor({name: 'AuthPrompt', visible: false, x: 762, y: 400, width: 396, height: 300});
+        const prompt = new Actor({name: 'AuthPrompt', visible: false, x: 760, y: 400, width: 400, height: 300});
         prompt._userVerifier = verifier;
-        prompt._userWell = new Actor({name: 'userWell', x: 762, y: 400, width: 396, height: 200});
+        prompt._userWell = new Actor({name: 'userWell', x: 760, y: 400, width: 400, height: 200});
         const shown = new UserWidget(userNamed('dino'), 1);
         Object.assign(shown._avatar, {x: 888, y: 400});
         prompt._userWell.add_child(shown);
-        prompt._inputWell = new Actor({name: 'inputWell', x: 762, y: 603, width: 396, height: 114});
-        prompt._mainBox = new Actor({name: 'mainBox', x: 762, y: 603, width: 396, height: 44});
-        prompt.cancelButton = new Button({name: 'cancel', x: 762, y: 608, width: 34, height: 34});
+        prompt._inputWell = new Actor({name: 'inputWell', x: 760, y: 603, width: 400, height: 114});
+        prompt._mainBox = new Actor({name: 'mainBox', x: 760, y: 603, width: 400, height: 44});
+        prompt.cancelButton = new Button({name: 'cancel', x: 760, y: 608, width: 34, height: 34});
         prompt._entry = new Entry({name: 'entry', x: 808, y: 603, width: 304, height: 44});
-        prompt._message = new Label({name: 'message', x: 762, y: 647, width: 396, height: 70, textH: 20});
+        prompt._message = new Label({name: 'message', x: 760, y: 647, width: 400, height: 70, textH: 20});
         prompt._mainBox.add_child(prompt.cancelButton);
         // GNOME 51 keeps the field in a box of its own, which it hides until GDM asks its
         // question; GNOME 50 has the field itself in the row, and hides it only for a list
@@ -704,12 +705,12 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
         prompt._inputWell.add_child(prompt._message);
         prompt.add_child(prompt._userWell);
         prompt.add_child(prompt._inputWell);
-        // The user list, as GNOME's UserList: a view (27em wide in our sheet) with the box of
+        // The user list, as GNOME's UserList: a view (400 px wide in our sheet) with the box of
         // rows in it, one user unless fake.users() says otherwise; "Not listed?" under it.
         Object.assign(d, {width: 1920, height: 1080, _authPrompt: prompt,
-            _userSelectionBox: new Actor({name: 'userSelection', x: 762, y: 441, width: 396, height: 198}),
-            _userList: new Actor({name: 'userList', x: 762, y: 500, width: 396, height: 84}),
-            _notListedButton: new Button({name: 'notListed', x: 778, y: 588, width: 364, height: 31}),
+            _userSelectionBox: new Actor({name: 'userSelection', x: 760, y: 441, width: 400, height: 198}),
+            _userList: new Actor({name: 'userList', x: 760, y: 500, width: 400, height: 84}),
+            _notListedButton: new Button({name: 'notListed', x: 776, y: 588, width: 368, height: 31}),
             _bannerView: null});
         if (gnome === '51.0')
             d._getFixedTopActorAllocation = () => null;

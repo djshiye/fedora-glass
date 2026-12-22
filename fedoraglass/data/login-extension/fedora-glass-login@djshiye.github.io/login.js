@@ -34,7 +34,7 @@ import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_G
     PORTRAIT, PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook,
     clockStyle, clockTop, sheetLook} from './locklook.js';
 import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, lightEye, placeBack, portraitOf, promptContent,
-    watchPrompt} from './promptcard.js';
+    watchPrompt, whole} from './promptcard.js';
 import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
 
 const STYLE_DIR = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'fedora-glass-login']);
@@ -388,6 +388,7 @@ export class LoginGlass {
             // In the shadow, so that it is where the picture is and fades with it.
             this._glow = new St.Widget({name: 'fedora-glass-login-glow', reactive: false, opacity: 0, style: PORTRAIT_GLOW});
             this._shade.add_child(this._glow);
+            this._glowOut = null;
             this._lit = false;
         }
         this._makeTop(layer);
@@ -903,11 +904,17 @@ export class LoginGlass {
             : this._standing ? this._only?.at : portraitOf(prompt);
         if (at) {
             const [ok, x, y] = this._layer.transform_stage_point(at[0], at[1]);
-            const inset = SHADE_IN * this._scale(), out = -(SHADE_IN + GLOW_OUT) * this._scale();
+            const inset = SHADE_IN * this._scale();
             if (ok)
                 shade.set_position(x + inset, y + inset);
-            if (this._glow.x !== out)
-                this._glow.set_position(out, out);
+            // Out by whole pixels of the screen: with half a one its round edge was cut flat.
+            const out = whole(GLOW_OUT * this._scale());
+            if (this._glowOut !== out) {
+                this._glowOut = out;
+                this._glow.set_position(-inset - out, -inset - out);
+                const size = PORTRAIT * this._scale() + 2 * out;
+                this._glow.set_size(size, size);
+            }
         }
         const own = !at || !this._card.visible ? 0 : going ? going.opacity : list || this._standing ? 255 : prompt.opacity;
         shade.opacity = Math.round(own * this._dialogOpacity() / 255);

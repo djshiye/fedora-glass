@@ -61,12 +61,12 @@ const smallClock = fake => fake.panel.statusArea.dateMenu.container;
 // On the 1920 x 1080 screen with GNOME 51.0: the user's picture begins 480 px down (where
 // GNOME's prompt has it), and the card begins at the picture's middle. What GNOME shows is
 // 247 px tall (promptSize): the card around the prompt ends CARD_FOOT under the field, as wide
-// as GNOME's 27em (396 px).
+// as GNOME's prompt (400 px).
 const TOP = 480;
-const PROMPT_CARD = [762, TOP + PORTRAIT / 2, 396, promptSize(1).content + CARD_FOOT - PORTRAIT / 2];
+const PROMPT_CARD = [760, TOP + PORTRAIT / 2, 400, promptSize(1).content + CARD_FOOT - PORTRAIT / 2];
 // With one user the row is dressed like the prompt: 203 px of picture and name, "Not
 // listed?" (31 px) 4 px under it, and 18 px of card under that line of text.
-const ONE_USER_CARD = [762, TOP + PORTRAIT / 2, 396, 203 + 4 + 31 + 18 - PORTRAIT / 2];
+const ONE_USER_CARD = [760, TOP + PORTRAIT / 2, 400, 203 + 4 + 31 + 18 - PORTRAIT / 2];
 
 function assertPlain(fake, group, before) {
     assert.deepEqual(ours(), [], 'nothing of ours is left');
@@ -411,7 +411,7 @@ test('a long list of users grows downward: one margin above the list, and the cl
     assert.equal(margin(), '295');
     assert.deepEqual([theme.loads, theme.sheets.length], [loads + 1, 1], 'the stylesheet again, once, and only one of it');
     // Its card keeps CARD_PAD all round: the rows, "Not listed?" 4 px under them (31 px).
-    assert.deepEqual(placed.at(-1), [762, TOP, 396, 4 * 84 + 3 * 4 + 4 + 31 + 2 * CARD_PAD]);
+    assert.deepEqual(placed.at(-1), [760, TOP, 400, 4 * 84 + 3 * 4 + 4 + 31 + 2 * CARD_PAD]);
     assert.equal([...fake.timeouts.list.values()].filter(t => t.ms === 16).length, 0, 'in one step, not gliding after the list');
     // The clock and the message stand where they stood with one user.
     assert.deepEqual([top.y, clock.visible, message.visible], [140, true, true]);
@@ -926,7 +926,7 @@ test('the card hugs what the prompt shows, and grows smoothly with a message', a
     assert.deepEqual(placed.at(-1), PROMPT_CARD);
     // The message begins at the field's bottom (480 + 247) with 10 px of air; its words are
     // 20 px tall here, and a line of text has CARD_FOOT_TEXT (24 px) of card under it.
-    const withMessage = [762, PROMPT_CARD[1], 396, TOP + 247 + 10 + 20 + 24 - PROMPT_CARD[1]];
+    const withMessage = [760, PROMPT_CARD[1], 400, TOP + 247 + 10 + 20 + 24 - PROMPT_CARD[1]];
     prompt._message.text = 'Sorry, that didn’t work. Please try again.';
     fake.laters.run();
     assert.ok(fake.timeouts.list.size > 0, 'it eases');
@@ -1500,11 +1500,23 @@ test('the row that was picked stays lit while the list fades, and only then', as
     one.ext.disable();
 });
 
+test('the edge around the only user\'s picture is whole screen pixels at every scale, or it is cut flat', async () => {
+    for (const k of [1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2]) {
+        const {ext} = await rested({monitorScale: k});
+        const glow = named('fedora-glass-login-glow'), out = -glow.x - SHADE_IN;
+        const px = v => Math.abs(v * k - Math.round(v * k));
+        assert.ok(px(out) < 1e-6 && px(glow.width - PORTRAIT) < 1e-6, `${k}: ${out * k} px out`);
+        assert.ok(out > 1.5 && out < 2.5 && Math.abs(glow.width - PORTRAIT - 2 * out) < 1e-6, `${k}: about 2 px, on every side`);
+        ext.disable();
+    }
+});
+
 test('the only user\'s picture has a wider edge and a light around it while it has the keyboard or the pointer', async () => {
     const {fake, ext, d, show} = await rested();
     const glow = named('fedora-glass-login-glow'), [row] = rows(fake);
     assert.equal(glow.get_parent(), named('fedora-glass-login-shade'), 'where the picture is, and as strong as it is');
     assert.deepEqual([glow.x, glow.y], [-4, -4], '2 px beyond the picture on every side: the shade is 2 px smaller than it');
+    assert.deepEqual([glow.width, glow.height], [PORTRAIT + 4, PORTRAIT + 4]);
     assert.equal(glow.opacity, 0);
     row.grab_key_focus();
     assert.deepEqual([glow.opacity, glow.eased.duration], [255, 120]);

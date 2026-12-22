@@ -190,9 +190,9 @@ test('on the card a user is a quiet row that lights up; without the card each us
     // prompt are as wide as each other, and the list stands in the middle of its box.
     for (const css of [card, plain]) {
         assert.match(rule(css, '.login-dialog .login-dialog-not-listed-button'),
-            /width: 24\.8em;[^}]*background-color: transparent;[^}]*border-width: 0;/);
+            /width: 25\.09em;[^}]*background-color: transparent;[^}]*border-width: 0;/);
         assert.match(css, /\.login-dialog \.login-dialog-not-listed-label {[^}]*text-align: center;/);
-        assert.match(css, /\.login-dialog \.login-dialog-prompt-layout {[^}]*width: 27em;[^}]*min-width: 27em;/);
+        assert.match(css, /\.login-dialog \.login-dialog-prompt-layout {[^}]*width: 27\.272em;[^}]*min-width: 27\.272em;/);
         assert.match(css, /\.login-dialog \.login-dialog-user-selection-box {\s*padding-top: 4em;\s*padding-bottom: 4em; }/);
     }
     // The keyboard's place stays plain to see on the field and the buttons: the accent.
@@ -387,7 +387,7 @@ test('a long list of users gets a margin that lets it grow downward; a short one
 
     // In the stylesheet it is one line in the list's own rule, and only when there is one.
     const box = css => css.match(/\.login-dialog \.login-dialog-user-list-view {[^}]*}/)[0];
-    assert.match(box(S.stylesheet({...GOOD}, {list: 297})), /width: 27em;\s*margin-top: 297px; }/);
+    assert.match(box(S.stylesheet({...GOOD}, {list: 297})), /width: 27\.272em;\s*margin-top: 297px; }/);
     for (const none of [{}, {list: 0}, {list: 0.4}, {margin: 155}])
         assert.ok(!box(S.stylesheet({...GOOD}, none)).includes('margin'), JSON.stringify(none));
     assert.match(box(S.stylesheet({...GOOD}, {list: 99999})), /margin-top: 4000px;/, 'never more than a sane number');

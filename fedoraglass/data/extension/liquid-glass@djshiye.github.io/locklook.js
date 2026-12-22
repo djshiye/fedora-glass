@@ -218,8 +218,13 @@ ${states(list, ':checked:focus', ':checked:focus:hover')} {
 }
 
 // ---- GNOME's password prompt on the card ----
-/** The part of the card's width GNOME's prompt gives it (em): the field, and a disc's room on each side. */
-export const PROMPT_WIDTH = 27;
+/**
+ * The width GNOME gives its prompt, and so the card's (px, said in em: it grows with the font):
+ * the field, and a disc's room on each side. A multiple of 8, as the picture's is: in the middle
+ * of a 2560 px wide screen at 125 % both begin on a whole pixel then, and the field with them.
+ * Half a pixel off, St cuts the round ends flat.
+ */
+export const PROMPT_WIDTH = 400;
 // Not see-through: two pictures over each other, while one takes over from the other on the
 // login screen, had a brighter edge than one.
 const PORTRAIT_EDGE = '#e6e3ec';
@@ -234,10 +239,8 @@ export const PORTRAIT_SHADE = `width: ${PORTRAIT - 2 * SHADE_IN}px; height: ${PO
 // The only user's picture has the keyboard, or is pointed at (login.js, _lightPortrait): its edge
 // is twice as wide, with a soft light around it. The light alone was 1.9 to 1 on the sky, the edge
 // has 4.5 and more. It begins under the picture's own edge, so that no sky shows between the two.
-export const GLOW_OUT = 2;             // px it stands out beyond the picture
-const GLOW_EDGE = 3;
-export const PORTRAIT_GLOW = `width: ${PORTRAIT + 2 * (GLOW_OUT - GLOW_EDGE)}px; height: ${PORTRAIT + 2 * (GLOW_OUT - GLOW_EDGE)}px; ` +
-    `border: ${GLOW_EDGE}px solid ${PORTRAIT_EDGE}; border-radius: ${PORTRAIT / 2 + GLOW_OUT}px; ` +
+export const GLOW_OUT = 2;             // px it stands out beyond the picture (_placeShade gives it its size)
+export const PORTRAIT_GLOW = `border: ${GLOW_OUT + 1}px solid ${PORTRAIT_EDGE}; border-radius: 999px; ` +
     'background-color: rgba(255, 255, 255, 0.01); box-shadow: 0 0 30px 4px rgba(240, 236, 250, 0.40);';
 // The round buttons in the screen's lower corner, and the wide ones: a list of ways to log in,
 // a login in the browser, and parental controls.
@@ -248,7 +251,7 @@ const WIDE = ['login-dialog-auth-list-item', 'login-button', 'web-login-prompt-b
 // 36 px as the Back button's, 4 px apart and 4 px inside the field, where the last one shares its
 // middle with the round end. Multiples of 4: whole pixels at 125 % too, or their edge was cut flat
 // below. The field's own line is 1 px.
-const em = px => `${Math.round(px / 14.667 * 1000) / 1000}em`;
+export const em = px => `${Math.round(px / 14.667 * 1000) / 1000}em`;
 const DISC = 36, DISC_GAP = 4, DISC_IN = 4;
 
 /**
@@ -268,8 +271,8 @@ export function promptRules(root, accent) {
     return `${root} {
   font-size: 11pt; }
 ${root} .login-dialog-prompt-layout {
-  width: ${PROMPT_WIDTH}em;
-  min-width: ${PROMPT_WIDTH}em;
+  width: ${em(PROMPT_WIDTH)};
+  min-width: ${em(PROMPT_WIDTH)};
   spacing: 0px; }
 ${root} .user-widget.vertical {
   spacing: ${PORTRAIT_GAP}px;
@@ -389,15 +392,18 @@ ${root} .login-dialog-auth-list-title-label {
 ${root} .login-dialog-input-well > StLabel,
 ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > StLabel {
   font-size: 1px;
+  height: 0px;
   padding: 0px; }
 ${root} .login-dialog-input-well > .caps-lock-warning-label,
 ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .caps-lock-warning-label {
+  height: auto;
   font-size: 10pt;
   font-weight: 500;
   padding: ${CAPS_GAP}px 0px 0px 0px;
   color: ${w(0.90)}; }
 ${root} .login-dialog-input-well > .login-dialog-message,
 ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-message {
+  height: auto;
   font-size: 11pt;
   margin: 0px;
   padding: ${MESSAGE_GAP}px ${CARD_SIDE}px 0px ${CARD_SIDE}px;

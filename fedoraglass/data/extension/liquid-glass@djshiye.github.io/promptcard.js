@@ -159,7 +159,7 @@ export function cardAround({content, portrait, across, scale = 1, usual = 0}) {
 }
 
 /** Stage px v where a pixel of the primary screen begins: at 125 % every fourth stage px does. */
-function whole(v) {
+export function whole(v) {
     let k = 1;
     try {
         k = global.display.get_monitor_scale(Main.layoutManager.primaryIndex) || 1;
