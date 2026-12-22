@@ -17,53 +17,11 @@ Card {
             resetKeys: ["header_height", "header_opacity", "window_buttons", "terminal_colors", "terminal_follows_style", "qt_gnome_titlebars"]
             caption: qsTr("The bar along the top of Files, Terminal, Settings and other GNOME apps")
         }
-        // After Apply: open apps keep the old bars, and Files keeps running in the background.
-        Rectangle {
+        // After Apply: open apps keep the old look, and Files keeps running in the background.
+        FilesNote {
             objectName: "headerNote"
-            visible: Backend.headerNote !== ""
-            width: parent.width
-            height: noteCol.implicitHeight + 24
-            radius: Theme.rS
-            color: Theme.well
-            Column {
-                id: noteCol
-                readonly property bool done: Backend.headerNote === "restarted"
-                x: 14; y: 12
-                width: parent.width - 28
-                spacing: 10
-                Row {
-                    width: parent.width
-                    spacing: 10
-                    Icon {
-                        name: noteCol.done ? "okCircle" : "info"
-                        color: noteCol.done ? Theme.good : Theme.accentText
-                        size: 18
-                    }
-                    Text {
-                        width: parent.width - 28
-                        wrapMode: Text.WordWrap
-                        color: Theme.textDim
-                        font.pixelSize: Theme.fsSmall
-                        lineHeight: 1.15
-                        textFormat: Text.PlainText
-                        text: noteCol.done ? qsTr("Files shows the new bars the next time you open it. Terminal does once all its windows are closed.")
-                                           : qsTr("Open apps keep the old bars until reopened. Terminal updates once all its windows are closed. Files keeps running in the background, so restart it here.")
-                    }
-                }
-                LgButton {
-                    objectName: "restartFiles"
-                    visible: !noteCol.done && Backend.canRestartFiles
-                    x: 28
-                    kind: "secondary"
-                    implicitHeight: 32
-                    leftPadding: 14; rightPadding: 14
-                    tipBelow: true
-                    text: qsTr("Restart Files")
-                    iconName: "refresh"
-                    tip: qsTr("Closes all open Files windows so Files starts fresh with the new bars. Terminal is left alone.")
-                    onClicked: Backend.restartFiles()
-                }
-            }
+            fallback: Backend.headerNote === "pending" && !Backend.staleKnown
+            visible: shown
         }
         LabeledSlider {
             objectName: "headerHeight"
@@ -165,13 +123,13 @@ Card {
                                 font.pixelSize: Theme.fsSmall
                                 lineHeight: 1.15
                                 textFormat: Text.PlainText
-                                text: termCol.chosen && !termCol.parent.own
+                                text: Theme.tidy(termCol.chosen && !termCol.parent.own
                                       ? qsTr("Terminal uses the Fedora Glass colours, so its top bar is glass.")
                                       : termCol.chosen
                                       ? qsTr("Terminal switches to Fedora Glass colours when you Apply, and its top bar turns to glass.")
                                       : !termCol.parent.own
                                       ? qsTr("Terminal gets the colours it had before back when you Apply. Its top bar turns solid again.")
-                                      : qsTr("Terminal uses its own colours (%1), so its top bar stays solid.").arg(termCol.palName)
+                                      : qsTr("Terminal uses its own colours (%1), so its top bar stays solid.").arg(termCol.palName))
                             }
                         }
                         LgButton {
@@ -230,7 +188,7 @@ Card {
                             color: Theme.text
                             font.pixelSize: Theme.fsSmall
                             lineHeight: 1.15
-                            text: qsTr("X11 keeps apps less separated: other X11 apps can see what you type in them. Leave this off if you use a Qt password manager such as KeePassXC.")
+                            text: Theme.tidy(qsTr("X11 keeps apps less separated: other X11 apps can see what you type in them. Leave this off if you use a Qt password manager such as KeePassXC."))
                         }
                     }
                 }

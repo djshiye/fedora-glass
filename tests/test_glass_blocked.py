@@ -14,6 +14,7 @@ from fedoraglass.settings import Settings
 from fedoraglass.targets import shell as ts
 from test_glass_version import OLD
 from test_wait_for_glass import ARC, DTP, desktop, statuses
+from tests.words import said
 
 SHELL_PARTS = ("shell", "dash-to-panel", "arcmenu", "spawn")
 GS = ("org.gnome.shell", None)
@@ -213,7 +214,7 @@ def test_the_banner_has_its_own_message_and_fix(qml, kind, button):
         b._problem = (kind, ts.GLASS_BLOCKED[kind], "details" if kind == "error" else "")
         b.targetsChanged.emit()
         assert win.findChild(QObject, "glassBanner").property("shown") is True
-        assert win.findChild(QObject, "glassNote").property("text") == ts.GLASS_BLOCKED[kind]
+        assert said(win.findChild(QObject, "glassNote")) == ts.GLASS_BLOCKED[kind]
         for name in ("extensionsOn", "copyGlassDetails"):
             assert win.findChild(QObject, name).property("wanted") is (name == button), name
     finally:

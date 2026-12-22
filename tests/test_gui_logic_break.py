@@ -14,6 +14,7 @@ pytest.importorskip("PySide6.QtQuick")
 
 from fedoraglass.engine import Engine  # noqa: E402
 from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from tests.words import said
 
 _keep: list = []
 
@@ -284,14 +285,14 @@ def test_weather_card_does_not_ask_for_apply_again_when_the_glass_is_not_running
         b.setProperty("weatherFrost", True)     # not applied yet
         b.weatherFrostChanged.emit()
         _spin()
-        assert text.property("text") == "Apply, and the glass starts following the weather."
+        assert said(text) == "Apply, and the glass starts following the weather."
         b._saved = replace(b._saved, weather_frost=True)    # applied
         b._glass_live = False
         b.settingsChanged.emit()
         b.targetsChanged.emit()
         _spin()
         assert not b.property("dirty")
-        assert text.property("text") == "Apply, then log out and back in once to start the glass."
+        assert said(text) == "Apply, then log out and back in once to start the glass."
     finally:
         b._saved, b._glass_live, b._weather_frost, b._weather_state = saved, live, frost, why
         b.weatherChanged.emit()

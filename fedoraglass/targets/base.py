@@ -122,7 +122,8 @@ Action = WriteFile | GSet | GReset | Command | ListEdit | FlatpakOverride
 class Context:
     settings: "Settings"
     tokens: "Tokens"          # the scheme in use right now
-    dark: "Tokens"            # both schemes, for CSS that switches by itself
+    dark: "Tokens"            # both schemes, for CSS that switches by itself: each in the look
+    #                           picked for it (day and night looks), else in the one look
     light: "Tokens"
     env: "Env"
     # Whether GNOME Shell is running our glass extension right now. The Shell only
@@ -133,6 +134,9 @@ class Context:
     # Fedora Glass applies by itself (the watcher's light/dark switch, the update steps), not
     # the user's own Apply: settings set only by their own Apply (own_apply_only) stay as is.
     auto: bool = False
+    # The settings `dark` and `light` were built from (None: `settings`).
+    dark_settings: "Settings | None" = None
+    light_settings: "Settings | None" = None
 
     def switching(self) -> tuple["Tokens", "Tokens"]:
         """(dark, light) for output that switches by itself with GNOME's light/dark setting
@@ -142,6 +146,13 @@ class Context:
         if getattr(self.settings, "scheme", "auto") != "auto":
             return self.tokens, self.tokens
         return self.dark, self.light
+
+    def switching_settings(self) -> tuple["Settings", "Settings"]:
+        """The settings behind switching()'s (dark, light), for what a renderer takes from
+        the settings themselves."""
+        if getattr(self.settings, "scheme", "auto") != "auto":
+            return self.settings, self.settings
+        return self.dark_settings or self.settings, self.light_settings or self.settings
 
 
 @dataclass

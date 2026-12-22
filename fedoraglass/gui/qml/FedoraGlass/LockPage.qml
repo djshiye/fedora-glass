@@ -33,7 +33,7 @@ SettingsPage {
             Accessible.name: parent.label
         }
     }
-    component Divider: Rectangle { width: parent.width; height: 1; color: Theme.divider }
+    component Divider: HairLine {}
 
     // The unlock animation, played on the preview with the chosen curve and time.
     SequentialAnimation {
@@ -73,6 +73,7 @@ SettingsPage {
             SectionTitle {
                 objectName: "lockGlassReset"
                 visible: changed
+                topPadding: 12      // with the column's own 8, as far down as every card's title
                 height: visible ? implicitHeight + 8 : 0
                 text: qsTr("Lock screen")
                 resetKeys: ["lock_glass", "lock_blur", "lock_clock"]
@@ -302,7 +303,7 @@ SettingsPage {
                         radius: Theme.rS
                         color: Theme.well
                         border.width: msgField.activeFocus ? 2 : 1
-                        border.color: msgField.activeFocus ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+                        border.color: msgField.activeFocus ? Theme.ring : Theme.border
                     }
                     // Set once, and again only when it changes from elsewhere (Reset):
                     // typing a space must not be tidied away mid-word.
@@ -447,8 +448,13 @@ SettingsPage {
                 }
                 Item {
                     visible: screenSeg.visible && modeSeg.visible
-                    width: 1; height: parent.height
-                    Rectangle { anchors.centerIn: parent; width: 1; height: 20; color: Theme.divider }
+                    width: 1; height: modeSeg.height
+                    HairLine {
+                        anchors.centerIn: parent
+                        upright: true
+                        height: 20
+                        color: Theme.divider
+                    }
                 }
                 Segmented {
                     id: modeSeg

@@ -38,7 +38,7 @@ Card {
             Accessible.name: parent.label
         }
     }
-    component Divider: Rectangle { width: parent.width; height: 1; color: Theme.divider }
+    component Divider: HairLine {}
     component Faint: Text {
         width: parent.width
         wrapMode: Text.WordWrap
@@ -92,7 +92,7 @@ Card {
                     textFormat: Text.PlainText
                     text: Backend.glassLoginStatus
                     color: Theme.textDim
-                    font.pixelSize: Theme.fsSmall + 1
+                    font.pixelSize: Theme.fsSmall
                     Accessible.role: Accessible.StaticText
                     Accessible.name: qsTr("Login screen: %1").arg(text)
                 }
@@ -276,7 +276,7 @@ Card {
                             radius: Theme.rS
                             color: Theme.well
                             border.width: msgField.activeFocus ? 2 : 1
-                            border.color: msgField.activeFocus ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+                            border.color: msgField.activeFocus ? Theme.ring : Theme.border
                         }
                         // Set once, and again only when it changes from elsewhere (Reset):
                         // typing a space must not be tidied away mid-word.
@@ -345,7 +345,7 @@ Card {
                             textFormat: Text.PlainText
                             text: parent.modelData
                             color: Theme.textDim
-                            font.pixelSize: Theme.fsSmall + 1
+                            font.pixelSize: Theme.fsSmall
                         }
                     }
                 }

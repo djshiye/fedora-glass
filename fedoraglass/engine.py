@@ -28,7 +28,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import __version__, palette
+from . import __version__, looks, openapps, palette, wallcolour
 from .env import Env, RunResult
 from .i18n import _, N_, gettext as tr
 from .settings import Settings, config_dir
@@ -198,6 +198,35 @@ def read_applied_style(env: Env) -> bool | None:
         return {"dark": True, "light": False}.get(p.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         return None
+
+
+def file_styles_path(env: Env) -> Path:
+    """The look each style has in the files that hold both (see looks.fingerprint), as they
+    were written last: the app says there is something to apply when a day or night look
+    picked or updated since would give the other style another one."""
+    return env.state / "liquid-glass/file-styles.json"
+
+
+def note_file_styles(env: Env, settings: Settings) -> None:
+    """Never stops an Apply: without the note the app compares with the applied look."""
+    use_dark = env.prefers_dark()
+    other = looks.settings_for_other_style(settings, not use_dark)
+    data = {"dark" if dark else "light": looks.fingerprint(settings if dark == use_dark else other)
+            for dark in (True, False)}
+    with contextlib.suppress(OSError):
+        write_if_changed(file_styles_path(env), json.dumps(data).encode(), 0o600)
+
+
+def read_file_styles(env: Env) -> dict:
+    """{"dark": fingerprint, "light": fingerprint}, or {} when there is no note (of ours)."""
+    p = file_styles_path(env)
+    try:
+        if p.is_symlink() or p.stat().st_size > 65536:
+            return {}
+        data = json.loads(p.read_bytes())
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def read_applied_version(env: Env) -> str | None:
@@ -1676,11 +1705,18 @@ class Engine:
             self.env.forget_cache()     # extensions may have come or gone since last time
             self.env._keep_appimages = True
             try:
+                self._remember_styles()     # what open apps have read so far
                 yield
+                self._remember_styles()     # and what they read from now on (openapps.py)
             finally:
                 self.env._keep_appimages = False
                 self.env._appimages = None
                 fcntl.flock(f, fcntl.LOCK_UN)
+
+    def _remember_styles(self) -> None:
+        if not self.env.dry_run:
+            with contextlib.suppress(Exception):    # only a nicety: never a reason for Apply to fail
+                openapps.remember_styles(self.env)
 
     def glass_running(self, settings: Settings) -> bool:
         """False only when our glass is wanted but GNOME Shell isn't running it yet."""
@@ -1691,19 +1727,30 @@ class Engine:
 
     def context(self, settings: Settings, check_glass: bool = False, auto: bool = False) -> Context:
         high_contrast = self.env.high_contrast()
-        if high_contrast and not settings.reduce_transparency:
-            # High Contrast asks for solid surfaces: no see-through glass anywhere, for
-            # as long as it is on. The user's own setting is left as it is.
-            settings = dataclasses.replace(settings, reduce_transparency=True)
+        # High Contrast asks for solid surfaces and clear outlines (palette.build draws those): no
+        # see-through glass and no shades for as long as it is on. The user's own settings stay.
+        plain = {"reduce_transparency": True, "button_style": "flat"}
+        if high_contrast:
+            settings = dataclasses.replace(settings, **plain)
         accent = self.env.system_accent()
-        dark = palette.build(settings, dark=True, system_accent=accent)
-        light = palette.build(settings, dark=False, system_accent=accent)
         if settings.scheme == "auto":
             use_dark = self.env.prefers_dark()
         else:
             use_dark = settings.scheme == "dark"
+        by_style = {True: settings, False: settings}
+        if settings.scheme == "auto":
+            # Day and night looks: the other style gets the look picked for it.
+            other = looks.settings_for_other_style(settings, not use_dark)
+            if other is not settings:
+                other = wallcolour.switched_in(self.env, other, not use_dark)
+            if high_contrast:
+                other = dataclasses.replace(other, **plain)     # a look has its own say on both
+            by_style[not use_dark] = other
+        dark = palette.build(by_style[True], dark=True, system_accent=accent, high_contrast=high_contrast)
+        light = palette.build(by_style[False], dark=False, system_accent=accent, high_contrast=high_contrast)
         return Context(settings=settings, tokens=dark if use_dark else light,
                        dark=dark, light=light, env=self.env,
+                       dark_settings=by_style[True], light_settings=by_style[False],
                        glass_running=self.glass_running(settings) if check_glass else True,
                        high_contrast=high_contrast, auto=auto)
 
@@ -1900,6 +1947,10 @@ class Engine:
             later = self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)
             done = {r.target for r in later}
             results = [r for r in results if r.target not in done] + later
+        # GTK 4's style sheet is the file with both styles that every look has. A full Apply counts
+        # with that part switched off, too: the app compares its looks with this note.
+        if (full or not only or "gtk4" in only) and not self.env.dry_run:
+            note_file_styles(self.env, settings)
         if full and not self.env.dry_run:
             self._stamp(results)
         return results

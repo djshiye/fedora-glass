@@ -67,7 +67,7 @@ SettingsPage {
                     wrapMode: Text.WordWrap
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
-                    text: qsTr("This page covers windows. Glass on the top bar is under Glass, in Where the glass shows.")
+                    text: Theme.tidy(qsTr("This page covers windows. Glass on the top bar is under Glass, in Where the glass shows."))
                 }
             }
             LgButton {

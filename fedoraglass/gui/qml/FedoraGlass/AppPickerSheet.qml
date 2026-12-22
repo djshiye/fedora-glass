@@ -37,7 +37,7 @@ Sheet {
             radius: Theme.rS
             color: field.activeFocus ? Theme.wellHi : Theme.well
             border.width: field.activeFocus ? 2 : 1
-            border.color: field.activeFocus ? Theme.accent : Theme.border
+            border.color: field.activeFocus ? Theme.ring : Theme.border
             Icon {
                 x: 11
                 anchors.verticalCenter: parent.verticalCenter
@@ -59,7 +59,7 @@ Sheet {
                 color: Theme.text
                 selectionColor: Theme.alpha(Theme.accent, 0.4)
                 selectedTextColor: Theme.text
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsBody
                 background: Item {}
                 Accessible.name: qsTr("Search apps")
                 Keys.onDownPressed: { if (apps.count) { apps.currentIndex = 0; apps.forceActiveFocus(Qt.TabFocusReason) } }
@@ -78,9 +78,9 @@ Sheet {
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsBody
                 textFormat: Text.PlainText
-                text: !Backend.installedAppsReady ? qsTr("Looking for your apps…")
+                text: Theme.tidy(!Backend.installedAppsReady ? qsTr("Looking for your apps…")
                     : sheet.query !== "" ? qsTr("No app matches “%1”.").arg(field.text.trim())
-                    : qsTr("No apps were found.")
+                    : qsTr("No apps were found."))
             }
             ListView {
                 id: apps

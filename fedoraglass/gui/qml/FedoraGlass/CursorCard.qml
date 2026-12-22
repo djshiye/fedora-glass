@@ -23,7 +23,7 @@ Card {
         readonly property bool usable: modelData.installed || modelData.id === "keep"
         objectName: "cursor_" + modelData.id
         width: root.tileW
-        height: 112
+        height: 116
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         Accessible.name: qsTr("Pointer style %1").arg(modelData.name)
@@ -38,13 +38,12 @@ Card {
                               : qsTr("%1. Not installed with this copy of Fedora Glass.").arg(tile.modelData.credit)
         }
 
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
-            color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
+            fill: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
                    : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.well
             border.width: tile.selected ? 2 : 1
-            border.color: tile.selected ? Theme.alpha(Theme.accent, 0.8) : Theme.border
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            border.color: tile.selected ? Theme.accentLine : Theme.border
             FocusRing { target: tile; radius: Theme.rS }
         }
 
@@ -113,8 +112,8 @@ Card {
                     textFormat: Text.PlainText
                     text: tile.modelData.name
                     elide: Text.ElideRight
-                    color: tile.selected ? Theme.accentText : Theme.text
-                    font.pixelSize: 13
+                    color: Theme.text
+                    font.pixelSize: Theme.fsBody
                     font.weight: tile.selected ? Font.DemiBold : Font.Medium
                 }
                 Text {
@@ -122,8 +121,8 @@ Card {
                     textFormat: Text.PlainText
                     text: tile.usable ? tile.modelData.blurb : qsTr("Not installed")
                     elide: Text.ElideRight
-                    color: Theme.textFaint
-                    font.pixelSize: 11
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fsSmall
                 }
             }
             Icon {

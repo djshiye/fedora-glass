@@ -42,7 +42,7 @@ LOOK_KEYS = (
     "frost", "scheme", "accent", "tint", "tint_strength", "radius", "highlight", "opacity", "blur",
     "reduce_transparency", "panel_style", "panel_margin", "blur_app_windows", "terminal_opacity",
     "refraction", "dispersion", "vibrancy", "bleed", "pointer_light", "liquid_motion", "liquid_strength", "menu_grow", "press_light", "menu_melt",
-    "glass_panel", "glass_menus", "glass_overview", "glass_see_windows", "parts",
+    "glass_panel", "glass_menus", "glass_overview", "glass_see_windows", "parts", "button_style",
     "header_height", "header_opacity", "motion", "hover_glide",
     "lock_glass", "lock_blur", "lock_dim", "lock_tint", "lock_card", "lock_clock", "lock_clock_position",
     "lock_slide", "lock_slide_ms", "lock_bounce", "lock_widget_battery", "lock_widget_style",
@@ -124,6 +124,9 @@ def same_look(a: Settings, b: Settings) -> bool:
 
 def _apply_keys(current: Settings, look: dict, cursor_installed: Callable[[str], bool]) -> tuple[Settings, list[str]]:
     known = {f.name for f in fields(Settings)}
+    # A look saved before buttons had a style (up to 1.7.20) means the usual one, not whichever
+    # is picked now.
+    look = {"button_style": Settings.button_style, **look}
     s = replace(current.normalized(), targets=dict(current.targets))
     taken = []
     for k in LOOK_KEYS:
@@ -191,6 +194,31 @@ def day_night(current: Settings, dark: bool, library: "Library",
     s = use_look(current, {k: v for k, v in look["settings"].items() if k != "scheme"}, cursor_installed)
     s.scheme = current.scheme
     return s
+
+
+def settings_for_other_style(current: Settings, dark: bool, library: "Library | None" = None) -> Settings:
+    """The settings the style GNOME does not show now (`dark` says which that is) will have
+    once GNOME switches to it: `current` with the look picked for that style, else `current`.
+    For the files that hold both styles: an open app switches by itself, before the watcher
+    can write them again, so both looks have to be in them already. Never raises: a look
+    that can't be read must not stop an Apply, which then uses the one look for both."""
+    try:
+        return day_night(current, dark, library or Library(looks_dir())) or current
+    except Exception:  # noqa: BLE001 (whatever is wrong with a look file)
+        return current
+
+
+def fingerprint(s: Settings) -> str:
+    """What the look in `s` gives a file that holds both styles, to tell whether that file
+    has to be written again. A colour that follows the wallpaper is left out: it changes
+    with the picture, not with the look picked."""
+    n = s.normalized()
+    d = _compared(n)
+    if n.tint_from_wallpaper:
+        d.pop("tint", None)
+    if n.accent_from_wallpaper:
+        d.pop("accent", None)
+    return json.dumps(d, sort_keys=True)
 
 
 def look_values(look: dict, cursor_installed: Callable[[str], bool] = lambda _id: True) -> dict:

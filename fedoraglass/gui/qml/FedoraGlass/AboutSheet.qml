@@ -99,11 +99,7 @@ Sheet {
                             height: Math.max(36, desc.implicitHeight + 14)
                             Accessible.role: Accessible.StaticText
                             Accessible.name: qsTr("%1: %2").arg(modelData.keys.length > 1 ? qsTr("%1 or %2").arg(modelData.keys[0]).arg(modelData.keys[1]) : modelData.keys[0]).arg(modelData.what)
-                            Rectangle {
-                                visible: line.index > 0
-                                width: parent.width; height: 1
-                                color: Theme.divider
-                            }
+                            HairLine { visible: line.index > 0 }
                             Row {
                                 id: keyRow
                                 anchors.verticalCenter: parent.verticalCenter
@@ -126,7 +122,7 @@ Sheet {
                                             textFormat: Text.PlainText
                                             text: parent.modelData
                                             color: Theme.text
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.fsSmall
                                             font.weight: Font.Medium
                                         }
                                     }
@@ -139,7 +135,7 @@ Sheet {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 textFormat: Text.PlainText
-                                text: line.modelData.what
+                                text: Theme.tidy(line.modelData.what)
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fsBody
                                 wrapMode: Text.WordWrap

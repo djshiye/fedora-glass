@@ -44,7 +44,7 @@ C.AbstractButton {
                     name: "check"
                     size: 15
                     strokeWidth: 2.2
-                    color: Theme.accentText
+                    color: control.enabled ? Theme.accentFg : Theme.buttons.on_off_fg
                     opacity: control.on ? 1 : 0
                     scale: control.on ? 1 : 0.6
                     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
@@ -54,21 +54,18 @@ C.AbstractButton {
             Text {
                 text: control.text
                 anchors.verticalCenter: parent.verticalCenter
-                color: !control.enabled ? Theme.textFaint : control.on ? Theme.accentText : Theme.textDim
-                font.pixelSize: 14
+                color: control.on ? (control.enabled ? Theme.accentFg : Theme.buttons.on_off_fg)
+                                  : control.enabled ? Theme.text : Theme.textFaint
+                font.pixelSize: Theme.fsBody
                 font.weight: control.on ? Font.DemiBold : Font.Medium
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
             }
         }
     }
-    background: Rectangle {
+    // On, it is filled with the accent, as a tile in Quick Settings is.
+    background: Face {
         radius: height / 2
-        opacity: control.enabled ? 1 : 0.55
-        color: control.on ? Theme.alpha(Theme.accent, Theme.dark ? (control.hovered ? 0.28 : 0.2) : (control.hovered ? 0.2 : 0.14))
-               : control.down ? Theme.wellHi : control.hovered ? Theme.surfaceHi : Theme.well
-        border.width: 1
-        border.color: control.on ? Theme.alpha(Theme.accent, 0.45) : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        face: (control.on ? "on_" : "") + (!control.enabled ? "off" : control.down ? "press" : control.hovered ? "hover" : "rest")
         FocusRing { target: control; radius: height / 2 }
     }
 }

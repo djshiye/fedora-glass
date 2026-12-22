@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Controls.Basic as C
 
-// Pill buttons. kind: "primary" (accent), "destructive" (red fill), "secondary" (glass),
-// "flat", "danger" (red text).
+// kind: "primary" (accent), "destructive" (red fill), "secondary" (glass), "flat", "danger" (red
+// text). The filled ones wear the desktop's button style (Theme.buttons).
 C.Button {
     id: control
     property string kind: "secondary"
@@ -14,8 +14,11 @@ C.Button {
     readonly property bool _primary: kind === "primary" || kind === "destructive"
     // A red button that can't be used is not an error: it goes plain grey like any other.
     readonly property bool _redOff: !enabled && (kind === "destructive" || kind === "danger")
-    readonly property color _fill: kind === "destructive" ? (_redOff ? Theme.wellHi : Theme.bad) : Theme.accent
-    readonly property color _fg: _redOff ? Theme.textFaint
+    readonly property bool _quiet: kind === "flat" || kind === "danger"
+    // Its face in the desktop's button table (Face.qml).
+    readonly property string _face: (_redOff ? "" : kind === "primary" ? "on_" : kind === "destructive" ? "red_" : "")
+                                    + (!enabled ? "off" : down ? "press" : hovered ? "hover" : "rest")
+    readonly property color _fg: !enabled ? (kind === "primary" ? Theme.buttons.on_off_fg : Theme.textFaint)
                                  : kind === "destructive" ? "white" : _primary ? Theme.accentFg
                                  : kind === "danger" ? Theme.bad : Theme.text
 
@@ -25,8 +28,6 @@ C.Button {
     rightPadding: 20
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    opacity: enabled ? 1 : _redOff ? 0.8 : 0.45
-    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
 
     LgToolTip { shown: control.tip.length > 0 && control.hovered && !control.pressed; text: control.tip; below: control.tipBelow }
 
@@ -63,17 +64,18 @@ C.Button {
         }
     }
 
-    background: Rectangle {
-        radius: Theme.rS
-        color: control._primary
-               ? (control.down ? Qt.darker(control._fill, 1.12) : control.hovered ? Qt.lighter(control._fill, 1.08) : control._fill)
-               : control.kind === "flat" || control.kind === "danger"
-                 ? (control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent")
-                 : (control.down ? Theme.wellHi : control.hovered ? Theme.surfaceHi : Theme.well)
-        border.width: control.kind === "secondary" ? 1 : 0
-        border.color: Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
-
+    background: Item {
+        Face {
+            anchors.fill: parent
+            visible: !control._quiet
+            face: control._face
+        }
+        SoftFill {     // a quiet button shows its shape only under the pointer
+            anchors.fill: parent
+            visible: control._quiet
+            radius: Theme.rS
+            fill: !control.enabled ? "transparent" : control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent"
+        }
         FocusRing { target: control; radius: Theme.rS + 3 }
     }
 }

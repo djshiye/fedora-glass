@@ -70,8 +70,10 @@ upgrade. It may be large, and may want a reboot.
 Then:
 
 1. Open **Fedora Glass** from the app grid.
-2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Your apps change straight
-   away.
+2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Apps you open from now on
+   have it at once. The app names the open ones that still show the old look: close and reopen those.
+   For Files there is **Restart Files**, which brings it back at the same folders and waits while it
+   is still copying.
 3. Log out and back in once. That is enough: the glass on the panel and menus appears when GNOME
    starts again, so a full restart is not needed. The app's **Log out now** button opens GNOME's
    log out dialog for you, also on a PC whose system menu has no Log Out item.
@@ -86,7 +88,8 @@ to accept the key, check that it shows that fingerprint (dnf writes it without s
 
 You don't need to press **Apply** after an update. The next time you log in (or restart), Fedora
 Glass puts your look in again with the new version's fixes, using the settings of your last
-Apply. One log out and back in is enough, also when GNOME Software installs the update while you restart.
+Apply. If the glass itself changed, one log out and back in is enough, also when GNOME Software
+installs the update while you restart. If it didn't, you don't need one.
 If you used **Restore original**, an update leaves your desktop alone. Glass on the login
 screen is brought up to date by the update itself, without asking for your password.
 
@@ -100,6 +103,9 @@ A few things are on after your first Apply, so it helps to know about them:
   **Apply**.
 - **Mouse pointer styles.** The **Pointer and desktop** page has a picker for the pointer's look
   and size. Nothing changes on your desktop until you press **Apply**.
+- **Soft edge light on buttons.** In GNOME's menus and in your apps, buttons have a thin light on
+  their edge. **Buttons** on the **Glass** page also has **Shiny**, the brighter edge of earlier
+  versions, and **Flat**.
 - **Pause the glass from Quick Settings.** For a game or a screen share, switch the **Glass**
   toggle off in Quick Settings (top right) and the glass pauses at once. Switch it on again to
   bring it back.

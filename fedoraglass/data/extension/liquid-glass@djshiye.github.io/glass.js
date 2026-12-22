@@ -40,7 +40,7 @@ import System from 'system';
 
 import {ICE_BIG, ICE_FPS, ICE_GLSL, ICE_LINGER_US, frostBlur, frozenLiquid, iceEase, iceStep} from './frostmath.js';
 import {Shader} from './glsl.js';
-import {LENS_PROFILE, OPTICS_GLSL} from './optics.js';
+import {LENS_PROFILE, OPTICS_GLSL, PANE_DARK} from './optics.js';
 import {GlassHold} from './holdstate.js';
 
 const SHADER = `
@@ -128,6 +128,7 @@ uniform float edge_r;
 uniform float edge_b;
 uniform float shadow;
 uniform float rim;               // 0..1, the thin bright line along the very edge
+uniform float rim_end;           // px; else 0: over an app window, the line runs out this far from the bottom
 uniform float veil_r;            // the theme's veil painted over this glass (straight rgb, alpha);
 uniform float veil_g;            // the line is drawn so it still reads as bright through it
 uniform float veil_b;
@@ -156,7 +157,9 @@ uniform float px_size;           // px of the pane per px drawn into: 1/1.25 at 
 // 0 stays off too. The same goes for values computed from uniforms (bevel comes
 // from refr_h).
 const float OFF = 0.001;
+const float LIGHT_FLOOR = 0.70;  // linear Y: the least a light pane shows where part of it lies over dark
 varying float fg_bl;            // the backdrop's overall brightness (ADAPT_VERTEX)
+varying float fg_dark;          // 0..1, light glass: how much of the pane lies over something dark
 varying float fg_knee;          // where the edge's bend is held back from, at rest (see unfold)
 varying float fg_knee_bend;     // and the bend there
 const float IOR = 1.5;           // crown glass at 550 nm
@@ -505,6 +508,10 @@ void main() {
             c3 = (c3 * a * (1.0 - ln) + lc * ln) / max(a2, 1e-3);
             a = a2;
         }
+        // Glass behind a title bar only: the app's own body goes on below it, so its line
+        // runs out softly down the sides (it used to stop short in the middle of them).
+        if (rim_end > OFF)
+            a *= smoothstep(0.0, rim_end, h.y - c.y);
         cogl_color_out = vec4(c3 * a, a) * cov * cogl_color_in.a;
         return;
     }
@@ -873,16 +880,22 @@ void main() {
     // keeps 5:1 under the theme's veil. Lighter backdrops pass unchanged; darker
     // ones ease into the floor, keeping some of their colour. By the pixel, not
     // the area: light glass is blurred enough that a thin line is no text's backdrop.
-    if (floor_y > OFF && light_glass > 0.5) {
+    // Half over a light window the milk above stays thin, and the half over a dark
+    // wallpaper was a dull grey beside it: the floor comes up there (LIGHT_FLOOR), as
+    // light as that glass is all over dark. Over a vivid wallpaper it stays down, so
+    // the glass keeps its colour. A frosted look has no floor of its own (its veil alone
+    // keeps the text readable), and the same grey half without this.
+    float least = light_glass > 0.5 ? mix(floor_y, max(floor_y, LIGHT_FLOOR), fg_dark) : 0.0;
+    if (least > OFF) {
         vec3 st = col.rgb / max(col.a, 1e-3);
         const vec3 Yf = vec3(0.2126, 0.7152, 0.0722);
-        float knee = min(1.5 * floor_y, 0.95);
+        float knee = min(1.5 * least, 0.95);
         // A pixel under the knee in Y has a channel under it: the rest skip the pows.
         if (WORTH(min(st.r, min(st.g, st.b)) < pow(knee, 1.0 / 2.2))) {
             vec3 lin = pow(max(st, vec3(0.0)), vec3(2.2));
             float Yp = dot(lin, Yf);
             if (WORTH(Yp < knee)) {
-                float room = knee - floor_y;
+                float room = knee - least;
                 float Yc = knee - room * (1.0 - exp(-(knee - Yp) / room));
                 vec3 mk = pow(vec3(milk_r, milk_g, milk_b), vec3(2.2));
                 float Ym = dot(mk, Yf);
@@ -970,10 +983,11 @@ void main() {
     }
     // A thick lens is darker inside on its far side, where the light inside it
     // leaves through the edge instead of reaching the eye: a soft shade across
-    // the middle of the far bevel, inside the caustic's bright band.
+    // the middle of the far bevel, inside the caustic's bright band. Much less on light
+    // glass, where the same shade is a dirty grey band inside the edge.
     if (shadow > OFF && x > 0.0) {
         float away = smoothstep(-0.1, 0.6, dot(-n, L));
-        col.rgb *= 1.0 - 0.08 * away * smoothstep(0.0, 0.6, x) * smoothstep(1.0, 0.7, x);
+        col.rgb *= 1.0 - (0.08 - 0.06 * light_glass) * away * smoothstep(0.0, 0.6, x) * smoothstep(1.0, 0.7, x);
     }
     // The line of light at the very edge: the backdrop's own reflection mixed most
     // of the way to white, at most a little brighter than the glass around it, so
@@ -1024,6 +1038,7 @@ void main() {
 // points of the blurred backdrop, a quarter of the way in from each corner. They are
 // the same for every pixel, so the vertex stage reads them once per corner of the
 // pane and hands the result to every pixel (it was four texture reads per pixel).
+// Light glass reads eight more, along its edges (paneDark).
 // So is where the edge's bend is held back from (fg_knee, see unfold), since 1.7.8.
 // The read is textureLod from GLSL 1.30 on: Cogl asks NVIDIA's driver for a newer GLSL
 // than Mesa's, and that driver rejects texture2DLod there ("removed after version 140"),
@@ -1045,10 +1060,12 @@ uniform float refr_h;
 uniform float refr_amt;
 uniform float lens_share;
 varying float fg_bl;
+varying float fg_dark;
 varying float fg_knee;
 varying float fg_knee_bend;
 const float IOR = 1.5;           // as in the pixel stage
 ${LENS_PROFILE}
+${PANE_DARK}
 vec3 fgAt(vec2 px) {
     vec2 size = vec2(width, height);
     vec2 uv = (clamp(px, vec2(0.5), size - vec2(0.5)) + vec2(org_x, org_y)) / vec2(tex_w, tex_h);
@@ -1058,15 +1075,30 @@ vec3 fgAt(vec2 px) {
     return texture2DLod(cogl_sampler0, uv, 0.0).rgb;
 #endif
 }
+float fgStrong(vec2 px) {
+    vec3 c = fgAt(px);
+    return max(c.r, max(c.g, c.b));
+}
 `,
     code: `
     fg_bl = 0.0;
+    fg_dark = 0.0;
     if (adapt > 0.001 || lift > 0.001) {
-        vec2 size = vec2(width, height);
+        vec2 mid = vec2(width, height) * 0.5;
         vec2 q = max(vec2(shape_w, shape_h) * 0.5 - vec2(pad), vec2(1.0)) * 0.5;
-        fg_bl = dot((fgAt(size * 0.5 + vec2(-q.x, -q.y)) + fgAt(size * 0.5 + vec2(q.x, -q.y))
-                   + fgAt(size * 0.5 + vec2(-q.x, q.y)) + fgAt(size * 0.5 + q)) * 0.25,
-                    vec3(0.213, 0.715, 0.072));
+        vec3 a = fgAt(mid - q), b = fgAt(mid + vec2(q.x, -q.y));
+        vec3 c = fgAt(mid + vec2(-q.x, q.y)), d = fgAt(mid + q);
+        fg_bl = dot((a + b + c + d) * 0.25, vec3(0.213, 0.715, 0.072));
+        if (lift > 0.001) {
+            vec4 four = vec4(max(a.r, max(a.g, a.b)), max(b.r, max(b.g, b.b)),
+                             max(c.r, max(c.g, c.b)), max(d.r, max(d.g, d.b)));
+            vec2 e = q * 1.86;      // 0.93 of the way to the edge
+            vec4 corner = vec4(fgStrong(mid - e), fgStrong(mid + vec2(e.x, -e.y)),
+                               fgStrong(mid + vec2(-e.x, e.y)), fgStrong(mid + e));
+            vec4 side = vec4(fgStrong(mid - vec2(0.0, e.y)), fgStrong(mid + vec2(0.0, e.y)),
+                             fgStrong(mid - vec2(e.x, 0.0)), fgStrong(mid + vec2(e.x, 0.0)));
+            fg_dark = paneDark(four, corner, side);
+        }
     }
     // Where the edge's bend is held back from, for the glass at rest (see unfold): the
     // same for every pixel, and 18 refractions to find.
@@ -1609,6 +1641,28 @@ function lensPipeline() {
 function plainPipeline() {
     plainTemplate ??= Cogl.Pipeline.new(coglContext());
     return plainTemplate;
+}
+
+/**
+ * The first whole px of the screen at y or a few px on (dir 1, or -1 for before it), all in
+ * the stage's px: at 125 % only every fourth of those lies between two px of the screen.
+ * Two pieces of glass that meet anywhere else each draw half of the px they share, a tick
+ * lighter or darker than the line it is part of. Where a scale has none, the nearest to one.
+ */
+export function wholePx(x, y, dir = 1) {
+    let s = null;
+    try {
+        s = screenList().find(q => x >= q.x && x < q.x + q.width && y >= q.y && y < q.y + q.height);
+    } catch {}   // never stop the glass from drawing
+    if (!s || !(s.scale > 0) || Number.isInteger(s.scale))
+        return y;
+    let best = y, least = Infinity;
+    for (let i = 0; i < 6 && least > 0.01; i++) {
+        const at = (y + dir * i - s.y) * s.scale, off = Math.abs(at - Math.round(at));
+        if (off < least - 0.001)
+            [best, least] = [y + dir * i, off];
+    }
+    return best;
 }
 
 /**
@@ -3225,6 +3279,14 @@ class FedoraGlassPane extends Clutter.Actor {
         const [l, t, r, b] = edges.map(e => (e ? 1 : 0));
         this._glass.setFloats({edge_l: l, edge_t: t, edge_r: r, edge_b: b});
         this._applyClip();
+    }
+
+    /** The rim over a title band runs out over this many px above its bottom (0: it doesn't). */
+    setRimEnd(px) {
+        if (px === this._rimEnd)
+            return;
+        this._rimEnd = px;
+        this._glass.setFloats({rim_end: px});
     }
 
     /**

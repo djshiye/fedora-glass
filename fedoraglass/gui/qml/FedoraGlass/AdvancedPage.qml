@@ -97,7 +97,7 @@ SettingsPage {
                         Rectangle {      // a dot marks the other parts that have their own look
                             visible: parent.own && !parent.selected
                             width: 6; height: 6; radius: 3
-                            color: Theme.accent
+                            color: Theme.accentLine
                             anchors.top: parent.top; anchors.right: parent.right
                             anchors.topMargin: 3; anchors.rightMargin: 5
                         }
@@ -119,7 +119,7 @@ SettingsPage {
                     autoValue: Backend.tintStrength
                     onChanged: (v) => partsCard.setOrClear("tint_strength", v)
                 }
-                Rectangle { width: parent.width; height: 1; color: Theme.divider }
+                HairLine {}
                 OverrideSlider {
                     objectName: "partFrost"
                     inline: true
@@ -131,7 +131,7 @@ SettingsPage {
                     autoValue: Backend.frost
                     onChanged: (v) => partsCard.setOrClear("frost", v)
                 }
-                Rectangle { visible: partsCard.hasRadius; width: parent.width; height: 1; color: Theme.divider }
+                HairLine { visible: partsCard.hasRadius }
                 OverrideSlider {
                     objectName: "partCorners"
                     visible: partsCard.hasRadius
@@ -217,7 +217,7 @@ SettingsPage {
                                         text: partTint.shown.toUpperCase()
                                         color: partsCard.own.tint !== undefined ? Theme.textDim : Theme.textFaint
                                         font.family: Theme.mono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsSmall
                                     }
                                 }
                                 ColorPicker {
@@ -372,9 +372,9 @@ SettingsPage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: Backend.canResetAll
+                    text: Theme.tidy(Backend.canResetAll
                           ? qsTr("Every look setting back to its default. The apps you picked stay. Applied after Apply, and Undo takes it back until then.")
-                          : qsTr("Every look setting is at its default.")
+                          : qsTr("Every look setting is at its default."))
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
                 }

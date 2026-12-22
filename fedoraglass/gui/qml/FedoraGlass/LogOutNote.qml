@@ -4,13 +4,13 @@ import QtQuick
 // finish, and the button below is the quicker of the two. Read as a message, not small print.
 Rectangle {
     id: note
-    property alias text: noteText.text
+    property string text: ""
     width: parent ? parent.width : 400
     height: noteText.implicitHeight + 22
     radius: Theme.rS
     color: Theme.well
     Accessible.role: Accessible.StaticText
-    Accessible.name: noteText.text
+    Accessible.name: text
     Icon {
         x: 14; y: 12
         name: "logOut"; size: 18
@@ -22,9 +22,10 @@ Rectangle {
         x: 44; y: 11
         width: parent.width - x - 14
         textFormat: Text.PlainText
+        text: Theme.tidy(note.text)
         wrapMode: Text.WordWrap
         color: Theme.text
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsSmall
         lineHeight: 1.15
     }
 }

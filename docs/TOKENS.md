@@ -42,9 +42,13 @@ Colours are `#RRGGBBAA`. Numbers are plain JSON numbers. New keys may appear in 
 | `hover`, `active` | washes for hovered and pressed controls |
 | `highlight` | the specular rim light along the top edge of glass |
 | `edge` | the 1 px glass border |
+| `outline` | High Contrast's line round everything that can be pressed, clear while High Contrast is off. New in 1.7.21 |
 | `divider`, `shadow` | separators and drop shadows |
-| `fg`, `fg_dim`, `fg_faint` | text: primary, secondary, disabled/placeholder |
+| `fg`, `fg_dim`, `fg_faint` | text: primary, secondary, what can't be used now |
+| `fg_hint` | small print that is still to be read (a hint in a field, days of other months). New in 1.7.21 |
 | `accent`, `accent_fg`, `accent_text` | accent fill, text on accent, accent used as text on glass |
+| `accent_picked` | the accent as it was picked, for thin things that hold no text (rings, washes). New in 1.7.21 |
+| `button_style` | how buttons catch the light: `soft`, `shiny` or `flat` (see Buttons). New in 1.7.21 |
 | `selection` | selection wash |
 | `destructive`, `success`, `warning` | status colours |
 | `radius`, `radius_small` | corner radii in px (the global setting) |
@@ -76,6 +80,21 @@ solid (alpha `ff`). Even a few percent of see-through leaves a heading behind a 
 If you blur what is behind the pop-up yourself (a captured copy of your window's content,
 blurred 30 px or more), a thinner tint over the blur works too: Fedora Glass's own settings app
 uses about 80 %.
+
+## Buttons
+
+The accent is not always the colour that was picked. White text needs 4.5 to 1 on it, also while a
+button is lit, and buttons get lighter towards the top. So when the text on the accent is white,
+`accent` keeps the picked hue and saturation and gets darker (less HSL lightness, in steps of
+0.005) until white has 5.2 to 1 on it. An accent with black text on it (yellow, orange) stays as it
+is. `accent_picked` is always the accent as picked.
+
+Every button Fedora Glass draws takes its numbers from one table (`fedoraglass/render/buttons.py`):
+for each state (at rest, pointed at, pressed, can't be used) a fill at the top and at the bottom,
+and a thin light on the edge that faces the top left. A button that is on, or the main one in a
+dialog, is filled with `accent`. The three styles of `button_style` share their shapes and differ
+only in the light: `soft` (the default) has a thin light and a calm shade, `shiny` a bright line and
+a strong shade, `flat` none at all. The login screen always draws the soft one.
 
 ## Drawing glass with the tokens
 

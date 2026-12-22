@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,7 @@ pytest.importorskip("PySide6.QtQuick")
 from fedoraglass import settings as settings_mod  # noqa: E402
 from fedoraglass.engine import Engine  # noqa: E402
 from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from tests.words import said
 
 _keep: list = []
 
@@ -447,6 +449,7 @@ def test_flipping_one_app_keeps_every_row_and_its_open_notes(qml):
         b._targets = [{"id": i, "name": i.title(), "group": "Apps", "summary": "", "notes": ["a note"],
                        "available": True, "detail": "", "hideWhenMissing": False} for i in ("one", "two")]
         b._targets_ready = True
+        b._checked_at = time.monotonic()      # just looked: showing the window must not look again
         b.targetsChanged.emit()
         win.show()
         _spin(200)
@@ -533,7 +536,7 @@ def test_damaged_settings_banner(qml):
         _spin(400)
         banner = _find(win, "damageBanner")
         assert banner.property("shown") and banner.height() == 48
-        assert _find(win, "damageNote").property("text") == "Your settings file was damaged."
+        assert said(_find(win, "damageNote")) == "Your settings file was damaged."
     finally:
         b._damage = ""
         b.damageNoteChanged.emit()

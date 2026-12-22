@@ -123,7 +123,7 @@ class Discord(AppTarget):
 
     def plan(self, ctx: Context) -> list[Action]:
         acts: list[Action] = []
-        css = ra.discord_css(*ctx.switching())
+        css = ra.discord_css(*ctx.switching(), shown=ctx.tokens)
         for d in self.vencord_dirs(ctx.env):
             acts.append(WriteFile(d / "themes" / ra.DISCORD_THEME_FILE, css))
             sp = d / "settings/settings.json"
@@ -305,7 +305,7 @@ class Obsidian(AppTarget):
 
     def plan(self, ctx: Context) -> list[Action]:
         acts: list[Action] = []
-        css = ra.obsidian_css(*ctx.switching())
+        css = ra.obsidian_css(*ctx.switching(), shown=ctx.tokens)
         for v in self.vaults(ctx.env):
             base = v / ".obsidian"
             theme = base / "themes/Fedora Glass"
@@ -329,7 +329,7 @@ class QBittorrent(AppTarget):
     id: str = "qbittorrent"
     plain: str = N_("Adds a Fedora Glass theme for qBittorrent and selects it in its settings.")
     name: str = "qBittorrent"
-    summary: str = N_("Folder-based custom UI theme (colours and a rounded style sheet).")
+    summary: str = N_("Fedora Glass colours and rounded buttons, as a qBittorrent theme.")
     # The style sheet can't switch by itself, so the colours follow the same scheme and
     # both are written again when GNOME switches dark and light.
     scheme_dependent: bool = True

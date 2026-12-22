@@ -33,7 +33,10 @@ SettingsPage {
         // As big as the room under the title allows, keeping the Look card in view (a lower strip
         // when the looks sit in two rows).
         readonly property real maxH: Math.max(presetRow.narrow ? 170 : 220, page.height - lookCard.implicitHeight - 14 - 6)
-        height: Math.round(Math.min(width * 0.75, maxH))
+        readonly property real most: Math.min(width * 0.75, maxH)
+        // Where both columns end nearly level they end on one line: the preview gives or takes a few px.
+        readonly property real level: page.sideHeight - lookCard.implicitHeight - 14
+        height: level > most - 32 && level < most + 6 ? level : Math.round(most)
         Item {
             id: slot
             objectName: "homePreviewSlot"
@@ -67,8 +70,8 @@ SettingsPage {
                         height: 22
                         width: customText.implicitWidth + 18
                         radius: 11
-                        color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
-                        Text { id: customText; anchors.centerIn: parent; text: qsTr("Custom"); color: Theme.accentText; font.pixelSize: Theme.fsSmall + 1; font.weight: Font.DemiBold }
+                        color: Theme.well
+                        Text { id: customText; anchors.centerIn: parent; text: qsTr("Custom"); color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
                         LgToolTip { shown: customHover.hovered; text: qsTr("Your own mix of settings. Pick a look to start over from it.") }
                         HoverHandler { id: customHover }
                     }
@@ -80,7 +83,7 @@ SettingsPage {
                         text: Backend.activePreset === "" ? qsTr("Your own mix. Pick one to start over.")
                                                           : qsTr("Pick one to start. Everything else follows it.")
                         color: Theme.textFaint
-                        font.pixelSize: Theme.fsSmall + 1
+                        font.pixelSize: Theme.fsSmall
                     }
                 }
                 // Measure the buttons with their words, whatever they show now.
@@ -126,20 +129,24 @@ SettingsPage {
                 id: presetRow
                 objectName: "presetRow"
                 width: parent.width
-                spacing: 10
-                // All the looks side by side while every name fits its tile (a tile's label shrinks to 10 px
-                // before it is cut); otherwise 3 and 2, so the longest names (Ausgewogen, Equilibrato) are whole.
+                // The tiles stand a little closer where that gives their names more room.
+                spacing: (width - 10 * (count - 1)) / count - 10 < widestName ? 6 : 10
+                // All the looks side by side while every name fits its tile (the names shrink to 10 px before
+                // one is cut); otherwise 3 and 2, so the longest names (Ausgewogen, Equilibrato) are whole.
                 readonly property int count: Math.max(1, Backend.presets.length)
                 readonly property real rowTileW: (width - spacing * (count - 1)) / count
-                FontMetrics { id: nameFont; font.pixelSize: 10; font.weight: Font.DemiBold }
+                FontMetrics { id: nameFont; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
                 readonly property real widestName: {
-                    let w = 0
+                    let w = 1
                     for (let i = 0; i < Backend.presets.length; i++)
                         w = Math.max(w, nameFont.advanceWidth(Theme.presetLabel(Backend.presets[i])))
                     return Math.ceil(w)
                 }
-                // 12 px of the tile is the label's side room (LookTile), 2 more are for safety.
-                readonly property bool narrow: rowTileW - 14 < widestName
+                // 8 px of the tile is the label's side room (LookTile), 2 more are for safety.
+                function nameSizeIn(w) { return Math.min(Theme.fsSmall, Math.floor(Theme.fsSmall * (w - 10) / widestName)) }
+                readonly property bool narrow: nameSizeIn(rowTileW) < 10
+                // All the names in one size: the longest one's, so none looks smaller than its neighbours.
+                readonly property int nameSize: Math.max(10, nameSizeIn(tileW))
                 columns: narrow ? Math.min(3, count) : count
                 readonly property real tileW: (width - spacing * (columns - 1)) / columns
                 Repeater {
@@ -149,6 +156,7 @@ SettingsPage {
                         required property int index
                         width: presetRow.tileW
                         thumbHeight: presetRow.narrow ? 40 : 60      // two rows then, so a little lower
+                        nameSize: presetRow.nameSize
                         name: modelData
                         frost: page.presetFrost[modelData] !== undefined ? page.presetFrost[modelData] : 0.45
                         selected: Backend.activePreset === modelData
@@ -189,13 +197,13 @@ SettingsPage {
                         height: 28
                         width: valueRow.width + 22
                         radius: height / 2
-                        color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
+                        color: Theme.well
                         Row {
                             id: valueRow
                             anchors.centerIn: parent
                             spacing: 6
-                            Text { text: page.lookChip(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
-                            Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.accentText; opacity: 0.75; font.pixelSize: 13; font.features: { "tnum": 1 } }
+                            Text { text: page.lookChip(Backend.frost); color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
+                            Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.features: { "tnum": 1 } }
                         }
                     }
                 }
@@ -239,12 +247,15 @@ SettingsPage {
                 columns: 2
                 spacing: 10
                 readonly property real tileW: (width - spacing) / 2
+                // The four titles in one size, too: the one at which the longest fits its tile.
+                readonly property int titleSize: Math.max(tileWindows.smallest, Math.floor(Theme.fsBody * Math.min(
+                    1, tileWindows.titleFit, tileMotion.titleFit, tileLock.titleFit, tilePointer.titleFit)))
                 // Reduce transparency draws no glass at all, so these two tiles lead to its switch.
                 readonly property string reduceTip: qsTr("Reduce transparency is on, so no glass is drawn. Click to go to that switch.")
                 function openReduce() { Window.window.goTo("advanced", "reduceTransparency") }
                 readonly property var pointerName: {
                     if (Backend.cursorTheme === "keep" || Backend.cursorTheme === "")
-                        return qsTr("Keep mine")
+                        return qsTr("Keep mine", "Home's narrow tile")
                     const s = Cursors.styles.find(c => c.id === Backend.cursorTheme)
                     return s ? s.name : Backend.cursorTheme
                 }
@@ -253,10 +264,13 @@ SettingsPage {
                     return s ? s.label : qsTr("Your own mix")
                 }
                 QuickTile {
+                    id: tileWindows
                     objectName: "tileWindows"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "window"
                     title: qsTr("Window glass")
+                    shortTitle: qsTr("Windows", "Home's narrow tile")
                     isSwitch: true
                     state_: Backend.blurAppWindows && !Backend.reduceTransparency ? qsTr("On") : qsTr("Off")
                     on: Backend.blurAppWindows && !Backend.reduceTransparency
@@ -266,18 +280,21 @@ SettingsPage {
                     onMore: Window.window.goTo("glass", "glassAppWindows")
                 }
                 QuickTile {
+                    id: tileMotion
                     objectName: "tileMotion"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "wave"
                     title: qsTr("Motion")
                     state_: tiles.motionName
-                    on: Backend.motionStyle !== "off"
                     tip: qsTr("How windows, menus and the panel move")
                     onActivated: Window.window.goTo("motion", "motionStyle")
                 }
                 QuickTile {
+                    id: tileLock
                     objectName: "tileLock"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "lock"
                     title: qsTr("Glass lock")
                     isSwitch: true
@@ -289,12 +306,13 @@ SettingsPage {
                     onMore: Window.window.goTo("lock", "lockGlass")
                 }
                 QuickTile {
+                    id: tilePointer
                     objectName: "tilePointer"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "pointer"
                     title: qsTr("Pointer")
                     state_: tiles.pointerName
-                    on: Backend.cursorTheme !== "keep" && Backend.cursorTheme !== ""
                     tip: qsTr("Pick a mouse pointer that matches the glass")
                     onActivated: Window.window.goTo("pointer", "cursorCard")
                 }
@@ -303,20 +321,33 @@ SettingsPage {
         DayNightCard { width: parent.width; onSaveRequested: savedLooks.saveNew() }
     ]
 
-    // ---- a big switch or shortcut, like a Quick Settings tile ---------------------------
+    // ---- a big switch or shortcut, drawn and used like a Quick Settings tile: a switch tile is
+    // filled with the accent while it is on, and the arrow at its end opens its page. A shortcut
+    // tile is glass, whatever is set there, and opens its page wherever it is clicked.
     component QuickTile: C.AbstractButton {
         id: qt
         property string iconName: ""
         property string title: ""
+        property string shortTitle: ""      // for a tile where the whole one would be smaller than the line below it
         property string state_: ""
-        property bool on: false
-        // A switch tile flips a setting when clicked (and shows a switch); its small arrow opens the page.
-        // Any other tile is a shortcut: the whole tile opens its page, and a chevron says so.
         property bool isSwitch: false
+        property bool on: false
         property string tip: ""
         signal activated()
         signal more()
-        implicitHeight: 64
+        readonly property bool lit: isSwitch && on
+        readonly property color ink: lit ? Theme.accentFg : Theme.text
+        readonly property bool roomy: width >= 165      // a narrow tile keeps its words and leaves the icon out
+        readonly property real side: roomy ? 14 : 12
+        readonly property real arrowRoom: !isSwitch ? 30 : roomy ? 34 : 30      // the arrow at the end
+        // How much of its full size the title has room for (1 is all of it), and the size it gets.
+        readonly property int smallest: 11
+        function fit(words) { return Math.min(1, titles.width / Math.ceil(titleFont.advanceWidth(words) + 1)) }
+        readonly property string shownTitle: shortTitle.length > 0 && Theme.fsBody * fit(title) < Theme.fsSmall ? shortTitle : title
+        readonly property real titleFit: fit(shownTitle)
+        property int titleSize: Theme.fsBody
+        FontMetrics { id: titleFont; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
+        implicitHeight: 60
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: activated()
@@ -328,65 +359,45 @@ SettingsPage {
         Keys.onEnterPressed: clicked()
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         LgToolTip { shown: qt.tip.length > 0 && (qt.hovered || qt.visualFocus) && !qt.pressed; text: qt.tip }
-        background: Rectangle {
+        background: Face {
             radius: Theme.rM - 2
-            color: qt.on ? Theme.alpha(Theme.accent, Theme.dark ? (qt.hovered ? 0.24 : 0.17) : (qt.hovered ? 0.18 : 0.12))
-                 : qt.down ? Theme.wellHi : qt.hovered ? Theme.surfaceHi : Theme.surface
-            border.width: 1
-            border.color: qt.on ? Theme.alpha(Theme.accent, 0.42) : Theme.border
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
-            FocusRing { target: qt; radius: Theme.rM }
+            face: (qt.lit ? "on_" : "") + (qt.down ? "press" : qt.hovered ? "hover" : "rest")
+            FocusRing { target: qt; radius: Theme.rM + 1 }
         }
         contentItem: Item {
             Icon {
                 id: ic
-                x: 12; y: 12
+                visible: qt.roomy
+                x: qt.side
+                anchors.verticalCenter: parent.verticalCenter
                 name: qt.iconName
                 size: 18
                 strokeWidth: 1.8
-                color: Theme.text
+                color: qt.ink
             }
-            Text {
-                anchors.left: ic.right; anchors.leftMargin: 8
-                anchors.right: parent.right
-                anchors.rightMargin: 8
-                anchors.verticalCenter: ic.verticalCenter
-                textFormat: Text.PlainText
-                text: qt.title
-                elide: Text.ElideRight
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 11
-                color: Theme.text
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-            }
-            Text {
-                x: 12
-                y: ic.y + ic.height + 7
-                width: parent.width - 12 - (qt.isSwitch ? sw.width + moreBtn.width + 10 : 30)
-                textFormat: Text.PlainText
-                text: qt.state_
-                elide: Text.ElideRight
-                color: qt.on ? Theme.accentText : Theme.textFaint
-                font.pixelSize: 13
-            }
-            // The state of a switch tile, drawn like the real switches (the tile itself is the control).
-            Rectangle {
-                id: sw
-                visible: qt.isSwitch
+            Column {
+                id: titles
+                anchors.left: qt.roomy ? ic.right : parent.left
+                anchors.leftMargin: qt.roomy ? 11 : qt.side
                 anchors.right: moreBtn.left
-                anchors.rightMargin: 6
-                anchors.verticalCenter: moreBtn.verticalCenter
-                width: 38; height: 22; radius: 11
-                color: qt.on ? Theme.accent : Theme.wellHi
-                border.width: qt.on ? 0 : 1
-                border.color: Theme.border
-                Behavior on color { ColorAnimation { duration: Theme.normal } }
-                Rectangle {
-                    width: 16; height: 16; radius: 8; y: 3
-                    x: qt.on ? parent.width - width - 3 : 3
-                    color: Theme.knob
-                    Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                anchors.rightMargin: !qt.isSwitch ? 0 : qt.roomy ? 8 : 4
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: qt.shownTitle
+                    elide: Text.ElideRight
+                    color: qt.ink
+                    font.pixelSize: qt.titleSize
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: qt.state_
+                    elide: Text.ElideRight
+                    color: qt.lit ? Theme.accentFg : Theme.textDim
+                    font.pixelSize: Theme.fsSmall
                 }
             }
             // A switch tile's way to its page (reachable with Tab), or a shortcut tile's chevron.
@@ -394,10 +405,8 @@ SettingsPage {
                 id: moreBtn
                 objectName: qt.objectName + "More"
                 anchors.right: parent.right
-                anchors.rightMargin: 4
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 4
-                width: 26; height: 26
+                height: parent.height
+                width: qt.arrowRoom
                 hoverEnabled: true
                 enabled: qt.isSwitch
                 focusPolicy: qt.isSwitch ? Qt.StrongFocus : Qt.NoFocus
@@ -406,13 +415,22 @@ SettingsPage {
                 onClicked: qt.more()
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
-                background: Rectangle {
-                    radius: 13
-                    color: moreBtn.hovered ? Theme.hover : "transparent"
-                    FocusRing { target: moreBtn; radius: 13 }
+                background: Item {
+                    HairLine {      // where the switch ends and the way to its page begins
+                        visible: qt.isSwitch
+                        upright: true
+                        y: 10; height: parent.height - 20
+                        color: Theme.alpha(qt.ink, qt.lit ? 0.28 : 0.14)
+                    }
+                    SoftFill {
+                        anchors.centerIn: parent
+                        width: 26; height: 26; radius: 13
+                        fill: moreBtn.hovered || moreBtn.down ? Theme.alpha(qt.ink, moreBtn.down ? 0.24 : 0.16) : "transparent"
+                        FocusRing { target: moreBtn; radius: 13; gap: 1; border.color: qt.lit ? Theme.buttons.on_ring : Theme.ring }
+                    }
                 }
                 contentItem: Item {
-                    Icon { anchors.centerIn: parent; name: "chevronRight"; size: qt.isSwitch ? 15 : 17; strokeWidth: 2; color: qt.isSwitch ? Theme.textDim : Theme.textFaint }
+                    Icon { anchors.centerIn: parent; name: "chevronRight"; size: 16; strokeWidth: 2; color: qt.lit ? qt.ink : Theme.textDim }
                 }
             }
         }

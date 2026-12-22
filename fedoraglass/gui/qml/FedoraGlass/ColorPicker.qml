@@ -141,7 +141,7 @@ C.Popup {
                 selectionColor: Theme.alpha(Theme.accent, 0.4)
                 selectedTextColor: Theme.text
                 font.family: Theme.mono
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsBody
                 maximumLength: 7
                 validator: RegularExpressionValidator { regularExpression: /#?[0-9a-fA-F]{0,6}/ }
                 Accessible.name: qsTr("Hex colour")
@@ -149,7 +149,7 @@ C.Popup {
                     radius: Theme.rS
                     color: Theme.well
                     border.width: hex.activeFocus ? 2 : 1
-                    border.color: hex.activeFocus ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+                    border.color: hex.activeFocus ? Theme.ring : Theme.border
                 }
                 onTextEdited: {
                     let t = text.startsWith("#") ? text : "#" + text

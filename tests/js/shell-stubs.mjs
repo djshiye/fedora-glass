@@ -27,7 +27,9 @@ const STUBS = {
     'gi/Cogl': "export default {SnippetHook: {FRAGMENT: 'fragment', VERTEX: 'vertex'}, Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace(c) { this.replace = c; }})}};",
     'gi/Meta': `export default {LaterType: {BEFORE_REDRAW: 0},
         KeyBindingAction: {SWITCH_GROUP: 27, SWITCH_GROUP_BACKWARD: 28, SWITCH_APPLICATIONS: 25, SWITCH_APPLICATIONS_BACKWARD: 26},
-        WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4}};`,
+        WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4,
+            DROPDOWN_MENU: 5, POPUP_MENU: 6, COMBO: 7, TOOLTIP: 8},
+        WindowClientType: {WAYLAND: 0, X11: 1}};`,
     'gi/Clutter': `export default {EVENT_PROPAGATE: false, ActorAlign: {START: 1, CENTER: 3}, Orientation: {HORIZONTAL: 0, VERTICAL: 1},
         EventType: {MOTION: 3, ENTER: 4, LEAVE: 5, BUTTON_PRESS: 6}, ScrollDirection: {UP: 0, DOWN: 1, LEFT: 2, RIGHT: 3, SMOOTH: 4},
         Event: {add_filter: (_stage, fn) => globalThis.fake.filters.add(fn),
@@ -152,8 +154,9 @@ const STUBS = {
     'resource/messageList.js': 'export const NotificationMessageGroup = globalThis.fake.NotificationMessageGroup ?? class {};',
     'glass': `export class GlassPane extends globalThis.fake.Actor {
         constructor(name) { super(); this.name = name; this.pad = 0; }
-        setLook() { if (globalThis.fake.glassFails) throw new Error('forced test failure'); }
-        setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart() {}
+        setLook(look) { if (globalThis.fake.glassFails) throw new Error('forced test failure'); this._look = look; }
+        setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
+        setRimEnd(px) { this.rimEnd = px; }
         setOnIce(fn) { this.onIce = fn; fn(false); } setShadeShed(v) { this._shadeShed = v; }
         setOnPad(fn) { this.onPad = fn; } shareIce(pane) { this.iceWith = pane; }
     }
@@ -176,6 +179,7 @@ const STUBS = {
     export function enterPaint() {}
     export function hasRedrawArea(ctx) { return Boolean(ctx.get_redraw_clip()); }
     export function paintCount() { return globalThis.fake.paints ?? 0; }
+    export function wholePx(x, y, dir = 1) { return globalThis.fake.wholePx?.(x, y, dir) ?? y; }
     // The real one tells of paints only while glass is drawn or someone holds them
     // (paint-leftovers.test.mjs); here every paint of the fake stage is told of.
     const told = new Map();

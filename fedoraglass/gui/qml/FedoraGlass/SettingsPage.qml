@@ -28,11 +28,15 @@ Item {
         ? Math.round(Math.max(190, Math.min(340, height * 0.46)))
         : Math.round(Math.max(200, Math.min(sideW * 0.95, height - 96)))
     readonly property real gap: 24
+    // The columns scroll on down to the footer's line and one px under it, so no gap shows between them at
+    // 125 %, past the room the page leaves above it.
+    readonly property real under: 17
     default property alias content: col.data
     property alias side: sideCol.data
     property Item previewSlot: null
     readonly property alias scroller: flick
     readonly property alias column: col
+    readonly property alias sideHeight: sideCol.height      // what the side column's cards take
 
     Flickable {
         id: flick
@@ -40,8 +44,8 @@ Item {
         x: page.hasSide ? 0 : Math.max(0, (page.width - width) / 2)
         y: page.stacked ? sideCol.height + 14 : 0
         width: page.stacked ? page.width + 12 : page.hasSide ? page.width - page.sideW - page.gap + 12 : Math.min(page.width, page.maxColumn + 12)
-        height: page.height - y
-        contentHeight: col.height + 20
+        height: page.height - y + page.under
+        contentHeight: col.height + 20 + page.under
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         C.ScrollBar.vertical: LgScrollBar {}
@@ -58,13 +62,11 @@ Item {
         }
     }
     // Soft fades where the column scrolls under the edges.
-    Rectangle {
-        x: flick.x; y: flick.y; width: flick.width - 12; height: 14
-        visible: flick.contentY > 2
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.base, 0.55) }
-            GradientStop { position: 1; color: "transparent" }
-        }
+    SoftShade {
+        upper: true
+        x: flick.x; y: flick.y; width: flick.width - 12
+        opacity: Math.min(1, flick.contentY / 24)
+        visible: opacity > 0
     }
 
     // The same under the bottom edge while there is more below, so a column cut by a small window reads as
@@ -77,17 +79,14 @@ Item {
         const y = f.mapToItem(page, 0, 0).y
         return y + f.height + 4 > fade.y && y - 4 < fade.y + fade.height
     }
-    Rectangle {
+    SoftShade {
         id: moreBelow
         objectName: page.pageId + "MoreBelow"
-        x: flick.x; y: flick.y + flick.height - height; width: flick.width - 12; height: 18
-        readonly property bool more: flick.contentY + flick.height < flick.contentHeight - 2
+        x: flick.x; y: flick.y + flick.height - height; width: flick.width - 12
+        // More of the column itself: the room kept free after its end is nothing to scroll for.
+        readonly property bool more: flick.contentY + flick.height < col.height - 2
         // contentY is read so it is asked again as the column scrolls
         visible: more && !(flick.contentY, page._focusUnder(flick, moreBelow))
-        gradient: Gradient {
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0.55) }
-        }
     }
 
     // The side column stays put, but scrolls when a small window (or a notice at the
@@ -99,10 +98,10 @@ Item {
         visible: page.hasSide
         x: page.width - page.sideW
         width: page.sideW
-        height: page.stacked ? sideCol.height : Math.min(page.height, sideCol.height)
+        readonly property bool overflows: !page.stacked && sideCol.height > page.height + 1
+        height: overflows ? page.height + page.under : sideCol.height
         contentWidth: width
-        contentHeight: sideCol.height
-        readonly property bool overflows: contentHeight > height + 1
+        contentHeight: sideCol.height + (overflows ? page.under + 4 : 0)
         interactive: overflows
         clip: overflows
         boundsBehavior: Flickable.StopAtBounds
@@ -115,16 +114,12 @@ Item {
         }
     }
 
-    Rectangle {
+    SoftShade {
         id: sideMoreBelow
         objectName: page.pageId + "SideMoreBelow"
-        x: sideFlick.x; y: sideFlick.y + sideFlick.height - height; width: sideFlick.width; height: 18
-        visible: sideFlick.overflows && sideFlick.contentY + sideFlick.height < sideFlick.contentHeight - 2
+        x: sideFlick.x; y: sideFlick.y + sideFlick.height - height; width: sideFlick.width
+        visible: sideFlick.overflows && sideFlick.contentY + sideFlick.height < sideCol.height - 2
                  && !(sideFlick.contentY, page._focusUnder(sideFlick, sideMoreBelow))
-        gradient: Gradient {
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0.55) }
-        }
     }
 
     // ---- search: reveal one control --------------------------------------------------
@@ -205,15 +200,15 @@ Item {
         objectName: "searchFlash"
         opacity: 0
         radius: Theme.rS
-        color: Theme.alpha(Theme.accent, 0.14)
+        color: Theme.alpha(Theme.accentLine, 0.14)
         border.width: 2
-        border.color: Theme.alpha(Theme.accent, 0.8)
+        border.color: Theme.alpha(Theme.accentLine, 0.8)
         z: 50
         SequentialAnimation {
             id: flashAnim
-            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: 120 }
+            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: Theme.moves ? 120 : 0 }
             PauseAnimation { duration: 900 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 500; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Theme.moves ? 500 : 0; easing.type: Easing.InOutQuad }
         }
     }
 }

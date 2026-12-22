@@ -65,7 +65,7 @@ def _hue_of(c: Color) -> float:
 
 def derive(t: Tokens) -> TermPalette:
     return _derive(t.dark, t.parts["terminal"]["view"].with_alpha(1.0), t.fg.with_alpha(1.0),
-                   t.accent.with_alpha(1.0), t.accent_text.with_alpha(1.0))
+                   t.accent_picked.with_alpha(1.0), t.accent_text.with_alpha(1.0))
 
 
 # One Apply derives the same palette for each of a dozen terminals and editors, and the

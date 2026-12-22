@@ -154,3 +154,18 @@ def test_how_liquid_slider_plays_a_press_on_the_preview_taskbar(preview):
         assert panel.property("press") < 0.01          # and let go
     finally:
         b.setProperty("liquidStrength", saved)
+
+
+def test_the_preview_taskbar_keeps_its_place_while_the_window_is_resized(preview):
+    """Its place glided after the window's new size: it hung in the air for a moment, and once it stayed
+    some 200 px too high. Only the gap round it glides, when that is what was changed."""
+    from PySide6.QtQuick import QQuickItem
+    pv, b = preview
+    panel = pv.findChild(QQuickItem, "liquidPanel")
+    for w, h in ((1200, 675), (640, 360), (1600, 900)):
+        pv.setProperty("width", w)
+        pv.setProperty("height", h)
+        gap = panel.property("gap") * pv.property("s")
+        assert panel.x() == pytest.approx(gap) and panel.width() == pytest.approx(w - 2 * gap)
+        assert (0 if pv.property("topBar") else h - gap) == pytest.approx(
+            panel.y() if pv.property("topBar") else panel.y() + panel.height())

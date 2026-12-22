@@ -18,12 +18,17 @@ Sheet {
     }
     // Only while the sheet shows (from aboutToShow on): closed, it needn't follow every slider tick.
     property bool _showing: false
-    // The login screen behind the look applied (the wallpaper changed, or it was turned on
-    // with an older look): nothing to undo, but Apply brings it up to date, so it is listed.
-    readonly property var loginRow: ({ page: "lock", key: "login_refresh", before: "", after: "",
-                                       name: Backend.loginCardKind === "new" ? "loginGlassCard" : "loginCard",
-                                       label: qsTr("Login screen: bring it up to date") })
-    readonly property var changes: _showing ? Backend.changeList.concat(Backend.loginGlassStale ? [loginRow] : []) : []
+    // What Apply does beyond the changes made here, with nothing to undo. It is listed too: the footer
+    // speaks of it. The login screen behind the look applied (the wallpaper changed, or it was turned on
+    // with an older look), a day or night look that open apps don't know yet, and new apps.
+    readonly property var others: {
+        const row = (page, key, name, label) => ({ page: page, key: key, name: name, label: label, before: "", after: "" })
+        return (Backend.loginGlassStale ? [row("lock", "login_refresh", Backend.loginCardKind === "new" ? "loginGlassCard" : "loginCard",
+                                               qsTr("Login screen: bring it up to date"))] : [])
+            .concat(Backend.otherStyleStale ? [row("home", "other_style", "dayNight", qsTr("Day and night looks: bring them up to date"))] : [])
+            .concat(Backend.newApps.map((app, i) => row("apps", "new_app_" + i, "app", qsTr("%1: give it your look").arg(app))))
+    }
+    readonly property var changes: _showing ? Backend.changeList.concat(others) : []
     // The changes by page, in sidebar order: [{ page, label, rows }].
     readonly property var groups: {
         const out = []
@@ -64,7 +69,9 @@ Sheet {
         }
     ]
 
+    ScrollShade { view: flick; bleed: 24; z: 1 }
     Flickable {
+        id: flick
         width: parent.width
         height: Math.min(contentHeight, sheet.maxBodyHeight)
         contentHeight: col.height
@@ -86,7 +93,7 @@ Sheet {
                         textFormat: Text.PlainText
                         text: pg.modelData.label
                         color: Theme.textDim
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.2
                     }
@@ -128,7 +135,7 @@ Sheet {
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: parent.width - x - values.width - 16
                                             textFormat: Text.PlainText
-                                            text: change.modelData.label
+                                            text: Theme.tidy(change.modelData.label)
                                             color: Theme.text
                                             font.pixelSize: Theme.fsBody
                                             wrapMode: Text.WordWrap
@@ -219,7 +226,7 @@ Sheet {
                         width: Math.max(0, Math.min(implicitWidth, detailsHead.width - x - 8))
                         elide: Text.ElideRight
                         color: Theme.textFaint
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsSmall
                     }
                 }
             }
@@ -265,7 +272,7 @@ Sheet {
                                 textFormat: Text.PlainText
                                 text: grp.n === 0 ? qsTr("nothing to change") : grp.n === 1 ? qsTr("1 change") : qsTr("%1 changes").arg(grp.n)
                                 color: Theme.textFaint
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsSmall
                             }
                         }
                     }
@@ -276,7 +283,7 @@ Sheet {
                         x: 24
                         width: parent.width - x
                         textFormat: Text.PlainText
-                        text: grp.modelData.plain || ""
+                        text: Theme.tidy(grp.modelData.plain || "")
                         color: Theme.textDim
                         font.pixelSize: Theme.fsSmall
                         wrapMode: Text.WordWrap
@@ -313,11 +320,11 @@ Sheet {
                                         textFormat: Text.PlainText
                                         text: act.modelData.text
                                         color: Theme.text
-                                        wrapMode: Text.WrapAnywhere
+                                        wrapMode: Text.Wrap
                                         maximumLineCount: act.full ? 1000 : 2
                                         elide: Text.ElideRight
                                         font.family: Theme.mono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsSmall
                                     }
                                     TapHandler { enabled: line.truncated || act.full; onTapped: act.full = !act.full }
                                     HoverHandler { enabled: line.truncated || act.full; cursorShape: Qt.PointingHandCursor }

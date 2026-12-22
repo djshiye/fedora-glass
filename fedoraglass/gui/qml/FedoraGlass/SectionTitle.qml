@@ -24,7 +24,9 @@ Column {
 
     Item {
         width: parent.width - root.leftPadding - root.rightPadding
-        height: Math.max(title.implicitHeight, reset.visible ? reset.implicitHeight : 0)
+        // The Reset pill is taller than the title and reaches past it, so nothing in the card moves
+        // when a click brings it up.
+        height: title.implicitHeight
         Text {
             id: title
             width: parent.width - (reset.visible ? reset.width + 12 : 0)
@@ -51,10 +53,10 @@ Column {
         visible: root.caption.length > 0
         width: parent.width - root.leftPadding - root.rightPadding
         textFormat: Text.PlainText
-        text: root.caption
+        text: Theme.tidy(root.caption)
         wrapMode: Text.WordWrap
         color: Theme.textDim
-        font.pixelSize: Theme.fsSmall + 1
+        font.pixelSize: Theme.fsSmall
         lineHeight: 1.1
     }
 }

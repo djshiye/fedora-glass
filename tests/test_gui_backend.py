@@ -341,10 +341,13 @@ def test_header_bar_properties(make_backend):
 
 
 def test_restart_files_only_after_header_change_and_only_on_click(make_backend, monkeypatch):
-    from fedoraglass.gui import backend as be
+    from fedoraglass import openapps
 
-    started = []
-    monkeypatch.setattr(be.QProcess, "startDetached", lambda prog, args: started.append([prog, *args]) or True)
+    asked = []
+    monkeypatch.setattr(openapps, "restart_files", lambda *a: asked.append("restart") or "done")
+    monkeypatch.setattr(openapps, "files_busy", lambda bus: "")
+    monkeypatch.setattr(openapps, "session_bus", lambda: object())
+    monkeypatch.setattr(openapps, "stale_apps", lambda *a: [])
     b = make_backend(start=True)
     assert b.waitIdle()
     b.setProperty("frost", 0.8)
@@ -356,13 +359,16 @@ def test_restart_files_only_after_header_change_and_only_on_click(make_backend, 
     b.apply()
     assert b.waitIdle()
     assert b.property("headerNote") == "pending"
-    assert started == [], "Apply must never quit Files by itself"
+    assert asked == [], "Apply must never quit Files by itself"
 
+    monkeypatch.setattr(b._env, "which", lambda name: None)
     assert b.restartFiles() is False                # Files isn't installed in the fake env
     monkeypatch.setattr(b._env, "which", lambda name: "/usr/bin/nautilus" if name == "nautilus" else None)
     assert b.restartFiles() is True
-    assert started == [["/usr/bin/nautilus", "-q"]]   # fixed command, never Terminal
-    assert b.property("headerNote") == "restarted"
+    assert b.property("headerNote") == "pending"    # "restarted" only once it really ended
+    assert b.waitIdle()
+    assert asked == ["restart"]
+    assert b.property("headerNote") == "restarted" and b.property("filesState") == "done"
 
 
 def test_terminal_palette_is_reported_not_changed(make_backend, home, monkeypatch):
@@ -462,11 +468,11 @@ def test_login_values_follow_every_change_of_the_looks_and_the_accent(make_backe
     before = b.login_values(b._saved)
     b._system_accent = "red"
     after = b.login_values(b._saved)
-    assert after != before and after[0] == palette.build(b._saved, dark=True, system_accent="red").accent.hex6
+    assert after != before and after[0] == palette.build(b._saved, dark=True, system_accent="red").accent_picked.hex6
     # The editor's look takes the colours the preview shows (worked out at its last change).
-    assert b.login_values()[0] == b._dark_t.accent.hex6
+    assert b.login_values()[0] == b._dark_t.accent_picked.hex6
     b.setProperty("frost", 0.5)
-    assert b.login_values() == [palette.build(b._s, dark=True, system_accent="red").accent.hex6, "#336699", "0.500"]
+    assert b.login_values() == [palette.build(b._s, dark=True, system_accent="red").accent_picked.hex6, "#336699", "0.500"]
 
 
 @pytest.mark.parametrize("fresh", [False, True])

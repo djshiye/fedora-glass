@@ -35,7 +35,7 @@ def test_search_results_follow_the_glass_text_colour(dark):
                 ".list-search-result .list-search-result-description"):
         assert sel in css, sel
     assert f"color: {t.fg.css}" in _rule(css, ".list-search-result .list-search-result-title")
-    assert f"color: {t.fg_dim.css}" in _rule(css, ".list-search-result .list-search-result-description")
+    assert f"color: {rs.small_print(t)[0].css}" in _rule(css, ".list-search-result .list-search-result-description")
     # Rows sit flat on their section's card.
     assert "background-color: transparent" in _rule(css, ".list-search-result, .search-provider-icon")
 

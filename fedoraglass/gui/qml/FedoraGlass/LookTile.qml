@@ -19,6 +19,7 @@ C.AbstractButton {
     property string accentHex: ""        // and this is its accent
     property bool hasMenu: false
     property int thumbHeight: 60
+    property int nameSize: Theme.fsSmall     // a row of looks gives all its tiles one size
     signal menuRequested(Item from)
     readonly property bool _groupFocused: Window.activeFocusItem !== null && Window.activeFocusItem.rovingGroup === rovingGroup
     focusPolicy: activeFocus || (rovingStop && !_groupFocused) ? Qt.StrongFocus : Qt.ClickFocus
@@ -56,13 +57,12 @@ C.AbstractButton {
     TapHandler { acceptedButtons: Qt.RightButton; enabled: tile.hasMenu; onTapped: tile.menuRequested(menuBtn) }
     LgToolTip { shown: tile.tip.length > 0 && (tile.hovered || tile.visualFocus) && !tile.pressed && !menuBtn.hovered; text: tile.tip }
 
-    background: Rectangle {
+    background: SoftFill {
         radius: Theme.rM - 2
-        color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
+        fill: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
                : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.surface
         border.width: tile.selected ? 1.5 : 1
-        border.color: tile.selected ? Theme.alpha(Theme.accent, 0.85) : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        border.color: tile.selected ? Theme.accentLine : Theme.border
         FocusRing { target: tile; radius: Theme.rM }
     }
     contentItem: Column {
@@ -134,17 +134,17 @@ C.AbstractButton {
             }
         }
         Text {
-            x: tile.hasMenu ? 8 : 6
+            x: tile.hasMenu ? 8 : 4
             width: tile.width - 2 * x
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
             text: tile.shownName
             elide: Text.ElideRight
-            // Longer names (other languages) shrink a little before they are cut.
+            // A longer name of your own shrinks a little before it is cut.
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 10
             color: tile.selected ? Theme.text : Theme.textDim
-            font.pixelSize: 13
+            font.pixelSize: tile.nameSize
             font.weight: tile.selected ? Font.DemiBold : Font.Normal
         }
     }

@@ -260,6 +260,61 @@ test('the backdrop brightness is read once per corner, not per pixel', () => {
         assert.ok(fragNames.has(n), `vertex uniform ${n} is declared by the glass shader too`);
 });
 
+// A light menu half over a white window was a dull grey on its other half: the milk goes by the
+// whole pane, which was bright enough. How much of the pane lies over something dark now lifts
+// the floor of light glass. The same sums as the shader's, in linear light.
+test('light glass over a window and a dark wallpaper has no grey half', () => {
+    const frag = shaderSource('glass.js', 'SHADER');
+    const v = adaptVertex();
+    for (const s of [frag, v.decls])
+        assert.match(s, /varying float fg_dark;/);
+    assert.match(v.decls, /\$\{PANE_DARK\}/);
+    assert.match(v.code, /if \(lift > 0\.001\) \{[^}]*fg_dark = paneDark\(four, corner, side\);/);
+    const rule = shaderSource('optics.js', 'PANE_DARK');
+    const [, lo, hi] = rule.match(/vec4 d = vec4\(1\.0\) - smoothstep\(vec4\(([\d.]+)\), vec4\(([\d.]+)\), four\);/).map(Number);
+    assert.match(rule, new RegExp(`vec4 e = vec4\\(1\\.0\\) - smoothstep\\(vec4\\(${lo.toFixed(2)}\\), vec4\\(${hi.toFixed(2)}\\), edge\\);`));
+    assert.match(rule, /vec4 edge = max\(side, max\(corner\.xzxy, corner\.ywzw\)\);/);
+    assert.match(rule, /return min\(dot\(d, vec4\(0\.5\)\) \+ dot\(e, vec4\(1\.0\)\), 1\.0\);/);
+    const LIGHT_FLOOR = Number(frag.match(/const float LIGHT_FLOOR = ([\d.]+);/)[1]);
+    // Asked of what the floor comes to, not of the look's own: a frosted look has next to none
+    // (0.001, its veil alone keeps the text readable), and kept its grey half.
+    assert.match(frag, /float least = light_glass > 0\.5 \? mix\(floor_y, max\(floor_y, LIGHT_FLOOR\), fg_dark\) : 0\.0;\s*if \(least > OFF\) \{/);
+    const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+    // Corners: top left, top right, bottom left, bottom right. Sides: top, bottom, left, right.
+    const LIGHT = [0.95, 0.95, 0.95, 0.95];
+    const dark = (four, corner = LIGHT, side = LIGHT) => {
+        const [tl, tr, bl, br] = corner, [t, b, l, r] = side;
+        const edge = [Math.max(t, tl, tr), Math.max(b, bl, br), Math.max(l, tl, bl), Math.max(r, tr, br)];
+        const d = y => 1 - smooth(lo, hi, y);
+        return Math.min(four.reduce((n, y) => n + d(y) * 0.5, 0) + edge.reduce((n, y) => n + d(y), 0), 1);
+    };
+    const eased = (Y, floor, d) => {
+        const least = floor + (Math.max(floor, LIGHT_FLOOR) - floor) * d, knee = Math.min(1.5 * least, 0.95);
+        return Y < knee ? knee - (knee - least) * (1 - Math.exp(-(knee - Y) / (knee - least))) : Y;
+    };
+    // Two quarters over the starfield, two over a white window: the dark half is light glass too.
+    assert.equal(dark([0.04, 0.95, 0.06, 0.95]), 1);
+    for (const floor of [0.104, 0.001, 0])
+        assert.ok(eased(0.003, floor, dark([0.04, 0.95, 0.06, 0.95])) >= LIGHT_FLOOR, `floor ${floor}`);
+    // One quarter of the four: on the way there, so a window dragged behind it brings no jump.
+    assert.equal(dark([0.04, 0.95, 0.95, 0.95]), 0.5);
+    // Nearly all of it over the window, with a strip of the dark wallpaper along the bottom: no
+    // quarter sees the strip, and it was the same dull grey. Something small and dark near an
+    // edge (a heading, a picture in the window) is no strip and changes nothing.
+    assert.equal(dark(LIGHT, [0.95, 0.95, 0.01, 0.02], [0.95, 0.01, 0.95, 0.95]), 1);
+    assert.equal(dark(LIGHT, [0.01, 0.95, 0.01, 0.95], [0.95, 0.95, 0.02, 0.95]), 1);
+    assert.equal(dark(LIGHT, LIGHT, [0.95, 0.01, 0.95, 0.95]), 0);
+    assert.equal(dark(LIGHT, [0.95, 0.95, 0.95, 0.01], LIGHT), 0);
+    // A vivid wallpaper all over: the floor stays where the text needs it, the glass keeps its colour.
+    assert.equal(dark([0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]), 0);
+    assert.ok(eased(0.2, 0.104, 0) < 0.22);
+    // Darker behind is never lighter in front.
+    for (const d of [0, 0.5, 1]) {
+        for (let Y = 0; Y < 0.99; Y += 0.01)
+            assert.ok(eased(Y + 0.01, 0.104, d) > eased(Y, 0.104, d), `Y ${Y} dark ${d}`);
+    }
+});
+
 // Where the edge's bend is held back from (unfold) is the same for every pixel of a pane
 // at rest: found once per corner in the vertex stage, not by 18 refractions per pixel of
 // the edge. Both stages use the one lens profile, so they can never disagree.
@@ -269,7 +324,7 @@ test('the edge\'s knee is found once per corner; only pixels under a press find 
     const v = adaptVertex();
     // The profile lives in optics.js, which the app's preview pastes in too.
     const profile = shaderSource('optics.js', 'LENS_PROFILE');
-    assert.match(src, /import \{LENS_PROFILE, OPTICS_GLSL\} from '\.\/optics\.js';/);
+    assert.match(src, /import \{LENS_PROFILE, OPTICS_GLSL, PANE_DARK\} from '\.\/optics\.js';/);
     for (const fn of ['float squircleSlope(float x)', 'float bendAt(float x, float squircle)', 'float lensDepth(vec2 h)',
         'float lensBevel(vec2 h)', 'float unfoldKnee(float K, float squircle)'])
         assert.ok(profile.includes(fn), fn);
@@ -336,4 +391,10 @@ test('no texture2DLod outside a GLSL version check (NVIDIA rejects it)', () => {
                 assert.ok(oldBranch, `${file}:${i + 1} uses texture2DLod outside "#if __VERSION__ >= 130 ... #else"`);
         });
     }
+});
+
+test("the far side's shade is faint on light glass, where 0.08 was a grey band, and as ever on dark", () => {
+    const m = code('glass.js').match(/col\.rgb \*= 1\.0 - \((\S+) - (\S+) \* light_glass\) \* away/);
+    assert.ok(m, 'the shade depends on how light the glass is');
+    assert.deepEqual([Number(m[1]), Number((m[1] - m[2]).toFixed(3))], [0.08, 0.02]);
 });

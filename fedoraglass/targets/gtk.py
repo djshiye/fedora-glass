@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from ..i18n import _, N_
-from .. import distro
+from .. import distro, palette
 from ..env import Env
 from ..render import gtk3, gtk4, headerbar
 from .base import Action, Context, FlatpakOverride, Detection, GReset, GSet, Target, WriteFile
@@ -34,7 +34,8 @@ class Gtk4(Target):
     def plan(self, ctx: Context) -> list[Action]:
         d = ctx.env.config / "gtk-4.0"
         dark, light = ctx.switching()
-        css = (gtk4.render(dark, light) + headerbar.gtk4_css(ctx.settings, dark, light)
+        css = (gtk4.render(dark, light, ctx.tokens)
+               + headerbar.gtk4_css(ctx.settings, dark, light, *ctx.switching_settings())
                + headerbar.ssd_frame_css(ctx.settings) + headerbar.window_buttons_css(ctx.settings))
         # Plain GTK 4 apps may read gtk-dark.css instead of gtk.css in dark mode, and
         # an old gtk-dark.css (often a link into another theme) must not linger.
@@ -176,8 +177,11 @@ class Gtk3(Target):
         if (kept := find_adw_gtk3(ctx.env) is None or (ctx.auto and _picked_since_apply(ctx.env))):
             # The user's own GTK 3 theme stays selected and keeps drawing tabs, entries and
             # the rest, so our sheet must match its darkness, not the desktop's light/dark.
-            if (dark := kept_theme_is_dark(ctx.env)) is not None:
-                t = ctx.dark if dark else ctx.light
+            if (dark := kept_theme_is_dark(ctx.env)) is not None and dark != t.dark:
+                # This one file holds one style, so it keeps the look shown now, in the theme's
+                # darkness (ctx.dark and ctx.light may hold the look picked for the other style).
+                t = palette.build(ctx.settings, dark=dark, system_accent=ctx.env.system_accent(),
+                                  high_contrast=ctx.high_contrast)
         # A dark sheet over the light desktop's light window glass needs a denser fill.
         on_light_glass = t.dark and not ctx.tokens.dark
         # A sheet unlike the desktop (dark on light glass, light on dark glass): a see-through

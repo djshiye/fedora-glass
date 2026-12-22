@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("PySide6.QtGui")
 from test_gui_backend import app, home, make_backend  # noqa: E402,F401
 from test_gui_reliability import _find, _js, _spin, _window  # noqa: E402
+from tests.words import said
 
 
 def desktop(d: Path, did: str, name: str, icon: str = "", wm: str = "", extra: str = "") -> None:
@@ -234,11 +235,11 @@ def test_speed_card_battery_switch_and_reason(qml):
         b.targetsChanged.emit()
         _spin()
         status = _find(win, "speedStatus")
-        assert status.property("text") == "Right now: lighter glass, because you're on battery."
+        assert said(status) == "Right now: lighter glass, because you're on battery."
         b._speed_status = {"level": "lighter", "reason": "battery", "power": "saver"}
         b.speedChanged.emit()
         _spin()
-        assert status.property("text") == "Right now: lighter glass, because Power Saver is on."
+        assert said(status) == "Right now: lighter glass, because Power Saver is on."
     finally:
         b._speed_status, b._glass_live = saved
         b.speedChanged.emit()
@@ -288,7 +289,7 @@ def test_speed_card_smoother_glass_switch_and_why_it_does_nothing(qml):
             for k, v in settings.items():
                 b.setProperty(k, v)
             _spin()
-            assert why.property("visible") and why.property("text") == text
+            assert why.property("visible") and said(why) == text
             assert not row.property("enabled"), text
             # Turned on before (a saved settings file): it can still be turned off.
             b.setProperty("smoothGlass", True)

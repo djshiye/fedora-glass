@@ -343,7 +343,8 @@ def test_a_short_window_scrolls_the_home_side_cards_instead_of_spilling(qml):
         side = _find(win, "homeSideScroller")
         page = _settings_page(side)
         assert side.property("overflows") is True
-        assert side.y() + side.height() <= page.height() + 0.5
+        # Down to the footer's line and no further, like the column beside it.
+        assert side.y() + side.height() <= page.height() + page.property("under") + 0.5
         assert side.property("contentHeight") > side.height()
         # A tall window: no scrolling, nothing clipped.
         _open_page(win, "home", 1316, 1000)

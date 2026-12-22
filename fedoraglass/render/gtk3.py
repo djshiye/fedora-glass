@@ -13,7 +13,8 @@ from string import Template
 
 from ..color import Color
 from ..palette import Tokens
-from .gtk4 import _geometry, adwaita_colors, glass_colors, view_color
+from . import buttons
+from .gtk4 import _geometry, adwaita_colors, button_values, glass_colors, view_color
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk3.css.tpl"
 HEADER = "/* Fedora Glass for GTK 3. Generated, edits are overwritten. */\n"
@@ -48,9 +49,21 @@ def named_colors(t: Tokens, on_light_glass: bool = False) -> dict[str, Color]:
     return colors
 
 
+def _buttons(t: Tokens) -> dict[str, str]:
+    """GTK 4's button values under this template's names (GTK 3 has no variables for whole
+    values), and the few states libadwaita draws by itself there."""
+    out = {k.removeprefix("lg-").replace("-", "_"): v for k, v in button_values(t).items()}
+    b = buttons.of(t, window=True)
+    out.update(
+        # Before another shadow in the same list, where "none" is not allowed.
+        tile_lead="" if out["tile_shadow"] == "none" else out["tile_shadow"] + ", ",
+        off_alpha=f"{b.on_off.top.a:g}", on_off_fg=b.on_off_fg.css, on_ring=b.on_ring.css)
+    return out
+
+
 def render(t: Tokens, on_light_glass: bool = False) -> str:
     """on_light_glass: the sheet is dark (it follows a kept dark theme) while the desktop,
     and so the Shell's window glass, is light."""
     colors = "\n".join(f"@define-color {k} {v.css};" for k, v in named_colors(t, on_light_glass).items())
-    rules = Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(_geometry(t))
+    rules = Template(_TEMPLATE.read_text(encoding="utf-8")).substitute({**_geometry(t), **_buttons(t)})
     return f"{HEADER}\n{colors}\n\n{rules}"

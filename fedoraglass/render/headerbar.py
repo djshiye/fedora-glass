@@ -123,18 +123,30 @@ def _height_rules(height: int, gtk3: bool) -> str:
     return "\n".join(rows) + "\n"
 
 
-def gtk4_css(s: Settings, dark: Tokens, light: Tokens | None = None) -> str:
-    if not active(s):
-        return ""
+def gtk4_css(s: Settings, dark: Tokens, light: Tokens | None = None,
+             dark_s: Settings | None = None, light_s: Settings | None = None) -> str:
+    """`s`: the settings of the look on the desktop now. `dark_s` and `light_s`: of the look
+    each style has (day and night looks), None for `s`.
+
+    How see-through the bar is can differ per style, as it is a colour. Its height can't:
+    the rules are in the file once, so it is the height of the look shown now."""
     s = s.normalized()
+    colors = [("dark", dark, header_color((dark_s or s).normalized(), dark))]
+    if light is not None:
+        colors.insert(0, ("light", light, header_color((light_s or s).normalized(), light)))
+    see_through = any(c is not None for _name, _t, c in colors)
+    if not see_through and not active(s):
+        return ""
     out = [COMMENT, _height_rules(s.header_height, gtk3=False)]
-    if header_color(s, dark) is not None:
+    if see_through:
         h = s.header_height
+        # A style whose look leaves the bar alone, while the other's doesn't, gets the plain
+        # window glass in the bar's band.
         if light is not None:
-            for name, t in (("light", light), ("dark", dark)):
-                out.append(f"@media (prefers-color-scheme: {name}) {{\n:root {{ --lg-header-bg: {header_color(s, t).css}; }}\n}}\n")
+            for name, t, c in colors:
+                out.append(f"@media (prefers-color-scheme: {name}) {{\n:root {{ --lg-header-bg: {(c or t.window).css}; }}\n}}\n")
         else:
-            out.append(f":root {{ --lg-header-bg: {header_color(s, dark).css}; }}\n")
+            out.append(f":root {{ --lg-header-bg: {colors[0][2].css}; }}\n")
         # Two bands: header glass on top, the usual window glass below.
         band = (f"linear-gradient(to bottom, var(--lg-header-bg) {h}px, "
                 f"var(--window-bg-color) {h}px)")
