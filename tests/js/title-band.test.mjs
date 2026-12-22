@@ -53,6 +53,7 @@ class Win extends Emitter {
     get_monitor() { return 0; }
     located_on_workspace() { return true; }
     get_window_type() { return 0; }
+    get_client_type() { return this.decorated ? 1 : 0; }     // only X11 windows get GNOME's frame
     get_work_area_current_monitor() { return {x: 0, y: 0, width: 2048, height: 1100}; }
     is_maximized() { return this.maximized; }
     get_wm_class() { return this.wmClass; }
@@ -96,6 +97,8 @@ const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
 const {Windows} = await import(`${EXT}/windows.js`);
 const {parse} = await import(`${EXT}/config.js`);
 const {windowWatch} = await import(`${EXT}/common.js`);
+const {GlassPane} = await import('./glass.js');     // the stand-in (see shell-stubs.mjs)
+GlassPane.prototype.place = function (...at) { this.placed = at; };     // x, y, width, height, radii ...
 const cfg = parse(JSON.stringify({windows: {skip: ['Slack', 'discord'], solidFrom: 2, radius: 20}}));
 
 function windowAt(rect, wmClass, shadow) {
@@ -175,6 +178,29 @@ test('the line along a title band runs down to its bottom and runs out there', (
     assert.ok(rims.filter(r => r.visible).every(r => r.rimEnd === 44));
     assert.equal(rims[1].visible, false, 'no line across the app');
     assert.ok(ws.glassOf(gedit).rims.every(r => r.rimEnd === 0), 'other windows: a line all round');
+    ws.destroy();
+});
+
+// GNOME's own frame around an X11 window (an app without a title bar of its own, or Qt with "same
+// title bar") is round at the top and square below. Up to 1.7.20 the glass was round all the way,
+// and its line cut both lower corners off, plain to see in a light window.
+test('an X11 window with GNOME\'s frame: glass behind all of it, round at the top and square below', () => {
+    const framed = windowAt(AT, 'Audacity', 72), own = windowAt(AT, 'org.gnome.gedit', 126);
+    framed.meta_window.decorated = true;
+    const ws = start(framed, own);
+    const corners = a => {
+        const {pane, rims} = ws.glassOf(a);
+        return [pane, ...rims].filter(g => g.visible).map(g => g.placed.slice(2, 5));
+    };
+    assert.equal(corners(framed).length, 5, 'the glass and its line, all round');
+    for (const [w, h, radii] of corners(framed))
+        assert.deepEqual([w, h, radii], [AT.width, AT.height, [20, 20, 0, 0]]);
+    for (const [, , radii] of corners(own))
+        assert.deepEqual(radii, [20, 20, 20, 20], 'any other window: round at every corner');
+    framed.meta_window.maximized = true;
+    framed.meta_window.emit('notify::maximized-vertically');
+    runLaters();
+    assert.ok(corners(framed).every(([, , radii]) => radii.join() === '0,0,0,0'), 'maximized: square, as ever');
     ws.destroy();
 });
 

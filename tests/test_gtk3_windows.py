@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from fedoraglass import palette
+from fedoraglass.color import Color
 from fedoraglass.render import glass, gtk3, gtk4
 from fedoraglass.render.halves import over
 from fedoraglass.settings import PRESETS, Settings, apply_preset
@@ -276,11 +277,21 @@ def test_a_picked_row_of_a_table_is_one_strip():
 @pytest.mark.parametrize("dark", (True, False))
 def test_a_message_bar_is_filled_once_and_can_be_read(dark):
     css = gtk3.render(toks(dark))
-    bar = ("window.background", "infobar.info")
-    assert style(css, *bar)["background-color"] == "transparent"
-    fill = colour(css, style(css, *bar, "revealer", "box")["background-color"])
-    ground = over(fill, colour(css, "@window_bg_color").with_alpha(1))
-    assert colour(css, style(css, *bar, "revealer", "box", "label")["color"]).contrast(ground) >= 4.5
+    window, seen = colour(css, "@window_bg_color"), {}
+    # Glass lets some of what lies below through: the least and the most of it.
+    greys = (0, 0.55) if dark else (0.65, 1)
+    for kind, grey in [(k, g) for k in ("info", "question", "warning", "error") for g in greys]:
+        bar = ("window.background", f"infobar.{kind}")
+        assert style(css, *bar)["background-color"] == "transparent"
+        fill = colour(css, style(css, *bar, "revealer", "box")["background-color"])
+        ground = over(fill, over(window, Color(grey, grey, grey)))
+        assert colour(css, style(css, *bar, "revealer", "box", "label")["color"]).contrast(ground) >= 4.5, (kind, grey)
+        seen[kind] = fill
+    # A warning is amber and an error red. Both were as blue as a mere note.
+    assert seen["info"] == seen["question"]
+    note, amber, red = seen["info"], seen["warning"], seen["error"]
+    assert note.b > max(note.r, note.g) and red.r > 3 * max(red.g, red.b)
+    assert amber.r > amber.g > 1.5 * amber.b and amber.g > 0.6 * amber.r
 
 
 def test_a_notice_over_the_page_has_corners_and_plain_text():

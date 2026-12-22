@@ -471,6 +471,8 @@ tooltip * { color: @lg_tooltip_fg; }
 /* One fill, on the inner box: laid on twice, it was too strong for its text. */
 infobar { background-color: transparent; border: none; }
 infobar > revealer > box { background-color: alpha(@accent_bg_color, 0.55); border: none; }
+infobar.warning > revealer > box { background-color: alpha(@lg_amber, 0.55); }
+infobar.error > revealer > box { background-color: alpha(@destructive_bg_color, 0.55); }
 infobar label { color: @lg_fg; }
 infobar button label { color: inherit; }
 

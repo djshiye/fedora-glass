@@ -175,7 +175,7 @@ test('a listed window gets one solid box under its surface, on its frame, with t
     assert.ok(box, 'a backdrop');
     assert.equal(a.get_children()[0], box, 'under the window\'s own surface');
     assert.deepEqual([box.x, box.y, box.width, box.height], [20, 20, 800, 600], 'on the frame, not the shadow');
-    assert.equal(box.styles.at(-1), 'background-color: #1d1e23; border-radius: 12px;');
+    assert.equal(box.styles.at(-1), 'background-color: #1d1e23; border-radius: 12px 12px 12px 12px;');
     assert.equal(box.reactive, false);
     assert.equal(g.pane, null, 'no glass, so nothing blurred or copied');
     assert.equal(g.shown, false);
@@ -184,7 +184,7 @@ test('a listed window gets one solid box under its surface, on its frame, with t
     a.meta_window.maximized = true;
     a.meta_window.emit('notify::maximized-horizontally');
     runLaters();
-    assert.match(solidOf(a).styles.at(-1), /border-radius: 0px;/);
+    assert.match(solidOf(a).styles.at(-1), /border-radius: 0px 0px 0px 0px;/);
     ws.destroy();
     assert.equal(solidOf(a), null, 'gone with the glass');
 });
@@ -332,6 +332,7 @@ test('an X11 window with a title bar from GNOME gets glass like any other, and a
     const paused = new Windows(allSolid(config([])));
     runLaters();
     assert.ok(solidOf(b), 'a solid backdrop');
+    assert.match(solidOf(b).styles.at(-1), /border-radius: 12px 12px 0px 0px;/, 'round where GNOME\'s frame is');
     paused.destroy();
 });
 

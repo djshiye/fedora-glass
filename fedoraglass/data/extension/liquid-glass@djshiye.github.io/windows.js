@@ -974,21 +974,26 @@ class WindowGlass {
     /**
      * A GTK 3 window's lower corners, cut round like the glass or the solid backdrop behind it
      * (see corners.js). Square ones stay (maximized, snapped), and so does an app that paints its
-     * own body. On X11 GNOME puts masks of its own on a window.
+     * own body. And one in GNOME's own frame (X11): that is square below, and GNOME has a mask of its own on it.
      */
     _cutCorners(on) {
         const w = this.win;
         const f = on && !this._titleOnly ? w.get_frame_rect() : null;
         const b = f && w.get_buffer_rect();
         const k = cssScale();
-        if (!f || !isGtk3(f, b, k) || w.get_client_type() !== Meta.WindowClientType.WAYLAND || this._onWorkArea(f).snapped) {
+        if (!f || w.decorated || !isGtk3(f, b, k) || this._onWorkArea(f).snapped) {
             this._corners?.clear();
             this._corners = null;
             return;
         }
         const {radius, solidColor} = this.settings;
         this._corners ??= new RoundCorners(this.actor, () => this.queue());
-        this._corners.cut(f, b, radius, k, parseInt(solidColor.slice(1, 3), 16) < 128, w.appears_focused);
+        this._corners.cut(f, b, this._pictureRect(f, b), radius, k, parseInt(solidColor.slice(1, 3), 16) < 128, w.appears_focused);
+    }
+
+    /** Where GNOME draws the window's picture. Only a Wayland window's goes from one whole px of the screen to another. */
+    _pictureRect(frame, buf) {
+        return this.win.get_client_type() === Meta.WindowClientType.X11 ? buf : pictureRect(frame, buf);
     }
 
     /** The pictures of its cut corners are lost: make new ones before the next frame. */
@@ -1025,7 +1030,8 @@ class WindowGlass {
 
     /**
      * Where the glass goes and its corners: the frame (or an app's own card), with the
-     * usual radius, or square corners when maximized or tiled. onWa: which of its sides
+     * usual radius, or square corners when maximized or tiled. radii: corner by corner, from
+     * the top left one on, clockwise; r: the largest of them. onWa: which of its sides
      * (left, top, right, bottom) lie on the screen's work area.
      */
     _frameShape() {
@@ -1039,7 +1045,12 @@ class WindowGlass {
             frame = {...frame, height: Math.ceil(TITLE_BAND * cssScale())};
             onWa[3] = true;   // a cut edge, like one on the screen's: no rim, no lens there
         }
-        return {frame, onWa, snapped, r: snapped ? 0 : card.radius ?? this.settings.radius};
+        const r = snapped ? 0 : card.radius ?? this.settings.radius;
+        // A title band's bottom lies under the app's body, and GNOME's frame around an X11
+        // window is round at the top only. Up to 1.7.20 the glass was round all the way, and
+        // its edge line cut off the two square corners below.
+        const low = this._titleOnly || w.decorated ? 0 : r;
+        return {frame, onWa, snapped, r, radii: [r, r, low, low]};
     }
 
     // Maximized and tiled windows (snapped) have square corners and no rim on the sides
@@ -1074,18 +1085,18 @@ class WindowGlass {
         }
         if (!this._solid.get_parent())
             this.actor.insert_child_at_index(this._solid, 0);
-        const {frame, r} = this._frameShape();
+        const {frame, r, radii} = this._frameShape();
         const buf = this.win.get_buffer_rect();
         const at = {x: frame.x - buf.x, y: frame.y - buf.y, width: frame.width, height: frame.height};
         const scale = cssScale();
         // Its own size and corners change only when the window's do: a move only moves the
         // window's actor, which carries it along.
-        const key = `${at.x},${at.y},${at.width},${at.height},${r},${scale},${this.settings.solidColor}`;
+        const key = `${at.x},${at.y},${at.width},${at.height},${radii},${scale},${this.settings.solidColor}`;
         if (key !== this._solidKey) {
             this._solidKey = key;
             this._solid.set_position(at.x, at.y);
             this._solid.set_size(at.width, at.height);
-            this._solid.set_style(`background-color: ${this.settings.solidColor ?? '#242424'}; border-radius: ${r}px;`);
+            this._solid.set_style(`background-color: ${this.settings.solidColor ?? '#242424'}; border-radius: ${radii.map(v => `${v}px`).join(' ')};`);
         }
         this._solid.show();
         this._solidShape = {...at, r: r * scale};
@@ -1115,14 +1126,12 @@ class WindowGlass {
     _place() {
         const {pane, rims} = this;
         const w = this.win;
-        const {frame, onWa, snapped, r} = this._frameShape();
+        const {frame, onWa, snapped, r, radii} = this._frameShape();
         const buf = w.get_buffer_rect();
         const scr = screenEdges(this.actor, frame.x, frame.y, frame.width, frame.height);
         const edges = snapped ? onWa.map((e, i) => e || scr[i]) : scr;
         if (this._titleOnly)
             edges[3] = edges[3] || onWa[3];
-        // A title band's bottom lies under the app's body: square, no rim strip there.
-        const radii = this._titleOnly ? [r, r, 0, 0] : [r, r, r, r];
         const p = pane.pad;
         const rp = rims[0].pad;
         const q = Math.max(p, rp);
@@ -1197,7 +1206,7 @@ class WindowGlass {
         const at = i => edges[i] && !scr[i] && !(i === 3 && this._titleOnly);
         if (![0, 1, 2, 3].some(at))
             return null;
-        const pic = pictureRect(frame, buf);
+        const pic = this._pictureRect(frame, buf);
         const [dx, dy] = [pic.x - buf.x, pic.y - buf.y];
         const [dw, dh] = [pic.width - buf.width, pic.height - buf.height];
         return [frame.x + dx, frame.y + dy, frame.x + frame.width + dx + dw, frame.y + frame.height + dy + dh]
@@ -1281,9 +1290,8 @@ export class Windows {
         this.cfg = cfg;
         this._glass = new Map();
         this._signals = new Signals();
-        this._pending = new Map();    // Signals waiting for a new window's first show -> its later, or 0
+        this._pending = new Set();    // Signals waiting for a new window's first show
         this._menus = new Map();      // menu and tooltip window actors -> their destroy handler
-        const laters = global.compositor.get_laters();
         this._signals.on(global.display, 'window-created', (_d, win) => {
             // The actor exists once the window is shown for the first time. Only that
             // first time: a handler kept for the window's whole life would pile up,
@@ -1295,32 +1303,24 @@ export class Windows {
             }
             const ids = new Signals();
             const done = () => {
-                const later = this._pending.get(ids);
-                if (later)
-                    laters.remove(later);
                 ids.clear();
                 this._pending.delete(ids);
             };
-            ids.on(win, 'shown', () => {
+            const shown = () => {
                 done();
                 this._add(win.get_compositor_private());
-            });
+            };
+            ids.on(win, 'shown', shown);
             ids.on(win, 'unmanaged', done);
-            this._pending.set(ids, 0);
-            // An X11 window that draws its own frame is shown before this handler is there,
-            // and never got glass: look again just before the next frame.
-            if (win.get_client_type() === Meta.WindowClientType.X11) {
-                this._pending.set(ids, laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-                    if (!this._pending.has(ids))
-                        return GLib.SOURCE_REMOVE;
-                    this._pending.set(ids, 0);   // running now: nothing left to remove
-                    if (win.get_compositor_private()?.visible) {
-                        done();
-                        this._add(win.get_compositor_private());
-                    }
-                    return GLib.SOURCE_REMOVE;
-                }));
-            }
+            this._pending.add(ids);
+            // An X11 window that draws its own frame has had its 'shown' before this handler is
+            // there, and up to 1.7.20 it never got glass. Its actor is there too, and comes on the
+            // screen when the app has drawn: often a few frames later.
+            const actor = win.get_client_type() === Meta.WindowClientType.X11 ? win.get_compositor_private() : null;
+            if (actor?.visible)
+                shown();
+            else if (actor)
+                ids.on(actor, 'notify::visible', () => actor.visible && shown());
         });
         global.get_window_actors().forEach(a => this._add(a));
         // The graphics driver threw all pictures away (see followPainting in glass.js), the masks of the cut
@@ -1558,11 +1558,7 @@ export class Windows {
         this._stack = null;
         windowWatch.current?.listeners.delete(this._onWindows);
         this._signals.clear();
-        for (const [ids, later] of this._pending) {
-            ids.clear();
-            if (later)
-                global.compositor.get_laters().remove(later);
-        }
+        this._pending.forEach(ids => ids.clear());
         this._pending.clear();
         for (const [actor, id] of this._menus) {
             actor.disconnect(id);

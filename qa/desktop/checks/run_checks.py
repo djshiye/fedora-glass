@@ -2451,12 +2451,30 @@ def _snap(ctx: Ctx, c: Check, wid: int, to: tuple[float, float], label: str, sho
         settle(1.2)
 
 
+def _snapped_edge(ctx: Ctx, c: Check, wid: int) -> None:
+    """The glass of a window snapped to the left, along the edge of the screen. The blur thins there,
+    and up to 1.7.20 the wallpaper showed through it, sharp."""
+    x, y, w, h = ctx.sh.window_by_id(wid)["frame"]
+    a = _glass_only(ctx, wid, "snap-edge")
+
+    def sharp(left: float) -> float:
+        return _edge_energy(lgqa.crop(a, [v * ctx.s for v in (left, y + 0.25 * h, 10, 0.5 * h)]))
+    edge, inner = sharp(x), sharp(x + 0.4 * w)
+    img = lgqa.save(lgqa.crop(a, [v * ctx.s for v in (x, y, 400, 300)]), REPORT / "snap-edge.png")
+    ok = edge < inner + LIMITS["snap"]["max_sharper_at_the_edge"]
+    c.add(ok, f"Snapped to the left, the window's glass is as blurred along the edge of the screen as inside "
+          f"(sharpness {edge:.1f} against {inner:.1f})." if ok else
+          f"Snapped to the left, the wallpaper shows sharp through the window's glass along the edge of the screen "
+          f"(sharpness {edge:.1f} against {inner:.1f} inside).", img.name)
+
+
 def check_snap(ctx: Ctx) -> Check:
     c = Check("snap", "Glass behind the snap preview",
               "Drags a terminal by its title bar to the left edge of the first screen and to the top edge of the "
               "second, over a sharp checkerboard wallpaper. GNOME's snap preview (where the window will go) must "
               "have glass behind it, the checkerboard blurred under it, and the glass must be gone once the "
-              "window is let go.")
+              "window is let go. The glass of the snapped window itself must be as blurred along the edge of "
+              "the screen as inside.")
     sh = ctx.sh
     sh.close_all()
     lgqa.kill_apps()
@@ -2474,6 +2492,7 @@ def check_snap(ctx: Ctx) -> Check:
                            " return !kids.some(k => k.constructor.name === 'FedoraGlassPane' && k.visible);", 6)
         c.add(gone, "Let go, the snap preview's glass is gone with it." if gone else
               "Let go, the snap preview's glass is still showing.")
+        _snapped_edge(ctx, c, term["id"])
         m1 = mons[1] if len(mons) > 1 else mons[0]
         sh.put(term["id"], m1[0] + 300, m1[1] + 260, 640, 380, focus=True)
         settle(1.5)

@@ -1,4 +1,4 @@
-// New windows (windows.js): an X11 window that draws its own frame is already shown when
+// New windows (windows.js): an X11 window that draws its own frame has had its 'shown' when
 // we first hear of it, and an app's menus must not hide parts of the window under them.
 import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';
@@ -79,42 +79,58 @@ function window(opts) {
     return win;
 }
 
-test('an X11 window already shown gets its glass before the next frame, once', () => {
+// Traced on GNOME 51: no 'shown' any more, and its actor comes two frames or more after it was made.
+test('an X11 window gets its glass when its actor comes on the screen, once', () => {
     const ws = start();
-    const win = window({client: 1});
+    const win = window({client: 1}), {actor} = win;
+    actor.visible = false;
     display.emit('window-created', win);
-    assert.deepEqual(added, []);
+    actor.emit('notify::visible');
     runLaters();
-    assert.deepEqual(added, [win.actor]);
+    assert.deepEqual(added, [], 'not there yet');
+    actor.visible = true;
+    actor.emit('notify::visible');
+    assert.deepEqual(added, [actor]);
+    actor.emit('notify::visible');
     win.emit('shown');
-    assert.equal(added.length, 1, 'the handler is gone');
+    assert.equal(added.length, 1, 'the handlers are gone');
     ws.destroy();
 });
 
-test('not shown yet: it waits for shown, and the later goes with it', () => {
+test('it is there already, or its shown comes first: glass at once', () => {
     const ws = start();
-    const win = window({client: 1});
-    win.actor.visible = false;
-    display.emit('window-created', win);
-    runLaters();
-    assert.deepEqual(added, []);
-    win.emit('shown');
-    assert.deepEqual(added, [win.actor]);
-    const early = window({client: 1});
-    display.emit('window-created', early);
-    early.emit('shown');
-    assert.equal(laters.size, 0, 'shown came first: nothing left to run');
+    const there = window({client: 1}), later = window({client: 1}), none = window({client: 1});
+    display.emit('window-created', there);
+    assert.deepEqual(added, [there.actor]);
+    later.actor.visible = false;
+    display.emit('window-created', later);
+    later.emit('shown');
+    assert.deepEqual(added.slice(1), [later.actor]);
+    const {actor} = none;
+    none.actor = null;
+    display.emit('window-created', none);
+    none.actor = actor;
+    none.emit('shown');
+    assert.deepEqual(added.slice(2), [actor], 'no actor at first: on shown');
     ws.destroy();
 });
 
-test('nothing runs after destroy, and Wayland windows are left to shown', () => {
+test('nothing runs after destroy or for a window that went, and Wayland windows are left to shown', () => {
     const ws = start();
-    display.emit('window-created', window({client: 0}));
-    assert.equal(laters.size, 0);
-    display.emit('window-created', window({client: 1}));
-    assert.equal(laters.size, 1);
+    const wayland = window({client: 0}), gone = window({client: 1}), late = window({client: 1});
+    for (const w of [gone, late])
+        w.actor.visible = false;
+    [wayland, gone, late].forEach(w => display.emit('window-created', w));
+    assert.deepEqual(added, []);
+    gone.emit('unmanaged');
     ws.destroy();
-    assert.equal(laters.size, 0);
+    for (const w of [gone, late]) {
+        w.actor.visible = true;
+        w.actor.emit('notify::visible');
+        w.emit('shown');
+        assert.equal(w._h.size + w.actor._h.size, 0, 'no handler left behind');
+    }
+    assert.deepEqual(added, []);
 });
 
 test('menus and tooltips hide nothing under them, only while windows have glass', () => {

@@ -11,7 +11,7 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 
-import {coglContext, pictureRect} from './glass.js';
+import {coglContext} from './glass.js';
 
 /**
  * The room GTK 3 takes around a window for the shadow of our sheet (data/gtk/gtk3.css.tpl), in
@@ -139,13 +139,13 @@ export class RoundCorners {
     }
 
     /**
-     * Cut them. frame, buffer: the window's rects; r: its radius in px of a sheet, and k: the rects' px per
-     * one of those; dark, focused: which shadow it has.
+     * Cut them. frame, buffer: the window's rects; at: where GNOME draws its picture (glass.js, pictureRect);
+     * r: its radius in px of a sheet, and k: the rects' px per one of those; dark, focused: which shadow it has.
      */
-    cut(frame, buffer, r, k, dark, focused) {
+    cut(frame, buffer, at, r, k, dark, focused) {
         try {
             if (!refused) {
-                this._cut(frame, buffer, r, k, dark, focused);
+                this._cut(frame, buffer, at, r, k, dark, focused);
                 return;
             }
         } catch (e) {
@@ -155,7 +155,7 @@ export class RoundCorners {
         this.clear();
     }
 
-    _cut(frame, buffer, r, k, dark, focused) {
+    _cut(frame, buffer, at, r, k, dark, focused) {
         const picture = this._actor.get_texture();
         const least = 2 * (r + HOLD + BACK) * k;      // narrower than this, the two would meet
         if (!picture || r <= 0 || frame.width < least || frame.height < least) {
@@ -168,7 +168,6 @@ export class RoundCorners {
         }
         this._settle();
         const points = this._actor.get_resource_scale();
-        const at = pictureRect(frame, buffer);
         const key = [buffer.width, buffer.height, at.width, at.height, r, k, points, dark, focused].join();
         if (key !== this._key) {
             this._make(frame, buffer, at, r, k, points, dark, focused);

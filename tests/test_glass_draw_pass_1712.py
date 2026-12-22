@@ -76,7 +76,7 @@ def test_dispersion_reads_once_where_its_rainbow_is_under_a_third_of_a_px():
     assert "o450 = throughGlass(N, cauchy(0.45, B), th) * keep;" in gate
     assert "oRed = throughGlass(N, cauchy(lite > 0.5 ? 0.63 : 0.65, B), th) * keep;" in gate
     assert "split = WORTH(dot(o450 - oRed, o450 - oRed) >= 0.1225);" in gate
-    block = s[s.index("if (th > 0.01) {", i):s.index("if (solid > 0.5)", i)]
+    block = s[s.index("if (th > 0.01) {", i):s.index("float copied = ", i)]
     assert "if (split && lite > 0.5) {" in block and "} else if (split) {" in block
     # The two ends are reused, not refracted again.
     assert "cauchy(0.45" not in block and "cauchy(0.65" not in block and "cauchy(0.63" not in block

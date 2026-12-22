@@ -64,6 +64,9 @@ def named_colors(t: Tokens, on_light_glass: bool = False) -> dict[str, Color]:
         # The hint in an empty field, as strong as in GTK 4's. GTK 3 takes a plain colour only, and a
         # middle grey for want of one, which is hard to read on dark glass.
         "placeholder_text_color": t.window.with_alpha(1).mix(t.fg, t.fg_hint.a + 0.04),
+        # Below the words of a warning: deep under white ones, bright under dark ones. The colour of a
+        # warning itself is the other way round, and turned the strip khaki.
+        "lg_amber": Color.hex("#b87a00" if t.dark else "#f5c04f"),
     })
     return colors
 
