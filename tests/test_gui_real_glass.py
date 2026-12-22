@@ -63,6 +63,7 @@ def _uniforms(frag: str) -> list[str]:
 def test_every_number_the_face_shader_takes_is_handed_to_it():
     names = _uniforms((QML / "shaders/face.frag").read_text())
     assert len(names) > 8
+    assert _uniforms((QML / "shaders/face.vert").read_text()) == names, "one block of numbers for both stages"
     qml_text = (QML / "Face.qml").read_text()
     for name in names:
         assert name not in GLSL_FUNCTIONS, name
@@ -70,17 +71,27 @@ def test_every_number_the_face_shader_takes_is_handed_to_it():
             assert re.search(rf"^    property \w+ {name}:", qml_text, re.M), name
 
 
-def test_the_compiled_face_shader_is_up_to_date(tmp_path):
-    """face.frag.qsb is what the app loads: it must be built from face.frag as it is now."""
+@pytest.mark.parametrize("name, args", [("face.frag", []), ("face.vert", ["-b"])])
+def test_the_compiled_face_shaders_are_up_to_date(tmp_path, name, args):
+    """The .qsb files are what the app loads: they must be built from the sources as they are now."""
     qsb = next((p for p in (Path("/opt/qsbv/lib/python3.12/site-packages/PySide6/qsb"), Path("/opt/qtv/bin/pyside6-qsb"))
                 if p.exists()), None) or shutil.which("pyside6-qsb")
     if not qsb:
         pytest.skip("needs Qt's qsb")
-    out = tmp_path / "face.frag.qsb"
-    subprocess.run([str(qsb), "--qt6", "-o", str(out), str(QML / "shaders/face.frag")], check=True,
+    out = tmp_path / f"{name}.qsb"
+    subprocess.run([str(qsb), "--qt6", *args, "-o", str(out), str(QML / "shaders" / name)], check=True,
                    capture_output=True, env={"LC_ALL": "C.UTF-8", "PATH": "/usr/bin:/bin"})
-    assert out.read_bytes() == (QML / "shaders/face.frag.qsb").read_bytes(), \
-        "rebuild face.frag.qsb: qsb --qt6 -o face.frag.qsb face.frag"
+    assert out.read_bytes() == (QML / "shaders" / f"{name}.qsb").read_bytes(), \
+        f"rebuild {name}.qsb: qsb --qt6 {' '.join(args)} -o {name}.qsb {name}"
+
+
+def test_a_face_works_its_sides_out_where_the_whole_matrix_is_known():
+    """Each dot on its own, from its interpolated place, drew dashed lines at 125 %. The matrix has the
+    face's own place in it only for a shader that brings its own vertex stage."""
+    qml_text, vert, frag = [(QML / f).read_text() for f in ("Face.qml", "shaders/face.vert", "shaders/face.frag")]
+    assert 'vertexShader: Qt.resolvedUrl("shaders/face.vert.qsb")' in qml_text
+    assert "qt_Matrix * vec4(size * 0.5, 0.0, 1.0)" in vert
+    assert "floor(sides.xy + 0.5)" in frag and "qt_Matrix[" not in frag
 
 
 # ---- thin lines -------------------------------------------------------------------------

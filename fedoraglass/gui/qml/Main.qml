@@ -1272,7 +1272,7 @@ Window {
                         color: Theme.textDim
                         font.family: Theme.mono
                         font.pixelSize: Theme.fsSmall
-                        wrapMode: Text.WrapAnywhere
+                        wrapMode: Text.Wrap
                     }
                 }
             }

@@ -29,5 +29,6 @@ ShaderEffect {
     Behavior on light { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
     Behavior on edge { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
 
+    vertexShader: Qt.resolvedUrl("shaders/face.vert.qsb")
     fragmentShader: Qt.resolvedUrl("shaders/face.frag.qsb")
 }

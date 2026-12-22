@@ -3,6 +3,7 @@
 // buttons are the desktop's: a shade from top to bottom, the light on the edges that face it
 // (CSS: an inset shadow) and a hairline round it. The numbers come from render/buttons.py.
 layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 1) in vec4 sides;     // on the screen, in whole dots (face.vert)
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
@@ -27,19 +28,19 @@ float box(vec2 p, vec2 b, float r) {
 void main() {
     vec2 h = size * 0.5;
     vec2 p = qt_TexCoord0 * size - h;
-    vec2 step1 = vec2(dFdx(p.x), dFdy(p.y));     // px per dot of the screen (OpenGL counts y upwards)
-    float px = max(abs(step1.y), 0.001);         // the edges are smooth at every scale
+    vec2 way = vec2(dFdx(p.x), dFdy(p.y));       // px per dot of the screen (OpenGL counts y upwards)
+    float px = max(abs(way.y), 0.001);           // the edges are smooth at every scale
     float line = hair;
-    if (abs(px * dpr - 1.0) < 0.01 && abs(step1.x) > 0.001) {
-        // At 125 % a side lies between two dots, and its line came out sharp on one card and as two
-        // pale ones on the next: every side goes to the nearest whole dot, the line is whole dots.
-        // (Not while it grows or shrinks, which would make it jump.)
-        vec2 mid = gl_FragCoord.xy - p / step1;
-        vec2 a = floor(mid - h / px + 0.51), b = ceil(mid + h / px - 0.51);
-        p = (gl_FragCoord.xy - (a + b) * 0.5) * step1;
+    if (all(lessThan(abs(abs(way) * dpr - 1.0), vec2(0.01)))) {
+        // Drawn 1:1. At 125 % a side lies between two dots, and its line came out sharp on one card
+        // and as two pale ones on the next: every side goes to the nearest whole dot, and the line is
+        // whole dots. (Not while it grows or shrinks, which would make it jump.)
+        px = 1.0 / dpr;
+        vec2 a = floor(sides.xy + 0.5), b = floor(sides.zw + 0.5);
+        p = (gl_FragCoord.xy - (a + b) * 0.5) * sign(way) * px;
         h = (b - a) * 0.5 * px;
         if (hair > 0.75 * px)
-            line = max(floor(hair / px + 0.5), 1.0) * px;
+            line = max(floor(hair * dpr + 0.5), 1.0) * px;
     }
     float r = min(radius, min(h.x, h.y));
     vec2 hi = h - vec2(line);
