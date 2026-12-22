@@ -117,7 +117,7 @@ C.Popup {
         radius: Theme.rL
         blurRadius: 64
         tintAlphaDark: 0.78
-        tintAlphaLight: 0.94
+        tintAlphaLight: 0.98
         shadowBlur: 48
         shadowY: 14
     }

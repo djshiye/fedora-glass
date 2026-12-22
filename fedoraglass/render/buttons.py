@@ -139,17 +139,18 @@ def of(t: Tokens, window: bool = False) -> Buttons:
     # On light glass an accent button gets an edge of its own colour, a little deeper. Without
     # one its light runs out into the glass around it, and the shape looks smeared.
     deep = _shade(t.accent, -0.18)
+    # A softer light, about half of the rim's. It follows "Edge reflections" and Frost, as the panes do.
+    soft_light = rim.with_alpha(rim.a * (0.52 if t.dark else 0.90))
+    soft_hair = edge.with_alpha(edge.a * (0.5 if t.dark else 0.6))
+    # Cards never have more than that: a card must not outshine the buttons on it.
+    card_edge, card_light = soft_hair, soft_light
     if style == "shiny":
         light, on_light, hair = rim, rim, edge
         on_edge = t.accent_picked.mix(WHITE, 0.35).with_alpha(0.7) if t.dark else deep
-        card_edge, card_light = edge, rim
     elif style == "soft":
-        # About half of what Shiny has. Both follow "Edge reflections" and Frost, as the panes do.
-        light = rim.with_alpha(rim.a * (0.52 if t.dark else 0.90))
+        light, hair = soft_light, soft_hair
         on_light = WHITE.with_alpha(rim.a * (0.75 if t.dark else 0.30))
-        hair = edge.with_alpha(edge.a * (0.5 if t.dark else 0.6))
         on_edge = WHITE.with_alpha(0.12) if t.dark else deep
-        card_edge, card_light = hair, light
     else:
         light = on_light = hair = on_edge = card_edge = card_light = CLEAR
 

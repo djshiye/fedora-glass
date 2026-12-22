@@ -645,6 +645,12 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .arcmenu-indicator {
   color: ${accent_text}; }
 
+/* @extension: ArcMenu writes its own sheet from its colour options, with the word in its empty
+   search field at 60 % of the text: too faint on light glass. */
+.arcmenu-menu StLabel.hint-text {
+  color: ${fg_hint}; }
+/* @end-extension */
+
 /* ---------------------------------------------------------------- Spawn (its own stylesheet outranks the Shell theme) */
 /* @extension: Spawn's stylesheet and its colour option set a border and a shadow on its menus,
    and win over the Shell theme; here the glass rim and the tight shadow win again */
