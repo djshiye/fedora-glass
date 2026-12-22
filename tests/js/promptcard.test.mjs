@@ -239,18 +239,61 @@ test('GNOME\'s eye in the password field lights up under the pointer', () => {
     const eyes = [new Icon(), new Icon()];
     P.lightEye({_passwordEntry: {secondary_icon: eyes[0]}, _entry: {secondary_icon: eyes[1]}});
     assert.deepEqual(eyes.map(e => e.track_hover), [true, true]);
+    P.lightEye({_passwordEntry: {secondary_icon: eyes[0]}, _entry: {secondary_icon: eyes[1]}}, false);
+    assert.deepEqual(eyes.map(e => e.track_hover), [false, false], 'as GNOME has them');
+    P.lightEye(null, false);
     P.lightEye({_entry: {secondary_icon: null}});
     P.lightEye({});
 });
 
+test('GNOME\'s on-screen keyboard: where it begins, with each step it takes, on the primary screen only', () => {
+    fake = makeGreeter();
+    const l = fake.layoutManager;
+    const box = l.keyboardBox;
+    delete l.keyboardBox;
+    assert.equal(P.keyboardTop(), null, 'a GNOME without its box');
+    P.watchKeyboard({on: () => assert.fail('nothing to follow')}, () => {});
+    l.keyboardBox = box;
+    let steps = 0;
+    const signals = {on: (o, s, fn) => o.connect(s, fn)};
+    P.watchKeyboard(signals, () => steps++);
+    assert.equal(P.keyboardTop(), null, 'none made yet');
+    const keys = new Actor({name: 'keyboard', height: 360});
+    box.add_child(keys);
+    box.show();
+    assert.deepEqual([P.keyboardTop(), steps], [null, 1], 'about to come');
+    for (const up of [100, 360]) {
+        keys.translation_y = -up;
+        keys.emit('notify::translation-y');
+        assert.equal(P.keyboardTop(), 1080 - up);
+    }
+    assert.equal(steps, 3);
+    l.keyboardIndex = 1;
+    assert.equal(P.keyboardTop(), null, 'on another screen');
+    l.keyboardIndex = 0;
+    box.hide();
+    assert.deepEqual([P.keyboardTop(), steps], [null, 4]);
+});
+
+test('a widget GNOME has never laid out has no frame, and is not asked for one', () => {
+    fake = makeGreeter();
+    const a = shown(new Actor({name: 'new', x: 10, y: 10, width: 100, height: 40}));
+    assert.deepEqual(P.frameOf(a), [10, 10, 100, 40]);
+    Object.defineProperty(a, 'allocation', {value: {x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity}});
+    a.get_transformed_extents = () => assert.fail('newer GNOMEs write a warning');
+    assert.equal(P.frameOf(a), null);
+});
+
 // ---- a question of GNOME's ----
-/** What stands behind GNOME's questions, with every strength it was told of. */
-function behind(part = null) {
+/** What stands behind GNOME's questions, with every strength it was told of. before(fake): what was there already. */
+function behind(part = null, before = null) {
     fake = makeGreeter();
     const told = [], listening = [];
     const p = part ?? shown(new Actor({name: 'part', opacity: 255}));
     const signals = {on: (o, s, fn) => listening.push([o, o.connect(s, fn)])};
     const aside = new P.Aside(p, {actor: p, signals, safe: fn => fn(), changed: () => told.push(aside.k)});
+    before?.(fake);
+    aside.start();
     const frame = (n = 1) => {
         for (let i = 0; i < n; i++) {
             fake.now = (fake.now ?? 0) + 16000;
@@ -310,6 +353,61 @@ test('GNOME fades its part while a question is open: painted as strongly as both
     part.opacity = 100;
     aside.paint();
     assert.equal(part.get_opacity_override(), Math.round(100 * k));
+});
+
+test('the screen locks behind an open question: the clock and the password field stay', () => {
+    // GNOME hides an administrator's question until the unlock. It stays open meanwhile.
+    let q = null;
+    const lockBehind = seen => f => {
+        q = new f.ModalDialog();
+        q.open();
+        q.visible = seen;
+        f.grabbed = f.uiGroup;      // the lock screen has the keys now
+    };
+    const hidden = behind(null, lockBehind(false));
+    hidden.frame(20);
+    assert.deepEqual([hidden.aside.k, hidden.part.get_opacity_override()], [1, -1], 'nothing made way for it');
+    assert.ok(hidden.group.has_style_class_name('fedora-glass-alone'));
+    // One of the lock screen's own still has the screen alone.
+    const own = new fake.ModalDialog();
+    own.open();
+    hidden.frame(20);
+    assert.equal(hidden.aside.k, 0);
+    own.close();
+    hidden.frame(20);
+    assert.equal(hidden.aside.k, 1);
+    // Unlocked: it is seen again, over what slides away, and is no see-through pane.
+    q.visible = true;
+    hidden.frame(20);
+    assert.deepEqual([hidden.aside.k, hidden.group.has_style_class_name('fedora-glass-alone')], [1, false]);
+
+    // Any other question stays in front of the lock screen, which has the keys: nearly solid.
+    const front = behind(null, lockBehind(true));
+    front.frame(20);
+    assert.deepEqual([front.aside.k, front.group.has_style_class_name('fedora-glass-alone')], [1, false]);
+    q.close();
+    assert.ok(front.group.has_style_class_name('fedora-glass-alone'));
+
+    // A screen plugged in while a question of the lock screen's own is open: built again behind it.
+    const again = behind(null, f => new f.ModalDialog().open());
+    again.frame(20);
+    assert.equal(again.aside.k, 0);
+});
+
+test('nothing happens to GNOME\'s part before the start, and the end undoes a start that failed', () => {
+    fake = makeGreeter();
+    fake.stSettings.enable_animations = false;
+    const part = shown(new Actor({name: 'part', opacity: 255}));
+    const aside = new P.Aside(part, {actor: part, signals: {on() {}}, safe: fn => fn(), changed: () => {
+        throw new Error('on purpose');
+    }});
+    new fake.ModalDialog().open();
+    assert.deepEqual([aside.k, part.get_opacity_override()], [1, -1]);
+    assert.throws(() => aside.start(), /on purpose/);
+    assert.equal(part.get_opacity_override(), 0);
+    aside.end();
+    assert.deepEqual([part.get_opacity_override(), fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone')], [-1, false]);
+    fake.stSettings.enable_animations = true;
 });
 
 test('with animations off a question has the screen at once', () => {

@@ -32,7 +32,7 @@ def _qml(prop: str) -> dict[str, float]:
 
 def test_the_preview_puts_everything_where_the_real_screens_have_it():
     at = _qml("at")
-    assert len(at) == 14 and at == {name: _js(name) for name in at}
+    assert len(at) == 16 and at == {name: _js(name) for name in at}
 
 
 def test_the_previews_small_panes_are_the_real_glass():
@@ -113,11 +113,10 @@ def test_a_look_saved_with_the_old_default_says_nothing_about_the_clock():
 
 @pytest.fixture
 def backend(tmp_path, monkeypatch):
+    # No application object here: these two only read files and a name, and a QCoreApplication left
+    # behind makes the next window test in the same process stop hard (Qt wants its own kind).
     pytest.importorskip("PySide6")
-    from PySide6.QtCore import QCoreApplication
-
     from fedoraglass.gui import backend as bk
-    app = QCoreApplication.instance() or QCoreApplication([])
     monkeypatch.setattr(bk, "USER_PICTURES", tmp_path / "icons")
 
     class Env:
@@ -125,8 +124,7 @@ def backend(tmp_path, monkeypatch):
     b = bk.Backend.__new__(bk.Backend)
     b._env = Env()
     monkeypatch.setattr(bk.Backend, "userName", "dino/../x")
-    yield b
-    del app
+    return b
 
 
 def test_the_preview_shows_the_picture_gnome_shows(backend, tmp_path):

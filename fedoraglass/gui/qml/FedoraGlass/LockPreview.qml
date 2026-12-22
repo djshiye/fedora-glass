@@ -31,8 +31,9 @@ Item {
 
     // ---- where things stand, as locklook.js has them (px on the virtual screen; a test
     // compares the numbers) ---------------------------------------------------------------
-    readonly property var at: ({ PORTRAIT: 144, PORTRAIT_GAP: 14, NAME_LINE: 29, NAME_GAP: 16, FIELD_LINE: 44,
-                                 CARD_FOOT: 36, CARD_RADIUS: 36, CLOCK_GAP: 24, PROMPT_AT: 0.56, CLOCK_AT: 0.5,
+    readonly property var at: ({ PROMPT_WIDTH: 400, CARD_SIDE: 28,
+                                 PORTRAIT: 144, PORTRAIT_GAP: 14, NAME_LINE: 29, NAME_GAP: 16, FIELD_LINE: 44, CARD_FOOT: 36,
+                                 CARD_RADIUS: 36, CLOCK_GAP: 24, PROMPT_AT: 0.56, CLOCK_AT: 0.5,
                                  UNDER_DATE: 22, UNDER_CHIPS: 12, SLAB_RADIUS: 18, SMOKE: 0.4 })
     // A small pane of glass (slab there): how white it is at the top and at the bottom, its line
     // all round, and the light on the edge that faces it.
@@ -152,11 +153,13 @@ Item {
             weather: !Backend.lockWidgetWeather || Backend.weatherState !== "ready" ? ""
                    : Backend.lockWeatherPlace ? qsTr("14°  ·  Partly cloudy  ·  Your town") : qsTr("14°  ·  Partly cloudy")
             message: Backend.lockMessage
-            // Where it rests: at GNOME's place, or where the setting moves it. Then up to above
-            // the password, where there is room for both.
+            // Where it rests: near the top, or in the middle with the hint under it. That is also
+            // GNOME's own place (since 51.1; GNOME 50 has it a little higher). Then up to above the
+            // password, where there is room for both.
+            readonly property real middle: (root.height - height - hint.room) / 2
             readonly property real rest: root.clockPosition === "top" ? root.u(76)
-                : root.clockPosition === "middle" ? (root.height - height - hint.room) / 2
-                : Math.min(root.u(415), root.height - height - (notes.visible ? notes.height + root.u(52) : 0))
+                : root.clockPosition === "middle" ? middle
+                : Math.min(middle, root.height - height - (notes.visible ? notes.height + root.u(52) : 0))
             readonly property real above: root.u(root.clockY(height / root.s))
             readonly property bool fits: root.glass && above + height + root.u(root.at.CLOCK_GAP) <= root.u(root.promptY)
             y: rest + (fits ? (above - rest) * root.way : 0)
@@ -443,7 +446,7 @@ Item {
             objectName: prompt.objectName.replace("Prompt", "Card")
             visible: prompt.card
             backdrop: prompt.under
-            width: root.u(400)
+            width: root.u(root.at.PROMPT_WIDTH)
             x: (parent.width - width) / 2
             y: root.u(prompt.from + prompt.size / 2)
             height: root.u(prompt.to + root.at.CARD_FOOT) - y
@@ -509,12 +512,19 @@ Item {
             }
         }
         Text {
+            id: name
+            objectName: "lockPreviewName"
+            // As GNOME does it: the login name where the full one has no room.
+            readonly property string full: Backend.fullName || qsTr("You")
+            readonly property real room: root.u(prompt.own ? 337 : root.at.PROMPT_WIDTH - 2 * root.at.CARD_SIDE)
+            readonly property bool fits: fullName.advanceWidth <= room
+            TextMetrics { id: fullName; font: name.font; text: name.full }
             anchors.horizontalCenter: parent.horizontalCenter
             y: portrait.y + portrait.height + root.u(prompt.own ? 26 : root.at.PORTRAIT_GAP) + (root.u(root.at.NAME_LINE) - height) / 2
-            width: Math.min(implicitWidth, root.u(340))
+            width: Math.min(implicitWidth, room)
             elide: Text.ElideRight
             textFormat: Text.PlainText
-            text: Backend.fullName || qsTr("You")
+            text: fits ? full : Backend.userName
             color: "white"
             font.pixelSize: root.pt(prompt.own ? 20 : 18)
             font.weight: prompt.own ? Font.Normal : Font.Medium

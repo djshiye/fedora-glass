@@ -27,7 +27,11 @@ const BACK_INSET = 18;  // px from the card's edges to the Back button: its disc
  * say what it would like to have, beside a place from before.
  */
 export function frameOf(a) {
+    // Never laid out: no place yet, and newer GNOMEs write a warning for whoever asks.
     if (!a?.mapped)
+        return null;
+    const {x1, x2} = a.allocation;
+    if (!(x2 > x1))
         return null;
     const {origin, size} = a.get_transformed_extents();
     const r = [origin.x, origin.y, size.width, size.height];
@@ -201,13 +205,39 @@ export function still() {
         (St.ReducedMotion !== undefined && s.reduced_motion === St.ReducedMotion.REDUCE);
 }
 
-/** GNOME's eye in the password field lights up under the pointer, as the arrow beside it does. */
-export function lightEye(prompt) {
-    for (const entry of [prompt._passwordEntry, prompt._entry]) {
+/**
+ * GNOME's eye in the password field lights up under the pointer, as the arrow beside it does.
+ * lit false: as GNOME has it again.
+ */
+export function lightEye(prompt, lit = true) {
+    for (const entry of [prompt?._passwordEntry, prompt?._entry]) {
         const eye = entry?.secondary_icon;
-        if (eye instanceof St.Widget && !eye.track_hover)
-            eye.track_hover = true;
+        if (eye instanceof St.Widget && eye.track_hover !== lit)
+            eye.track_hover = lit;
     }
+}
+
+/**
+ * Where GNOME's on-screen keyboard begins now, px from the top of the primary screen, or null
+ * while it is not there. GNOME moves neither of its password views for it: with its own place
+ * the field stays clear of it, with ours it was behind it on a screen of a tablet's size.
+ */
+export function keyboardTop() {
+    const l = Main.layoutManager, box = l.keyboardBox;
+    const keys = box?.visible && l.keyboardIndex === l.primaryIndex ? box.get_first_child() : null;
+    // The box stands right under the screen, and the keyboard is moved up out of it.
+    return keys && keys.translation_y < 0 ? box.y + keys.translation_y - l.primaryMonitor.y : null;
+}
+
+/** Calls changed() with each step of that keyboard as it comes and goes. signals: on(actor, signal, handler). */
+export function watchKeyboard(signals, changed) {
+    const box = Main.layoutManager.keyboardBox;
+    if (!(box instanceof Clutter.Actor))
+        return;
+    const watch = keys => signals.on(keys, 'notify::translation-y', changed);
+    box.get_children().forEach(watch);
+    signals.on(box, 'child-added', (_box, keys) => watch(keys));
+    signals.on(box, 'notify::visible', changed);
 }
 
 /**
@@ -241,6 +271,7 @@ function glide(actor, ms, safe, step, done) {
 }
 
 const {CLOSING, CLOSED} = ModalDialog.State;
+const isOpen = d => d.state !== CLOSED && d.state !== CLOSING;
 
 /**
  * While one of GNOME's questions is open (power off, the password of a Wi-Fi network), what
@@ -248,16 +279,23 @@ const {CLOSING, CLOSED} = ModalDialog.State;
  * stands on the sky alone, as glass (menuRules in locklook.js), and nothing shines through it.
  * All of it is back as the question closes. GNOME keeps its questions in one group.
  *
+ * Only a question somebody sees and answers here counts. The screen can lock behind an open
+ * one: an administrator's password GNOME hides until the unlock, any other stands in front of
+ * a lock screen that has the keyboard. The clock and the password field stay for both.
+ *
  * part: the widget of GNOME's that all of this is in. Only how strongly it is painted changes
  * (Clutter's opacity override): its opacity stays GNOME's, which reads it and fades it for
  * reasons of its own. k: how much of it is there, from 1 to 0 (away); changed(): ours goes with
  * it. actor: one of ours that is on the screen. signals: on(object, signal, handler).
+ * Nothing happens before start(), so end() undoes one that failed half way too.
  */
 export class Aside {
     constructor(part, {actor, signals, changed, safe}) {
         this.k = 1;
         this._stop = null;
         this._open = false;
+        this._alone = false;
+        this._before = new Set();
         // A GNOME without it: everything stays, and a question is nearly solid.
         if (typeof part?.set_opacity_override !== 'function')
             return;
@@ -265,23 +303,38 @@ export class Aside {
         this._actor = actor;
         this._changed = changed;
         this._safe = safe;
+        this._signals = signals;
         this._group = Main.layoutManager.modalDialogGroup;
+    }
+
+    start() {
+        if (!this._part)
+            return;
+        const has = global.stage.get_grab_actor?.();     // whoever gets the keys now
+        this._before = new Set(this._questions().filter(d => isOpen(d) && has !== undefined && has !== d));
         const watch = d => {
-            if (d instanceof ModalDialog.ModalDialog)
-                signals.on(d, 'notify::state', () => this._look());
+            if (!(d instanceof ModalDialog.ModalDialog))
+                return;
+            for (const s of ['notify::state', 'notify::visible'])
+                this._signals.on(d, s, () => this._look());
         };
         this._group.get_children().forEach(watch);
-        signals.on(this._group, 'child-added', (_g, d) => watch(d));
-        signals.on(this._group, 'child-removed', () => this._look());
-        this._group.add_style_class_name(ALONE);
+        this._signals.on(this._group, 'child-added', (_g, d) => watch(d));
+        this._signals.on(this._group, 'child-removed', () => this._look());
         this._look();
+    }
+
+    _questions() {
+        return this._group.get_children().filter(d => d instanceof ModalDialog.ModalDialog);
     }
 
     _look() {
         if (!this._part)
             return;
-        const open = this._group.get_children().some(d => d instanceof ModalDialog.ModalDialog &&
-            d.state !== CLOSED && d.state !== CLOSING);
+        const seen = this._questions().filter(d => d.visible && isOpen(d));
+        // One in front of the clock stays nearly solid (the stylesheet goes by this class).
+        this._markAlone(!seen.some(d => this._before.has(d)));
+        const open = seen.some(d => !this._before.has(d));
         if (open === this._open)
             return;
         this._open = open;
@@ -297,6 +350,16 @@ export class Aside {
                 this._stop = null;
                 this._set(to);
             });
+    }
+
+    _markAlone(alone) {
+        if (alone === this._alone)
+            return;
+        this._alone = alone;
+        if (alone)
+            this._group.add_style_class_name(ALONE);
+        else
+            this._group.remove_style_class_name(ALONE);
     }
 
     _set(k) {
@@ -324,7 +387,7 @@ export class Aside {
         if (!gone)
             this.paint();
         this._part = null;
-        this._group?.remove_style_class_name(ALONE);
+        this._markAlone(false);
     }
 }
 
@@ -351,6 +414,11 @@ export class CardMove {
     /** Where it is going, or where it is. */
     get goal() {
         return this._to ?? this.rect;
+    }
+
+    /** It is on its way. */
+    get moving() {
+        return Boolean(this._ease);
     }
 
     /** Softly to target; long: to somewhere else, not only another size. */

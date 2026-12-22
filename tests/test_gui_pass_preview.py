@@ -325,6 +325,19 @@ def test_both_previews_show_the_same_time(qml, speaking):
         assert lock == [desk], (session, desk, lock)
 
 
+# ---- the user's name on the lock screen -------------------------------------------------------
+
+@pytest.mark.parametrize("full, shown", [("Dino", "Dino"), ("", "max"), ("Maximilian Alexander von Hohenstein-Wittelsbach", "max")])
+def test_the_lock_preview_shows_the_name_that_gnome_shows(qml, monkeypatch, full, shown):
+    """Under the picture GNOME puts the login name where the full one has no room (and where there
+    is none). The preview cut the full one off with dots."""
+    import pwd
+    monkeypatch.setenv("LOGNAME", "max")
+    monkeypatch.setattr(pwd, "getpwuid", lambda uid: type("P", (), {"pw_gecos": full, "pw_name": "max"})())
+    texts = _texts(qml, "LockPreview", mode="prompt")
+    assert shown in texts and (shown == full or not full or full not in texts), texts
+
+
 # ---- blur per part --------------------------------------------------------------------------
 
 def test_the_preview_blurs_each_part_as_much_as_the_desktop_does(preview):

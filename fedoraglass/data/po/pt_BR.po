@@ -2424,12 +2424,12 @@ msgid "Clock position"
 msgstr "Posição do relógio"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:250
-msgid "Where GNOME puts it, about a third of the way down"
-msgstr "Onde o GNOME o põe, cerca de um terço abaixo do topo"
+msgid "Where GNOME puts it"
+msgstr "Onde o GNOME o põe"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:251
-msgid "Near the top of the screen, with more wallpaper below. The password appears there too."
-msgstr "Perto do topo da tela, com mais papel de parede abaixo. A senha também aparece ali."
+msgid "Near the top of the screen, with more wallpaper below"
+msgstr "Perto do topo da tela, com mais papel de parede abaixo"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:251
 #: fedoraglass/gui/changes.py:128
@@ -2437,8 +2437,8 @@ msgid "Top"
 msgstr "Topo"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:252
-msgid "In the middle of the screen. The password appears there too."
-msgstr "No meio da tela. A senha também aparece ali."
+msgid "In the middle of the screen"
+msgstr "No meio da tela"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:252
 #: fedoraglass/gui/changes.py:128
@@ -2575,7 +2575,7 @@ msgid "The lock screen as it waits, with the clock and your widgets"
 msgstr "A tela de bloqueio em espera, com o relógio e seus widgets"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPage.qml:461
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:549
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:559
 msgid "Password"
 msgstr "Senha"
 
@@ -2643,43 +2643,43 @@ msgstr "Só o papel de parede aparece através, nunca as janelas"
 msgid "Turns the lock screen into one sheet of frosted glass over your wallpaper. When you unlock, the sheet slides up and your desktop appears underneath. Off gives you GNOME's own lock screen; your widgets stay."
 msgstr "Transforma a tela de bloqueio em uma lâmina de vidro fosco sobre o papel de parede. Ao desbloquear, a lâmina desliza para cima e sua área de trabalho aparece embaixo. Desligado dá a tela de bloqueio do próprio GNOME; seus widgets ficam."
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:107
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:108
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js:68
 msgid "Good afternoon"
 msgstr "Boa tarde"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:107
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:108
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js:66
 msgid "Good morning"
 msgstr "Bom dia"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:108
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:109
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js:70
 msgid "Good evening"
 msgstr "Boa noite"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:108
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:109
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js:71
 msgid "Good night"
 msgstr "Boa noite"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:153
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:154
 msgid "14°  ·  Partly cloudy"
 msgstr "14°  ·  Parcialmente nublado"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:153
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:154
 msgid "14°  ·  Partly cloudy  ·  Your town"
 msgstr "14°  ·  Parcialmente nublado  ·  Sua cidade"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:177
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:180
 msgid "Click or press a key"
 msgstr "Clique ou pressione uma tecla"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:197
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:200
 msgid "Messages"
 msgstr "Mensagens"
 
-#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:517
+#: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:518
 msgid "You"
 msgstr "Você"
 

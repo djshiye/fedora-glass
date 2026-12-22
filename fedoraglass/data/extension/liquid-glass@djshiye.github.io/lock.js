@@ -23,10 +23,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {GlassPane} from './glass.js';
 import {CARD_LOOKS, NOTES_GAP, Signals, cardStep, clockMiddle, notificationsTop} from './common.js';
-import {CLOCK_BOX, CLOCK_GAP, DETAILS, aside, cardLook, clockStyle, clockTop, lockWay, promptSize, promptTop,
-    sheetLook} from './locklook.js';
-import {Aside, CardMove, cardAround, frameOf, freeBack, lightEye, placeBack, portraitOf, promptContent, still,
-    watchPrompt} from './promptcard.js';
+import {CARD_FOOT, CLOCK_BOX, CLOCK_GAP, DETAILS, aside, cardLook, clockStyle, clockTop, lockWay, promptSize,
+    promptTop, sheetLook} from './locklook.js';
+import {Aside, CardMove, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf, promptContent,
+    still, watchKeyboard, watchPrompt} from './promptcard.js';
 import {Wallpaper} from './wallpaper.js';
 
 // The look of GNOME's password prompt, loaded only while its lock screen is there.
@@ -81,6 +81,8 @@ export class LockGlass {
         this._first = null;         // the way to a new password view: {at: ms, spare: ms} (_evenWay)
         this._staged = false;       // the clock and the prompt stand where _stage puts them
         this._rise = 0;
+        this._top = this._cardTop = null;   // where the prompt rests on the screen, and where it did for the card
+        this._tall = 0;             // how tall what the prompt shows is (px): some of its ways to log in are taller
         this._later = 0;
         this._looks = 0;
         this._ended = false;
@@ -146,27 +148,27 @@ export class LockGlass {
         // For as long as GNOME's lock screen is there, also while it slides away: as it
         // unlocks, GNOME puts the user's theme back, and without these rules the prompt
         // changed its shape on its way out. They go with it (_detach): the user's theme must
-        // never keep them. They only name what is on the lock screen.
+        // never keep them. They only name what is on the lock screen and what opens on it: a
+        // menu opened within that half second of sliding has them too.
         const want = this._dialog && this.cfg.enabled && theme && !highContrast();
         if (want && theme === this._theme)
             return;
+        // A theme reload copies the sheets of the old theme into the new one, ours too (GNOME
+        // reloads the theme while locked, and again as it unlocks). That copy stays: loading it
+        // a second time leaves an empty entry in the theme's list, and from then on every theme
+        // reload fails (User Themes breaks, and dark/light stops switching the Shell theme), and
+        // taking it out first dressed the whole Shell twice more, right as the unlock begins.
+        if (want && theme.get_custom_stylesheets().some(f => f?.equal(STYLESHEET))) {
+            this._theme = theme;
+            return;
+        }
         this._unloadStyle();
-        if (!theme)
+        if (!want)
             return;
         this._loading = true;
         try {
-            // A theme reload copies the sheets of the old theme into the new one, ours
-            // too (GNOME reloads the theme while locked, and the user's theme may come
-            // back before the unlock reaches us). Loading it a second time leaves an
-            // empty entry in the theme's list, and from then on every theme reload
-            // fails: User Themes breaks and dark/light stops switching the Shell theme.
-            const has = theme.get_custom_stylesheets().some(f => f?.equal(STYLESHEET));
-            if (!want) {
-                if (has)
-                    theme.unload_stylesheet(STYLESHEET);
-            } else if (has || theme.load_stylesheet(STYLESHEET)) {
+            if (theme.load_stylesheet(STYLESHEET))
                 this._theme = theme;
-            }
         } finally {
             this._loading = false;
         }
@@ -263,6 +265,7 @@ export class LockGlass {
         // All of GNOME's lock screen but its background is in one box.
         this._aside = new Aside(dialog._stack?.get_parent(), {actor: this._sheets[0], signals: this._dialogSignals,
             safe: fn => this._safe(fn), changed: () => this._showCard()});
+        this._aside.start();
         this._queue();
     }
 
@@ -319,7 +322,14 @@ export class LockGlass {
             return;
         }
         const frame = step === 'place' ? frameOf(prompt) : null;
-        const content = frame ? promptContent(prompt) : null;
+        let content = frame ? promptContent(prompt) : null;
+        // A list of ways to log in, a login in the browser: more room for it, if it needs that.
+        const tall = content ? content.rect[3] - content.rect[1] : 0;
+        if (content && Math.abs(tall - this._tall) > 0.5) {
+            this._tall = tall;
+            this._stage();
+            content = promptContent(prompt);
+        }
         if (!content) {
             move.forget();
             card.hide();
@@ -334,13 +344,16 @@ export class LockGlass {
         rect[1] -= this._rise + this._slid();
         card.translation_y = this._rise;
         this._showCard();
-        if (card.visible) {
+        // Softly to another size. Where the prompt itself went somewhere else (it makes way for
+        // GNOME's keyboard or a message), the card goes along in the same step.
+        if (card.visible && (move.moving || this._cardTop === this._top)) {
             move.go(rect);
         } else {
             move.stop();
             move.set(rect);
             card.show();
         }
+        this._cardTop = this._top;
     }
 
     // The card hugs what the prompt shows, so it listens to the prompt itself: GNOME can give
@@ -351,6 +364,7 @@ export class LockGlass {
             return;
         this._promptSignals.clear();
         this._prompt = prompt;
+        this._tall = 0;
         if (!prompt)
             return;
         this._promptSignals.on(prompt, 'notify::allocation', () => {
@@ -421,6 +435,10 @@ export class LockGlass {
             for (const s of ['notify::visible', 'notify::allocation'])
                 this._dialogSignals.on(d._notificationsBox, s, () => this._queue());
         }
+        watchKeyboard(this._dialogSignals, () => {
+            this._safe(() => this._stage());
+            this._queue();
+        });
         this._stage(true);
     }
 
@@ -451,10 +469,11 @@ export class LockGlass {
     /**
      * A message that shows what is in it has a line for each part, and GNOME gives each of them
      * the pill it has for a number. Marked, so the stylesheet can tell the two apart (noteRules).
+     * on false: none of them any more.
      */
-    _markDetails() {
-        for (const m of this._dialog._notificationsBox?._notificationBox?.get_children() ?? []) {
-            const text = m instanceof St.BoxLayout ? m.get_child_at_index(1) : null;
+    _markDetails(on = true) {
+        for (const m of this._dialog?._notificationsBox?._notificationBox?.get_children() ?? []) {
+            const text = on && m instanceof St.BoxLayout ? m.get_child_at_index(1) : null;
             const details = text instanceof St.BoxLayout && text.orientation === Clutter.Orientation.VERTICAL;
             if (details !== (m.has_style_class_name?.(DETAILS) ?? false)) {
                 if (details)
@@ -498,8 +517,11 @@ export class LockGlass {
         const size = promptSize(this._textScale());
         const panel = Main.layoutManager.panelBox?.allocation;
         const least = (panel ? panel.y2 - panel.y1 : 0) + PANEL_GAP;
-        const top = promptTop({screen: H, content: size.content * scale, foot: size.foot * scale,
-            above: least + h + CLOCK_GAP + 4, end: notes === null ? H : notes - NOTES_GAP});
+        const [content, foot] = [size.content * scale, size.foot * scale];
+        const top = promptTop({screen: H, content, foot: Math.max(foot, this._tall - content + CARD_FOOT * scale),
+            above: least + h + CLOCK_GAP + 4,
+            end: Math.min(notes === null ? H : notes - NOTES_GAP, keyboardTop() ?? H)});
+        this._top = top;
         const way = lockWay(p, {rest, room: clockTop({limit: top, h, least}), still: still()});
         this._rise = way.prompt.rise * scale;
         const put = (a, props) => {
@@ -545,6 +567,7 @@ export class LockGlass {
             return;
         this._staged = false;
         this._rise = 0;
+        this._top = this._cardTop = null;
         const {_clock: clock, _promptBox: box} = d;
         box.y_align = this._align;
         for (const a of [clock, box]) {
@@ -567,6 +590,8 @@ export class LockGlass {
             this.destroy();
             return;
         }
+        // An administrator's question GNOME kept from the lock screen is the desktop's again.
+        this._safe(() => this._aside?.end());
         // Whatever happens, never hold on past the slide.
         this._endId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SLIDE_MAX_MS + HOLD_MAX_MS + 1500, () => {
             this._endId = 0;
@@ -634,6 +659,10 @@ export class LockGlass {
         this._later = 0;
         this._dialogSignals.clear();
         this._promptSignals.clear();
+        try {
+            lightEye(this._prompt, false);
+            this._markDetails(false);
+        } catch {}   // gone with the dialog
         this._prompt = null;
         this._interface = null;
         this._cardMove?.forget();

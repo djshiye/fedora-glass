@@ -21,6 +21,7 @@ globalThis.fake = {timeouts: {add: () => 1, remove() {}}, Actor: class {}, St: {
 globalThis.global = {stage: {}};
 
 const {LockGlass} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lock.js');
+const {promptSize} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
 const {evenWay, stage, showCard, markDetails, pictureTop} = Object.fromEntries(
     Object.entries({evenWay: '_evenWay', stage: '_stage', showCard: '_showCard', markDetails: '_markDetails', pictureTop: '_pictureTop'})
         .map(([k, v]) => [k, LockGlass.prototype[v]]));
@@ -92,7 +93,7 @@ function lockScreen() {
     const all = {allocation: place(0, 0, 1920, 1080)};
     const stack = {allocation: place(0, 0, 1920, 1080), get_parent: () => all};
     const lock = {_dialog: {_stack: stack, _clock: clock, _promptBox: box, _adjustment: {value: 0}}, _staged: true, _rise: 0,
-        _rest: null, cfg: {clockPosition: 'center'}, _card: null, _aside: null, _scale: () => 1, _textScale: () => 1,
+        _rest: null, _top: null, _tall: 0, cfg: {clockPosition: 'center'}, _card: null, _aside: null, _scale: () => 1, _textScale: () => 1,
         _pictureTop: pictureTop, _showCard: showCard};
     return {lock, clock, box};
 }
@@ -110,6 +111,48 @@ test('GNOME\'s password view gets its place once GNOME has laid it out, and neve
     box.prompt.allocation = place(760, 400, 400, 300);
     stage.call(lock);
     assert.ok(Number.isFinite(box.translation_y) && box.translation_y !== 0);
+});
+
+test('the password field stays above GNOME\'s on-screen keyboard, and a tall prompt on the screen', () => {
+    const {lock, clock, box} = lockScreen();
+    const l = fake.layoutManager;
+    box.allocation = place(0, 0, 1920, 1080);
+    box.prompt = {visible: true, allocation: place(760, 400, 400, 300), _userWell: null, get_children: () => [], get_parent: () => box};
+    const all = lock._dialog._stack.get_parent();
+    lock._dialog._adjustment.value = 1;
+    for (const H of [720, 768, 800, 1080, 1152, 1440]) {
+        all.allocation = place(0, 0, 1920, H);
+        stage.call(lock);
+        const usual = lock._top;
+        assert.ok(usual > 0.3 * H);
+        const keys = {translation_y: 0};
+        Object.assign(l, {primaryIndex: 0, keyboardIndex: 0, primaryMonitor: {x: 0, y: 0, width: 1920, height: H},
+            keyboardBox: {visible: true, y: H, get_first_child: () => keys}});
+        // It rises by a third of the screen, and takes the prompt along.
+        let last = usual;
+        for (let up = 0; up <= H / 3; up += 5) {
+            keys.translation_y = -up;
+            stage.call(lock);
+            assert.ok(lock._top <= last);
+            last = lock._top;
+        }
+        const field = last + promptSize().content;
+        assert.ok(field + 60 <= 2 * H / 3, `${H}: the field ends at ${field}, the keyboard begins at ${2 * H / 3}`);
+        assert.ok(last >= 0);
+        l.keyboardBox.visible = false;
+        stage.call(lock);
+        assert.equal(lock._top, usual, 'gone: back where it was');
+        // A list of ways to log in, or a login in the browser (GNOME gives it 550 px).
+        lock._tall = 550;
+        stage.call(lock);
+        assert.ok(lock._top + 550 + 36 <= H, `${H}: ${lock._top}`);
+        lock._tall = promptSize().content + 30;     // a wrong password: there is room for that already
+        stage.call(lock);
+        assert.equal(lock._top, usual);
+        lock._tall = 0;
+    }
+    assert.ok(clock.translation_y !== 0);
+    delete l.keyboardBox;
 });
 
 test('the card is there as far as the prompt on it is, and not behind a question of GNOME\'s', () => {

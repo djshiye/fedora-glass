@@ -136,9 +136,14 @@ def test_lock_stylesheet_never_stays_after_unlock():
     body = js[js.index("    _loadStyle() {"):js.index("    _unloadStyle() {")]
     # Wanted only as long as GNOME's lock screen is there, also while it slides away.
     assert "const want = this._dialog && this.cfg.enabled" in body
-    # A copy GNOME made into the user's theme is taken out, and a copy is never loaded twice.
-    assert "theme.unload_stylesheet(STYLESHEET)" in body
-    assert "has || theme.load_stylesheet(STYLESHEET)" in body
+    # A copy GNOME made into the user's theme is never loaded a second time ...
+    copy = body.index("if (want && theme.get_custom_stylesheets().some(f => f?.equal(STYLESHEET))) {")
+    assert copy < body.index("this._unloadStyle();") < body.index("theme.load_stylesheet(STYLESHEET)")
+    assert "return;" in body[copy:body.index("this._unloadStyle();")]
+    # ... and is taken out with the rest, from the theme in use too.
+    unload = js[js.index("    _unloadStyle() {"):js.index("    // Anything that goes wrong")]
+    assert "new Set([this._theme, St.ThemeContext.get_for_stage(global.stage).get_theme()])" in unload
+    assert "theme.unload_stylesheet(STYLESHEET)" in unload
     # It goes with the lock screen, and a timer ends the unlock if GNOME's slide never does.
     unlocking = js[js.index("    unlocking() {"):js.index("    _shapeSlide() {")]
     assert "SLIDE_MAX_MS + HOLD_MAX_MS" in unlocking and "this.destroy();" in unlocking

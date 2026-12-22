@@ -355,7 +355,7 @@ export class BoxLayout extends Actor {}
 /** One of GNOME's questions (modalDialog.js), in the group GNOME keeps them in. It comes and goes at once. */
 export class ModalDialog extends Actor {
     constructor(p = {}) {
-        super({name: 'question', ...p});
+        super({name: 'question', visible: false, ...p});
         this._state = 1;        // CLOSED
         globalThis.fake.layoutManager.modalDialogGroup.add_child(this);
     }
@@ -370,13 +370,17 @@ export class ModalDialog extends Actor {
     }
 
     open() {
+        globalThis.fake.grabbed = this;
         this.state = 2;         // OPENING
+        this.show();
         this.state = 0;         // OPENED
     }
 
     close() {
         this.state = 3;         // CLOSING
+        globalThis.fake.grabbed = null;
         this.state = 1;
+        this.hide();
     }
 }
 
@@ -686,7 +690,9 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     fake.themeContext = ctx;
     const layout = new Emitter();
     Object.assign(layout, {monitors: [{x: 0, y: 0, width: 1920, height: 1080}], panelBox: {height: 32}, primaryIndex: 0,
-        modalDialogGroup: new Actor({name: 'modalDialogGroup'})});
+        modalDialogGroup: new Actor({name: 'modalDialogGroup'}),
+        // GNOME's on-screen keyboard comes in here, right under the screen, and is moved up out of it.
+        keyboardIndex: 0, keyboardBox: new Actor({name: 'keyboardBox', visible: false, y: 1080, width: 1920})});
     Object.defineProperty(layout, 'primaryMonitor', {get: () => layout.monitors[0]});
     fake.layoutManager = layout;
     const clock = new Actor({name: 'panel-clock'});
@@ -793,7 +799,8 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
         fake.makeDialog();
     globalThis.fake = fake;
     globalThis.global = {
-        stage: Object.assign(stage, {get_size: () => [1920, 1080]}),
+        // fake.grabbed: whoever gets the keys (one of GNOME's questions, the lock screen).
+        stage: Object.assign(stage, {get_size: () => [1920, 1080], get_grab_actor: () => fake.grabbed ?? null}),
         compositor: {get_laters: () => fake.laters},
         display: {get_monitor_scale: () => fake.monitorScale ?? 1},
         ...(() => {

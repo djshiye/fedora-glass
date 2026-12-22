@@ -180,3 +180,27 @@ test('the lock widgets are plain text under High Contrast, without see-through b
     assert.equal(stSettings.handlers('notify::high-contrast'), 0);
     assert.deepEqual(errors, []);
 });
+
+test('a new theme that came with our stylesheet keeps it: it is not taken out and loaded again', () => {
+    lock(false);
+    const g = new LockGlass(cfg);
+    runLaters();
+    assert.equal(stylesheets.length, 1);
+    // GNOME loads the theme again while locked, and as it unlocks: each new one gets a copy.
+    const copy = [...stylesheets], done = [];
+    const next = {
+        get_custom_stylesheets: () => [...copy],
+        load_stylesheet(f) { done.push('load'); copy.push(f); return true; },
+        unload_stylesheet(f) { done.push('unload'); copy.splice(copy.findIndex(x => x.equal(f)), 1); },
+    };
+    themeContext.get_theme = () => next;
+    try {
+        themeContext.emit('changed');
+        runLaters();
+        assert.deepEqual(done, []);
+        g.destroy();                             // it goes with the lock screen
+        assert.deepEqual([done, copy], [['unload'], []]);
+    } finally {
+        themeContext.get_theme = () => theme;
+    }
+});

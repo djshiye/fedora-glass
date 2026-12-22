@@ -247,9 +247,9 @@ SettingsPage {
                 enabled: preview.glass
                 label: qsTr("Clock position")
                 value: Backend.lockClockPosition
-                model: [{ value: "gnome", label: "GNOME", tip: qsTr("Where GNOME puts it, about a third of the way down") },
-                        { value: "top", label: qsTr("Top"), tip: qsTr("Near the top of the screen, with more wallpaper below. The password appears there too.") },
-                        { value: "middle", label: qsTr("Middle"), tip: qsTr("In the middle of the screen. The password appears there too.") }]
+                model: [{ value: "gnome", label: "GNOME", tip: qsTr("Where GNOME puts it") },
+                        { value: "top", label: qsTr("Top"), tip: qsTr("Near the top of the screen, with more wallpaper below") },
+                        { value: "middle", label: qsTr("Middle"), tip: qsTr("In the middle of the screen") }]
                 onPicked: (v) => { Backend.lockClockPosition = v; preview.mode = "rest" }
             }
 
