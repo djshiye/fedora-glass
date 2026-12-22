@@ -30,9 +30,9 @@ import * as UserWidget from 'resource:///org/gnome/shell/ui/userWidget.js';
 import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {GlassPane} from './glass.js';
-import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, MESSAGE, PORTRAIT,
-    PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle,
-    clockTop, sheetLook} from './locklook.js';
+import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, GLOW_OUT, MESSAGE,
+    PORTRAIT, PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook,
+    clockStyle, clockTop, sheetLook} from './locklook.js';
 import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, lightEye, placeBack, portraitOf, promptContent,
     watchPrompt} from './promptcard.js';
 import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
@@ -903,9 +903,11 @@ export class LoginGlass {
             : this._standing ? this._only?.at : portraitOf(prompt);
         if (at) {
             const [ok, x, y] = this._layer.transform_stage_point(at[0], at[1]);
-            const inset = SHADE_IN * this._scale();
+            const inset = SHADE_IN * this._scale(), out = -(SHADE_IN + GLOW_OUT) * this._scale();
             if (ok)
                 shade.set_position(x + inset, y + inset);
+            if (this._glow.x !== out)
+                this._glow.set_position(out, out);
         }
         const own = !at || !this._card.visible ? 0 : going ? going.opacity : list || this._standing ? 255 : prompt.opacity;
         shade.opacity = Math.round(own * this._dialogOpacity() / 255);
@@ -913,9 +915,10 @@ export class LoginGlass {
     }
 
     /**
-     * The only user's picture has a soft light around it while it has the keyboard or the pointer:
-     * GNOME's own mark is a row's, and there is no row around them. Not a change of the picture's
-     * edge: St cuts the whole picture round again for that, a good part of a frame.
+     * The only user's picture has a wider edge and a soft light around it while it has the keyboard
+     * or the pointer: GNOME's own mark is a row's, and there is no row around them. The wider edge
+     * is ours, under theirs: St cuts the whole picture round again when that changes, a good part
+     * of a frame.
      */
     _lightPortrait() {
         const item = this._only?.item;

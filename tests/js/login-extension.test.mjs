@@ -1500,10 +1500,11 @@ test('the row that was picked stays lit while the list fades, and only then', as
     one.ext.disable();
 });
 
-test('the only user\'s picture has a light around it while it has the keyboard or the pointer', async () => {
+test('the only user\'s picture has a wider edge and a light around it while it has the keyboard or the pointer', async () => {
     const {fake, ext, d, show} = await rested();
     const glow = named('fedora-glass-login-glow'), [row] = rows(fake);
     assert.equal(glow.get_parent(), named('fedora-glass-login-shade'), 'where the picture is, and as strong as it is');
+    assert.deepEqual([glow.x, glow.y], [-4, -4], '2 px beyond the picture on every side: the shade is 2 px smaller than it');
     assert.equal(glow.opacity, 0);
     row.grab_key_focus();
     assert.deepEqual([glow.opacity, glow.eased.duration], [255, 120]);

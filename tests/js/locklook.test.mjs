@@ -182,3 +182,12 @@ test('messages and chips: small text is readable under a white wallpaper, and a 
     assert.ok(dark > 36 && dark < 48, `on a dark sky: ${dark.toFixed(0)}`);
     assert.ok(L.CHIP.includes(get(card, 'background-gradient-start')) && L.MESSAGE.includes(get(card, 'background-gradient-end')), 'the chips are the same glass');
 });
+
+test('the light around the picture: an edge beyond the picture\'s own, with no gap between the two', () => {
+    const get = p => Number(L.PORTRAIT_GLOW.match(new RegExp(`(?:^| )${p}: (\\d+)px`))[1]);
+    assert.equal(get('width') + 2 * get('border'), L.PORTRAIT + 2 * L.GLOW_OUT);
+    assert.equal(get('height'), get('width'));
+    assert.ok(get('border') > L.GLOW_OUT, 'it begins under the picture\'s own edge');
+    const edge = L.PORTRAIT_GLOW.match(/border: \d+px solid (#\w{6});/)[1];
+    assert.ok(L.promptRules('.x', BLUE).includes(`border: 2px solid ${edge};`), 'one colour, one line');
+});

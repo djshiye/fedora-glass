@@ -231,11 +231,14 @@ export const SHADE_IN = 2;
 export const PORTRAIT_SHADE = `width: ${PORTRAIT - 2 * SHADE_IN}px; height: ${PORTRAIT - 2 * SHADE_IN}px; ` +
     `border-radius: ${PORTRAIT / 2}px; background-color: rgba(0, 0, 0, 0.01); ` +
     `box-shadow: 0 10px 30px ${SHADE_IN}px rgba(0, 0, 0, 0.40);`;
-// ... and a soft light around it: the only user's picture has the keyboard, or is pointed at
-// (login.js, _lightPortrait).
-export const PORTRAIT_GLOW = `width: ${PORTRAIT - 2 * SHADE_IN}px; height: ${PORTRAIT - 2 * SHADE_IN}px; ` +
-    `border-radius: ${PORTRAIT / 2}px; background-color: rgba(255, 255, 255, 0.01); ` +
-    `box-shadow: 0 0 26px ${SHADE_IN + 4}px rgba(240, 236, 250, 0.44);`;
+// The only user's picture has the keyboard, or is pointed at (login.js, _lightPortrait): its edge
+// is twice as wide, with a soft light around it. The light alone was 1.9 to 1 on the sky, the edge
+// has 4.5 and more. It begins under the picture's own edge, so that no sky shows between the two.
+export const GLOW_OUT = 2;             // px it stands out beyond the picture
+const GLOW_EDGE = 3;
+export const PORTRAIT_GLOW = `width: ${PORTRAIT + 2 * (GLOW_OUT - GLOW_EDGE)}px; height: ${PORTRAIT + 2 * (GLOW_OUT - GLOW_EDGE)}px; ` +
+    `border: ${GLOW_EDGE}px solid ${PORTRAIT_EDGE}; border-radius: ${PORTRAIT / 2 + GLOW_OUT}px; ` +
+    'background-color: rgba(255, 255, 255, 0.01); box-shadow: 0 0 30px 4px rgba(240, 236, 250, 0.40);';
 // The round buttons in the screen's lower corner, and the wide ones: a list of ways to log in,
 // a login in the browser, and parental controls.
 const CORNERS = ['a11y-button', 'switch-user-button', 'login-dialog-auth-menu-button', 'login-dialog-session-list-button'];
