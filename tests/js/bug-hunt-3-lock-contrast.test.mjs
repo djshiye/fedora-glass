@@ -169,13 +169,13 @@ test('the lock widgets are plain text under High Contrast, without see-through b
     const w = new LockWidgets(cfg);
     const msg = () => d._clock.get_children().flatMap(c => c.get_children()).find(c => c.name === 'fedora-glass-lock-message');
     assert.ok(msg());
-    assert.doesNotMatch(msg().style, /background-color/);
+    assert.doesNotMatch(msg().style, /background|border|box-shadow/);
     stSettings.high_contrast = false;
     stSettings.emit('notify::high-contrast');
-    assert.match(msg().style, /background-color/);
+    assert.match(msg().style, /background|border|box-shadow/);
     stSettings.high_contrast = true;
     stSettings.emit('notify::high-contrast');
-    assert.doesNotMatch(msg().style, /background-color/);
+    assert.doesNotMatch(msg().style, /background|border|box-shadow/);
     w.destroy();
     assert.equal(stSettings.handlers('notify::high-contrast'), 0);
     assert.deepEqual(errors, []);

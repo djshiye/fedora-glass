@@ -9,10 +9,15 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
-import {CARD_FOOT, CARD_FOOT_TEXT, CARD_RADIUS, CARD_SIDE} from './locklook.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+
+import {ALONE, CARD_FOOT, CARD_FOOT_TEXT, CARD_RADIUS, CARD_SIDE} from './locklook.js';
 
 const EASE_MS = 160;    // the card growing or shrinking with what is in it
 const MOVE_MS = 250;    // the card going somewhere else (GNOME fades its prompt in as long)
+const ASIDE_MS = 120;   // all of it making way for a question (GNOME fades that in over 100)
+const BACK_MS = 200;    // ... and coming back
 const NUDGE = 8;        // px the goal may shift while the card moves, without starting the move again
 const BACK_INSET = 18;  // px from the card's edges to the Back button: its disc and the card's corner share a middle
 
@@ -153,7 +158,19 @@ export function cardAround({content, portrait, across, scale = 1, usual = 0}) {
     return [mid - half, top, 2 * half, Math.max(bottom, least) - top];
 }
 
-/** GNOME's Back button into the card's corner, where a line of text begins. card: its rectangle at rest. */
+/** Stage px v where a pixel of the primary screen begins: at 125 % every fourth stage px does. */
+function whole(v) {
+    let k = 1;
+    try {
+        k = global.display.get_monitor_scale(Main.layoutManager.primaryIndex) || 1;
+    } catch {}   // as with a scale of 1
+    return Math.round(v * k) / k;
+}
+
+/**
+ * GNOME's Back button into the card's corner, where a line of text begins. card: its rectangle
+ * at rest. On whole pixels: half a pixel off, its round edge was cut flat below.
+ */
 export function placeBack(prompt, card, scale = 1) {
     const b = prompt.cancelButton;
     const at = frameOf(b);
@@ -162,7 +179,7 @@ export function placeBack(prompt, card, scale = 1) {
     const inset = BACK_INSET * scale;
     const rtl = b.get_text_direction() === Clutter.TextDirection.RTL;
     const x = rtl ? card[0] + card[2] - inset - at[2] : card[0] + inset;
-    const [dx, dy] = [x - at[0], card[1] + inset - at[1]];
+    const [dx, dy] = [whole(x) - at[0], whole(card[1] + inset) - at[1]];
     if (Math.abs(dx) > 0.1)
         b.translation_x += dx;
     if (Math.abs(dy) > 0.1)
@@ -184,19 +201,147 @@ export function still() {
         (St.ReducedMotion !== undefined && s.reduced_motion === St.ReducedMotion.REDUCE);
 }
 
+/** GNOME's eye in the password field lights up under the pointer, as the arrow beside it does. */
+export function lightEye(prompt) {
+    for (const entry of [prompt._passwordEntry, prompt._entry]) {
+        const eye = entry?.secondary_icon;
+        if (eye instanceof St.Widget && !eye.track_hover)
+            eye.track_hover = true;
+    }
+}
+
 /**
- * The card on its way. A Clutter timeline gives one step for each frame, whatever the
- * screen's rate (a timer gave 60 a second, which shook on a 120 Hz screen beside GNOME's own
- * fades). While it moves the pane covers all of the way and only the shape in it changes, so
- * the backdrop is not copied and blurred for each step.
+ * Something on its way for ms: step(k), k from 0 to 1 and slower towards the end, and done()
+ * after the last one. A Clutter timeline gives one step for each frame, whatever the screen's
+ * rate (a timer gave 60 a second, which shook on a 120 Hz screen beside GNOME's own fades).
+ * actor: one that is on the screen; safe(fn): runs a handler. Returns what ends it, there and then.
+ */
+function glide(actor, ms, safe, step, done) {
+    const t = new Clutter.Timeline({actor,
+        duration: Math.max(1, Math.round(ms * (St.Settings.get().slow_down_factor || 1)))});
+    let on = true;
+    t.connect('new-frame', () => safe(() => {
+        if (on)
+            step(1 - (1 - t.get_progress()) ** 3);
+    }));
+    t.connect('completed', () => safe(() => {
+        if (!on)
+            return;
+        on = false;
+        t.stop();
+        done();
+    }));
+    t.start();
+    return () => {
+        if (!on)
+            return;
+        on = false;
+        t.stop();
+    };
+}
+
+const {CLOSING, CLOSED} = ModalDialog.State;
+
+/**
+ * While one of GNOME's questions is open (power off, the password of a Wi-Fi network), what
+ * stands behind it makes way: the clock, the card and all that is on it fade, the question
+ * stands on the sky alone, as glass (menuRules in locklook.js), and nothing shines through it.
+ * All of it is back as the question closes. GNOME keeps its questions in one group.
+ *
+ * part: the widget of GNOME's that all of this is in. Only how strongly it is painted changes
+ * (Clutter's opacity override): its opacity stays GNOME's, which reads it and fades it for
+ * reasons of its own. k: how much of it is there, from 1 to 0 (away); changed(): ours goes with
+ * it. actor: one of ours that is on the screen. signals: on(object, signal, handler).
+ */
+export class Aside {
+    constructor(part, {actor, signals, changed, safe}) {
+        this.k = 1;
+        this._stop = null;
+        this._open = false;
+        // A GNOME without it: everything stays, and a question is nearly solid.
+        if (typeof part?.set_opacity_override !== 'function')
+            return;
+        this._part = part;
+        this._actor = actor;
+        this._changed = changed;
+        this._safe = safe;
+        this._group = Main.layoutManager.modalDialogGroup;
+        const watch = d => {
+            if (d instanceof ModalDialog.ModalDialog)
+                signals.on(d, 'notify::state', () => this._look());
+        };
+        this._group.get_children().forEach(watch);
+        signals.on(this._group, 'child-added', (_g, d) => watch(d));
+        signals.on(this._group, 'child-removed', () => this._look());
+        this._group.add_style_class_name(ALONE);
+        this._look();
+    }
+
+    _look() {
+        if (!this._part)
+            return;
+        const open = this._group.get_children().some(d => d instanceof ModalDialog.ModalDialog &&
+            d.state !== CLOSED && d.state !== CLOSING);
+        if (open === this._open)
+            return;
+        this._open = open;
+        this._stop?.();
+        this._stop = null;
+        const [from, to] = [this.k, open ? 0 : 1];
+        if (!St.Settings.get().enable_animations) {
+            this._set(to);
+            return;
+        }
+        this._stop = glide(this._actor, open ? ASIDE_MS : BACK_MS, this._safe,
+            k => this._set(from + (to - from) * k), () => {
+                this._stop = null;
+                this._set(to);
+            });
+    }
+
+    _set(k) {
+        this.k = k;
+        this.paint();
+        this._changed();
+    }
+
+    /** GNOME's part as strong as it is now: to be called again when GNOME fades it itself. */
+    paint() {
+        if (!this._part)
+            return;
+        this._part.set_opacity_override(this.k === 1 ? -1 : Math.round(this._part.opacity * this.k));
+        this._part.queue_redraw();
+    }
+
+    /**
+     * All of it there again, whatever is open, and no more of this. The signals are their
+     * owner's to let go of. gone: GNOME's part is destroyed.
+     */
+    end(gone = false) {
+        this._stop?.();
+        this._stop = null;
+        this.k = 1;
+        if (!gone)
+            this.paint();
+        this._part = null;
+        this._group?.remove_style_class_name(ALONE);
+    }
+}
+
+/**
+ * The card on its way, one step for each frame (glide). While it moves the pane covers all of
+ * the way and only the shape in it changes, so the backdrop is not copied and blurred for each
+ * step.
  *
  * local(x, y): a stage place in the pane's parent, or null. safe(fn): runs a handler.
+ * moved(rect, onItsWay): told of each place it takes, with null once it has none.
  */
 export class CardMove {
-    constructor(pane, {local, safe}) {
+    constructor(pane, {local, safe, moved = () => {}}) {
         this._pane = pane;
         this._local = local;
         this._safe = safe;
+        this._moved = moved;
         this._ease = null;
         this._to = null;
         this._long = false;
@@ -230,29 +375,18 @@ export class CardMove {
             this.set(target);
             return;
         }
-        const ms = (long ? MOVE_MS : EASE_MS) * (St.Settings.get().slow_down_factor || 1);
         this._long = Boolean(long);
         this._to = target;
         const way = [Math.min(from[0], target[0]) - NUDGE, Math.min(from[1], target[1]) - NUDGE,
             Math.max(from[0] + from[2], target[0] + target[2]) + NUDGE,
             Math.max(from[1] + from[3], target[1] + target[3]) + NUDGE];
         const room = [way[0], way[1], way[2] - way[0], way[3] - way[1]];
-        const ease = new Clutter.Timeline({actor: this._pane, duration: Math.max(1, Math.round(ms))});
-        this._ease = ease;
-        ease.connect('new-frame', () => this._safe(() => {
-            if (this._ease !== ease)
-                return;
-            const k = 1 - (1 - ease.get_progress()) ** 3;
-            this.set(from.map((v, i) => v + (this._to[i] - v) * k), room);
-        }));
-        ease.connect('completed', () => this._safe(() => {
-            if (this._ease !== ease)
-                return;
-            const to = this._to;
-            this.stop();
-            this.set(to);
-        }));
-        ease.start();
+        this._ease = glide(this._pane, long ? MOVE_MS : EASE_MS, this._safe,
+            k => this.set(from.map((v, i) => v + (this._to[i] - v) * k), room), () => {
+                const to = this._to;
+                this.stop();
+                this.set(to);
+            });
     }
 
     /** There at once. room: the part of the screen it moves in, while it does. */
@@ -264,6 +398,7 @@ export class CardMove {
         this.rect = rect;
         const r = Math.min(CARD_RADIUS, rect[3] / 2);
         this._pane.place(at[0], at[1], w, h, [r, r, r, r], x, y, room ? rect : null);
+        this._moved(rect, room !== null);
     }
 
     /** The pane needs another margin around the glass (its look changed): at the same place again. */
@@ -278,12 +413,13 @@ export class CardMove {
         this._ease = null;
         this._to = null;
         this._long = false;
-        ease?.stop();
+        ease?.();
     }
 
     /** Nowhere: the next place is taken at once. */
     forget() {
         this.stop();
         this.rect = null;
+        this._moved(null, false);
     }
 }

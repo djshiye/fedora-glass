@@ -31,9 +31,9 @@ import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/she
 
 import {GlassPane} from './glass.js';
 import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, MESSAGE, PORTRAIT,
-    PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle, clockTop,
-    sheetLook} from './locklook.js';
-import {CardMove, boxOf, cardAround, frameOf, freeBack, placeBack, portraitOf, promptContent,
+    PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle,
+    clockTop, sheetLook} from './locklook.js';
+import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, lightEye, placeBack, portraitOf, promptContent,
     watchPrompt} from './promptcard.js';
 import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
 
@@ -45,6 +45,8 @@ const LIST_FADE_MS = 180;    // the user list coming back
 const LIST_WAIT_MS = 60;     // before that: its card gets most of the way there first
 const PROMPT_FADE_MS = 120;  // the prompt going, on the way back to the list
 const STAND_FADE_MS = 150;   // the only user's stand-in going, once GNOME's own picture is there
+const LIT_MS = 120;          // the light around the only user's picture coming on
+const UNLIT_MS = 200;        // ... and going
 const STAND_READY = 1;       // the opacity (of 255) it waits with: too faint to see, but drawn, and so ready
 const PICTURE_WAIT_S = 4;     // the picture not loaded by then: the glow instead, for this start
 const MIRROR = 128;          // px of a screen's own picture mirrored over its seams (> any pane's padding)
@@ -128,6 +130,9 @@ export function dialogProblem(shield) {
             return `no ${part}`;
     return '';
 }
+
+// Our own style class on the row that was picked, while GNOME's picture of the list fades.
+const PICKED = 'fedora-glass-picked';
 
 // The name GNOME shows for a user: the full one or, where that has no room, the login name.
 const nameOn = userWidget => userWidget._label?._currentLabel?.text ?? '';
@@ -376,9 +381,14 @@ export class LoginGlass {
                     return ok ? [lx, ly] : null;
                 },
                 safe: fn => this._safe(fn),
+                moved: (rect, onItsWay) => this._clipList(rect, onItsWay),
             });
             this._shade = new St.Widget({name: 'fedora-glass-login-shade', reactive: false, opacity: 0, style: PORTRAIT_SHADE});
             layer.add_child(this._shade);
+            // In the shadow, so that it is where the picture is and fades with it.
+            this._glow = new St.Widget({name: 'fedora-glass-login-glow', reactive: false, opacity: 0, style: PORTRAIT_GLOW});
+            this._shade.add_child(this._glow);
+            this._lit = false;
         }
         this._makeTop(layer);
         this._place = this._promptPlace();
@@ -394,6 +404,8 @@ export class LoginGlass {
         this._writeStyle();
         this._loadStyle();
         this._followDialog();
+        this._aside = new Aside(this._dialog, {actor: layer, signals: this._drawn, safe: fn => this._safe(fn),
+            changed: () => this._fadeWithDialog()});
         // No glass before its picture is there: GNOME's plain background shows meanwhile.
         this._whenPictureReady(() => this._showGlass());
         this._queue();
@@ -829,7 +841,10 @@ export class LoginGlass {
     // ---- following GNOME's login dialog ----
     _followDialog() {
         const d = this._dialog, prompt = d._authPrompt;
-        this._drawn.on(d, 'notify::opacity', () => this._fadeWithDialog());
+        this._drawn.on(d, 'notify::opacity', () => {
+            this._aside?.paint();
+            this._fadeWithDialog();
+        });
         for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
             this._drawn.on(prompt, s, () => this._queue());
         // The user list too: its rows come a moment after the dialog (the card goes around
@@ -839,20 +854,23 @@ export class LoginGlass {
             for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
                 this._drawn.on(a, s, () => this._queue());
         // A user is picked: the card sets off at once, while GDM still starts the password check.
-        this._drawn.on(d._userList, 'activate', () => {
+        this._drawn.on(d._userList, 'activate', (_list, item) => {
+            this._markPicked(item);
             this._expectPrompt();
             this._standIn();
         });
         watchPrompt(this._drawn, prompt, () => this._queue());
+        lightEye(prompt);
     }
 
     // GNOME fades its whole login dialog: in as the login screen comes up, out once
     // somebody has logged in (and in again should the session not start). The card and
     // the clock go with it, or an empty card and a clock would stand there alone. The
-    // frosted picture stays: the desktop's own picture comes next.
+    // frosted picture stays: the desktop's own picture comes next. They make way for one of
+    // GNOME's questions with it too (Aside).
     _dialogOpacity() {
         const o = this._dialog?.opacity;
-        return Number.isFinite(o) ? Math.min(255, Math.max(0, o)) : 255;
+        return (Number.isFinite(o) ? Math.min(255, Math.max(0, o)) : 255) * (this._aside?.k ?? 1);
     }
 
     _cardOpacity() {
@@ -864,7 +882,7 @@ export class LoginGlass {
         if (!this._layer)
             return;
         if (this._top)
-            this._top.opacity = this._dialogOpacity();
+            this._top.opacity = Math.round(this._dialogOpacity());
         if (this._card)
             this._card.opacity = this._cardOpacity();
         this._placeShade();
@@ -891,6 +909,47 @@ export class LoginGlass {
         }
         const own = !at || !this._card.visible ? 0 : going ? going.opacity : list || this._standing ? 255 : prompt.opacity;
         shade.opacity = Math.round(own * this._dialogOpacity() / 255);
+        this._lightPortrait();
+    }
+
+    /**
+     * The only user's picture has a soft light around it while it has the keyboard or the pointer:
+     * GNOME's own mark is a row's, and there is no row around them. Not a change of the picture's
+     * edge: St cuts the whole picture round again for that, a good part of a frame.
+     */
+    _lightPortrait() {
+        const item = this._only?.item;
+        const lit = Boolean(item && this._dialog._userSelectionBox?.visible && (item.hover || item.has_key_focus()));
+        if (!this._glow || lit === this._lit)
+            return;
+        this._lit = lit;
+        this._glow.ease({opacity: lit ? 255 : 0, duration: lit ? LIT_MS : UNLIT_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    /**
+     * The list stays on its card while that changes its shape: what of it would stand beside the
+     * card is not drawn. GNOME's picture of the list, fading out (_hurryFades), and the list itself
+     * on its way back. An only user's picture stands half out of the card anyway.
+     */
+    _clipList(rect, onItsWay) {
+        for (const a of [this._leaving, this._dialog?._userSelectionBox]) {
+            if (!a || this._gone.has(a))
+                continue;
+            const [ok, x, y] = rect && onItsWay && a.visible ? a.transform_stage_point(rect[0], rect[1]) : [false];
+            const up = this._only ? PORTRAIT * this._scale() : 0;
+            if (ok)
+                a.set_clip(x, y - up, rect[2], rect[3] + up);
+            else if (a.has_clip)
+                a.remove_clip();
+        }
+    }
+
+    // The picked row stays lit while the list goes: GNOME takes its mark off in the same moment.
+    _markPicked(item) {
+        if (this._picked && !this._gone.has(this._picked))
+            this._picked.remove_style_class_name(PICKED);
+        this._picked = this._card && item instanceof St.Widget && !this._only ? item : null;
+        this._picked?.add_style_class_name(PICKED);
     }
 
     _queue() {
@@ -941,6 +1000,8 @@ export class LoginGlass {
             this._only = null;
             this._dropStandIn();
         });
+        for (const s of ['notify::hover', 'key-focus-in', 'key-focus-out'])
+            this._drawn.on(item, s, () => this._lightPortrait());
         w.orientation = Clutter.Orientation.VERTICAL;
         w.x_align = Clutter.ActorAlign.CENTER;
         w.remove_style_class_name('horizontal');
@@ -1047,8 +1108,12 @@ export class LoginGlass {
             return;
         const prompt = this._dialog._authPrompt;
         if (prompt.visible) {
-            this._promptWas = {opacity: prompt.opacity, portrait: portraitOf(prompt), field: boxOf(prompt._entry),
-                fieldOpacity: prompt._entryArea?.opacity ?? 255};
+            const {_entry: entry, _nextButton: next, cancelButton: back} = prompt;
+            this._promptWas = {opacity: prompt.opacity, portrait: portraitOf(prompt), field: boxOf(entry),
+                fieldOpacity: prompt._entryArea?.opacity ?? 255,
+                hint: {at: boxOf(entry?.hint_actor), text: entry?.hint_text},
+                icons: [back, next, entry?.secondary_icon].map(a => ({at: boxOf(a), name: a?.icon_name})),
+            };
         }
         this._dressOnlyUser();
         this._watchStandIn();
@@ -1072,7 +1137,14 @@ export class LoginGlass {
         const d = this._dialog, prompt = d._authPrompt, box = d._userSelectionBox;
         // Near the top of everything: only GNOME's veils for a sleeping screen stay above it.
         const list = box.visible ? null
-            : Main.uiGroup.get_children().findLast(a => a instanceof Clutter.Clone && a.source === box);
+            : Main.uiGroup.get_children().findLast(a => a instanceof Clutter.Clone && a.source === box) ?? null;
+        if (list && list !== this._leaving) {
+            this._leaving = list;
+            this._drawn.on(list, 'destroy', () => {
+                if (this._leaving === list)
+                    this._leaving = null;
+            });
+        }
         const fades = [prompt._entryArea ?? prompt._entry, list].map(a => a?.get_transition?.('opacity') ?? null);
         for (const fade of fades) {
             if (fade && !this._hurried?.includes(fade))
@@ -1090,6 +1162,8 @@ export class LoginGlass {
     _bringList() {
         const d = this._dialog, box = d._userSelectionBox;
         const shown = Boolean(box.visible);
+        if (shown)
+            this._markPicked(null);
         const back = shown && this._listShown === false && this._pictureReady;
         this._listShown = shown;
         const part = this._only ? d._notListedButton : box;
@@ -1103,10 +1177,12 @@ export class LoginGlass {
 
     /**
      * GNOME has hidden its prompt by now, and emptied it. What stood there goes softly: the
-     * picture and the name (several people; an only user's stay), and the field's shape.
+     * picture and the name (several people; an only user's stay), and in shapes of our own the
+     * field with its hint, the eye and the arrow, and the Back button. What was typed is gone at
+     * once: a password is never read or drawn here.
      */
     _letPromptGo() {
-        const {opacity, portrait, field, fieldOpacity} = this._promptWas ?? {};
+        const {opacity, portrait, field, fieldOpacity, hint, icons} = this._promptWas ?? {};
         const away = {opacity: 0, duration: PROMPT_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD};
         if (!this._only && this._stand) {
             if (portrait) {
@@ -1121,9 +1197,24 @@ export class LoginGlass {
         if (!ok)
             return;
         const box = new St.Widget({name: 'fedora-glass-login-field', style_class: 'login-dialog fedora-glass-stand-in',
-            reactive: false, x, y, opacity: Math.round(opacity * fieldOpacity / 255)});
-        box.add_child(new St.Widget({style_class: 'login-dialog-prompt-entry', pseudo_class: 'focus',
-            width: field[2], height: field[3]}));
+            reactive: false, x, y, opacity});
+        const entry = new St.Widget({style_class: 'login-dialog-prompt-entry', pseudo_class: 'focus',
+            width: field[2], height: field[3], opacity: fieldOpacity});
+        box.add_child(entry);
+        const put = (parent, at, a) => {
+            a.set({x: at[0] - field[0], y: at[1] - field[1], width: at[2], height: at[3], reactive: false});
+            a.remove_style_pseudo_class('insensitive');     // St's word for what takes no input
+            parent.add_child(a);
+        };
+        if (hint.at && hint.text)
+            put(entry, hint.at, new St.Label({style_class: 'hint-text', text: hint.text}));
+        const [back, next, eye] = icons;
+        if (eye.at && eye.name)
+            put(entry, eye.at, new St.Icon({style_class: 'peek-password', icon_name: eye.name}));
+        if (next.at && next.name)
+            put(entry, next.at, new St.Button({style_class: 'login-dialog-button next-button', icon_name: next.name}));
+        if (back.at && back.name)
+            put(box, back.at, new St.Button({style_class: 'login-dialog-button cancel-button', icon_name: back.name}));
         this._layer.add_child(box);
         box.ease({...away, onComplete: () => box.destroy()});
     }
@@ -1585,6 +1676,9 @@ export class LoginGlass {
         this._stopCardHold();
         this._stopCardExpect();
         this._hurried = this._promptWas = null;
+        this._markPicked(null);
+        this._aside?.end(this._gone.has(this._dialog));
+        this._aside = null;
         this._endBringList();
         this._undressOnlyUser();
         if (this._dialog && !this._gone.has(this._dialog._authPrompt))
@@ -1611,7 +1705,7 @@ export class LoginGlass {
         const layer = this._layer;
         this._layer = null;
         layer?.destroy();
-        this._layer = this._picture = this._card = this._shade = this._top = null;
+        this._layer = this._picture = this._card = this._shade = this._glow = this._leaving = this._top = null;
         this._time = this._date = this._message = this._batteryChip = this._batteryRow = this._clockBox = null;
         this._sheets = [];
     }

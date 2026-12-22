@@ -231,10 +231,21 @@ export const SHADE_IN = 2;
 export const PORTRAIT_SHADE = `width: ${PORTRAIT - 2 * SHADE_IN}px; height: ${PORTRAIT - 2 * SHADE_IN}px; ` +
     `border-radius: ${PORTRAIT / 2}px; background-color: rgba(0, 0, 0, 0.01); ` +
     `box-shadow: 0 10px 30px ${SHADE_IN}px rgba(0, 0, 0, 0.40);`;
+// ... and a soft light around it: the only user's picture has the keyboard, or is pointed at
+// (login.js, _lightPortrait).
+export const PORTRAIT_GLOW = `width: ${PORTRAIT - 2 * SHADE_IN}px; height: ${PORTRAIT - 2 * SHADE_IN}px; ` +
+    `border-radius: ${PORTRAIT / 2}px; background-color: rgba(255, 255, 255, 0.01); ` +
+    `box-shadow: 0 0 26px ${SHADE_IN + 4}px rgba(240, 236, 250, 0.44);`;
 // The round buttons in the screen's lower corner, and the wide ones: a list of ways to log in,
 // a login in the browser, and parental controls.
 const CORNERS = ['a11y-button', 'switch-user-button', 'login-dialog-auth-menu-button', 'login-dialog-session-list-button'];
 const WIDE = ['login-dialog-auth-list-item', 'login-button', 'web-login-prompt-button', 'parental-controls-shield-button'];
+
+// The eye and the arrow in the field, in em (they grow with the font, as the field does): discs of
+// 32 px, 8 px apart, and 6 px from the field's end, where the last one shares its middle with the
+// round end. The field's own line is 1 px.
+const em = px => `${Math.round(px / 14.667 * 1000) / 1000}em`;
+const DISC = 32, DISC_GAP = 8, DISC_IN = 6;
 
 /**
  * The style rules for GNOME's prompt, the same on the lock screen (lock.css, checked by a
@@ -304,9 +315,45 @@ ${root} .login-dialog-prompt-entry:focus {
   border-color: ${w(0.70)}; }
 ${root} .login-dialog-prompt-entry StLabel.hint-text {
   color: ${w(0.72)}; }
-${root} .login-dialog-prompt-entry StIcon,
-${root} .login-dialog-button.next-button StIcon {
-  color: #ffffff; }
+${root} StPasswordEntry.login-dialog-prompt-entry:ltr {
+  padding: 0px ${em(DISC_IN - 1)} 0px 16px; }
+${root} StPasswordEntry.login-dialog-prompt-entry:rtl {
+  padding: 0px 16px 0px ${em(DISC_IN - 1)}; }
+${root} .login-dialog-prompt-entry-area .login-dialog-prompt-entry:ltr {
+  padding: 0px ${em(DISC_IN + DISC + DISC_GAP - 1)} 0px 16px; }
+${root} .login-dialog-prompt-entry-area .login-dialog-prompt-entry:rtl {
+  padding: 0px 16px 0px ${em(DISC_IN + DISC + DISC_GAP - 1)}; }
+${root} .login-dialog-prompt-entry StIcon.peek-password,
+${root} .login-dialog-button.next-button {
+  color: ${w(0.86)};
+  background-color: transparent !important;
+  background-gradient-direction: none;
+  border: 0px;
+  border-radius: 999px;
+  box-shadow: none; }
+${root} .login-dialog-prompt-entry StIcon.peek-password {
+  padding: ${em((DISC - 16) / 2)}; }
+${root} .login-dialog-button.next-button {
+  width: ${em(DISC)};
+  height: ${em(DISC)};
+  padding: 0px; }
+${root} .login-dialog-default-button-well :ltr {
+  margin: 0px ${em(DISC_IN)} 0px 0px; }
+${root} .login-dialog-default-button-well :rtl {
+  margin: 0px 0px 0px ${em(DISC_IN)}; }
+${root} .login-dialog-default-button-well StIcon:ltr,
+${root} .login-dialog-default-button-well StIcon:rtl {
+  margin: 0px; }
+${root} .login-dialog-prompt-entry StIcon.peek-password:hover,
+${root} .login-dialog-button.next-button:hover {
+  color: #ffffff;
+  background-color: ${w(0.16)} !important; }
+${root} .login-dialog-button.next-button:active,
+${root} .login-dialog-button.next-button:active:hover {
+  color: #ffffff;
+  background-color: ${w(0.24)} !important; }
+${root} .login-dialog-button.next-button:insensitive {
+  color: ${w(0.45)}; }
 ${buttonRules(['cancel-button', ...CORNERS].map(c => `${root} .login-dialog-button.${c}`)
         .concat(WIDE.map(c => `${root} .${c}`)), accent)}
 ${root} .login-dialog-button.cancel-button {
@@ -353,7 +400,11 @@ ${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-
   color: #ffd9a0; }`;
 }
 
-// ---- GNOME's menus and dialogs over the sky ----
+// ---- GNOME's menus, dialogs and messages over the sky ----
+// Our own style classes on GNOME's widgets: on the group of its questions while what is behind one
+// makes way for it, and on a message that shows what is in it.
+export const ALONE = 'fedora-glass-alone';
+export const DETAILS = 'fedora-glass-details';
 const TILES = ['.quick-toggle', '.quick-toggle-has-menu .quick-toggle-menu-button'];
 const ROWS = '.popup-menu-item';
 // One plain colour and not a gradient: St gives a box with a gradient a hard black slab for a
@@ -370,7 +421,10 @@ const PANE = (color) => `  color: #ffffff;
  * GNOME's menus on these two screens (quick settings, power, accessibility, sessions,
  * keyboard layouts), its dialogs and its volume display: the same glass, in plain rules. What
  * is behind a menu here is our soft sky, so a see-through box shows it as glass would, without
- * a pane of its own. A dialog may stand over the clock and the card, so it is nearly solid.
+ * a pane of its own. A question (GNOME's modal dialogs) stands where the clock and the card are:
+ * they make way for it (Asked in promptcard.js), and then it is as see-through as a menu. Without
+ * that it would be nearly solid. It is a little wider than GNOME's: a sentence of the most common
+ * one, "power off", had its last word on a line alone.
  */
 export function menuRules(accent) {
     return `.popup-menu {
@@ -422,23 +476,77 @@ ${onRules(TILES, accent)}
 .modal-dialog,
 .switcher-list {
 ${PANE('rgba(38, 36, 48, 0.95)')} }
+.${ALONE} .modal-dialog {
+  background-color: rgba(44, 42, 56, 0.42); }
+.end-session-dialog {
+  width: 26em; }
 ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], accent)}`;
+}
+
+/**
+ * The messages and the music card at the bottom of the lock screen: small panes of the same glass.
+ * One that is urgent is a little brighter, as with GNOME.
+ */
+export function noteRules(accent) {
+    const cards = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
+    const lines = (...a) => slab(...a).map(x => `  ${x}`).join('\n');
+    return `.unlock-dialog-notifications-container {
+  spacing: 8px; }
+${states(cards, '', ':hover', ':active', ':active:hover')} {
+  color: #ffffff;
+${lines()}
+  border-radius: ${SLAB_RADIUS}px; }
+${states(cards, '.critical')} {
+${lines(0.24, 0.17, 0.34, 0.26)} }
+${states(cards, ':focus', ':focus:hover')} {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }
+.unlock-dialog-notifications-container .message .message-media-control {
+  color: ${w(0.86)};
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px; }
+.unlock-dialog-notifications-container .message .message-media-control:hover {
+  color: #ffffff;
+  background-color: ${w(0.14)}; }
+.unlock-dialog-notifications-container .message .message-media-control:active,
+.unlock-dialog-notifications-container .message .message-media-control:active:hover {
+  color: #ffffff;
+  background-color: ${w(0.22)}; }
+.unlock-dialog-notifications-container .message .message-media-control:insensitive {
+  color: ${w(0.45)}; }
+.unlock-dialog-notification-count-text {
+  color: #ffffff;
+  background-color: ${w(0.14)}; }
+.${DETAILS} .unlock-dialog-notification-label {
+  color: ${w(0.72)}; }
+.${DETAILS} .unlock-dialog-notification-count-text {
+  font-weight: 400;
+  background-color: transparent; }
+#unlockDialogNotifications StScrollBar > .vhandle {
+  background-color: ${w(0.22)}; }
+#unlockDialogNotifications StScrollBar > .vhandle:hover,
+#unlockDialogNotifications StScrollBar > .vhandle:active {
+  background-color: ${w(0.38)}; }`;
 }
 
 // px between the date and what stands under it (the chips, or the owner's message), and
 // between the chips and the message under them.
 export const UNDER_DATE = 22, UNDER_CHIPS = 12;
 
-// The small glass chips under the clock (the battery): white text, and a pane of glass
-// lighter than the frosted sheet under it, with a bright rim and a soft shadow.
-// The sheet's own ceiling keeps the white text readable on it.
+// The small panes of glass on the sky: the messages and the music, the chips under the clock (the
+// battery) and the owner's message. Lighter than the sky, with a fine line all round and the light
+// on the edge that faces it, as the desktop's cards and buttons have. The sheet's own ceiling keeps
+// white text readable on them.
+// top, bottom: how white it is there; line, light: its edge all round, and the one that faces the light.
+const slab = (top = 0.14, bottom = 0.08, line = 0.20, light = 0.20) => [
+    `border: 1px solid ${w(line)};`, 'background-gradient-direction: vertical;',
+    `background-gradient-start: ${w(top)};`, `background-gradient-end: ${w(bottom)};`,
+    `box-shadow: inset 1px 1px 1px 0 ${w(light)};`];
+const SLAB_RADIUS = 18;
 export const CHIP_TEXT = 'color: #ffffff; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.35);';
-export const CHIP = 'background-color: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.22); ' +
-    'border-radius: 999px; padding: 7px 16px 7px 13px; ' +
-    'spacing: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.16);';
-// The owner's message under the clock, on a wider, quieter pane of the same glass.
-export const MESSAGE = 'background-color: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); ' +
-    'border-radius: 16px; padding: 9px 16px;';
+export const CHIP = `${slab().join(' ')} border-radius: 999px; padding: 7px 16px 7px 13px; spacing: 8px;`;
+export const MESSAGE = `${slab().join(' ')} border-radius: ${SLAB_RADIUS}px; padding: 9px 16px;`;
 
 // UPower's device states (UPowerGlib.DeviceState), as numbers so no extra library is
 // needed: if one were missing, the whole extension would fail to load.

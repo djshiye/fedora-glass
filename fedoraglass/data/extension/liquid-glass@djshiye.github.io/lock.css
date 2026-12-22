@@ -57,9 +57,45 @@
   border-color: rgba(255, 255, 255, 0.7); }
 .unlock-dialog .login-dialog-prompt-entry StLabel.hint-text {
   color: rgba(255, 255, 255, 0.72); }
-.unlock-dialog .login-dialog-prompt-entry StIcon,
-.unlock-dialog .login-dialog-button.next-button StIcon {
-  color: #ffffff; }
+.unlock-dialog StPasswordEntry.login-dialog-prompt-entry:ltr {
+  padding: 0px 0.341em 0px 16px; }
+.unlock-dialog StPasswordEntry.login-dialog-prompt-entry:rtl {
+  padding: 0px 16px 0px 0.341em; }
+.unlock-dialog .login-dialog-prompt-entry-area .login-dialog-prompt-entry:ltr {
+  padding: 0px 3.068em 0px 16px; }
+.unlock-dialog .login-dialog-prompt-entry-area .login-dialog-prompt-entry:rtl {
+  padding: 0px 16px 0px 3.068em; }
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password,
+.unlock-dialog .login-dialog-button.next-button {
+  color: rgba(255, 255, 255, 0.86);
+  background-color: transparent !important;
+  background-gradient-direction: none;
+  border: 0px;
+  border-radius: 999px;
+  box-shadow: none; }
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password {
+  padding: 0.545em; }
+.unlock-dialog .login-dialog-button.next-button {
+  width: 2.182em;
+  height: 2.182em;
+  padding: 0px; }
+.unlock-dialog .login-dialog-default-button-well :ltr {
+  margin: 0px 0.409em 0px 0px; }
+.unlock-dialog .login-dialog-default-button-well :rtl {
+  margin: 0px 0px 0px 0.409em; }
+.unlock-dialog .login-dialog-default-button-well StIcon:ltr,
+.unlock-dialog .login-dialog-default-button-well StIcon:rtl {
+  margin: 0px; }
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password:hover,
+.unlock-dialog .login-dialog-button.next-button:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.16) !important; }
+.unlock-dialog .login-dialog-button.next-button:active,
+.unlock-dialog .login-dialog-button.next-button:active:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.24) !important; }
+.unlock-dialog .login-dialog-button.next-button:insensitive {
+  color: rgba(255, 255, 255, 0.45); }
 .unlock-dialog .login-dialog-button.cancel-button,
 .unlock-dialog .login-dialog-button.a11y-button,
 .unlock-dialog .login-dialog-button.switch-user-button,
@@ -193,6 +229,10 @@
 .unlock-dialog .login-dialog-prompt-layout {
   margin: 0px;
   padding: 0px; }
+
+/* The quietest line on the screen: GNOME writes it bold. */
+.unlock-dialog-clock .unlock-dialog-clock-hint {
+  font-weight: 500; }
 
 /* Someone without a picture: GNOME's person symbol on a disc in the accent colour. A
    picture is the background of the same disc, and St draws a gradient or a picture. */
@@ -340,6 +380,10 @@
   background-gradient-direction: none;
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30); }
+.fedora-glass-alone .modal-dialog {
+  background-color: rgba(44, 42, 56, 0.42); }
+.end-session-dialog {
+  width: 26em; }
 .modal-dialog .modal-dialog-button-box .modal-dialog-button {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.085);
@@ -370,3 +414,62 @@
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:focus:hover {
   color: #ffffff;
   box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+
+/* Messages and the music: noteRules in locklook.js. */
+.unlock-dialog-notifications-container {
+  spacing: 8px; }
+.unlock-dialog-notifications-container .message,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source,
+.unlock-dialog-notifications-container .message:hover,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:hover,
+.unlock-dialog-notifications-container .message:active,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:active,
+.unlock-dialog-notifications-container .message:active:hover,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:active:hover {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.14);
+  background-gradient-end: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.2);
+  border-radius: 18px; }
+.unlock-dialog-notifications-container .message.critical,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source.critical {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.24);
+  background-gradient-end: rgba(255, 255, 255, 0.17);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.26); }
+.unlock-dialog-notifications-container .message:focus,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:focus,
+.unlock-dialog-notifications-container .message:focus:hover,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.unlock-dialog-notifications-container .message .message-media-control {
+  color: rgba(255, 255, 255, 0.86);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px; }
+.unlock-dialog-notifications-container .message .message-media-control:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14); }
+.unlock-dialog-notifications-container .message .message-media-control:active,
+.unlock-dialog-notifications-container .message .message-media-control:active:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.22); }
+.unlock-dialog-notifications-container .message .message-media-control:insensitive {
+  color: rgba(255, 255, 255, 0.45); }
+.unlock-dialog-notification-count-text {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14); }
+.fedora-glass-details .unlock-dialog-notification-label {
+  color: rgba(255, 255, 255, 0.72); }
+.fedora-glass-details .unlock-dialog-notification-count-text {
+  font-weight: 400;
+  background-color: transparent; }
+#unlockDialogNotifications StScrollBar > .vhandle {
+  background-color: rgba(255, 255, 255, 0.22); }
+#unlockDialogNotifications StScrollBar > .vhandle:hover,
+#unlockDialogNotifications StScrollBar > .vhandle:active {
+  background-color: rgba(255, 255, 255, 0.38); }

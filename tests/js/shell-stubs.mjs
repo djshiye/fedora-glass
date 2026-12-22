@@ -140,6 +140,9 @@ const STUBS = {
         export class Notification { constructor(p) { Object.assign(this, p); } }`,
     'resource/background.js': 'export const BackgroundManager = globalThis.fake.BackgroundManager ?? class {};',
     'resource/fileUtils.js': 'export const loadInterfaceXML = () => "";',
+    // GNOME's questions (power off, a password): their group is the layout manager's modalDialogGroup.
+    'resource/modalDialog.js': `export const State = {OPENED: 0, CLOSED: 1, OPENING: 2, CLOSING: 3, FADED_OUT: 4};
+        export const ModalDialog = globalThis.fake?.ModalDialog ?? class {};`,
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',
     'resource/boxpointer.js': 'export class BoxPointer extends globalThis.fake.Actor {}',
     'resource/switcherPopup.js': 'export class SwitcherPopup extends globalThis.fake.Actor {}',

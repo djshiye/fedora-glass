@@ -275,7 +275,8 @@ export function stylesheet(look, {margin = null, list = 0} = {}) {
 ${ROW}:hover {
   background-color: ${white(0.07)}; }
 ${ROW}:selected,
-${ROW}:focus {
+${ROW}:focus,
+${ROW}.fedora-glass-picked {
   background-color: ${white(0.12)};
   border-color: ${white(0.46)};
   box-shadow: none !important; }
@@ -309,7 +310,8 @@ ${ROW}:active:focus {
   margin-top: ${Math.round(unit(margin, 0, MARGIN_MAX))}px;`, `
 .login-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout {
   margin-top: 0px; }`];
-    // The only user: no row around them, only the picture's edge is lit under the pointer. Their
+    // The only user: no row around them, but a light around their picture (login.js,
+    // _lightPortrait) while they have the keyboard or the pointer. Their
     // name has as much room as in the prompt, so the same one shows (GNOME takes the login name
     // for a full name that has no room).
     // The big picture's shadow on the card is one of our own (login.js, _placeShade). Two rules
@@ -325,8 +327,6 @@ ${ROW}:active:focus {
 ${bare} }
 ${ONLY} .user-widget.vertical {
   padding: 0px ${CARD_SIDE - CARD_PAD}px; }
-${ONLY}:hover .user-widget .user-icon {
-  border-color: #ffffff; }
 ${ONLY} .user-widget .user-icon {
   box-shadow: none; }
 .login-dialog .user-widget.vertical .user-icon {

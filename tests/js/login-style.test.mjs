@@ -160,10 +160,11 @@ test('on the card a user is a quiet row that lights up; without the card each us
     assert.match(rule(card, ROW), /background-color: transparent;[^}]*border: 1px solid transparent;[^}]*box-shadow: none;/);
     // Chosen (GNOME gives the first user the focus): a white light and a clear white
     // rim, and GNOME's accent ring is taken off. No accent colour on a row at all.
-    const chosen = rule(card, `${ROW}:focus`);
+    // The picked one too, while GNOME's picture of the list fades.
+    assert.ok(card.includes(`${ROW}:selected,\n${ROW}:focus,\n${ROW}.fedora-glass-picked {`));
+    const chosen = rule(card, `${ROW}.fedora-glass-picked`);
     assert.match(chosen, /background-color: rgba\(255, 255, 255, 0\.120\);/);
     assert.match(chosen, /box-shadow: none !important;/);
-    assert.ok(card.includes(`${ROW}:selected,\n${ROW}:focus {`));
     // The row that has the keyboard is never mistaken for one that is only pointed at:
     // that one has no rim at all and less light; this one has a rim anyone can see.
     const alpha = (text, prop) => Number(text.match(new RegExp(`${prop}: rgba\\(255, 255, 255, ([0-9.]+)\\)`))?.[1]);

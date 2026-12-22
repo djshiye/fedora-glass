@@ -148,10 +148,11 @@ test('the prompt\'s rules keep to the dialog they are for, at the sizes promptSi
     assert.equal(L.PROMPT_WIDTH, 27);
 });
 
-test('lock.css says what promptRules and menuRules say today', () => {
+test('lock.css says what promptRules, menuRules and noteRules say today', () => {
     const css = readFileSync(new URL(`${EXT}lock.css`, import.meta.url), 'utf8');
     const written = (from, to) => css.slice(css.indexOf(from) + from.length, to ? css.indexOf(to) : css.length).trim();
     assert.equal(written('(a test compares the two). */\n', '/* The prompt stands where lock.js'),
         L.promptRules('.unlock-dialog', '-st-accent-color'));
-    assert.equal(written('menuRules in locklook.js. */\n'), L.menuRules('-st-accent-color'));
+    assert.equal(written('menuRules in locklook.js. */\n', '/* Messages and the music'), L.menuRules('-st-accent-color'));
+    assert.equal(written('noteRules in locklook.js. */\n'), L.noteRules('-st-accent-color'));
 });

@@ -105,6 +105,38 @@ export class Actor extends Emitter {
         return this._clip;
     }
 
+    remove_clip() {
+        this._clip = null;
+    }
+
+    // As Clutter: how strongly it is painted instead of by its opacity, which stays (-1: by that).
+    set_opacity_override(v) {
+        this._override = v;
+    }
+
+    get_opacity_override() {
+        return this._override ?? -1;
+    }
+
+    queue_redraw() {
+        this.redraws = (this.redraws ?? 0) + 1;
+    }
+
+    has_key_focus() {
+        return globalThis.global?.stage?.key_focus === this;
+    }
+
+    grab_key_focus() {
+        const was = globalThis.global.stage.key_focus;
+        globalThis.global.stage.key_focus = this;
+        was?.emit('key-focus-out');
+        this.emit('key-focus-in');
+    }
+
+    set(p) {
+        Object.assign(this, p);
+    }
+
     insert_child_at_index(c, i) {
         c._parent = this;
         this._children.splice(i, 0, c);
@@ -136,9 +168,11 @@ export class Actor extends Emitter {
         for (const c of [...this._children])
             c.destroy();
         this.destroyed = true;
-        if (this._parent)
-            this._parent._children = this._parent._children.filter(x => x !== this);
+        const parent = this._parent;
+        if (parent)
+            parent._children = parent._children.filter(x => x !== this);
         this._parent = null;
+        parent?.emit('child-removed', this);
     }
 
     set_position(x, y) {
@@ -301,6 +335,34 @@ export class Entry extends Actor {}
 export class Button extends Actor {}
 export class Clone extends Actor {}
 export class BoxLayout extends Actor {}
+
+/** One of GNOME's questions (modalDialog.js), in the group GNOME keeps them in. It comes and goes at once. */
+export class ModalDialog extends Actor {
+    constructor(p = {}) {
+        super({name: 'question', ...p});
+        this._state = 1;        // CLOSED
+        globalThis.fake.layoutManager.modalDialogGroup.add_child(this);
+    }
+
+    get state() {
+        return this._state;
+    }
+
+    set state(v) {
+        this._state = v;
+        this.emit('notify::state');
+    }
+
+    open() {
+        this.state = 2;         // OPENING
+        this.state = 0;         // OPENED
+    }
+
+    close() {
+        this.state = 3;         // CLOSING
+        this.state = 1;
+    }
+}
 
 /** GNOME's picture over (or beside) the name, as userWidget.js puts it together. */
 export class UserWidget extends BoxLayout {
@@ -537,7 +599,7 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     let nextLater = 1;
     const fs = new Map();
     const fake = {
-        Actor, Label, Icon, Entry, Button, Clone, BoxLayout, UserWidget, fs, writes: [],
+        Actor, Label, Icon, Entry, Button, Clone, BoxLayout, UserWidget, ModalDialog, fs, writes: [],
         gsettings: {
             'org.gnome.desktop.background': {'picture-uri': `file://${PICTURE_PATH}`,
                 'picture-uri-dark': `file://${PICTURE_PATH}`, 'picture-options': 'zoom'},
@@ -588,7 +650,8 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     ctx.get_theme = () => ctx.theme;
     fake.themeContext = ctx;
     const layout = new Emitter();
-    Object.assign(layout, {monitors: [{x: 0, y: 0, width: 1920, height: 1080}], panelBox: {height: 32}});
+    Object.assign(layout, {monitors: [{x: 0, y: 0, width: 1920, height: 1080}], panelBox: {height: 32}, primaryIndex: 0,
+        modalDialogGroup: new Actor({name: 'modalDialogGroup'})});
     Object.defineProperty(layout, 'primaryMonitor', {get: () => layout.monitors[0]});
     fake.layoutManager = layout;
     const clock = new Actor({name: 'panel-clock'});
@@ -696,6 +759,7 @@ export function makeGreeter({dialog = true, look = LOOK, note = null, highContra
     globalThis.global = {
         stage: Object.assign(stage, {get_size: () => [1920, 1080]}),
         compositor: {get_laters: () => fake.laters},
+        display: {get_monitor_scale: () => fake.monitorScale ?? 1},
         ...(() => {
             const e = new Emitter();
             return {connect: (s, f) => e.connect(s, f), disconnect: id => e.disconnect(id), emitShell: s => e.emit(s)};
