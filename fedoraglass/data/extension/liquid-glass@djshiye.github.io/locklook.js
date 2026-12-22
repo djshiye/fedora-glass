@@ -494,7 +494,7 @@ ${PANE('rgba(38, 36, 48, 0.95)')} }
   background-color: transparent;
 ${slabLines()} }
 .end-session-dialog {
-  width: 30em; }
+  width: 34em; }
 ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], accent)}`;
 }
 

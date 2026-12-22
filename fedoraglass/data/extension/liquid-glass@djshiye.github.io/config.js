@@ -26,7 +26,7 @@ export const DEFAULTS = Object.freeze({
     desktop: {startOnDesktop: false, overviewOff: false, altTabApps: false},
     // The glass lock screen: frost, darkening and tint of the sheet, the password card,
     // GNOME's clock look and place, and how the sheet slides away on unlock.
-    lock: {enabled: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,
+    lock: {enabled: true, wanted: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,
         clockStyle: 'thin', clockPosition: 'gnome', slide: 'spring', slideMs: 450, bounce: 0.2,
         // Widgets on the lock screen (lockwidgets.js). Only the battery is on by default:
         // it tells a passer-by nothing about the owner.
@@ -94,6 +94,8 @@ function cleanLock(raw) {
         return out;
     for (const k of ['enabled', 'card'])
         out[k] = typeof raw[k] === 'boolean' ? raw[k] : def[k];
+    // The owner's own switch: `enabled` is off as well for as long as High Contrast is on.
+    out.wanted = typeof raw.wanted === 'boolean' ? raw.wanted : out.enabled;
     // Never a sharp copy of the wallpaper behind the password, and never black.
     out.blur = num(raw.blur, def.blur, 10, 100);
     out.dim = num(raw.dim, def.dim, 0.35, 1);

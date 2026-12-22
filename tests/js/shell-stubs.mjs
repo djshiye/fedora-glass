@@ -36,7 +36,7 @@ const STUBS = {
             remove_filter: id => globalThis.fake.filters.remove(id)},
         ActorBox: class { constructor(b) { Object.assign(this, b); } },
         Actor: globalThis.fake?.Actor ?? class {}, ShaderEffect: class {},
-        BindCoordinate: {X: 0, Y: 1, WIDTH: 2, HEIGHT: 3, ALL: 4}, RotateAxis: {Z_AXIS: 2},
+        BindCoordinate: {X: 0, Y: 1, WIDTH: 2, HEIGHT: 3, ALL: 4, SIZE: 5}, RotateAxis: {Z_AXIS: 2},
         Clone: globalThis.fake?.Clone ?? globalThis.fake?.Actor ?? class {}, Effect: class {},
         Timeline: globalThis.fake?.Timeline ?? class {}, PropertyTransition: globalThis.fake?.PropertyTransition ?? class {},
         BindConstraint: class { constructor(p = {}) { Object.assign(this, {offset: 0}, p); } }};`,

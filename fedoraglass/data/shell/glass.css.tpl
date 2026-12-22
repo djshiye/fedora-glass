@@ -423,9 +423,10 @@ ${contrast_rules}
   border: 1px solid ${edge};
   border-radius: ${r_l}px;
   box-shadow: 0 24px 60px 0 ${shadow}; }
-/* GNOME's 24em left the last word of "... automatically in 60 seconds" alone on a line of its own. */
+/* GNOME's 24em left the last word of "... automatically in 60 seconds" alone on a line of its own. This
+   is room for its longest sentence in every language of the app; the lock screen's (locklook.js) is as wide. */
 .end-session-dialog {
-  width: 30em; }
+  width: 34em; }
 .end-session-dialog .end-session-dialog-battery-warning, .end-session-dialog .dialog-list-title {
   color: ${warning};
   background-color: ${warning_wash}; }

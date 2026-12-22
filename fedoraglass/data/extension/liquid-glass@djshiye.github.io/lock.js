@@ -10,7 +10,7 @@
 // The panes take no input, no key focus and no grab. GNOME's own lock screen
 // background stays where it is, under the glass, so if anything here fails the
 // lock screen is simply GNOME's own. With High Contrast on it is GNOME's own too:
-// no glass at all, as on the glass login screen.
+// no glass at all, as on the glass login screen, and plain black instead of the wallpaper.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -39,6 +39,7 @@ const LATE_MS = 40;             // a step of the way to a new password view that
 const STEP_MS = 8;              // ... is made this long instead,
 const SPARE_MS = 500;           // ... until the whole way has taken this much longer
 const PANEL_GAP = 16;           // px between GNOME's panel and the highest place of the clock
+const PLAIN = 'background-color: #000000;';     // what GNOME's own login screen is with High Contrast on
 /** The one of `actors` (children of `parent`) that is drawn on top of the others. */
 export function topmost(parent, actors) {
     const kids = parent.get_children();
@@ -76,6 +77,7 @@ export class LockGlass {
         this._sheets = [];
         this._card = null;
         this._cardMove = null;
+        this._plain = null;         // what stands in for the wallpaper with High Contrast on
         this._prompt = null;
         this._aside = null;         // the clock and the prompt making way for a question of GNOME's
         this._first = null;         // the way to a new password view: {at: ms, spare: ms} (_evenWay)
@@ -102,7 +104,7 @@ export class LockGlass {
                     });
                 });
             }
-            // High Contrast switched on or off while locked: away, or back.
+            // High Contrast switched on or off while locked: the glass goes, or comes back.
             const st = St.Settings.get();
             if (st)
                 this._signals.on(st, 'notify::high-contrast', () => this._safe(() => this._contrastChanged()));
@@ -126,10 +128,8 @@ export class LockGlass {
     _contrastChanged() {
         if (this._ended)
             return;
-        if (highContrast())
-            this._detach();
-        else
-            this._attach();
+        this._detach();
+        this._attach();
     }
 
     _rebuild() {
@@ -203,8 +203,15 @@ export class LockGlass {
 
     _attach() {
         const dialog = Main.screenShield?._dialog;
-        if (this._ended || !this.cfg.enabled || !dialog || dialog === this._dialog || !dialog._backgroundGroup ||
-            highContrast())
+        if (this._ended || !dialog || dialog === this._dialog || !dialog._backgroundGroup)
+            return;
+        if (highContrast()) {
+            // The app turns `enabled` off for as long as High Contrast is on.
+            if (this.cfg.wanted)
+                this._coverWallpaper(dialog);
+            return;
+        }
+        if (!this.cfg.enabled)
             return;
         this._detach();
         this._dialog = dialog;
@@ -267,6 +274,24 @@ export class LockGlass {
             safe: fn => this._safe(fn), changed: () => this._showCard()});
         this._aside.start();
         this._queue();
+    }
+
+    /**
+     * High Contrast: GNOME's own lock screen, on the plain black that its login screen has then.
+     * GNOME's words are white, and over a bright wallpaper nobody could read them: its own shade
+     * on the wallpaper is too weak for that, and Blur my Shell takes even that one away.
+     */
+    _coverWallpaper(dialog) {
+        if (this._plain?.get_parent() === dialog)
+            return;
+        this._plain?.destroy();
+        const plain = this._plain = new St.Widget({name: 'fedora-glass-lock-plain', style: PLAIN});
+        plain.add_constraint(new Clutter.BindConstraint({source: global.stage, coordinate: Clutter.BindCoordinate.SIZE}));
+        plain.connect('destroy', () => {
+            if (this._plain === plain)
+                this._plain = null;     // it goes with GNOME's lock screen
+        });
+        dialog.insert_child_above(plain, dialog._backgroundGroup);
     }
 
     /** The card is there as far as the prompt on it is, and nothing stands in front of the two. */
@@ -587,6 +612,8 @@ export class LockGlass {
     unlocking() {
         this._ended = true;
         if (!this._dialog) {
+            // Plain black stays under GNOME's words while they slide away, and goes with them.
+            this._plain = null;
             this.destroy();
             return;
         }
@@ -648,7 +675,7 @@ export class LockGlass {
             // Simplest and safest: take it all away and put it back with the new look.
             const dialog = Main.screenShield?._dialog;
             this._detach();
-            if (dialog && this.cfg.enabled)
+            if (dialog)
                 this._attach();
         });
     }
@@ -682,13 +709,14 @@ export class LockGlass {
             this._leaveStage();
         } catch {}   // gone with the dialog
         this._staged = false;
-        for (const p of [...this._sheets, this._card]) {
+        for (const p of [...this._sheets, this._card, this._plain]) {
             try {
                 p?.destroy();
             } catch {}
         }
         this._sheets = [];
         this._card = null;
+        this._plain = null;
         this._dialog = null;
         this._wall?.destroy();
         this._wall = null;

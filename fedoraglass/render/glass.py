@@ -341,7 +341,9 @@ def _lock_config(s: Settings, off: bool) -> dict:
     """The glass lock screen: one frosted sheet over the wallpaper, a glass card behind
     the password, and how the sheet slides up on unlock."""
     c = Color.hex(s.tint)
-    return {"enabled": s.lock_glass and not off, "blur": s.lock_blur, "dim": round(1 - s.lock_dim, 3),
+    # `wanted` is the switch itself: with High Contrast on there is no glass, but the lock screen
+    # still gets a plain dark background, which GNOME's white words need (lock.js).
+    return {"enabled": s.lock_glass and not off, "wanted": s.lock_glass, "blur": s.lock_blur, "dim": round(1 - s.lock_dim, 3),
             "tint": [round(c.r, 4), round(c.g, 4), round(c.b, 4), round(s.lock_tint * 0.4, 3)],
             "card": s.lock_card, "clockStyle": s.lock_clock, "clockPosition": s.lock_clock_position,
             "slide": s.lock_slide, "slideMs": s.lock_slide_ms, "bounce": s.lock_bounce,

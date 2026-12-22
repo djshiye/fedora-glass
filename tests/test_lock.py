@@ -9,6 +9,7 @@ import pytest
 
 from fedoraglass import palette
 from fedoraglass.render import glass as rg
+from fedoraglass.render import shell
 from fedoraglass.settings import LOCK_CHOICES, Settings
 
 EXT = rg.SOURCE
@@ -34,7 +35,7 @@ def test_lock_config_stays_inside_what_the_extension_accepts():
     c = lock_cfg(lock_dim=0.65, lock_tint=1.0)
     # The extension clamps dim to 0.35..1 and tint alpha to 0.6: never black, never opaque colour.
     assert 0.35 <= c["dim"] <= 1 and c["tint"][3] <= 0.6
-    assert set(c) == {"enabled", "blur", "dim", "tint", "card", "clockStyle", "clockPosition", "slide", "slideMs",
+    assert set(c) == {"enabled", "wanted", "blur", "dim", "tint", "card", "clockStyle", "clockPosition", "slide", "slideMs",
                       "bounce", "widgets"}
     json.dumps(c)
 
@@ -43,12 +44,16 @@ def test_reduce_transparency_or_switching_it_off_turns_the_lock_glass_off():
     assert lock_cfg()["enabled"] is True
     assert lock_cfg(lock_glass=False)["enabled"] is False
     assert lock_cfg(reduce_transparency=True)["enabled"] is False
+    # The switch itself is told too: with High Contrast on (no glass then) the lock screen still gets
+    # its plain background, but only for someone who has our lock screen switched on.
+    assert lock_cfg(reduce_transparency=True)["wanted"] is True
+    assert lock_cfg(lock_glass=False)["wanted"] is False
 
 
 def test_every_lock_key_is_clamped_in_the_extension():
     js = (EXT / "config.js").read_text()
     body = js[js.index("function cleanLock("):js.index("export function parse(")]
-    for key in ("enabled", "card", "blur", "dim", "slideMs", "bounce", "tint"):
+    for key in ("enabled", "wanted", "card", "blur", "dim", "slideMs", "bounce", "tint"):
         assert re.search(rf"\b{key}\b", body), key
     for key in ("clockStyle", "clockPosition", "slide"):
         assert key in js[js.index("const CHOICES"):js.index("function cleanLock(")], key
@@ -99,6 +104,16 @@ def test_lock_glass_keeps_white_text_readable_on_any_wallpaper():
         assert 1.05 / (y + 0.05) >= 4.5
     assert "ceiling: SHEET_CEILING" in js and "ceiling: CARD_CEILING" in js
     assert "from './locklook.js'" in (EXT / "lock.js").read_text()
+
+
+def test_gnomes_question_is_as_wide_on_the_desktop_as_on_the_lock_and_login_screen():
+    # Narrower, and the last word of "... will automatically restart and install updates in 60
+    # seconds" stood alone on a line of its own (34em: its longest sentence in the app's languages).
+    s = Settings()
+    desktop = shell.render_css(palette.build(s, dark=True))
+    widths = [re.findall(r"\.end-session-dialog \{\s*width: ([^;]+);", css)
+              for css in (desktop, (EXT / "lock.css").read_text(), (EXT / "locklook.js").read_text())]
+    assert widths == [["34em"]] * 3
 
 
 def test_password_field_keeps_a_focus_edge_and_caret():

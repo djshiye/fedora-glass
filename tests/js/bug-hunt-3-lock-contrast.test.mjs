@@ -29,6 +29,7 @@ class Actor {
     get_first_child() { return this._children[0] ?? null; }
     get_parent() { return this.parent ?? null; }
     get_allocation_box() { return {x1: 0, y1: 100, x2: 400, y2: 300}; }
+    add_constraint(c) { (this.constraints ??= []).push(c); }
     get_style() { return this._style ?? null; }
     set_style(s) { this._style = s; }
     show() { this.visible = true; }
@@ -101,18 +102,20 @@ console.error = m => errors.push(String(m));
 
 const {LockGlass} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lock.js');
 const {LockWidgets} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
+const {parse} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 function runLaters() {
     while (laters.length)
         laters.shift()();
 }
 
-const cfg = {lock: {enabled: true, card: true, clockPosition: 'top', clockStyle: 'bold', blur: 30, dim: 0.8,
+const cfg = {lock: {enabled: true, wanted: true, card: true, clockPosition: 'top', clockStyle: 'bold', blur: 30, dim: 0.8,
     tint: [0, 0, 0, 0.2], slide: 'gnome', slideMs: 500, bounce: 0,
     widgets: {battery: false, weather: false, weatherPlace: false, greeting: false, message: 'Back soon',
         style: 'chips', hideNotifications: false}}};
 
 const glassIn = d => d.get_children().filter(c => c.name === 'fedora-glass-lock-sheet' || c.name === 'full');
+const plainIn = d => d.get_children().filter(c => c.name === 'fedora-glass-lock-plain');
 
 function lock(highContrast) {
     stSettings.high_contrast = highContrast;
@@ -162,6 +165,55 @@ test('High Contrast switched on while locked takes the glass away, and off bring
     assert.equal(stylesheets.length, 1);
     g.destroy();
     assert.equal(stSettings.handlers('notify::high-contrast'), 0);
+});
+
+test('with High Contrast on, GNOME\'s white words stand on plain black, whatever the wallpaper is', () => {
+    const d = lock(true);
+    const g = new LockGlass(cfg);
+    runLaters();
+    const [plain] = plainIn(d);
+    assert.match(plain.style, /background-color: #000000/);
+    assert.equal(d.get_children().indexOf(plain), d.get_children().indexOf(d._backgroundGroup) + 1);   // under all else
+    assert.ok(!plain.reactive);
+    assert.equal(plain.constraints[0].source, global.stage);        // on every screen, whatever is plugged in
+    shield._lockDialogGroup.emit('child-added');                    // a second look adds no second one
+    runLaters();
+    assert.equal(plainIn(d).length, 1);
+    g.update({lock: {...cfg.lock, enabled: false}});                // the app writes this a moment after the switch
+    assert.equal(plainIn(d).length, 1);
+    stSettings.high_contrast = false;
+    stSettings.emit('notify::high-contrast');
+    assert.deepEqual([...plainIn(d), ...glassIn(d)], []);
+    g.update(cfg);                                                  // ... and this after it went off again
+    assert.ok(glassIn(d).length >= 2);
+    stSettings.high_contrast = true;
+    stSettings.emit('notify::high-contrast');
+    assert.equal(plainIn(d).length, 1);
+    g.update({lock: {...cfg.lock, enabled: false, wanted: false}}); // someone who has our lock screen switched off
+    assert.deepEqual(plainIn(d), []);
+    g.destroy();
+    assert.deepEqual(errors, []);
+});
+
+test('a settings file from before the plain black: the glass switch says it', () => {
+    const lockOf = lock => parse(JSON.stringify({lock})).lock;
+    assert.equal(lockOf({enabled: true}).wanted, true);
+    assert.equal(lockOf({enabled: false}).wanted, false);
+    assert.equal(lockOf({enabled: false, wanted: true}).wanted, true);
+    assert.equal(lockOf({enabled: true, wanted: 'yes'}).wanted, true);
+});
+
+test('the plain black stays under GNOME\'s words while they slide away, and goes with them', () => {
+    const d = lock(true);
+    const g = new LockGlass(cfg);
+    runLaters();
+    g.unlocking();
+    assert.equal(plainIn(d).length, 1);
+    assert.equal(stSettings.handlers('notify::high-contrast'), 0);  // and nothing else of ours is left
+    const [plain] = plainIn(d);
+    plain.destroy();                                                // GNOME takes its lock screen away
+    g.destroy();
+    assert.deepEqual(errors, []);
 });
 
 test('the lock widgets are plain text under High Contrast, without see-through boxes', () => {
