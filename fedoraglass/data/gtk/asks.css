@@ -14,22 +14,17 @@ popover.background:not(.lg-solid) > contents {
   background-color: var(--lg-menu-asks);
   background-image: linear-gradient(to bottom, var(--lg-menu-sheen), rgba(255, 255, 255, 0) 40%);
   backdrop-filter: blur(24px);
+  /* Section headings and shortcut hints: the glass is lighter than a solid menu right behind
+     them in dark, so they are a little stronger than elsewhere (as strong as on 1.8.0's solid
+     menus). Greyed-out items keep their own, fainter look. */
+  --dim-opacity: 82%;
 }
 popover.background:not(.lg-solid) > arrow {
   background-color: var(--lg-menu-asks);
   background-image: none;
   backdrop-filter: blur(24px);
 }
-/* The terminal fills its menus from a style sheet that outranks every file here (see gtk.css):
-   the menu's colour goes in as a picture over that fill, which Fedora Glass makes clear. */
-.window-contents popover.background:not(.lg-solid) > contents {
-  background-image:
-    linear-gradient(to bottom, var(--lg-menu-sheen), rgba(255, 255, 255, 0) 40%),
-    linear-gradient(var(--lg-menu-asks), var(--lg-menu-asks));
-}
-.window-contents popover.background:not(.lg-solid) > arrow {
-  background-image: linear-gradient(var(--lg-menu-asks), var(--lg-menu-asks));
-}
+/* The terminal's menus: see gtk.css (their fill follows the terminal's own colours). */
 tooltip.background:not(.lg-solid) {
   background-color: var(--lg-tooltip-asks);
   backdrop-filter: blur(20px);
@@ -42,10 +37,6 @@ tooltip.background:not(.lg-solid) {
     background-image: none;
     backdrop-filter: none;
   }
-  .window-contents popover.background:not(.lg-solid) > contents,
-  .window-contents popover.background:not(.lg-solid) > arrow {
-    background-image: linear-gradient(var(--lg-popover-solid), var(--lg-popover-solid));
-    backdrop-filter: none;
-  }
+  popover.background:not(.lg-solid) > contents { --dim-opacity: 90%; }
   tooltip.background:not(.lg-solid) { background-color: var(--lg-tooltip); backdrop-filter: none; }
 }

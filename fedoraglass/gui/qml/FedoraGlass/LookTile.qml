@@ -8,9 +8,9 @@ import "glassrecipe.js" as Recipe
 
 // A look as a picture of its own glass: the five built-in presets and the user's own saved
 // looks. The picture is the real glass, drawn by the preview's own shader and recipe
-// (LookGlass) from the look's tokens (Backend.tileGlass), as a small Quick Settings pane over
-// something to see through it: your wallpaper and the corner of a window with a photo and
-// lines of text. It is drawn once, kept as a picture, and drawn again only when the look's
+// (LookGlass) from the look's tokens (Backend.tileGlass), as the corner of a Quick Settings
+// pane at full size over something to see through it: your wallpaper and a photo with big
+// letters. It is drawn once, kept as a picture, and drawn again only when the look's
 // glass, the wallpaper or the tile's size changes; it never moves. A saved look has a menu.
 C.AbstractButton {
     id: tile
@@ -176,170 +176,152 @@ C.AbstractButton {
         }
     }
 
-    // The scene behind the glass, and the glass: your wallpaper, a window of the look with a
-    // photo and lines of text, and over them a small pane of this look's glass (as its menus
-    // have it) with a slider and a switched-on button in its accent. All of it at 0.6 of the
-    // desktop's size: the whole pane fits, and its blur, lens and light are still large enough
-    // to tell the looks apart. The photo and the lines run from beside the glass in under it:
-    // sharp beside it, bent at its edge, blurred and clouded under it.
+    // The scene behind the glass, and the glass, at the desktop's own size: your wallpaper, a
+    // warm photo with big white letters on it, and over them the corner of a Quick Settings
+    // pane of this look's glass, with a slider in its accent. At full size the glass blurs the
+    // letters as much as the desktop does: Clear keeps them, Liquid softens them, Balanced
+    // smears them, Frosted evens them out and Solid hides them. (A small copy of a whole pane
+    // shrinks the blur with it, and then four looks show the same.) The first letters stay
+    // beside the glass, sharp, to compare with; where the letters run in under the pane's
+    // edge, its lens bends them.
     Component {
         id: sampleScene
+        // The picture is taken of this item, so that the thumb's round corners are in it.
         Item {
-            id: scene
-            readonly property var t: tile.glass
-            readonly property bool dark: t.dark !== false
-            readonly property real k: 0.6           // px here per desktop px
-            readonly property bool ready: width > 0 && wall.status !== Image.Loading
-            onReadyChanged: if (ready) shotTimer.restart()
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: thumbMask
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1.0
-            }
-            // Wider than the picture: the blur near the pane's edges reads what lies beyond
-            // them, as on the desktop, instead of nothing.
+            readonly property bool ready: scene.ready
             Item {
-                id: back
-                readonly property real m: 48
-                x: -m; y: -m
-                width: scene.width + 2 * m; height: scene.height + 2 * m
-                Image {
-                    id: wall
-                    x: back.m; y: back.m
-                    width: scene.width; height: scene.height
-                    source: Backend.wallpaper
-                    // Read at the picture's own size in screen dots (cropped as shown): sharp at
-                    // 200 %, and one copy in Qt's image cache for every tile of a row.
-                    sourceSize: Qt.size(Math.ceil(scene.width * Math.max(1, Theme.dpr)), Math.ceil(scene.height * Math.max(1, Theme.dpr)))
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    smooth: true
-                    visible: false
+                id: scene
+                anchors.fill: parent
+                readonly property var t: tile.glass
+                readonly property bool dark: t.dark !== false
+                readonly property real k: 1             // px here per desktop px: full size
+                readonly property bool ready: width > 0 && wall.status !== Image.Loading
+                // The letters: 0.4 of the picture's height, 24 px in a 60 px picture.
+                readonly property int letters: Math.max(14, Math.round(height * 0.4))
+                onReadyChanged: if (ready) shotTimer.restart()
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: thumbMask
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
                 }
-                // The wallpaper, its edges drawn out to fill the room around it.
-                ShaderEffectSource {
-                    anchors.fill: parent
-                    sourceItem: wall.status === Image.Ready ? wall : null
-                    sourceRect: Qt.rect(-back.m, -back.m, back.width, back.height)
-                    wrapMode: ShaderEffectSource.ClampToEdge
-                    visible: wall.status === Image.Ready
-                }
-                Rectangle {     // without a wallpaper picture: a soft night sky
-                    anchors.fill: parent
-                    visible: wall.status !== Image.Ready
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: "#33296f" }
-                        GradientStop { position: 0.55; color: "#161a35" }
-                        GradientStop { position: 1; color: "#43215a" }
+                // Wider than the picture: the blur near the pane's edges reads what lies beyond
+                // them, as on the desktop, instead of nothing (the pane runs 24 px past the
+                // picture, and its blur reads `pad` px further).
+                Item {
+                    id: back
+                    readonly property real m: 24 + pane.pad + 8
+                    x: -m; y: -m
+                    width: scene.width + 2 * m; height: scene.height + 2 * m
+                    Image {
+                        id: wall
+                        x: back.m; y: back.m
+                        width: scene.width; height: scene.height
+                        source: Backend.wallpaper
+                        // Read at the picture's own size in screen dots (cropped as shown): sharp at
+                        // 200 %, and one copy in Qt's image cache for every tile of a row.
+                        sourceSize: Qt.size(Math.ceil(scene.width * Math.max(1, Theme.dpr)), Math.ceil(scene.height * Math.max(1, Theme.dpr)))
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        smooth: true
+                        visible: false
                     }
-                }
-                // A window of this look, its corner under the glass, with a photo and lines of text
-                // in it. The photo lies half under the glass: beside it sharp, under it as sharp,
-                // bent or clouded as this glass makes it. Fine lines tell a little blur from none,
-                // the photo's bright edge a lot of blur from some.
-                Rectangle {
-                    id: win
-                    readonly property color ink: scene.t.fg || "white"
-                    x: back.m - 10; y: back.m + Math.round(scene.height * 0.30)
-                    width: Math.round(scene.width * 0.62) + 10; height: scene.height
-                    radius: 6
-                    color: Recipe.part(scene.t, "windows", "view", scene.dark ? "#1d1d20" : "#ffffff")
-                    border.width: 1
-                    border.color: scene.t.edge || "transparent"
+                    // The wallpaper, its edges drawn out to fill the room around it.
+                    ShaderEffectSource {
+                        anchors.fill: parent
+                        sourceItem: wall.status === Image.Ready ? wall : null
+                        sourceRect: Qt.rect(-back.m, -back.m, back.width, back.height)
+                        wrapMode: ShaderEffectSource.ClampToEdge
+                        visible: wall.status === Image.Ready
+                    }
+                    Rectangle {     // without a wallpaper picture: a soft night sky
+                        anchors.fill: parent
+                        visible: wall.status !== Image.Ready
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "#33296f" }
+                            GradientStop { position: 0.55; color: "#161a35" }
+                            GradientStop { position: 1; color: "#43215a" }
+                        }
+                    }
+                    // A photo, warm and bright, with big white letters on it. Vivid
+                    // colours stay vivid under light glass too (its milk lifts only dark and dull
+                    // things), so the letters show the blur in the light style as well. The photo
+                    // runs top to bottom, so beside the glass and under it the colours are the same
+                    // and only the glass tells them apart.
                     Rectangle {
-                        id: photo
-                        x: 10 + Math.round(scene.width * 0.20); y: 5
-                        width: Math.round(scene.width * 0.26); height: Math.round(scene.height * 0.22)
-                        radius: 3
-                        // A warm sunset, bright against any wallpaper and accent; top to bottom, so
-                        // both halves have the same colours and only the glass tells them apart.
+                        id: win
+                        x: back.m - 12; y: back.m + Math.round(scene.height * 0.3)
+                        width: Math.round(scene.width * 0.84) + 12; height: scene.height
+                        radius: 6
                         gradient: Gradient {
                             GradientStop { position: 0; color: "#ffbe5c" }
-                            GradientStop { position: 1; color: "#ee4d6c" }
+                            GradientStop { position: 0.45; color: "#ee4d6c" }
                         }
-                    }
-                    Column {
-                        x: 15; y: photo.y + photo.height + 4
-                        spacing: 4
-                        Repeater {
-                            // The words of each line, in px.
-                            model: [[13, 8, 17, 11], [9, 16, 10, 14], [17, 7, 12, 15], [10, 18, 8, 13], [15, 11, 16, 9]]
-                            delegate: Row {
-                                id: line
-                                required property var modelData
-                                required property int index
-                                spacing: 3
-                                Rectangle {     // a file's icon
-                                    width: 5; height: 4; radius: 1
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: scene.dark ? "#62a0ea" : "#3584e4"
-                                }
-                                Repeater {
-                                    model: line.modelData
-                                    delegate: Rectangle {
-                                        required property int modelData
-                                        width: modelData; height: 2
-                                        color: win.ink
-                                        opacity: line.index % 2 ? 0.72 : 0.95
-                                    }
-                                }
-                            }
+                        Text {
+                            // Letters, not words: nothing to translate, and every look and
+                            // language shows the same. Big and bold: a light blur only softens
+                            // them, a strong one leaves a haze.
+                            x: 12 + 4
+                            y: Math.round(scene.height * 0.32 - height / 2)
+                            text: "Aa Bb Cc Dd"
+                            textFormat: Text.PlainText
+                            font.pixelSize: scene.letters
+                            font.weight: Font.Bold
+                            color: "white"
+                            Accessible.ignored: true
                         }
                     }
                 }
-            }
-            // A pane of this look's glass, as its menus have it (Quick Settings): blur, lens,
-            // rainbow split, veil, light on the edge and shadow, as the preview and the desktop
-            // draw them. Its lens is its own: a pane this small has a narrower one than a menu.
-            LookGlass {
-                id: pane
-                backdrop: back
-                sourceRect: Qt.rect(x + back.m - pad, y + back.m - pad, width + 2 * pad, height + 2 * pad)
-                pad: 40
-                x: Math.round(scene.width * 0.30); y: Math.round(scene.height * 0.14)
-                width: Math.round(scene.width * 0.64); height: Math.round(scene.height * 0.72)
-                t: scene.t
-                part: "quicksettings"
-                glass: scene.t.menu_glass !== false
-                reduceTransparency: scene.t.reduce_transparency === true
-                deskScale: scene.k
-                fringeScale: 1
-                radius: Math.round(24 * scene.k * Recipe.part(scene.t, "quicksettings", "radius", scene.t.radius || 18) / 18)
-                tint: veil
-                Item {      // a slider, in the look's accent
-                    x: Math.round(pane.radius * 0.6); y: 7
-                    width: Math.round(pane.width * 0.5); height: 7
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width; height: 3; radius: 1.5
-                        color: Recipe.withAlpha(scene.t.fg || "white", 0.24)
-                    }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.round(parent.width * 0.62); height: 3; radius: 1.5
-                        color: scene.t.accent || "#3584e4"
-                    }
-                    Rectangle {     // its knob, white with a faint edge (on light glass too)
-                        x: Math.round(parent.width * 0.62) - 3
-                        width: 7; height: 7; radius: 3.5
-                        color: "white"
-                        border.width: 1
-                        border.color: Qt.rgba(0, 0, 0, scene.dark ? 0.3 : 0.16)
-                    }
+                // Under the pane: on the desktop its glass hides what is behind it, but a strong
+                // blur in Qt (Frosted's) thins out a little and lets a few per cent of what is
+                // under the pane through: the sharp letters, faint but readable. Here those few
+                // per cent are the photo's own middle colour instead.
+                Rectangle {
+                    x: pane.x; y: pane.y; width: pane.width; height: pane.height
+                    radius: pane.radius
+                    color: "#f2856a"
                 }
-                Rectangle {     // a switched-on button, filled with the accent, over the wallpaper
-                    anchors.right: parent.right; anchors.rightMargin: Math.round(pane.radius * 0.6)
-                    anchors.bottom: parent.bottom; anchors.bottomMargin: Math.round(pane.height * 0.16)
-                    width: Math.round(pane.width * 0.38); height: 7; radius: 3.5
-                    color: scene.t.accent || "#3584e4"
-                    Rectangle {     // its label
-                        x: 4; anchors.verticalCenter: parent.verticalCenter
-                        width: Math.round(parent.width * 0.42); height: 2; radius: 1
-                        color: scene.t.accent_fg || "white"
-                        opacity: 0.9
+                // The corner of a pane of this look's glass, as its menus have it (Quick
+                // Settings), at full size: blur, lens, rainbow split, veil, light on the edge and
+                // shadow, as the preview and the desktop draw them.
+                LookGlass {
+                    id: pane
+                    backdrop: back
+                    sourceRect: Qt.rect(x + back.m - pad, y + back.m - pad, width + 2 * pad, height + 2 * pad)
+                    pad: 40
+                    x: Math.round(scene.width * 0.3); y: Math.round(scene.height * 0.12)
+                    width: scene.width - x + 24; height: scene.height - y + 24
+                    t: scene.t
+                    part: "quicksettings"
+                    glass: scene.t.menu_glass !== false
+                    reduceTransparency: scene.t.reduce_transparency === true
+                    deskScale: scene.k
+                    fringeScale: 1
+                    radius: Math.round(24 * scene.k * Recipe.part(scene.t, "quicksettings", "radius", scene.t.radius || 18) / 18)
+                    tint: veil
+                    Item {      // a slider in the look's accent, along the pane's top
+                        x: Math.round(pane.radius * 0.7)
+                        y: 5
+                        width: scene.width - pane.x - x - 8; height: 10
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width; height: 3; radius: 1.5
+                            color: Recipe.withAlpha(scene.t.fg || "white", 0.24)
+                        }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(parent.width * 0.6); height: 3; radius: 1.5
+                            color: scene.t.accent || "#3584e4"
+                        }
+                        Rectangle {     // its knob, white with a faint edge (on light glass too)
+                            x: Math.round(parent.width * 0.6) - 5
+                            width: 10; height: 10; radius: 5
+                            color: "white"
+                            border.width: 1
+                            border.color: Qt.rgba(0, 0, 0, scene.dark ? 0.3 : 0.16)
+                        }
                     }
                 }
             }

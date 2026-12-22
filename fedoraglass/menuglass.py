@@ -69,3 +69,17 @@ def frosted_supported() -> bool:
 def import_line(path: Path = ASKS_CSS) -> str:
     """The line that makes gtk.css read asks.css: a file: address, as GTK takes it."""
     return f'@import url("{path.as_uri()}");\n'
+
+
+# The glass extension (render/glass.py UUID), named here so that this module needs nothing else.
+GLASS_UUID = "liquid-glass@djshiye.github.io"
+
+
+def lens_switched_off(env) -> bool:
+    """The user switched the glass off in GNOME (the glass extension on GNOME's switched-off list,
+    or all extensions off): nothing puts our lens behind app menus then, and GNOME's plain blur
+    leaves dark menus over a white page at 3 to 1. Apps started after that get solid menus (the
+    watcher renders gtk.css again on the switch); GTK reads the file once, so open apps keep theirs.
+    Not "missing from the switched-on list": before the first Apply it is missing from that too."""
+    off = env.gsettings_get("org.gnome.shell", "disabled-extensions")
+    return env.extensions_switched_off() or (off is not None and f"'{GLASS_UUID}'" in off)

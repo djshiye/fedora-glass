@@ -753,7 +753,10 @@ WALLPAPER_SETTLE_MAX_S = 10.0
 # this after the last one. Each new colour is an Apply, which every open app restyles for.
 SLIDE_MIN_S = 10 * 60.0
 
-SCHEME, CONTRAST, ACCENT, WALLPAPER = 0, 1, 2, 3
+SCHEME, CONTRAST, ACCENT, WALLPAPER, GLASS_SWITCH = 0, 1, 2, 3, 4
+# The glass switched off or on again in GNOME (menuglass.lens_switched_off): app menus are solid
+# without our lens behind them, so GTK 4's style file is written again.
+GLASS_SWITCH_KEYS = (("org.gnome.shell", "disabled-extensions"), ("org.gnome.shell", "disable-user-extensions"))
 WATCH_KEYS = (("org.gnome.desktop.interface", "color-scheme"), ("org.gnome.desktop.a11y.interface", "high-contrast"))
 ACCENT_KEY = ("org.gnome.desktop.interface", "accent-color")
 # GNOME's two wallpapers: picture-uri (light style) and picture-uri-dark (GNOME 42 and later).
@@ -801,6 +804,8 @@ class Watcher:
         # PC put right after login, a time set by hand) doesn't move back.
         self.slide_mono: float | None = None
         self._settings_stamp = self._stamp()
+        # Whether the glass was switched off in GNOME, as last seen (see glass_switched).
+        self._lens_off: bool | None = None
 
     def start(self) -> None:
         """At login: take the look for the style GNOME shows now, bring the look up to this
@@ -816,6 +821,31 @@ class Watcher:
         _guarded("updating the look after an upgrade", update_after_upgrade, self.eng)
         self.pending_left = _guarded("finishing the Shell parts", finish_pending, self.eng) is not True
         self.pending_until = self.clock() + PENDING_RETRY_S
+        # Switched off or on while nobody listened: the app menus follow.
+        _guarded("following the glass switch", self.glass_switched)
+
+    def glass_switched(self) -> None:
+        """The glass was switched off in GNOME, or on again (GLASS_SWITCH): GTK 4's style file
+        is written again, with see-through app menus only where our lens comes behind them. Apps
+        started after this take it (GTK reads the file once). Only on a real switch: GNOME
+        rewrites its lists of extensions at other times too. The first look (at login) only takes
+        out see-through menus left in the file while the glass was switched off unheard."""
+        from . import menuglass
+        env = self._env()
+        off = menuglass.lens_switched_off(env)
+        was, self._lens_off = self._lens_off, off
+        if was is None:
+            try:
+                written = (env.config / "gtk-4.0" / "gtk.css").read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                return
+            if not (off and menuglass.import_line() in written):
+                return      # nothing see-through without the lens (the other way, Apply puts it back)
+        elif off == was:
+            return
+        if (s := _auto_settings()) is None or not _guarded("checking the look", self.eng.look_on):
+            return
+        _guarded("Apply", self.eng.apply, s, only={"gtk4"}, if_applied=True, applied_only=True)
 
     def catch_up(self) -> None:
         """GNOME's dark/light style may have changed while nobody listened (a login, the
@@ -848,6 +878,12 @@ class Watcher:
         or the wallpaper (WALLPAPER, once settled). `retry`: also look at the Shell parts
         still waiting for the glass (not at login, where start() does that itself)."""
         from .engine import runs_installed_version
+        if GLASS_SWITCH in got:
+            got = got - {GLASS_SWITCH}
+            if runs_installed_version():
+                _guarded("following the glass switch", self.glass_switched)
+            if not got:
+                return
         if not runs_installed_version():
             # An update is on disk and this process still runs the older version (poll
             # starts the new one within a minute). Its Apply is refused, so nothing is saved
@@ -1059,6 +1095,7 @@ def _watch_gio(Gio, GLib) -> int:
         keys.append((ACCENT, *ACCENT_KEY))
     # Only the ones there: Gio.Settings would abort the process on a key that isn't.
     keys += [(WALLPAPER, *k) for k in WALLPAPER_KEYS if has(*k)]
+    keys += [(GLASS_SWITCH, *k) for k in GLASS_SWITCH_KEYS if has(*k)]
     for schema, key in WATCH_KEYS:
         if not has(schema, key):
             # Gio.Settings would abort the process on a schema that isn't there.
@@ -1130,6 +1167,8 @@ def _watch_monitors() -> int:
     if _has_accent_key():
         keys.append((ACCENT, *ACCENT_KEY))
     keys += [(WALLPAPER, *k) for k in _wallpaper_keys()]
+    # Not the glass switch (GLASS_SWITCH_KEYS): two more programs for something rare, and the
+    # next login's start() follows it.
     procs: list[subprocess.Popen] = []
 
     def stop_all() -> None:

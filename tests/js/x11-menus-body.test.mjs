@@ -29,6 +29,25 @@ test('a picture of a menu: its rect; a solid one or an empty one: none', () => {
     assert.equal(bodyIn(see, 6, 6), null, 'too small to be a menu');
 });
 
+test('a pop-up with a text field across its middle and an arrow: the fill, without the arrow', () => {
+    const w = 160, h = 120;
+    // A pop-up of 120 by 70 points at (20, 30); its arrow, 16 wide, sticks out 10 points above it in
+    // the middle; a text field (alpha 250) fills most of its middle line.
+    const see = (x, y) => {
+        if (x >= 34 && x < 126 && y >= 58 && y < 72)
+            return 250;
+        if (x >= 20 && x < 140 && y >= 30 && y < 100)
+            return 158;
+        if (x >= 72 && x < 88 && y >= 20 && y < 30)
+            return 158;
+        return 20;
+    };
+    assert.deepEqual(bodyIn(see, w, h), {x: 20, y: 30, width: 120, height: 70});
+    // The arrow on the left side, by the middle line.
+    const left = (x, y) => (x >= 10 && x < 20 && y >= 56 && y < 72 ? 158 : see(x, y));
+    assert.deepEqual(bodyIn(left, w, h), {x: 20, y: 30, width: 120, height: 70});
+});
+
 test('only an X11 app\'s pop-ups without a frame are looked at', () => {
     const win = (client, type, decorated = false) => ({get_client_type: () => client, get_window_type: () => type, decorated});
     assert.equal(isX11Popup(win(1, 6)), true);

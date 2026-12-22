@@ -41,7 +41,10 @@ class Gtk4(Target):
         # Menus that ask GNOME for blur: only where GNOME and GTK can (menuglass.py), and not while
         # the user wants less see-through glass.
         see_through = not ctx.settings.reduce_transparency and ctx.settings.target_enabled("glass")
-        asks = menuglass.import_line() if see_through and menuglass.supported() else ""
+        # Only where our lens comes behind them: with menu glass on, and the glass not switched
+        # off in GNOME. GNOME's plain blur alone leaves dark menus over a white page at 3 to 1.
+        lens = ctx.settings.glass_menus and ctx.tokens.blur_app_windows and not menuglass.lens_switched_off(ctx.env)
+        asks = menuglass.import_line() if see_through and lens and menuglass.supported() else ""
         # Frosted dialogs: GTK's own blur, once GTK leaves no old pixels behind it (4.26).
         if see_through and menuglass.frosted_supported():
             asks += menuglass.import_line(menuglass.FROSTED_CSS)

@@ -476,16 +476,13 @@ window.nautilus .nautilus-progress-indicator row:hover:not(:selected) { backgrou
 /* The top edge's light is the Shell's real reflection; no painted line here. */
 revealer.top-bar > windowhandle { box-shadow: inset 0 -1px 0 var(--lg-divider); }
 /* Ptyxis paints its menus from a style sheet that outranks this one: its top bar colour
-   at the terminal's opacity. Fedora Glass makes that top bar colour clear so the bar is
-   glass, which left the menus with no fill at all and the terminal text showing through.
-   Ptyxis sets only the fill colour, so a layer of the same menu glass goes on top:
-   bright terminal text sits right behind with no blur. */
-.window-contents popover > contents {
-  background-image:
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 40%),
-    linear-gradient(var(--lg-popover-solid), var(--lg-popover-solid));
-}
-.window-contents popover > arrow { background-image: linear-gradient(var(--lg-popover-solid), var(--lg-popover-solid)); }
+   at the terminal's opacity, with the words in its palette's colour. Fedora Glass makes that
+   top bar colour clear so the bar is glass, which leaves the menus without a fill of their
+   own. Ptyxis sets only the fill colour, so a layer of menu glass goes on top, in the colour
+   its words read on: the rules are with the colours, at the top (gtk4.terminal_menus).
+   Its header bar takes the colour the terminal gives its top bar, so the buttons there and the
+   menus that open from them read on that bar, also with a dark terminal on a light desktop. */
+.window-contents headerbar.main-header-bar { color: inherit; --headerbar-fg-color: currentColor; }
 
 /* ---- GNOME Calculator: keys are light glass, not grey pills ----------------------- */
 /* Same fill as cards (white glass in light, faint glass in dark), no painted sheen,

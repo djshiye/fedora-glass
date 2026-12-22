@@ -462,8 +462,11 @@ def config(s: Settings, t: Tokens) -> dict:
                     # desktop's menus behind them, with the corners of the app's menus (GTK's $pop_m).
                     # The windows you are not using see the windows behind them too, slowly.
                     "othersSee": True,
+                    # While the glass is paused or in safe mode they get a solid backdrop in the
+                    # menus' own colour, as the windows do (windows.js allSolid).
                     "menus": {"enabled": s.glass_menus and not off and t.blur_app_windows,
-                              "radius": scale(t.menu_radius)["m"], "look": menus_look}},
+                              "radius": scale(t.menu_radius)["m"], "look": menus_look,
+                              "solidColor": t.floating.with_alpha(1).hex6}},
         "overview": {"enabled": s.glass_overview and not off, "blur": max(30, t.parts["overview"]["blur"]),
                      "brightness": 0.62 if t.dark else 0.85, **overview_tone(t, s.target_enabled("shell"))},
         "parts": parts,

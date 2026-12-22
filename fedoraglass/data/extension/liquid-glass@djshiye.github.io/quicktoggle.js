@@ -141,6 +141,8 @@ class LookMenu {
         this._presets = stayOpen();
         menu.addMenuItem(this._presets);
         this._heading = new PopupMenu.PopupSeparatorMenuItem(_('Your looks'));
+        // A heading, not a greyed-out item (the Shell theme's .fedora-glass-looks-heading).
+        this._heading.label.add_style_class_name('fedora-glass-looks-heading');
         menu.addMenuItem(this._heading);
         this._saved = stayOpen();
         menu.addMenuItem(this._saved);

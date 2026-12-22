@@ -123,3 +123,85 @@ def test_the_new_extension_files_ship() -> None:
     for name in ("askedblur.js", "x11menus.js", "lookmenu.js"):
         assert name in FILES
         assert (EXT / name).is_file()
+
+
+# ---- only where our lens comes behind them --------------------------------------------------
+@pytest.fixture
+def can_ask(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(menuglass, "supported", lambda: True)
+    monkeypatch.setattr(menuglass, "frosted_supported", lambda: False)
+
+
+def _gtk_css(env, **kw) -> str:
+    from fedoraglass.engine import Engine
+    from fedoraglass.settings import Settings
+    from fedoraglass.targets import gtk as tg
+    return tg.Gtk4().plan(Engine(env, []).context(Settings(**kw)))[0].content
+
+
+def _shell(env, off: str = "@as []", all_off: str = "false") -> None:
+    env.gs[("org.gnome.shell", None)] = {"disabled-extensions": off, "disable-user-extensions": all_off}
+
+
+def test_menus_ask_for_blur_only_where_our_lens_comes_behind_them(fake_env, can_ask) -> None:
+    # GNOME's plain blur alone leaves dark menus over a white page at 3 to 1 (round 1 of the next
+    # release's design review): with the glass switched off in GNOME, or menu glass off in the
+    # app, the menus stay solid.
+    line = menuglass.import_line()
+    _shell(fake_env)
+    assert line in _gtk_css(fake_env)
+    _shell(fake_env, off=f"['{menuglass.GLASS_UUID}']")
+    assert menuglass.lens_switched_off(fake_env) and line not in _gtk_css(fake_env)
+    _shell(fake_env, all_off="true")
+    assert menuglass.lens_switched_off(fake_env) and line not in _gtk_css(fake_env)
+    _shell(fake_env, off="['other@example.org']")
+    assert not menuglass.lens_switched_off(fake_env) and line in _gtk_css(fake_env)
+    assert line not in _gtk_css(fake_env, glass_menus=False)
+
+
+class _SwitchEngine:
+    def __init__(self, env) -> None:
+        self.env, self.targets, self.onlys = env, (), []
+
+    def look_on(self) -> bool:
+        return True
+
+    def apply(self, s, only=None, if_applied=False, applied_only=False):
+        assert if_applied and applied_only, "only the parts the user applied"
+        self.onlys.append(only)
+
+
+def test_the_watcher_writes_the_gtk_file_again_when_the_glass_is_switched(monkeypatch, fake_env) -> None:
+    from fedoraglass import __main__ as cli
+    from fedoraglass.settings import Settings
+    monkeypatch.setattr(cli, "_auto_settings", lambda: Settings())
+    eng = _SwitchEngine(fake_env)
+    w = cli.Watcher(eng)
+    _shell(fake_env)
+    w.glass_switched()                      # the first look, glass on: nothing to do
+    assert eng.onlys == []
+    _shell(fake_env, off=f"['{menuglass.GLASS_UUID}']")
+    w.glass_switched()
+    assert eng.onlys == [{"gtk4"}]
+    w.glass_switched()                      # GNOME wrote its list again: no switch, no Apply
+    assert eng.onlys == [{"gtk4"}]
+    _shell(fake_env)
+    w.glass_switched()
+    assert eng.onlys == [{"gtk4"}, {"gtk4"}]
+
+
+def test_at_login_see_through_menus_left_while_the_glass_was_off_go(monkeypatch, fake_env) -> None:
+    from fedoraglass import __main__ as cli
+    from fedoraglass.settings import Settings
+    monkeypatch.setattr(cli, "_auto_settings", lambda: Settings())
+    css = fake_env.config / "gtk-4.0" / "gtk.css"
+    css.parent.mkdir(parents=True, exist_ok=True)
+    _shell(fake_env, off=f"['{menuglass.GLASS_UUID}']")
+    css.write_text("/* solid menus */\n", encoding="utf-8")
+    eng = _SwitchEngine(fake_env)
+    cli.Watcher(eng).glass_switched()
+    assert eng.onlys == [], "already solid"
+    css.write_text(menuglass.import_line() + "/* see-through menus */\n", encoding="utf-8")
+    eng = _SwitchEngine(fake_env)
+    cli.Watcher(eng).glass_switched()
+    assert eng.onlys == [{"gtk4"}]

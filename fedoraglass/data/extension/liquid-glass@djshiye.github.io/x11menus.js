@@ -99,19 +99,47 @@ export function spanOf(alphas, floor) {
  * Where the menu is in a picture of `w` by `h` points (alpha of point i at alphas(i)): a rect in those
  * points, or null when there is no see-through menu in it (a solid one needs no glass).
  * The menu is the see-through fill in the middle (62 %); its shadow and ring outside are fainter.
+ * A text field or a button can fill the middle line of a pop-up, and its arrow sticks out of one side:
+ * so the fill is the strength most points in the middle of the picture have (letters, lines, a field
+ * and the sheen lie on it; GTK paints the fill flat), and each edge is where most of three lines
+ * across the menu end (the arrow carries one of them further).
  */
 export function bodyIn(alphaAt, w, h) {
     if (w < 8 || h < 8)
         return null;
-    const row = Array.from({length: w}, (_, x) => alphaAt(x, h >> 1));
-    const col = Array.from({length: h}, (_, y) => alphaAt(w >> 1, y));
-    // The fill's own strength: the middle of the sorted middle half (text, lines and the sheen lie on it).
-    const fill = row.slice(w >> 2, w - (w >> 2)).sort((a, b) => a - b)[w >> 2 >> 1] ?? 0;
-    if (fill < 24 || fill > 240)
+    const rowAt = y => Array.from({length: w}, (_, x) => alphaAt(x, y));
+    const colAt = x => Array.from({length: h}, (_, y) => alphaAt(x, y));
+    const step = Math.max(1, Math.round(Math.min(w, h) / 120));
+    const count = new Map();
+    let seen = 0;
+    for (let y = h >> 2; y < h - (h >> 2); y += step) {
+        for (let x = w >> 2; x < w - (w >> 2); x += step) {
+            const a = alphaAt(x, y);
+            seen++;
+            if (a >= 24 && a <= 240)
+                count.set(a, (count.get(a) ?? 0) + 1);
+        }
+    }
+    let fill = 0, most = 0;
+    for (const [a, n] of count) {
+        if (n > most)
+            [fill, most] = [a, n];
+    }
+    // Not one strength over a fifth of the middle: no flat see-through fill (solid, or not drawn yet).
+    if (!fill || most < seen / 5)
         return null;
     const floor = fill * 0.88;
-    const [x0, x1] = spanOf(row, floor), [y0, y1] = spanOf(col, floor);
-    if (x1 - x0 < 8 || y1 - y0 < 8)
+    const mid = (a, b, c) => [a, b, c].sort((p, q) => p - q)[1];
+    const [rx0, rx1] = spanOf(rowAt(h >> 1), floor);
+    if (rx1 - rx0 < 8)
+        return null;
+    const cols = [0.25, 0.5, 0.75].map(f => spanOf(colAt(Math.round(rx0 + (rx1 - 1 - rx0) * f)), floor));
+    const y0 = mid(...cols.map(c => c[0])), y1 = mid(...cols.map(c => c[1]));
+    if (y1 - y0 < 8)
+        return null;
+    const rows = [0.25, 0.5, 0.75].map(f => spanOf(rowAt(Math.round(y0 + (y1 - 1 - y0) * f)), floor));
+    const x0 = mid(...rows.map(r => r[0])), x1 = mid(...rows.map(r => r[1]));
+    if (x1 - x0 < 8)
         return null;
     return {x: x0, y: y0, width: x1 - x0, height: y1 - y0};
 }

@@ -233,8 +233,10 @@ export function parse(text) {
     cfg.windows.othersSee = rw.othersSee !== false;
     const rm = rw.menus && typeof rw.menus === 'object' ? rw.menus : {};
     const menuBase = cfg.menus.look;
+    // While the glass is paused or in safe mode: a solid backdrop in the menus' own colour (windows.js allSolid).
     cfg.windows.menus = {enabled: rm.enabled === true, radius: num(rm.radius, 16, 0, 48),
-        look: cleanLook(rm.look && typeof rm.look === 'object' ? {...menuBase, ...rm.look} : menuBase, menuBase)};
+        look: cleanLook(rm.look && typeof rm.look === 'object' ? {...menuBase, ...rm.look} : menuBase, menuBase),
+        solidColor: typeof rm.solidColor === 'string' && HEX6.test(rm.solidColor) ? rm.solidColor.toLowerCase() : cfg.windows.solidColor};
     // Window and panel animations: unknown names fall back to the defaults, numbers are clamped.
     cfg.animations = cleanMotion(raw.animations);
     cfg.lock = cleanLock(raw.lock);

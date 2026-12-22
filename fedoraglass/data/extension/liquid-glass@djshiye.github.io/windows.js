@@ -826,8 +826,13 @@ class WindowGlass {
         const w = this.win, s = this.settings;
         if (gone(w))
             return 'out';
-        if (this.menu)
-            return s.enabled && s.menus?.enabled && !s.allSolid && !w.minimized && this._askedArea() ? null : 'out';
+        // A menu while the glass is paused or in safe mode: solid, as the windows are then. GTK paints
+        // it see-through for a lens, and GNOME's plain blur left its words at 3 to 1 over a white page.
+        if (this.menu) {
+            if (!s.enabled || !s.menus?.enabled || w.minimized || !this._askedArea())
+                return 'out';
+            return s.allSolid ? 'solid' : null;
+        }
         if (!s.enabled || w.fullscreen || !WINDOW_TYPES.has(w.get_window_type()))
             return 'out';
         if (underFullscreen(this.actor, w))
@@ -1158,12 +1163,14 @@ class WindowGlass {
         const scale = cssScale();
         // Its own size and corners change only when the window's do: a move only moves the
         // window's actor, which carries it along.
-        const key = `${at.x},${at.y},${at.width},${at.height},${radii},${scale},${this.settings.solidColor}`;
+        // A menu: its own colour (see _whyNot).
+        const color = (this.menu ? this.settings.menus?.solidColor : null) ?? this.settings.solidColor ?? '#242424';
+        const key = `${at.x},${at.y},${at.width},${at.height},${radii},${scale},${color}`;
         if (key !== this._solidKey) {
             this._solidKey = key;
             this._solid.set_position(at.x, at.y);
             this._solid.set_size(at.width, at.height);
-            this._solid.set_style(`background-color: ${this.settings.solidColor ?? '#242424'}; border-radius: ${radii.map(v => `${v}px`).join(' ')};`);
+            this._solid.set_style(`background-color: ${color}; border-radius: ${radii.map(v => `${v}px`).join(' ')};`);
         }
         this._solid.show();
         this._solidShape = {...at, r: r * scale};

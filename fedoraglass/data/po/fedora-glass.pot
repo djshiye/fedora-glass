@@ -78,7 +78,7 @@ msgid "Everything is set in the Fedora Glass app, with a live preview."
 msgstr ""
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/prefs.js:28
-#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:172
+#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:174
 msgid "Open Fedora Glass"
 msgstr ""
 
@@ -102,11 +102,11 @@ msgstr ""
 msgid "Click a look to apply it"
 msgstr ""
 
-#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:148
+#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:150
 msgid "Looks you save in Fedora Glass show up here."
 msgstr ""
 
-#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:594
+#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:596
 msgid "Open the looks menu"
 msgstr ""
 
@@ -119,7 +119,7 @@ msgid "Safe mode"
 msgstr ""
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:65
-#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:554
+#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:556
 msgid "Applying…"
 msgstr ""
 
@@ -3086,7 +3086,7 @@ msgstr ""
 msgid "Save the look as a file"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/LookTile.qml:362
+#: fedoraglass/gui/qml/FedoraGlass/LookTile.qml:344
 msgid "More for %1"
 msgstr ""
 
@@ -3847,7 +3847,7 @@ msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:78
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:101
-#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:156
+#: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:158
 msgid "Log out now…"
 msgstr ""
 
@@ -5958,23 +5958,23 @@ msgstr ""
 msgid "Some GTK 3 details need the adw-gtk3 theme (github.com/lassekongo83/adw-gtk3)"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:223
+#: fedoraglass/targets/gtk.py:226
 msgid "Older apps (GTK 3)"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:224
+#: fedoraglass/targets/gtk.py:227
 msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the light or dark style in use when you press Apply."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:226
+#: fedoraglass/targets/gtk.py:229
 msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:234
+#: fedoraglass/targets/gtk.py:237
 msgid "On your current GTK 3 theme"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:235
+#: fedoraglass/targets/gtk.py:238
 msgid "adw-gtk3 found in {folder}"
 msgstr ""
 
@@ -5982,24 +5982,24 @@ msgstr ""
 msgid "GNOME apps (GTK 4)"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:274
+#: fedoraglass/targets/gtk.py:277
 msgid "Flatpak apps"
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:275
+#: fedoraglass/targets/gtk.py:278
 msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
 msgstr ""
 
-#: fedoraglass/targets/gtk.py:276
-msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
-msgstr ""
-
 #: fedoraglass/targets/gtk.py:279
-msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
+msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
 msgstr ""
 
 #: fedoraglass/targets/gtk.py:28
 msgid "Glass windows, header bars, sidebars, menus and controls in Files, Settings and other GTK 4 apps. They follow GNOME's light and dark style."
+msgstr ""
+
+#: fedoraglass/targets/gtk.py:282
+msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 msgstr ""
 
 #: fedoraglass/targets/gtk.py:30
