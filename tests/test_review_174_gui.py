@@ -293,9 +293,11 @@ def test_card_says_what_to_do_when_location_is_off(qml):
     win = _qml_window(qml, 1280)
     try:
         b.setProperty("weatherFrost", True)
+        _goto(win, "glass", 400)
+        while getattr(b, "_weather_task", None) is not None:     # the real look: on a slow machine its answer came last
+            _spin(20)
         b._weather_state = "no-location"
         b.weatherChanged.emit()
-        _goto(win, "glass", 400)
         _spin(200)
         text = _find(win, "weatherStatusText").property("text")
         assert "Location Services" in text
