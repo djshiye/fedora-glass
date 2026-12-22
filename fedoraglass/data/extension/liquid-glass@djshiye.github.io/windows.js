@@ -11,7 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SwitcherPopup} from 'resource:///org/gnome/shell/ui/switcherPopup.js';
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 
-import {GlassPane, copying, enterPaint, hasRedrawArea, paintCount} from './glass.js';
+import {GlassPane, copying, enterPaint, hasRedrawArea, paintCount, wholePx} from './glass.js';
 import {screenEdges, windowWatch, wallpaper, Signals} from './common.js';
 import {ownWindowGlass} from './ownwindow.js';
 import {appSwitcherHidesPreviews} from './alttab.js';
@@ -38,6 +38,14 @@ const NO_TITLE = /^(plank|conky|steam)$/i;
 // How tall that band is, in logical px: the tallest title bar Fedora Glass sets (64) and
 // a browser's tab strip, with room to spare. Below the bar the app's own body covers it.
 const TITLE_BAND = 88;
+// Its edge line runs out over the lower half of that: the title bar has it in full.
+const RIM_END = 44;
+// Such an app may draw its own frame instead (an Electron app without a system title bar,
+// like Discord): its page fills the window, corners and all, so glass behind it never
+// showed, and the line along the glass's edge ran across the page's corners. A title bar
+// drawn from the GTK theme comes with the theme's shadow, at least this wide on both sides;
+// an app's own is thinner (Electron: 16 px), or it has none.
+const THEME_SHADOW = 24;
 // A window that moved or changed size this long ago counts as still moving (see _moved).
 const SETTLE_MS = 250;
 // Fedora Glass's own window. It gets glass like the other frameless apps below, and is told
@@ -475,6 +483,8 @@ class WindowGlass {
         this._coverRect = null;
         this.frame = null;         // its frame when last seen (see Windows._changed)
         this._titleOnly = false;   // glass behind its title bar only (see windowKind)
+        this._ownFrame = false;    // and that title bar is the app's own (see THEME_SHADOW)
+        this._page = '';           // where its page then lies, while it needs no glass (see _notePage)
         this._toldPid = 0;         // the app was told it has glass (see _tellApp)
         // An app on the user's list: a solid backdrop instead of glass (see _showSolid).
         this._solid = null;
@@ -517,13 +527,13 @@ class WindowGlass {
     /**
      * What this window covers fully, as rects on the stage: its glass is opaque, so all
      * of its frame but the rounded corners. Nothing while it is see-through, moving or
-     * shows no glass.
+     * shows no glass (unless its page covers it, see THEME_SHADOW).
      */
     solidRects() {
         const a = this.actor, w = this.win;
         // A solid backdrop is as opaque as glass.
         const solid = !!this._solidShape;
-        if ((!solid && (!this._shape || !this.shown || this.pane.opacity < 255)) || gone(w) || a.opacity < 255 ||
+        if ((!solid && !this._page && (!this._shape || !this.shown || this.pane.opacity < 255)) || gone(w) || a.opacity < 255 ||
             a.scale_x !== 1 || a.scale_y !== 1 || a.translation_x !== 0 || a.translation_y !== 0 ||
             ['opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'].some(t => a.get_transition(t)))
             return [];
@@ -541,8 +551,8 @@ class WindowGlass {
      * on every step).
      */
     covers() {
-        // A solid backdrop shows nothing of what is behind it, focused or not.
-        if (this._settle || (!this._solidShape && this.owner.seesWindows(this.win)))
+        // A solid backdrop or page shows nothing of what is behind it, focused or not.
+        if (this._settle || (!this._solidShape && !this._page && this.owner.seesWindows(this.win)))
             return [];
         return this.solidRects();
     }
@@ -764,7 +774,8 @@ class WindowGlass {
     /**
      * Why the window shows no glass now: null when it does; 'out' when its glass must
      * also leave its actor (see _attach); 'solid' for an app on the user's list, which
-     * gets a solid backdrop instead (see _showSolid); 'hidden' when nobody can see it, so
+     * gets a solid backdrop instead (see _showSolid); 'page' for an app whose own page
+     * would cover the glass (see THEME_SHADOW); 'hidden' when nobody can see it, so
      * the glass may stay where it is until it lets go of its pictures.
      */
     _whyNot() {
@@ -780,6 +791,8 @@ class WindowGlass {
         this._titleOnly = kind === 'title';
         if (kind === 'none')
             return 'out';
+        if (this._titleOnly && this._drawsFrame())
+            return 'page';
         // An app on the user's list, or every app while the glass is off (allSolid).
         if (kind === 'solid' || s.allSolid)
             return this._isOwnApp() ? 'out' : 'solid';
@@ -800,6 +813,20 @@ class WindowGlass {
 
     _isOwnApp() {
         return this.appIds().some(id => OWN_APP.test(id));
+    }
+
+    // Whether the app draws its own frame (see THEME_SHADOW). Maximized or tiled, no window
+    // has a shadow: it goes by what the window was before.
+    _drawsFrame() {
+        const w = this.win;
+        if (w.decorated)
+            return false;       // GNOME's frame around an X11 window: the theme's
+        const f = w.get_frame_rect();
+        if (!this._onWorkArea(f).snapped) {
+            const b = w.get_buffer_rect();
+            this._ownFrame = f.x - b.x < THEME_SHADOW || b.x + b.width - f.x - f.width < THEME_SHADOW;
+        }
+        return this._ownFrame;
     }
 
     // Tells the Fedora Glass app whether glass is behind its window (ownwindow.js). Only its
@@ -902,6 +929,13 @@ class WindowGlass {
         const why = this._whyNot();
         if (this._toldPid && this._glassOff())
             this._tellApp(false);
+        this._notePage(why === 'page');
+        if (why === 'page') {
+            this._hideSolid();
+            this._hide('out');
+            this._noteCover(true);
+            return;
+        }
         if (why === 'solid') {
             this._hide('out');
             this._showSolid();
@@ -923,6 +957,16 @@ class WindowGlass {
             this._tellApp(true);
         }
         this._noteCover(true);
+    }
+
+    // The page of an app that draws its own frame hides the windows below it as glass does,
+    // and like glass not while it moves (see covers).
+    _notePage(on) {
+        const f = on ? this.win.get_frame_rect() : null;
+        const at = f ? `${f.x},${f.y},${f.width},${f.height}` : '';
+        if (at && this._page && at !== this._page)
+            this._moved();
+        this._page = at;
     }
 
     /**
@@ -950,14 +994,7 @@ class WindowGlass {
         const w = this.win;
         const card = glassFrame(w.get_frame_rect(), clientCard(this.appIds()), isMaximized(w));
         let frame = card.rect;
-        // Maximized and tiled windows have square corners and no rim on the sides
-        // that meet the screen, the panel or the next tile; a floating window loses
-        // only the sides that sit exactly on the screen edge.
-        const wa = w.get_work_area_current_monitor();
-        const near = (a, b) => Math.abs(a - b) < 1.5;
-        const onWa = [near(frame.x, wa.x), near(frame.y, wa.y), near(frame.x + frame.width, wa.x + wa.width),
-            near(frame.y + frame.height, wa.y + wa.height)];
-        const snapped = isMaximized(w) || (onWa[1] && onWa[3]) || (onWa[0] && onWa[2]);
+        const {onWa, snapped} = this._onWorkArea(frame);
         // An app that paints its own body: glass behind its title bar only, its bottom
         // edge hidden under that body.
         if (this._titleOnly && frame.height > Math.ceil(TITLE_BAND * cssScale())) {
@@ -965,6 +1002,17 @@ class WindowGlass {
             onWa[3] = true;   // a cut edge, like one on the screen's: no rim, no lens there
         }
         return {frame, onWa, snapped, r: snapped ? 0 : card.radius ?? this.settings.radius};
+    }
+
+    // Maximized and tiled windows (snapped) have square corners and no rim on the sides
+    // that meet the screen, the panel or the next tile; a floating window loses only the
+    // sides that sit exactly on the screen edge.
+    _onWorkArea(frame) {
+        const wa = this.win.get_work_area_current_monitor();
+        const near = (a, b) => Math.abs(a - b) < 1.5;
+        const onWa = [near(frame.x, wa.x), near(frame.y, wa.y), near(frame.x + frame.width, wa.x + wa.width),
+            near(frame.y + frame.height, wa.y + wa.height)];
+        return {onWa, snapped: isMaximized(this.win) || (onWa[1] && onWa[3]) || (onWa[0] && onWa[2])};
     }
 
     /**
@@ -1066,9 +1114,14 @@ class WindowGlass {
         // The rim's strips, in the px of the whole rim (W + 2 rp by H + 2 rp): top and
         // bottom tall enough to hold the rounded corners, the sides a few px into the
         // window. Each reaches rp out past the edge, which the rim mirrors.
+        // They meet on a whole px of the screen (wholePx), once the window lies still: each
+        // step of a drag would change their size. A title band has no bottom strip.
         const t = Math.ceil(Math.max(r, 3)) + 2;
-        const parts = [[0, 0, W + 2 * rp, rp + t], [0, rp + H - t, W + 2 * rp, rp + t],
-            [0, rp + t, rp + 4, H - 2 * t], [rp + W - 4, rp + t, rp + 4, H - 2 * t]];
+        const mid = frame.x + W / 2, still = !this._settle;
+        const top = still ? wholePx(mid, frame.y + t) - frame.y : t;
+        const low = this._titleOnly ? 0 : still ? frame.y + H - wholePx(mid, frame.y + H - t, -1) : t;
+        const parts = [[0, 0, W + 2 * rp, rp + top], [0, rp + H - low, W + 2 * rp, rp + low],
+            [0, rp + top, rp + 4, H - top - low], [rp + W - 4, rp + top, rp + 4, H - top - low]];
         // With edge reflections off the rim draws nothing: skip it and its cost.
         const rimOn = (rims[0]._look?.highlight ?? 1) > 0;
         rims.forEach((g, i) => {
@@ -1084,6 +1137,7 @@ class WindowGlass {
             this._rimHolders[i].set_size(aw, ah);
             this._rimHolders[i]._box = [rx, ry, aw, ah];
             g.setPart(parts[i]);
+            g.setRimEnd(this._titleOnly ? RIM_END * cssScale() : 0);
             g.setSources(sources, moved);
             g.setEdges(edges);
             g.place(rp - ax, rp - ay, W, H, radii, frame.x, frame.y, null, true);
@@ -1106,9 +1160,12 @@ class WindowGlass {
             this._settle = 0;
             for (const p of this.pane ? [this.pane, ...this.rims] : [])
                 p.setKeep(true);
-            // Settled: it hides the windows below again (see covers).
-            if (!this._dead)
+            // Settled: it hides the windows below again (see covers), and the strips of its
+            // rim meet on whole px of the screen (see _place).
+            if (!this._dead) {
                 this._noteCover(false);
+                this.queue();
+            }
             return GLib.SOURCE_REMOVE;
         });
     }

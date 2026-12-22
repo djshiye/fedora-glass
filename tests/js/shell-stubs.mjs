@@ -152,7 +152,8 @@ const STUBS = {
     'glass': `export class GlassPane extends globalThis.fake.Actor {
         constructor(name) { super(); this.name = name; this.pad = 0; }
         setLook() { if (globalThis.fake.glassFails) throw new Error('forced test failure'); }
-        setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart() {}
+        setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
+        setRimEnd(px) { this.rimEnd = px; }
         setOnIce(fn) { this.onIce = fn; fn(false); } setShadeShed(v) { this._shadeShed = v; }
         setOnPad(fn) { this.onPad = fn; } shareIce(pane) { this.iceWith = pane; }
     }
@@ -175,6 +176,7 @@ const STUBS = {
     export function enterPaint() {}
     export function hasRedrawArea(ctx) { return Boolean(ctx.get_redraw_clip()); }
     export function paintCount() { return globalThis.fake.paints ?? 0; }
+    export function wholePx(x, y, dir = 1) { return globalThis.fake.wholePx?.(x, y, dir) ?? y; }
     // The real one tells of paints only while glass is drawn or someone holds them
     // (paint-leftovers.test.mjs); here every paint of the fake stage is told of.
     const told = new Map();

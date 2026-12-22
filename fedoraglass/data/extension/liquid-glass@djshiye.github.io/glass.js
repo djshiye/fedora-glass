@@ -128,6 +128,7 @@ uniform float edge_r;
 uniform float edge_b;
 uniform float shadow;
 uniform float rim;               // 0..1, the thin bright line along the very edge
+uniform float rim_end;           // px; else 0: over an app window, the line runs out this far from the bottom
 uniform float veil_r;            // the theme's veil painted over this glass (straight rgb, alpha);
 uniform float veil_g;            // the line is drawn so it still reads as bright through it
 uniform float veil_b;
@@ -505,6 +506,10 @@ void main() {
             c3 = (c3 * a * (1.0 - ln) + lc * ln) / max(a2, 1e-3);
             a = a2;
         }
+        // Glass behind a title bar only: the app's own body goes on below it, so its line
+        // runs out softly down the sides (it used to stop short in the middle of them).
+        if (rim_end > OFF)
+            a *= smoothstep(0.0, rim_end, h.y - c.y);
         cogl_color_out = vec4(c3 * a, a) * cov * cogl_color_in.a;
         return;
     }
@@ -1610,6 +1615,28 @@ function lensPipeline() {
 function plainPipeline() {
     plainTemplate ??= Cogl.Pipeline.new(coglContext());
     return plainTemplate;
+}
+
+/**
+ * The first whole px of the screen at y or a few px on (dir 1, or -1 for before it), all in
+ * the stage's px: at 125 % only every fourth of those lies between two px of the screen.
+ * Two pieces of glass that meet anywhere else each draw half of the px they share, a tick
+ * lighter or darker than the line it is part of. Where a scale has none, the nearest to one.
+ */
+export function wholePx(x, y, dir = 1) {
+    let s = null;
+    try {
+        s = screenList().find(q => x >= q.x && x < q.x + q.width && y >= q.y && y < q.y + q.height);
+    } catch {}   // never stop the glass from drawing
+    if (!s || !(s.scale > 0) || Number.isInteger(s.scale))
+        return y;
+    let best = y, least = Infinity;
+    for (let i = 0; i < 6 && least > 0.01; i++) {
+        const at = (y + dir * i - s.y) * s.scale, off = Math.abs(at - Math.round(at));
+        if (off < least - 0.001)
+            [best, least] = [y + dir * i, off];
+    }
+    return best;
 }
 
 /**
@@ -3226,6 +3253,14 @@ class FedoraGlassPane extends Clutter.Actor {
         const [l, t, r, b] = edges.map(e => (e ? 1 : 0));
         this._glass.setFloats({edge_l: l, edge_t: t, edge_r: r, edge_b: b});
         this._applyClip();
+    }
+
+    /** The rim over a title band runs out over this many px above its bottom (0: it doesn't). */
+    setRimEnd(px) {
+        if (px === this._rimEnd)
+            return;
+        this._rimEnd = px;
+        this._glass.setFloats({rim_end: px});
     }
 
     /**

@@ -55,7 +55,7 @@ globalThis.fake = {Actor, ui: new Actor(), made: {}, now: () => 0,
 globalThis.global = {stage, display: {get_n_monitors: () => 2, get_monitor_geometry: i => ({x: 2560 * i, y: 0, width: 2560, height: 1440})},
     compositor: {get_laters: () => ({add: () => 1, remove() {}})}};
 
-const {GlassPane} = await loadGlass({paint: true});
+const {GlassPane, wholePx} = await loadGlass({paint: true});
 
 const DIRTY = 1;
 const root = () => ({kids: [], add_child(c) { this.kids.push(c); }});
@@ -115,4 +115,30 @@ test('set once, not on every frame', () => {
         pane._glass.vfunc_paint_node(root(), ctx, 0);
     assert.equal(sets, 0);
     pane.destroy();
+});
+
+test('where two pieces of glass may meet: on a whole px of the screen, a few px on at most', () => {
+    const on = (y, s) => Math.abs(y * s - Math.round(y * s)) < 0.01;
+    const pane = new GlassPane('rim');      // while there is glass, new screens are told of
+    for (const [scale, steps] of [[1.25, 4], [1.5, 2], [1.75, 4], [4 / 3, 3], [5 / 3, 3], [1.3333333730697632, 3]]) {
+        screens(scale);
+        for (let y = 200; y < 240; y++) {
+            const a = wholePx(100, y), b = wholePx(100, y, -1);
+            assert.ok(on(a, scale) && a >= y && a < y + steps, `${scale}: ${y} -> ${a}`);
+            assert.ok(on(b, scale) && b <= y && b > y - steps, `${scale}: ${y} <- ${b}`);
+        }
+    }
+    for (const scale of [1, 2, 3]) {
+        screens(scale);
+        assert.equal(wholePx(100, 201), 201, 'every px is one');
+    }
+    // A scale with no whole px nearby: the nearest to one, never further than a few px.
+    screens(1.7475728);
+    const y = wholePx(100, 201);
+    assert.ok(y >= 201 && y < 207);
+    // Not on any screen (a window half off it): as it was.
+    screens(1.25);
+    assert.equal(wholePx(-50, 201), 201);
+    pane.destroy();
+    screens(1, 1);
 });

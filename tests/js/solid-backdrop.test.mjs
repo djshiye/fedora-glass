@@ -235,6 +235,7 @@ test('taking the app off the list gives it glass again, and putting it back make
 
 test('Steam and full screen get nothing in their actor; other built-in apps glass behind their title bar only', () => {
     const code = windowAt(0, 100, 100, 800, 600, 'Code');
+    code.meta_window.shadow = 46;       // its title bar comes from the GTK theme, and so does its shadow
     const gedit = windowAt(1, 200, 200, 800, 600);
     const steam = windowAt(2, 300, 300, 800, 600, 'steam');
     actors = [code, gedit, steam];
@@ -340,6 +341,7 @@ test('glass off (allSolid): every glass window solid, built-in title-bar apps so
     const gedit = windowAt(0, 100, 100, 800, 600, 'org.gnome.gedit');
     const term = windowAt(1, 200, 200, 600, 400, 'org.gnome.Ptyxis');
     const code = windowAt(2, 300, 300, 600, 400, 'Code');
+    code.meta_window.shadow = 46;
     const steam = windowAt(3, 400, 400, 600, 400, 'steam');
     const mpv = windowAt(4, 500, 500, 600, 400, 'mpv');
     actors = [gedit, term, code, steam, mpv];
