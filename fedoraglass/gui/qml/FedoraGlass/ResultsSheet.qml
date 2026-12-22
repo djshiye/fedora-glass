@@ -199,8 +199,8 @@ Sheet {
                             width: list.width
                             height: !visible ? 0 : isFold ? 40 : Math.max(40, txt.height + 18)
                             // It fades as it goes under the list's upper or lower end.
-                            opacity: Math.max(0, Math.min(1, (y + height - flick.contentY) / height,
-                                                          (flick.contentY + flick.height - y) / height)) || 0
+                            opacity: Math.pow(Math.max(0, Math.min(1, (y + height - flick.contentY) / height,
+                                                                   (flick.contentY + flick.height - y) / height)), 1.5) || 0
                             HairLine { visible: row.index > 0 }
 
                             // The folded "not installed here" row.

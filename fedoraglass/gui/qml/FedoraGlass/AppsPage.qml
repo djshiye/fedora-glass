@@ -137,10 +137,9 @@ Item {
                     Accessible.role: Accessible.Button
                     Accessible.name: page.missingOpen ? qsTr("Not installed here, %1, shown").arg(page.missing.length) : qsTr("Not installed here, %1, hidden").arg(page.missing.length)
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    background: Rectangle {
+                    background: SoftFill {
                         radius: Theme.rM
-                        color: head.hovered ? Theme.hover : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        fill: head.hovered ? Theme.hover : "transparent"
                         FocusRing { target: head; radius: Theme.rM + 2; gap: 0 }
                     }
                     contentItem: Item {

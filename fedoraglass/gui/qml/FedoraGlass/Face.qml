@@ -16,6 +16,10 @@ ShaderEffect {
     property color low: look.bottom
     property color light: look.light
     property color edge: buttons[face.startsWith("red_") ? "red_edge" : filled ? "on_edge" : "edge"]
+    property vector4d highInk: Theme.ink(high)      // what the shader takes, and what glides
+    property vector4d lowInk: Theme.ink(low)
+    property vector4d lightInk: Theme.ink(light)
+    property vector4d edgeInk: Theme.ink(edge)
     property real k: 1                      // px here per desktop px (the preview draws the desktop smaller)
     property vector2d reach: Qt.vector2d(buttons.light_at[0] * k, buttons.light_at[1] * k)
     property real soft: buttons.light_at[2] * k
@@ -24,10 +28,10 @@ ShaderEffect {
     property size size: Qt.size(width, height)
 
     property bool animated: true
-    Behavior on high { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
-    Behavior on low { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
-    Behavior on light { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
-    Behavior on edge { enabled: root.animated; ColorAnimation { duration: Theme.fast } }
+    Behavior on highInk { enabled: root.animated; PropertyAnimation { duration: Theme.fast } }
+    Behavior on lowInk { enabled: root.animated; PropertyAnimation { duration: Theme.fast } }
+    Behavior on lightInk { enabled: root.animated; PropertyAnimation { duration: Theme.fast } }
+    Behavior on edgeInk { enabled: root.animated; PropertyAnimation { duration: Theme.fast } }
 
     vertexShader: Qt.resolvedUrl("shaders/face.vert.qsb")
     fragmentShader: Qt.resolvedUrl("shaders/face.frag.qsb")

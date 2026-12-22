@@ -16,10 +16,10 @@ layout(std140, binding = 0) uniform buf {
     float radius;
     float hair;        // px, the width of the hairline
     float dpr;         // dots of the screen per px
-    vec4 high;         // the fill at the top and at the bottom (colours arrive premultiplied)
-    vec4 low;
-    vec4 light;
-    vec4 edge;
+    vec4 highInk;      // the fill at the top and at the bottom (all four colours are premultiplied)
+    vec4 lowInk;
+    vec4 lightInk;
+    vec4 edgeInk;
 };
 
 void main() {

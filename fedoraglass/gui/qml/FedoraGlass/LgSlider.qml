@@ -51,12 +51,11 @@ C.Slider {
             radius: 3
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.wellHi
-            Rectangle {
+            SoftFill {
                 width: control.handle.x + control.handle.width / 2
                 height: parent.height
                 radius: 3
-                color: control.dimmed ? Theme.alpha(Theme.accent, 0.45) : Theme.accent
-                Behavior on color { ColorAnimation { duration: Theme.fast } }
+                fill: control.dimmed ? Theme.alpha(Theme.accent, 0.45) : Theme.accent
             }
         }
         // The default's mark: a short tick under the track, out of the knob's way.

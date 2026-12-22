@@ -57,13 +57,12 @@ C.AbstractButton {
     TapHandler { acceptedButtons: Qt.RightButton; enabled: tile.hasMenu; onTapped: tile.menuRequested(menuBtn) }
     LgToolTip { shown: tile.tip.length > 0 && (tile.hovered || tile.visualFocus) && !tile.pressed && !menuBtn.hovered; text: tile.tip }
 
-    background: Rectangle {
+    background: SoftFill {
         radius: Theme.rM - 2
-        color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
+        fill: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
                : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.surface
         border.width: tile.selected ? 1.5 : 1
         border.color: tile.selected ? Theme.accentLine : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
         FocusRing { target: tile; radius: Theme.rM }
     }
     contentItem: Column {

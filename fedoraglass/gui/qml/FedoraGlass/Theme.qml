@@ -104,4 +104,9 @@ QtObject {
                   Frosted: qsTr("Frosted"), Solid: qsTr("Solid") })[name] ?? name
     }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    // A colour as the light it adds (premultiplied), which is what may glide from one colour to the
+    // next. Half-way from a faint black to a faint white as plain colours lies a dark grey: in the light
+    // style every tile went dark for a moment under the pointer. Used by SoftFill and Face.
+    function ink(c) { return Qt.vector4d(c.r * c.a, c.g * c.a, c.b * c.a, c.a) }
+    function inkColor(v) { return v.w > 0 ? Qt.rgba(v.x / v.w, v.y / v.w, v.z / v.w, v.w) : Qt.rgba(0, 0, 0, 0) }
 }

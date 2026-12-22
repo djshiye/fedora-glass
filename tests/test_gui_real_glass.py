@@ -142,6 +142,54 @@ def test_the_window_knows_its_real_scale():
     assert "property real dpr: 1" in main and re.search(r'target: Theme; property: "dpr"; value: win\.dpr', main)
 
 
+@pytest.mark.parametrize("start, end, under", [
+    ((1, 1, 1, 0.92), (0, 0, 0, 0.09), 0.985),          # light: a tile pointed at, then pressed
+    ((0, 0, 0, 0.06), (1, 1, 1, 0.92), 0.985),          # light: a Reset pill as the pointer comes
+    ((1, 1, 1, 0.12), (0.106, 0.415, 0.796, 1), 0.12),  # dark: a switch turned on
+    ((0, 0, 0, 0), (1, 1, 1, 0.5), 0.96),               # light: a window button pointed at
+])
+def test_a_fill_glides_straight_to_its_next_colour(qml, start, end, under):
+    """As plain colours the way from a faint black to a faint white leads through a dark grey: in the light
+    style tiles, pills and switches went dark for a moment under the pointer."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QColor
+    from PySide6.QtQml import QQmlComponent
+    comp = QQmlComponent(qml, QUrl.fromLocalFile(str(QML / "SoftFill.qml")))
+    fill = comp.createWithInitialProperties({"fill": QColor.fromRgbF(*start), "glide": 160})
+    assert fill is not None, comp.errorString()
+
+    def seen() -> list[float]:
+        c = fill.property("color")
+        return [v * c.alphaF() + under * (1 - c.alphaF()) for v in (c.redF(), c.greenF(), c.blueF())]
+
+    first = seen()
+    assert first == pytest.approx([v * start[3] + under * (1 - start[3]) for v in start[:3]], abs=0.01)
+    fill.setProperty("fill", QColor.fromRgbF(*end))
+    steps = [first]
+    while len(steps) < 100 and fill.property("color") != QColor.fromRgbF(*end):
+        _spin(8)
+        steps.append(seen())
+    last = seen()
+    assert last == pytest.approx([v * end[3] + under * (1 - end[3]) for v in end[:3]], abs=0.01)
+    for one in range(3):
+        way = [s[one] for s in steps]
+        up = last[one] >= first[one]
+        assert all((b >= a - 0.004) if up else (b <= a + 0.004) for a, b in zip(way, way[1:], strict=False)), way
+    assert any(0.1 < (s[0] - first[0]) / (last[0] - first[0]) < 0.9 for s in steps), "it glides, not jumps"
+
+
+def test_no_fill_of_the_app_glides_as_a_plain_colour():
+    for f in sorted(QML.rglob("*.qml")) + [QML.parent / "Main.qml"]:
+        text = f.read_text()
+        for m in re.finditer(r"Behavior on color\b", text):
+            depth, i = 0, m.start()
+            while depth < 1:        # the element it belongs to: the first brace still open before it
+                i -= 1
+                depth += {"{": 1, "}": -1}.get(text[i], 0)
+            element = re.search(r"([\w.]+)\s*$", text[:i]).group(1)
+            assert element == "Text", f"{f.name}: a {element} glides from colour to colour, use SoftFill"
+
+
 def test_the_app_draws_every_state_of_a_button_from_the_desktops_table(backend):
     look = backend.uiButtons
     for name in (on + s for on in ("", "on_", "red_") for s in STATES):
@@ -387,7 +435,7 @@ def test_a_long_results_list_ends_in_the_middle_of_a_row(qml, backend):
                 whole = [r for r in inside if r.y() + r.height() <= end]
                 assert len(whole) >= 4 and all(r.opacity() == 1 for r in whole)
                 cut = next(r for r in inside if r.y() < end < r.y() + r.height())
-                assert abs(cut.opacity() - 0.5) < 0.01
+                assert 0.3 < cut.opacity() < 0.4
             sheet.metaObject().invokeMethod(sheet, "close")
             _spin(300)
     finally:

@@ -414,11 +414,10 @@ SettingsPage {
                         y: 10; height: parent.height - 20
                         color: Theme.alpha(qt.ink, qt.lit ? 0.28 : 0.14)
                     }
-                    Rectangle {
+                    SoftFill {
                         anchors.centerIn: parent
                         width: 26; height: 26; radius: 13
-                        color: moreBtn.hovered || moreBtn.down ? Theme.alpha(qt.ink, moreBtn.down ? 0.24 : 0.16) : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        fill: moreBtn.hovered || moreBtn.down ? Theme.alpha(qt.ink, moreBtn.down ? 0.24 : 0.16) : "transparent"
                         FocusRing { target: moreBtn; radius: 13; gap: 1; border.color: qt.lit ? Theme.buttons.on_ring : Theme.ring }
                     }
                 }

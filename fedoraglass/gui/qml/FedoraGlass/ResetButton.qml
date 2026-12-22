@@ -36,12 +36,11 @@ C.AbstractButton {
             }
         }
     }
-    background: Rectangle {
+    background: SoftFill {
         radius: height / 2
-        color: control.down ? Theme.wellHi : control.hovered ? Theme.surfaceHi : Theme.well
+        fill: control.down ? Theme.wellHi : control.hovered ? Theme.surfaceHi : Theme.well
         border.width: 1
         border.color: Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
         FocusRing { target: control; radius: height / 2 }
     }
 }

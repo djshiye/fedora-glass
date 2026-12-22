@@ -70,12 +70,11 @@ C.Button {
             visible: !control._quiet
             face: control._face
         }
-        Rectangle {     // a quiet button shows its shape only under the pointer
+        SoftFill {     // a quiet button shows its shape only under the pointer
             anchors.fill: parent
             visible: control._quiet
             radius: Theme.rS
-            color: !control.enabled ? "transparent" : control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: !control.enabled ? "transparent" : control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent"
         }
         FocusRing { target: control; radius: Theme.rS + 3 }
     }

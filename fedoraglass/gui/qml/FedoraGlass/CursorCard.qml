@@ -38,13 +38,12 @@ Card {
                               : qsTr("%1. Not installed with this copy of Fedora Glass.").arg(tile.modelData.credit)
         }
 
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
-            color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
+            fill: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
                    : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.well
             border.width: tile.selected ? 2 : 1
             border.color: tile.selected ? Theme.accentLine : Theme.border
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
             FocusRing { target: tile; radius: Theme.rS }
         }
 

@@ -41,13 +41,12 @@ Item {
         Accessible.name: root.summary ? qsTr("%1: %2").arg(root.title).arg(root.summary) : root.title
         Accessible.role: Accessible.Button
         HoverHandler { cursorShape: Qt.PointingHandCursor }
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
             anchors.fill: parent
             anchors.topMargin: root.card ? 5 : 2
             anchors.bottomMargin: root.card ? 5 : 2
-            color: header.down ? Theme.pressed : header.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: header.down ? Theme.pressed : header.hovered ? Theme.hover : "transparent"
             FocusRing { target: header; radius: Theme.rS + 2; gap: 0 }
         }
         contentItem: Item {

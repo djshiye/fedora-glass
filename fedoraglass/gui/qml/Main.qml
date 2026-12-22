@@ -444,28 +444,29 @@ Window {
                             readonly property bool dots: look === "dots"
                             readonly property color dotColour: modelData.act === "close" ? "#ff5f57"
                                                              : modelData.act === "min" ? "#febc2e" : "#28c840"
-                            background: Rectangle {
+                            background: SoftFill {
                                 objectName: "windowButtonTile"
                                 radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs : height / 2
-                                color: wb.dots ? "transparent"
+                                fill: wb.dots ? "transparent"
                                      : wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
                                      : wb.down ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.32))
                                      : wb.hovered ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.5))
                                      : "transparent"
-                                Behavior on color { ColorAnimation { duration: wb.hovered ? 120 : 200; easing.type: Easing.OutQuad } }
+                                glide: wb.hovered ? 120 : 200
+                                curve: Easing.OutQuad
                                 FocusRing { target: wb; radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs + 3 : wb.height / 2 + 3 }
                             }
                             contentItem: Item {
                                 // Coloured dots: a 16 px dot, grey while the window isn't focused, its
                                 // glyph showing while the pointer is on it.
-                                Rectangle {
+                                SoftFill {
                                     objectName: "windowButtonDot"
                                     visible: wb.dots
                                     anchors.centerIn: parent
                                     width: 16; height: 16; radius: 8
-                                    color: win.active || wb.hovered ? wb.dotColour : Theme.alpha(Theme.text, 0.25)
+                                    fill: win.active || wb.hovered ? wb.dotColour : Theme.alpha(Theme.text, 0.25)
+                                    glide: 120
                                     scale: wb.down ? 0.94 : 1
-                                    Behavior on color { ColorAnimation { duration: 120 } }
                                     Icon {
                                         anchors.centerIn: parent
                                         name: wb.modelData.icon; size: 12; strokeWidth: 2

@@ -235,11 +235,10 @@ FocusScope {
                     Accessible.selected: selected
                     Accessible.onPressAction: { root.activated(modelData.value); popup.close() }
 
-                    Rectangle {
+                    SoftFill {
                         anchors.fill: parent
                         radius: Theme.rXs
-                        color: row.lit ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07)) : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        fill: row.lit ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07)) : "transparent"
                     }
                     CurveGlyph {
                         visible: root.glyphs

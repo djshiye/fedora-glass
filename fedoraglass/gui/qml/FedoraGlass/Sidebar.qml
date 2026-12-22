@@ -43,10 +43,9 @@ Item {
         Accessible.name: qsTr("Fedora Glass: home")
         onClicked: root.homeClicked()
         HoverHandler { cursorShape: Qt.PointingHandCursor }
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
-            color: brand.down ? Theme.pressed : brand.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: brand.down ? Theme.pressed : brand.hovered ? Theme.hover : "transparent"
             FocusRing { target: brand; radius: Theme.rS + 3 }
         }
         contentItem: Item {
@@ -101,16 +100,15 @@ Item {
         root.found(e.page, e.name)
     }
 
-    Rectangle {
+    SoftFill {
         id: searchBox
         x: 12; y: 70
         width: parent.width - 24
         height: 38
         radius: height / 2          // search fields are capsules, as in other apps
-        color: Theme.field
+        fill: Theme.field
         border.width: field.activeFocus ? 2 : 1
         border.color: field.activeFocus ? Theme.ring : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
         Icon {
             x: 11
             anchors.verticalCenter: parent.verticalCenter
@@ -176,10 +174,9 @@ Item {
         readonly property string fullTip: navLabel.truncated ? nav.modelData.label + (nav.modelData.tip ? "\n" + nav.modelData.tip : "")
                                                               : (nav.modelData.tip || "")
         LgToolTip { shown: nav.hovered && nav.fullTip.length > 0 && !nav.pressed; text: nav.fullTip }
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
-            color: nav.selected ? Theme.wellHi : nav.down ? Theme.pressed : nav.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: nav.selected ? Theme.wellHi : nav.down ? Theme.pressed : nav.hovered ? Theme.hover : "transparent"
             FocusRing { target: nav; radius: Theme.rS + 3 }
         }
         contentItem: Item {
