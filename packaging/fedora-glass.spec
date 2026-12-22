@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.7.20
+Version:        1.8.0
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,22 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Tue Dec 22 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.8.0-1
+- New: a calm login and lock screen. Your wallpaper softly blurred, a thin clock over the date, your picture half out of a card of real glass. Bold and GNOME's own clock are one click away in Lock and login
+- The login screen shows your picture again instead of a grey disc, and the card glides when Space opens the password field instead of stuttering
+- GNOME's menus, questions and messages on these screens look as on the desktop; Fedora 45's own wallpaper works on the glass login screen
+- New: buttons in three styles on the Glass page. Softer glass is new and the start value, Shiny is the look of before, Flat has no edge light
+- The settings app is real glass, like the windows around it
+- Names in Alt+Tab, in the list of an app's windows, in taskbar previews and in the overview can be read in the light style, on every wallpaper
+- Restart Files waits for a running copy instead of cutting it off, and brings Files back at the same folders
+- After Apply the app names the open apps that still show the old look, and notices apps installed later. A log out is only asked for when the glass itself has changed
+- The night look of Day and night reaches open apps
+- Dialogs no longer turn a window milky, and X11 apps with a title bar of their own get glass
+- Older apps such as Lutris, GIMP and gedit have solid dialogs and four round corners, and their links, calendars, bars and lists can be read, whichever theme lies below. Their warnings are amber and their errors red
+- An older app that always wants to be dark, like GIMP or Lutris, is dark on a light desktop too, instead of white words on light glass
+- The glass of a maximized or snapped window ends with the window, and has one tone up to the edge of the screen
+- Empty check boxes can be seen, and High Contrast gives buttons, cards and menu rows a full outline
+
 * Sat Dec 19 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.7.20-1
 - Packages for Elite 0.2: each app installs from its own signed repository, and takes over its files from the old Elite package
 
