@@ -75,7 +75,7 @@ _SURROGATE = re.compile("[\ud800-\udfff]")
 MESSAGE_MAX = 120
 
 DEFAULTS = {"accent": "#3584e4", "tint": "#1e1e2a", "tint_amount": 0.2, "frost": 0.35, "blur": 60,
-            "dim": 0.28, "card": True, "clock": "bold", "picture": "wallpaper", "fit": "zoom", "battery": True,
+            "dim": 0.28, "card": True, "clock": "thin", "picture": "wallpaper", "fit": "zoom", "battery": True,
             "message": ""}
 NUMBERS = {"tint_amount": (0.0, 1.0), "frost": (0.0, 1.0), "dim": (0.0, 0.65)}
 # fit: how "My wallpaper" is placed, by GNOME's own picture-options names (so a picture

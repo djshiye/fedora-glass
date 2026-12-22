@@ -186,7 +186,7 @@ class Settings:
     lock_dim: float = 0.28              # 0..0.65, how much darker the sheet is than the wallpaper
     lock_tint: float = 0.2              # 0..1, how much of the glass tint colours the sheet
     lock_card: bool = True              # a glass card behind the password prompt
-    lock_clock: str = "bold"            # gnome, bold or thin
+    lock_clock: str = "thin"            # gnome, bold or thin (a new default: OLD_DEFAULTS)
     lock_clock_position: str = "gnome"  # gnome (upper third), top or middle
     lock_slide: str = "spring"          # how the sheet leaves on unlock: gnome, smooth or spring
     lock_slide_ms: int = 450            # 250..1200
@@ -211,7 +211,7 @@ class Settings:
     login_dim: float = 0.28
     login_tint: float = 0.2
     login_card: bool = True
-    login_clock: str = "bold"           # gnome (GNOME's small clock only), bold or thin
+    login_clock: str = "thin"           # gnome (GNOME's small clock only), bold or thin
     login_picture: str = "wallpaper"    # wallpaper (a copy of yours), system or glow
     login_battery: bool = True
     login_message: str = ""
@@ -832,7 +832,35 @@ def damage_notice(path: Path | None = None) -> str | None:
              "defaults. The damaged file is kept as {path}.").format(path=damaged)
 
 
+# ---- defaults that changed ---------------------------------------------------------
+# A file holds every setting, so it can't say which ones the user picked and which were only
+# the default when it was written. When a default changes, the old one goes in here, and a
+# file from before reads it as no choice: the setting takes its default of today. Anything
+# else in the file is a choice and stays. A file says which defaults it was written with
+# ("defaults", next to the settings), so picking the old value again is a choice from then on.
+DEFAULTS_NOW = 2
+OLD_DEFAULTS: dict[int, dict] = {
+    # The lock and login screens have their own look since 1.8.0: a thin clock over the date.
+    2: {"lock_clock": "bold", "login_clock": "bold"},
+}
+
+
+def without_old_defaults(raw: dict, written_with: object) -> dict:
+    """`raw` (settings by name, from a file) without what was only a default of its time."""
+    since = written_with if isinstance(written_with, int) and not isinstance(written_with, bool) else 1
+    old = {k: v for n, changed in OLD_DEFAULTS.items() if n > since for k, v in changed.items()}
+    return {k: v for k, v in raw.items() if k not in old or v != old[k]}
+
+
+def _defaults_mark(before: dict) -> int:
+    """What a file is marked with as it is written: today's defaults, or a newer version's
+    when the file it replaces had those (its own settings are written back too)."""
+    was = before.get("defaults")
+    return max(DEFAULTS_NOW, was) if isinstance(was, int) and not isinstance(was, bool) else DEFAULTS_NOW
+
+
 def _from_dict(raw: dict) -> Settings:
+    raw = without_old_defaults(raw, raw.get("defaults"))
     known = {f.name for f in fields(Settings)}
     data = {k: v for k, v in raw.items() if k in known}
     try:
@@ -950,7 +978,7 @@ def save(s: Settings, path: Path | None = None, *, backup: bool = True, applied_
             old = _parse(before)
         except (OSError, ValueError):
             before, old = None, {}
-        out = _keep_newer(asdict(s.normalized()), old)
+        out = {**_keep_newer(asdict(s.normalized()), old), "defaults": _defaults_mark(old)}
         if before is not None and backup:
             # The file as it was, good, kept for the day settings.json itself is found damaged.
             _write(_sibling(path, ".bak"), before)
@@ -1046,7 +1074,7 @@ def save_previous(s: Settings, applied_at: float, forward: bool = False, path: P
     out = previous_path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     data = {"version": 1, "applied_at": float(applied_at) if math.isfinite(applied_at) else 0.0,
-            "forward": bool(forward), "settings": asdict(s.normalized())}
+            "forward": bool(forward), "settings": {**asdict(s.normalized()), "defaults": DEFAULTS_NOW}}
     _write(out, json.dumps(data, indent=2).encode("utf-8") + b"\n")
     return out
 

@@ -1,9 +1,12 @@
 // The login screen's look as data: the values in look.json checked again, the glass
 // values for the panes, and the stylesheet text.
 //
-// Pure functions and no imports, so they run (and are tested) anywhere. Only checked
-// values reach the stylesheet: colours as #rrggbb and plain numbers. The message is
-// never part of it; it is set as a label's text.
+// Pure functions, and no import but the look shared with the lock screen (locklook.js,
+// pure too), so they run (and are tested) anywhere. Only checked values reach the
+// stylesheet: colours as #rrggbb and plain numbers. The message is never part of it; it is
+// set as a label's text.
+
+import {CARD_PAD, PROMPT_WIDTH, menuRules, promptRules, promptSize, promptTop} from './locklook.js';
 
 export const LOOK_VERSION = 1;
 export const MESSAGE_MAX = 120;
@@ -132,43 +135,27 @@ export function glowStyles(look) {
 // Every login screen element we style, under .login-dialog (the panel has its own).
 const ROW = '.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item';
 const LINK = '.login-dialog .login-dialog-not-listed-button';
-const WAYS = '.login-dialog .login-dialog-auth-list-item';
-const BACK = '.login-dialog .login-dialog-button.cancel-button';
+// The only user, shown as the password view shows them (login.js, _dressOnlyUser).
+const ONLY = '.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item.fedora-glass-only';
 // A user with a picture. GNOME sets it as the background of the same disc, and St draws
 // either a gradient or a picture, never both: with our gradient on it the picture was gone.
 const AVATAR = '.login-dialog .user-widget .user-icon.user-avatar';
-const BUTTONS = ['a11y-button', 'switch-user-button', 'login-dialog-auth-menu-button',
-    'login-dialog-session-list-button'].map(c => `.login-dialog .login-dialog-button.${c}`);
-const sel = (list, state = '') => list.map(s => s + state).join(',\n');
 
 // ---- where the password prompt stands ----
-// The card belongs in the middle of the screen, as on the lock screen. GNOME puts its
-// prompt higher: on GNOME 51.0 its top is fixed FIXED_TOP stage px above the middle, on
-// GNOME 50 it is centred with the room it keeps under the field for messages, on GNOME
-// 51.1 its theme makes it a fixed height that is centred, OFFSET stage px lower, and on
-// GNOME 51.2 the bottom of its header (the avatar and the name) stands at the middle.
-// A margin above it (a style, nothing is moved by hand) sets it right in all four.
+// It belongs a little under the middle of the screen (promptTop in locklook.js), as on the
+// lock screen. GNOME puts its prompt higher: on GNOME 51.0 its top is fixed FIXED_TOP stage
+// px above the middle, on GNOME 50 it is centred with the room it keeps under the field for
+// messages, on GNOME 51.1 its theme makes it a fixed height that is centred, OFFSET stage px
+// lower, and on GNOME 51.2 the bottom of its header (the avatar and the name) stands at the
+// middle. A margin above it (a style, nothing is moved by hand) sets it right in all four.
+export const MARGIN_MAX = 2000;
 export const FIXED_TOP = 275;
 export const OFFSET = 50;
-// What the prompt shows, from the avatar's top to the field's bottom, in px: the avatar
-// (128) and the gap under it (16) as set below, and the name and the field's row, which
-// grow with the font (px at the usual 11pt font, times the text scaling factor). Under
-// the field GNOME keeps room for its messages (the same way). GNOME 51.1 and 51.2 keep
-// 9 px more above the field (their input well's margin).
-const PROMPT_FIXED = {fixedTop: 144, centred: 144, offset: 153, aligned: 153};
-const PROMPT_TEXT = {fixedTop: 96, centred: 92, offset: 96, aligned: 96};
-const PROMPT_ROOM = {fixedTop: 74, centred: 67, offset: 74, aligned: 74};
-// GNOME 51.2's header, from the avatar's top to the bottom of its user well: the avatar and
-// the gap under it, and the name with the room under it (44 px at the usual font, times the
-// text scaling factor). Real GNOME 51.2 login screens put what the prompt shows 212 px less
-// than the margin under the middle (211 where GNOME's rounding goes the other way): 188.
-const HEADER_FIXED = 144;
-const HEADER_TEXT = 44;
 // The room GNOME 51.0's own theme keeps above its prompt, in px (GNOME 50, 51.1 and 51.2: none).
 const OWN_MARGIN = 80;
 
 /**
- * The margin above GNOME's prompt that brings what it shows to the middle of its screen:
+ * The margin above GNOME's prompt that brings what it shows to its place (promptTop):
  * {margin (px as in a stylesheet), content (how tall that is, the same px), top (where it
  * then begins, stage px from the screen's top)}.
  *
@@ -178,8 +165,7 @@ const OWN_MARGIN = 80;
  * then centres OFFSET stage px lower (GNOME 51.1); 0 for none (GNOME 50). scale: the theme's
  * scale factor. textScale: the text scaling factor. screen: the screen's height in stage px.
  * above: stage px to keep free above it (the big clock on a short screen): then it
- * stands lower than the middle, as long as GNOME's messages under the field still fit
- * on the screen.
+ * stands lower, as long as GNOME's messages under the field still fit on the screen.
  *
  * content: how tall what the prompt shows really is (px), as measured on the screen
  * (login.js), instead of the usual: a theme nobody knows sizes it otherwise.
@@ -196,12 +182,11 @@ export function promptPlace({fixedTop = true, aligned = false, height = 0, scale
     above = unit(above, 0, 20000);
     height = unit(height, 0, 20000);
     const way = fixedTop ? 'fixedTop' : aligned ? 'aligned' : height > 0 ? 'offset' : 'centred';
-    const content = Math.round(seen === null ? PROMPT_FIXED[way] + PROMPT_TEXT[way] * textScale : unit(seen, 1, 20000));
-    // GNOME 51.1: the prompt is as tall as its theme says, or as tall as what is in it.
-    // Under the field, GNOME's room for messages (on GNOME 51.1 the rest of the box is empty).
-    const room = PROMPT_ROOM[way] * textScale;
+    const {header, room, foot, content: usual} = promptSize(textScale);
+    const content = Math.round(seen === null ? usual : unit(seen, 1, 20000));
+    // GNOME 51.1: the prompt is as tall as its theme says, or as tall as what is in it (and
+    // GNOME's room for a message under the field; the rest of the box is empty).
     const box = Math.max(height, content + room);
-    const header = HEADER_FIXED + HEADER_TEXT * textScale;
     const middle = screen / 2;
     // Where what the prompt shows begins with a margin of m px above it (stage px), as
     // GNOME lays it out. GNOME 51.0: its fixed top and the margin. GNOME 50: the prompt
@@ -231,10 +216,8 @@ export function promptPlace({fixedTop = true, aligned = false, height = 0, scale
     }[way];
     if (own)
         return {margin: null, content, top: Math.round(fixedTop ? middle - FIXED_TOP + OWN_MARGIN * scale : at(0))};
-    let top = middle - content * scale / 2;
-    if (above > top && above + (content + room + 16) * scale <= screen)
-        top = above;
-    const margin = Math.round(unit(marginFor(top), 0, 600));
+    const top = promptTop({screen, content: content * scale, foot: foot * scale, above});
+    const margin = Math.round(unit(marginFor(top), 0, MARGIN_MAX));
     return {margin, content, top: Math.round(at(margin))};
 }
 
@@ -262,13 +245,11 @@ export function listMargin({scale = 1, middle, height, top, bottom} = {}) {
  * The stylesheet for the login screen, from checked values. The user list and the
  * password prompt each sit on one card of real glass (drawn under them by login.js), so
  * what is on the card is quiet: a user is a plain row that lights up softly under the
- * pointer and when chosen, "Not listed?" is a line of text under the rows, and the back
- * button is a faint disc. The password field is the lock screen's pill, and the avatar,
- * the other buttons and a list of ways to log in are small panes of glass: a little
- * white that is lighter at the top, a bright rim and a soft shadow. Without the card
- * (look.card off) each user is such a pane too. The glass is always dark (its ceiling
- * keeps white text at 5.8:1 or more), so every text is set white, in dark and in light
- * style alike: the light style's dark text would not read on it.
+ * pointer and when chosen, and "Not listed?" is a line of text under the rows. The password
+ * field, the buttons and GNOME's menus in the corners are the lock screen's (locklook.js).
+ * Without the card (look.card off) each user is a small pane of glass of its own. The glass
+ * is always dark (its ceiling keeps white text at 5.8:1 or more), so every text is set white,
+ * in dark and in light style alike: the light style's dark text would not read on it.
  *
  * margin: px above GNOME's prompt (promptPlace), or null to leave it where GNOME puts it.
  * list: px above GNOME's list of users (listMargin), 0 to leave it in the middle.
@@ -276,19 +257,10 @@ export function listMargin({scale = 1, middle, height, top, bottom} = {}) {
 export function stylesheet(look, {margin = null, list = 0} = {}) {
     const accent = hex(look.accent);
     const frost = unit(look.frost);
-    const pane = 0.07 + 0.07 * frost;         // white in each pane: clear glass to frost
-    const hover = pane + 0.05;
-    const lit = pane + 0.08;                  // the top of a pane, where the light falls
-    const edge = 0.20 + 0.10 * frost;         // a bright rim, as on the desktop's glass
-    const shine = Math.min(0.30, edge + 0.10);  // the rim's top edge catches the most light
-    const glass = `  background-color: ${white(pane)};
-  background-gradient-direction: vertical;
-  background-gradient-start: ${white(lit)};
-  background-gradient-end: ${white(pane)};
-  border: 1px solid ${white(edge)};
-  border-top-color: ${white(shine)};`;
-    const raised = `  background-gradient-start: ${white(lit + 0.05)};
-  background-gradient-end: ${white(hover)};`;
+    const pane = 0.10 + 0.07 * frost;         // white in a pane of its own: clear glass to frost
+    const edge = 0.24 + 0.08 * frost;         // a bright rim, as on the desktop's glass
+    // Without the card. Plain colours: St gives a box with a gradient a hard slab for a shadow.
+    const shade = '0 6px 24px rgba(0, 0, 0, 0.26)';
     // A row on the card: nothing until it is pointed at or chosen. Pointed at, it gets a
     // little light; the row that has the keyboard is lit more and has a clear white rim,
     // so the two are never mistaken for each other. GNOME's accent ring around it is
@@ -297,7 +269,7 @@ export function stylesheet(look, {margin = null, list = 0} = {}) {
   background-color: transparent;
   background-gradient-direction: none;
   border: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: none;
   color: #ffffff; }
 ${ROW}:hover {
@@ -305,8 +277,7 @@ ${ROW}:hover {
 ${ROW}:selected,
 ${ROW}:focus {
   background-color: ${white(0.12)};
-  border-color: ${white(0.38)};
-  border-top-color: ${white(0.58)};
+  border-color: ${white(0.46)};
   box-shadow: none !important; }
 ${ROW}:selected:hover,
 ${ROW}:focus:hover {
@@ -315,48 +286,72 @@ ${ROW}:active,
 ${ROW}:active:hover,
 ${ROW}:active:focus {
   background-color: ${white(0.21)}; }` : `${ROW} {
-${glass}
+  background-color: ${white(pane)};
+  background-gradient-direction: none;
+  border: 1px solid ${white(edge)};
   color: #ffffff;
   border-radius: 18px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
+  box-shadow: ${shade}; }
 ${ROW}:hover {
-${raised} }
+  background-color: ${white(pane + 0.05)}; }
 ${ROW}:selected,
 ${ROW}:focus {
-${raised}
-  border-color: ${white(0.46)};
-  border-top-color: ${white(0.62)};
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important; }`;
+  background-color: ${white(pane + 0.05)};
+  border-color: ${white(0.54)};
+  box-shadow: ${shade} !important; }
+${ROW}:active,
+${ROW}:active:hover,
+${ROW}:active:focus {
+  background-color: ${white(pane + 0.11)}; }`;
     // GNOME 50 gives the box inside its prompt the prompt's own style class: the room is
     // for the prompt only.
     const place = margin === null ? ['', ''] : [`
-  margin-top: ${Math.round(unit(margin, 0, 600))}px;`, `
+  margin-top: ${Math.round(unit(margin, 0, MARGIN_MAX))}px;`, `
 .login-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout {
   margin-top: 0px; }`];
+    // The only user: no row around them, only the picture's edge is lit under the pointer.
+    // The big picture's shadow on the card is one of our own (login.js, _placeShade). Two rules
+    // for it: St gives a rule that names the same thing twice the weight of the last name.
+    const bare = `  background-color: transparent;
+  background-gradient-direction: none;
+  border-color: transparent;
+  box-shadow: none !important;`;
+    const only = look.card ? `${['', ':hover', ':selected', ':focus', ':selected:hover', ':focus:hover', ':active', ':active:hover',
+        ':active:focus'].map(x => ONLY + x).join(',\n')} {
+  padding: 0;
+  border-width: 0;
+${bare} }
+${ONLY}:hover .user-widget .user-icon {
+  border-color: #ffffff; }
+${ONLY} .user-widget .user-icon {
+  box-shadow: none; }
+.login-dialog .user-widget.vertical .user-icon {
+  box-shadow: none; }` : '';
     const listPlace = Math.round(unit(list, 0, 4000));
     return `/* Fedora Glass login screen (made by the add-on from look.json). */
 .login-dialog {
   background-color: transparent;
   background-gradient-direction: none;
   color: #ffffff; }
+${promptRules('.login-dialog', accent)}
 .login-dialog .login-dialog-prompt-layout {
-  width: 25em;
-  min-width: 25em;
   padding: 0;${place[0]}
   background-color: transparent;
   border-width: 0;
   box-shadow: none; }${place[1]}
 .login-dialog .login-dialog-user-selection-box {
   padding-top: 4em;
-  padding-bottom: 4em;${listPlace ? `
+  padding-bottom: 4em; }
+.login-dialog .login-dialog-user-list-view {
+  width: ${PROMPT_WIDTH}em;${listPlace ? `
   margin-top: ${listPlace}px;` : ''} }
 .login-dialog .login-dialog-user-list-view .login-dialog-user-list {
-  margin: 0;
+  margin: 0 ${look.card ? CARD_PAD : 0}px;
   spacing: ${look.card ? 4 : 12}px; }
 ${rows}
 ${LINK} {
-  width: 25em;
-  margin: 6px 0px 0px 0px;
+  width: ${PROMPT_WIDTH - 2.2}em;
+  margin: 4px 1.1em 0px 1.1em;
   padding: 0;
   background-color: transparent;
   border-width: 0;
@@ -380,102 +375,33 @@ ${LINK}:active:focus {
 ${LINK}:focus .login-dialog-not-listed-label,
 ${LINK}:hover .login-dialog-not-listed-label {
   color: #ffffff; }
-${WAYS} {
-${glass}
-  color: #ffffff;
-  border-radius: 18px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
-${WAYS}:hover {
-${raised} }
-${WAYS}:focus {
-${raised}
-  border-color: ${accent}; }
-.login-dialog .login-dialog-prompt-entry {
-${glass}
-  border-radius: 999px;
-  padding: 9px 14px;
-  min-width: 14em;
-  color: #ffffff;
-  caret-color: #ffffff;
-  selection-background-color: ${accent};
-  selected-color: #ffffff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30); }
-.login-dialog .login-dialog-prompt-entry:hover {
-${raised} }
-.login-dialog .login-dialog-prompt-entry:focus {
-${raised}
-  border-color: ${accent};
-  box-shadow: inset 0 0 0 2px ${rgba(accent, 0.85)} !important; }
-.login-dialog .login-dialog-prompt-entry StLabel.hint-text {
-  color: ${white(0.70)}; }
-.login-dialog .login-dialog-prompt-entry StIcon,
-.login-dialog .login-dialog-button.next-button StIcon {
-  color: #ffffff; }
-${BACK} {
-  background-color: ${white(0.06)};
-  background-gradient-direction: none;
-  border: 1px solid transparent;
-  color: ${white(0.82)}; }
-${BACK}:hover,
-${BACK}:focus:hover {
-  background-color: ${white(0.15)};
-  color: #ffffff; }
-${BACK}:focus {
-  background-color: ${white(0.10)};
-  border-color: ${accent};
-  color: #ffffff; }
-${BACK}:active,
-${BACK}:active:hover,
-${BACK}:active:focus {
-  background-color: ${white(0.22)}; }
-${sel(BUTTONS)} {
-${glass}
-  color: #ffffff; }
-${sel(BUTTONS, ':hover')} {
-${raised} }
-${sel(BUTTONS, ':focus')} {
-  border-color: ${accent}; }
 .login-dialog .user-widget .user-icon {
   background-color: ${white(pane)};
   background-gradient-direction: vertical;
-  background-gradient-start: ${white(lit + 0.09)};
-  background-gradient-end: ${white(pane - 0.03)};
-  border: 1px solid ${white(edge)};
-  border-top-color: ${white(Math.min(0.5, shine + 0.14))};
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32); }
+  background-gradient-start: ${mix(accent, '#ffffff', 0.18)};
+  background-gradient-end: ${mix(accent, '#000000', 0.32)};
+  border: 1px solid ${white(0.42)}; }
 ${AVATAR} {
   background-color: transparent;
   background-gradient-direction: none; }
+${only}
 .login-dialog .login-dialog-user-list-item .user-widget .user-icon {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22); }
 .login-dialog .user-widget .user-icon StIcon {
   color: #ffffff; }
-.login-dialog .user-widget.vertical .user-icon {
-  icon-size: 128px; }
-.login-dialog .user-widget.vertical .user-icon StIcon {
-  padding: 24px; }
-.login-dialog .user-widget.vertical {
-  spacing: 16px; }
+.login-dialog .login-dialog-user-list-item .user-widget-label {
+  font-weight: 500; }
 .login-dialog .user-widget-label,
 .login-dialog .login-dialog-user-list-item .user-widget-label,
 .login-dialog .login-dialog-banner,
-.login-dialog .login-dialog-auth-list-label,
-.login-dialog .login-dialog-auth-list-title {
+.login-dialog .login-dialog-auth-list-label {
   color: #ffffff; }
-.login-dialog .user-widget.vertical .user-widget-label {
-  margin-bottom: 0.4em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
-.login-dialog .login-dialog-message,
-.login-dialog .login-dialog-message-hint {
-  color: ${white(0.88)}; }
-.login-dialog .login-dialog-message-warning,
-.login-dialog .caps-lock-warning-label {
-  color: #f8e45c; }
 #panel.login-screen {
   background-color: transparent; }
 #panel.login-screen .panel-button,
 #panel.login-screen .panel-button .system-status-icon,
 #panel.login-screen .panel-button .clock {
   color: #ffffff; }
+${menuRules(accent)}
 `;
 }

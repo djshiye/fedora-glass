@@ -223,8 +223,12 @@ def holds(values: dict, s: Settings | dict) -> bool:
     return all(_close(d[k], v) for k, v in values.items())
 
 
+def _file_data(name: str, values: dict) -> dict:
+    return {"format": FORMAT, "version": VERSION, "defaults": settings_mod.DEFAULTS_NOW, "name": name, "settings": values}
+
+
 def look_data(name: str, s: Settings) -> dict:
-    return {"format": FORMAT, "version": VERSION, "name": clean_name(name), "settings": pick(s)}
+    return _file_data(clean_name(name), pick(s))
 
 
 def parse(raw: bytes) -> tuple[str, dict]:
@@ -247,8 +251,9 @@ def parse(raw: bytes) -> tuple[str, dict]:
     values = data.get("settings")
     if not isinstance(values, dict):
         raise LookError(_("This look file holds no settings."))
-    # Only known keys; a newer version's extra settings are left out.
-    values = {k: values[k] for k in LOOK_KEYS if k in values}
+    # Only known keys; a newer version's extra settings are left out. A look saved while the
+    # clock was bold by default says nothing about the clock.
+    values = settings_mod.without_old_defaults({k: values[k] for k in LOOK_KEYS if k in values}, data.get("defaults"))
     if not values:
         raise LookError(_("This look file holds none of the settings this version knows."))
     name = clean_name(data.get("name")) or _("Imported look")
@@ -326,8 +331,7 @@ class Library:
     def _write(self, look_id: str, name: str, values: dict) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
         os.chmod(self.folder, 0o700)
-        data = {"format": FORMAT, "version": VERSION, "name": name, "settings": values}
-        settings_mod._write(self.folder / f"{look_id}.json", json.dumps(data, indent=2).encode("utf-8") + b"\n")
+        settings_mod._write(self.folder / f"{look_id}.json", json.dumps(_file_data(name, values), indent=2).encode("utf-8") + b"\n")
 
     def named(self, name: str) -> str:
         """The id of the saved look with this name (as it would be saved, any case), or ""."""
@@ -400,8 +404,7 @@ class Library:
         look = self.get(look_id)
         if look is None:
             raise LookError(_("That look isn't there any more."))
-        data = {"format": FORMAT, "version": VERSION, "name": look["name"], "settings": look["settings"]}
         try:
-            _write_shared(dest, json.dumps(data, indent=2).encode("utf-8") + b"\n")
+            _write_shared(dest, json.dumps(_file_data(look["name"], look["settings"]), indent=2).encode("utf-8") + b"\n")
         except OSError as e:
             raise LookError(_("The look couldn't be saved there ({reason}).").format(reason=e.strerror or e)) from None

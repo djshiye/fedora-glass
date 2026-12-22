@@ -22,7 +22,7 @@ from ..settings import Settings, clean_message
 # The values the helper takes, with the contract's defaults (login-contract.md).
 DEFAULTS: dict[str, Any] = {
     "accent": "#3584e4", "tint": "#1e1e2a", "tint_amount": 0.2, "frost": 0.35, "blur": 60, "dim": 0.28,
-    "card": True, "clock": "bold", "picture": "wallpaper", "fit": "zoom", "battery": True, "message": "",
+    "card": True, "clock": "thin", "picture": "wallpaper", "fit": "zoom", "battery": True, "message": "",
 }
 CLOCKS = ("gnome", "bold", "thin")
 PICTURES = ("wallpaper", "system", "glow")

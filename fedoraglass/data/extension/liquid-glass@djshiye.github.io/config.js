@@ -27,7 +27,7 @@ export const DEFAULTS = Object.freeze({
     // The glass lock screen: frost, darkening and tint of the sheet, the password card,
     // GNOME's clock look and place, and how the sheet slides away on unlock.
     lock: {enabled: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,
-        clockStyle: 'bold', clockPosition: 'gnome', slide: 'spring', slideMs: 450, bounce: 0.2,
+        clockStyle: 'thin', clockPosition: 'gnome', slide: 'spring', slideMs: 450, bounce: 0.2,
         // Widgets on the lock screen (lockwidgets.js). Only the battery is on by default:
         // it tells a passer-by nothing about the owner.
         widgets: {battery: true, weather: false, weatherPlace: false, greeting: false, message: '',

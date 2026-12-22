@@ -1,6 +1,8 @@
 // Glass on the lock screen: the screen is one sheet of frosted glass over the
 // wallpaper, the password sits on a glass card, and on unlock the sheet slides
-// up into the desktop.
+// up into the desktop. The password view is the login screen's: the same clock, the
+// same picture on the edge of the same card, in the same places (locklook.js and
+// promptcard.js, which the login screen add-on has copies of).
 //
 // What may show through: the wallpaper only. Every pane here copies our own
 // copy of the wallpaper (Wallpaper, in the Shell's UI group); nothing from the
@@ -20,16 +22,18 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {GlassPane} from './glass.js';
-import {CARD_LOOKS, Signals, cardStep, clockMiddle, notificationsTop} from './common.js';
-import {CARD_PAD, CLOCK_STYLES, cardLook, sheetLook} from './locklook.js';
+import {CARD_LOOKS, NOTES_GAP, Signals, cardStep, clockMiddle, notificationsTop} from './common.js';
+import {CLOCK_BOX, CLOCK_GAP, aside, cardLook, clockStyle, clockTop, lockWay, promptSize, promptTop, sheetLook} from './locklook.js';
+import {CardMove, cardAround, frameOf, freeBack, placeBack, portraitOf, promptContent, still, watchPrompt} from './promptcard.js';
 import {Wallpaper} from './wallpaper.js';
 
-// Focus ring and caret for the password field, loaded only while locked.
+// The look of GNOME's password prompt, loaded only while its lock screen is there.
 const STYLESHEET = Gio.File.new_for_uri(import.meta.url).get_parent().get_child('lock.css');
 
 const SLIDE_MAX_MS = 1500;      // the longest slide the settings allow
 const STALL_MS = 100;           // a frame later than this means the desktop was busy waking up
 const HOLD_MAX_MS = 1200;       // never hold the slide back longer than this in all
+const PANEL_GAP = 16;           // px between GNOME's panel and the highest place of the clock
 /** The one of `actors` (children of `parent`) that is drawn on top of the others. */
 export function topmost(parent, actors) {
     const kids = parent.get_children();
@@ -66,7 +70,10 @@ export class LockGlass {
         this._dialog = null;
         this._sheets = [];
         this._card = null;
+        this._cardMove = null;
         this._prompt = null;
+        this._staged = false;       // the clock and the prompt stand where _stage puts them
+        this._rise = 0;
         this._later = 0;
         this._looks = 0;
         this._ended = false;
@@ -129,9 +136,11 @@ export class LockGlass {
         if (this._loading)
             return;
         const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-        // Only into the theme of the locked screen: as it unlocks, GNOME puts the user's
-        // theme back, and that one must never keep this stylesheet.
-        const want = !this._ended && this.cfg.enabled && theme && Main.sessionMode.isLocked && !highContrast();
+        // For as long as GNOME's lock screen is there, also while it slides away: as it
+        // unlocks, GNOME puts the user's theme back, and without these rules the prompt
+        // changed its shape on its way out. They go with it (_detach): the user's theme must
+        // never keep them. They only name what is on the lock screen.
+        const want = this._dialog && this.cfg.enabled && theme && !highContrast();
         if (want && theme === this._theme)
             return;
         this._unloadStyle();
@@ -157,9 +166,19 @@ export class LockGlass {
     }
 
     _unloadStyle() {
+        const was = this._loading;
+        this._loading = true;       // the theme context says it changed: that is us
         try {
-            this._theme?.unload_stylesheet(STYLESHEET);
-        } catch {}   // that theme is gone
+            // From the theme in use too: GNOME copies such stylesheets into each new theme.
+            for (const theme of new Set([this._theme, St.ThemeContext.get_for_stage(global.stage).get_theme()])) {
+                try {
+                    if (theme?.get_custom_stylesheets().some(f => f?.equal(STYLESHEET)))
+                        theme.unload_stylesheet(STYLESHEET);
+                } catch {}   // that theme is gone
+            }
+        } finally {
+            this._loading = was;
+        }
         this._theme = null;
     }
 
@@ -184,6 +203,7 @@ export class LockGlass {
             this._dialog = null;     // our panes went with it
             this._sheets = [];
             this._card = null;
+            this._cardMove?.stop();
             this._detach();
             if (this._ended)
                 this.destroy();
@@ -207,32 +227,42 @@ export class LockGlass {
         if (this.cfg.card) {
             this._card = new GlassPane('full');
             this._card.setLook(cardLook(this.cfg));
-            this._card.setOnPad(() => this._queue());
+            this._card.setOnPad(() => this._cardMove?.again());
             this._card.setSources([this._wall.actor]);
             // Each sheet went in right above the wallpaper, so the first screen's sheet is
             // the top one. Above the last sheet the card sat under the first screen's sheet
             // whenever there were two screens, and could not be seen.
             dialog.insert_child_above(this._card, topmost(dialog, this._sheets));
-            const box = dialog._promptBox;
-            for (const s of ['notify::opacity', 'notify::visible', 'notify::allocation', 'notify::scale-x',
-                'notify::translation-y', 'child-added', 'child-removed'])
+            this._card.hide();
+            this._cardMove = new CardMove(this._card, {
+                // Places are those of a lock screen that has not slid away (see the sheet).
+                local: (x, y) => {
+                    const [ok, lx, ly] = dialog.transform_stage_point(x, y + this._slid());
+                    return ok ? [lx, ly] : null;
+                },
+                safe: fn => this._safe(fn),
+            });
+        }
+        const box = dialog._promptBox;
+        if (box) {
+            for (const s of ['notify::visible', 'notify::allocation', 'child-added', 'child-removed'])
                 this._dialogSignals.on(box, s, () => this._queue());
         }
-        // The card follows the stack, and so does the clock's place (its own size:
-        // widgets, a long message). Connected once, for either or both.
-        if (this.cfg.card || this.cfg.clockPosition !== 'gnome')
-            this._dialogSignals.on(dialog._stack, 'notify::allocation', () => this._queue());
-        if (this.cfg.clockPosition !== 'gnome') {
-            // ... and GNOME's notifications under it, with or without the card.
-            const notes = dialog._notificationsBox;
-            if (notes) {
-                for (const s of ['notify::allocation', 'notify::visible'])
-                    this._dialogSignals.on(notes, s, () => this._queue());
-            }
-        }
+        this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._dialogSignals.on(this._interface, 'changed::text-scaling-factor', () => this._queue());
         this._styleClock();
         this._loadStyle();
+        this._takeStage();
         this._queue();
+    }
+
+    /** How far the lock screen has slid away on unlock (px, up: negative). */
+    _slid() {
+        return Main.screenShield._lockDialogGroup?.translation_y ?? 0;
+    }
+
+    _scale() {
+        return Math.min(4, Math.max(1, St.ThemeContext.get_for_stage(global.stage).scale_factor || 1));
     }
 
     // A change asks for a look and starts the count again. A look that has to wait for
@@ -253,13 +283,13 @@ export class LockGlass {
         const dialog = this._dialog;
         if (!dialog)
             return;
-        this._placeClock();
-        const card = this._card;
-        if (!card)
-            return;
         const box = dialog._promptBox;
         const prompt = box?.get_first_child() ?? null;
         this._followPrompt(prompt);
+        this._stage();
+        const card = this._card, move = this._cardMove;
+        if (!card)
+            return;
         const step = cardStep(box, prompt);
         if (step === 'wait') {
             // No place from GNOME yet: the card stays as it is and looks again next frame.
@@ -267,32 +297,33 @@ export class LockGlass {
                 this._queue(true);
             return;
         }
-        if (step === 'hide') {
+        const frame = step === 'place' ? frameOf(prompt) : null;
+        const content = frame ? promptContent(prompt) : null;
+        if (!content) {
+            move.forget();
             card.hide();
             return;
         }
-        const [px, py] = prompt.get_transformed_position();
-        const [pw, ph] = prompt.get_transformed_size();
-        if (![px, py, pw, ph].every(Number.isFinite)) {
-            card.hide();
-            return;
-        }
-        // Where it would be with the lock screen in place (see the sheet).
-        const ty = Main.screenShield._lockDialogGroup?.translation_y ?? 0;
-        const [x, y, w, h] = [px - CARD_PAD, py - ty - CARD_PAD, pw + 2 * CARD_PAD, ph + 2 * CARD_PAD];
-        const [ok, lx, ly] = dialog.transform_stage_point(px - CARD_PAD, py - CARD_PAD);
-        if (!ok) {
-            card.hide();
-            return;
-        }
-        const r = Math.min(32, h / 2);
-        card.place(lx, ly, w, h, [r, r, r, r], x, y);
+        const scale = this._scale();
+        const rect = cardAround({content, portrait: portraitOf(prompt), across: [frame[0], frame[2]], scale,
+            usual: promptSize(this._textScale()).content});
+        placeBack(prompt, rect, scale);
+        // Where it rests: without the way the prompt still has to come up, and with the lock
+        // screen in place.
+        rect[1] -= this._rise + this._slid();
+        card.translation_y = this._rise;
         card.opacity = box.opacity;
-        card.show();
+        if (card.visible) {
+            move.go(rect);
+        } else {
+            move.stop();
+            move.set(rect);
+            card.show();
+        }
     }
 
-    // The card hugs the prompt, so it listens to the prompt itself: GNOME can give it
-    // another size inside a box that stays as it is, and it makes a new prompt each time
+    // The card hugs what the prompt shows, so it listens to the prompt itself: GNOME can give
+    // it another size inside a box that stays as it is, and it makes a new prompt each time
     // the password screen comes back.
     _followPrompt(prompt) {
         if (prompt === this._prompt)
@@ -301,7 +332,11 @@ export class LockGlass {
         this._prompt = prompt;
         if (!prompt)
             return;
-        this._promptSignals.on(prompt, 'notify::allocation', () => this._queue());
+        this._promptSignals.on(prompt, 'notify::allocation', () => {
+            this._safe(() => this._stage());
+            this._queue();
+        });
+        watchPrompt(this._promptSignals, prompt, () => this._queue());
         // A prompt GNOME takes away is disposed: never touch it again.
         this._promptSignals.on(prompt, 'destroy', () => {
             this._promptSignals.forget(prompt);
@@ -310,39 +345,150 @@ export class LockGlass {
         });
     }
 
-    // Clock look and place: only how GNOME's own clock is drawn and where it sits.
+    // Clock look: only how GNOME's own clock is drawn.
     _styleClock() {
         const clock = this._dialog?._clock;
-        const style = CLOCK_STYLES[this.cfg.clockStyle];
+        const style = clockStyle(this.cfg.clockStyle, Main.layoutManager.primaryMonitor?.height);
         if (!clock || !style)
             return;
-        for (const [label, css] of [[clock._time, style.time], [clock._date, style.date]]) {
-            if (!label)
+        for (const [a, css] of [[clock, CLOCK_BOX], [clock._time, style.time], [clock._date, style.date]]) {
+            if (!a)
                 continue;
-            this._styled.push([label, label.get_style()]);
-            label.set_style(css);
+            this._styled.push([a, a.get_style()]);
+            a.set_style(css);
         }
     }
 
-    _placeClock() {
-        const stack = this._dialog?._stack;
-        if (!stack || this.cfg.clockPosition === 'gnome')
+    _textScale() {
+        try {
+            return this._interface.get_double('text-scaling-factor');
+        } catch {
+            return 1;
+        }
+    }
+
+    // ---- where the clock and the password prompt stand ----
+    /**
+     * GNOME swaps its clock for its prompt: one shrinks away while the other grows in its
+     * place. Here both belong to one picture, the login screen's: the clock goes up to where
+     * it stands there, and the prompt comes in under it (lockWay). GNOME still makes the swap
+     * and times it; its clock and its prompt are only drawn elsewhere (a translation), each
+     * time GNOME moves them or lays them out. A GNOME that swaps them another way keeps its own.
+     */
+    _takeStage() {
+        const d = this._dialog;
+        const parts = [d._stack, d._clock, d._promptBox];
+        this._staged = Boolean(d._adjustment) && parts.every(a => a) && typeof d._setTransitionProgress === 'function';
+        if (!this._staged)
             return;
-        const box = stack.get_allocation_box();
-        const parent = stack.get_parent();
-        const H = parent?.height ?? 0;
-        if (!H)
+        this._rest = null;
+        this._align = d._promptBox.y_align;
+        // As tall as what is in it, also beside a taller clock: GNOME spreads the prompt's
+        // parts over more room.
+        d._promptBox.y_align = Clutter.ActorAlign.START;
+        this._dialogSignals.on(d._adjustment, 'notify::value', () => this._safe(() => this._stage(true)));
+        for (const a of [...parts, d._notificationsBox].filter(x => x))
+            this._dialogSignals.on(a, 'notify::allocation', () => this._safe(() => this._stage()));
+        if (d._notificationsBox)
+            this._dialogSignals.on(d._notificationsBox, 'notify::visible', () => this._queue());
+        this._stage(true);
+    }
+
+    /**
+     * Both where they belong for how far GNOME's swap has come. From the places as last laid
+     * out (asking for them would have GNOME lay the screen out for each step); a layout that
+     * changes them calls this again before it is drawn. swapped: GNOME has just shown and
+     * hidden its two parts, never during a layout.
+     */
+    _stage(swapped = false) {
+        const d = this._dialog;
+        if (!d || !this._staged)
             return;
-        // The clock and the password prompt share one place, so they move together.
-        const want = this.cfg.clockPosition === 'top' ? Math.round(H * 0.07)
-            : clockMiddle(H, box.y2 - box.y1, notificationsTop(this._dialog._notificationsBox));
-        stack.translation_y = want - box.y1;
+        const {_stack: stack, _clock: clock, _promptBox: box} = d;
+        const [all, at, c, b] = [stack.get_parent(), stack, clock, box].map(a => a.allocation);
+        const H = all.y2 - all.y1;
+        // Down to its last line, with the hint under it (whole) and without (h). What has no
+        // width is not seen: the row for a battery, on a PC without one.
+        let h = 0, whole = 0;
+        for (const a of clock.get_children().filter(x => x.visible && x.allocation.x2 > x.allocation.x1)) {
+            whole = Math.max(whole, a.allocation.y2);
+            if (a !== clock._hint)
+                h = Math.max(h, a.allocation.y2);
+        }
+        if (!H || at.y2 <= at.y1 || !h)
+            return;     // nothing laid out yet
+        const p = Math.max(0, Math.min(1, d._adjustment.value));
+        const scale = this._scale();
+        const notes = notificationsTop(d._notificationsBox);
+        if (p === 0)
+            this._rest = at.y1 + c.y1;      // GNOME's own place for its clock
+        const middle = clockMiddle(H, whole, notes);
+        const rest = {top: Math.round(H * 0.07), middle}[this.cfg.clockPosition] ?? this._rest ?? middle;
+        const size = promptSize(this._textScale());
+        const panel = Main.layoutManager.panelBox?.allocation;
+        const least = (panel ? panel.y2 - panel.y1 : 0) + PANEL_GAP;
+        const top = promptTop({screen: H, content: size.content * scale, foot: size.foot * scale,
+            above: least + h + CLOCK_GAP + 4, end: notes === null ? H : notes - NOTES_GAP});
+        const way = lockWay(p, {rest, room: clockTop({limit: top, h, least}), still: still()});
+        this._rise = way.prompt.rise * scale;
+        const put = (a, props) => {
+            for (const [k, v] of Object.entries(props)) {
+                if (Math.abs(a[k] - v) > 0.001)
+                    a[k] = v;
+            }
+        };
+        const W = all.x2 - all.x1;
+        put(clock, {translation_x: aside(W, at.x1 + c.x1, clock._time?.allocation), translation_y: way.clock.y - at.y1 - c.y1,
+            scale_x: 1, scale_y: 1, opacity: Math.round(255 * way.clock.opacity)});
+        const text = clock._hint?.clutter_text;
+        if (text)
+            put(text, {opacity: Math.round(255 * way.hint)});
+        if (swapped && clock.visible !== way.clock.opacity > 0)
+            clock.visible = way.clock.opacity > 0;
+        const come = {translation_y: this._rise, opacity: Math.round(255 * way.prompt.opacity)};
+        put(box, {...come, translation_x: aside(W, at.x1 + b.x1, box.get_first_child()?.allocation),
+            translation_y: top - at.y1 - b.y1 - this._pictureTop(box) + this._rise, scale_x: 1, scale_y: 1});
+        if (this._card)
+            put(this._card, come);
+    }
+
+    /** How far down in GNOME's box the prompt begins to show something: the picture's top. */
+    _pictureTop(box) {
+        const prompt = box.get_first_child();
+        let a = prompt?._userWell?.get_child?.()?._avatar;
+        if (!a?.mapped)
+            a = prompt?.get_children().find(x => x.visible) ?? prompt;
+        let y = 0;
+        for (; a && a !== box; a = a.get_parent())
+            y += a.allocation.y1;
+        return y;
+    }
+
+    /** Both as GNOME has them again. */
+    _leaveStage() {
+        const d = this._dialog;
+        if (!this._staged || !d)
+            return;
+        this._staged = false;
+        this._rise = 0;
+        const {_clock: clock, _promptBox: box} = d;
+        box.y_align = this._align;
+        for (const a of [clock, box]) {
+            a.translation_x = a.translation_y = 0;
+            a.set_scale(1, 1);
+            a.opacity = 255;
+        }
+        if (clock._hint?.clutter_text)
+            clock._hint.clutter_text.opacity = 255;
+        const prompt = box.get_first_child();
+        if (prompt)
+            freeBack(prompt);
+        d._setTransitionProgress(d._adjustment.value);
     }
 
     /** The screen is unlocked: the sheet slides up into the desktop. */
     unlocking() {
         this._ended = true;
-        this._safe(() => this._unloadStyle());
         if (!this._dialog) {
             this.destroy();
             return;
@@ -415,6 +561,9 @@ export class LockGlass {
         this._dialogSignals.clear();
         this._promptSignals.clear();
         this._prompt = null;
+        this._interface = null;
+        this._cardMove?.forget();
+        this._cardMove = null;
         for (const [label, css] of this._styled) {
             try {
                 label.set_style(css);
@@ -422,9 +571,9 @@ export class LockGlass {
         }
         this._styled = [];
         try {
-            if (this._dialog?._stack)
-                this._dialog._stack.translation_y = 0;
-        } catch {}
+            this._leaveStage();
+        } catch {}   // gone with the dialog
+        this._staged = false;
         for (const p of [...this._sheets, this._card]) {
             try {
                 p?.destroy();

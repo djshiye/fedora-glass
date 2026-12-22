@@ -6,48 +6,436 @@
 // Plain values and pure functions only: no imports, so it loads anywhere (the login
 // screen runs a GNOME Shell without the desktop extension).
 
-export const CARD_PAD = 28;            // px of glass around the password prompt
+// ---- the clock ----
+// The date and the user's name are the same size and weight, so the clock, the date and the
+// name read as one voice. The digits' size comes from the screen (clockStyle).
+const LINE = 'font-size: 18pt;';
 export const CLOCK_STYLES = {
-    bold: {time: 'font-size: 96pt; font-weight: 800;', date: 'font-weight: 600;'},
-    thin: {time: 'font-size: 92pt; font-weight: 200;', date: 'font-weight: 400;'},
+    bold: {time: 'font-weight: 800; letter-spacing: -3px;', date: `${LINE} font-weight: 600;`, size: 96},
+    thin: {time: 'font-weight: 300; letter-spacing: -2px;', date: `${LINE} font-weight: 500;`, size: 104},
 };
+// GNOME keeps two lines of room between its clock's parts, and the date floated away from
+// the time. The digits' own line height leaves enough.
+export const CLOCK_BOX = 'spacing: 0; color: #ffffff;';
 
+/**
+ * The clock's labels as inline styles for a screen that many px tall, {time, date}, or null
+ * for GNOME's own clock: the digits take the same part of the screen everywhere, within
+ * what still reads as a clock on a small screen and does not shout on a big one.
+ */
+export function clockStyle(name, screen) {
+    const s = CLOCK_STYLES[name];
+    if (!s)
+        return null;
+    const share = Math.max(0.65, Math.min(1.25, (Number.isFinite(screen) ? screen : 1080) / 1152));
+    return {time: `font-size: ${Math.round(s.size * share)}pt; ${s.time}`, date: s.date};
+}
+
+// ---- where things stand (px at a theme scale of 1; the same on both screens) ----
+export const PORTRAIT = 144;           // the user's picture: half of it stands out of the card
+export const PORTRAIT_GAP = 14;        // px between the picture and the name
+export const NAME_GAP = 16;            // ... and between the name and the field
+export const CARD_PAD = 16;            // px of glass around the list of users
+export const CARD_FOOT = 36;           // px of card under the password field
+export const CARD_FOOT_TEXT = 24;      // ... and under a line of text, which has air of its own
+export const CARD_SIDE = 28;           // px of card beside the prompt, at least
+export const CARD_RADIUS = 36;
+export const PROMPT_AT = 0.56;         // how far down the screen the middle of the prompt stands
+export const CLOCK_AT = 0.5;           // where the clock stands in the room above the picture
+export const CLOCK_GAP = 24;           // px kept free between the clock's block and the picture
+const GRID = 4;                        // places in steps of 4 px are whole pixels at 125, 150 and 175 % too
+
+// What GNOME's prompt shows, as styled by promptRules, grows with the font: the name's line,
+// the field, the caps lock line and a message of three lines (px at a text scaling factor of 1).
+export const NAME_LINE = 29, FIELD_LINE = 44, CAPS_LINE = 17, MESSAGE_LINES = 60;
+export const CAPS_GAP = 8;             // px between the field and the caps lock line
+export const MESSAGE_GAP = 10;         // ... and above a message
+
+/**
+ * How tall the prompt is, in px at a theme scale of 1: header (the picture and the name, down
+ * to the field), content (down to the field's bottom), room (what GNOME always keeps under the
+ * field for a message) and foot (all that may come under the field, and the card's own edge).
+ */
+export function promptSize(textScale = 1) {
+    const header = PORTRAIT + PORTRAIT_GAP + NAME_GAP + NAME_LINE * textScale;
+    const room = MESSAGE_GAP + MESSAGE_LINES * textScale;
+    return {header, room, content: Math.round(header + FIELD_LINE * textScale),
+        foot: room + CAPS_GAP + CAPS_LINE * textScale + CARD_FOOT_TEXT};
+}
+
+/**
+ * Where the prompt begins (stage px from the screen's top; the top of the user's picture).
+ * Its middle stands PROMPT_AT down the screen, lower when the clock needs the room above
+ * (above: px to keep free), and always high enough for what may still come under the field
+ * (foot: px, GNOME's messages and the card's own edge), which goes first. end: where the room
+ * for it ends (the screen's bottom, unless something stands there).
+ */
+export function promptTop({screen, content, foot = 0, above = 0, end = screen}) {
+    let top = screen * PROMPT_AT - content / 2;
+    if (above > top)
+        top = above;
+    top = Math.max(0, Math.min(top, end - content - foot));
+    return Math.round(top / GRID) * GRID;
+}
+
+/** Where the clock's block (h px tall) begins above a prompt that begins at limit, or null for no room. */
+export function clockTop({limit, h, least}) {
+    const y = Math.max(least, Math.round((limit - h) * CLOCK_AT / GRID) * GRID);
+    return y + h + CLOCK_GAP <= limit ? y : null;
+}
+
+/**
+ * How far to move a part of GNOME's lock screen for it to stand in the middle to the pixel, as
+ * on the login screen. GNOME gives the clock and the prompt as much width as the widest of
+ * both and the line under them has, and rounds twice: each could stand a px to the side.
+ * width: the screen's; x: where the box around the part begins; part: its place in that box.
+ */
+export function aside(width, x, part) {
+    if (!part || part.x2 <= part.x1)
+        return 0;
+    const off = Math.floor((width - part.x2 + part.x1) / 2) - x - part.x1;
+    return Math.abs(off) <= 2 ? off : 0;
+}
+
+const RISE = 16;                       // px the prompt comes up from as it fades in
+
+/**
+ * The lock screen on its way from the clock (p = 0) to the password prompt (p = 1): {clock:
+ * {y, opacity}, prompt: {rise, opacity}, hint}, opacities from 0 to 1. The clock goes from
+ * where it rests to above the prompt, and the prompt comes in under it once the clock has left
+ * that place. rest: where the clock rests; room: where it stands above the prompt, or null: no
+ * room for both, so it makes way. still: less motion is asked for: both cross-fade in place.
+ */
+export function lockWay(p, {rest, room, still = false}) {
+    const part = (a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+    const come = part(0.3, 1);
+    const prompt = {rise: still ? 0 : RISE * (1 - come), opacity: come};
+    const hint = 1 - part(0, 0.4);
+    if (room === null)
+        return {clock: {y: rest, opacity: 1 - part(0, 0.6)}, prompt, hint};
+    if (still)
+        return {clock: {y: p < 0.5 ? rest : room, opacity: Math.abs(1 - 2 * p)}, prompt, hint};
+    return {clock: {y: rest + (room - rest) * p, opacity: 1}, prompt, hint};
+}
+
+// ---- the glass ----
 // The sheet is calm: no pointer light, no motion, no colour bleed. Its ceiling
 // keeps the white clock readable on any wallpaper: at most linear Y 0.13, which
 // is 5.8:1 against white.
 export const SHEET_CEILING = 0.13;
 // The card sits a little deeper than the sheet on bright wallpapers (6.6:1), so the
-// name, the messages and GNOME's lighter password field on it stay readable too.
+// name and the messages on it stay readable too.
 export const CARD_CEILING = 0.11;
 
-/** c: {blur, dim (sheet brightness), tint: [r, g, b, a]} */
+/**
+ * c: {blur, dim (sheet brightness), tint: [r, g, b, a]}. The wallpaper, softly blurred, in
+ * its own colours. Darkening and tint start gently (by their square) and reach their full
+ * strength at the sliders' ends: straight, a little of each laid a grey film over a dark
+ * sky, whose black corners went from rgb(5, 4, 15) to rgb(14, 16, 25).
+ */
 export function sheetLook(c) {
-    return {blur: c.blur, refraction: 34, bend: 40, depth: 0.2, dispersion: 0.25, saturation: 1.35,
-        brightness: c.dim, tint: c.tint, highlight: 0.5, bleed: 0, pointerLight: 0, motion: 0,
-        adapt: 0, shadow: 0, ceiling: SHEET_CEILING, solid: 1, rim: 0,
+    const [r, g, b, a] = c.tint;
+    const dark = 1 - c.dim;
+    return {blur: c.blur, refraction: 34, bend: 40, depth: 0.2, dispersion: 0.25, saturation: 1.18,
+        brightness: 1 - 0.94 * dark * dark, tint: [r, g, b, 2.5 * a * a], highlight: 0.5, bleed: 0,
+        pointerLight: 0, motion: 0, adapt: 0, shadow: 0, ceiling: SHEET_CEILING, solid: 1, rim: 0,
         // The weather frost is for the desktop's glass: it comes back in the same moment as
         // the unlock, while this glass is still sliding away.
         frostless: 1};
 }
 
+/**
+ * The card is a real lens: it looks at the wallpaper itself, not at the blurred sheet, so it
+ * has something to bend along its edge, in brighter colours than the sheet around it. It is
+ * nearly as soft as the sheet: a clearer one put the shapes of a busy picture behind the name.
+ */
 export function cardLook(c) {
-    const [r, g, b, a] = c.tint;
-    // A shallow lens: on a plain backdrop a deep edge only reads as darker bands.
-    return {...sheetLook(c), refraction: 12, bend: 16, depth: 0.12, dispersion: 0.15,
-        brightness: Math.min(1, c.dim + 0.12), tint: [r, g, b, Math.min(1, a * 0.6)], highlight: 0.55,
-        ceiling: CARD_CEILING, solid: 0, rim: 0.6};
+    const s = sheetLook(c);
+    const [r, g, b, a] = s.tint;
+    return {...s, blur: Math.max(16, Math.min(40, Math.round(c.blur * 0.85))), refraction: 46, bend: 34,
+        depth: 0.4, dispersion: 0.4, saturation: 1.5, brightness: Math.min(1, s.brightness + 0.15),
+        tint: [r, g, b, a * 0.6], highlight: 1, ceiling: CARD_CEILING, shadow: 0.35, solid: 0, rim: 1};
+}
+
+// ---- GNOME's buttons ----
+const w = a => `rgba(255, 255, 255, ${a})`;
+// The buttons are the soft ones of the desktop's menus (its "Softer glass"), also when another
+// style is picked there: white at the top, at the bottom and on the edge the light falls on.
+// These two screens have few buttons and one calm look, and the login screen is not told the
+// desktop's choice.
+const GLASS = {rest: [0.15, 0.09, 0.197], hover: [0.23, 0.16, 0.275], press: [0.07, 0.11, 0.069], off: [0.06, 0.06, 0.098]};
+// A button that is on: how much of its colour is left beside white at the top and black at
+// the bottom (%), and the light on its edge.
+const ON = {rest: ['#ffffff, 94%', '#000000, 90%', 0.283], hover: ['#ffffff, 93%', '#ffffff, 97%', 0.383],
+    press: ['#000000, 88%', '#000000, 95%', 0.099]};
+
+const states = (list, ...ends) => ends.flatMap(end => list.map(s => s + end)).join(',\n');
+const face = (top, bottom, light) => `  background-gradient-direction: vertical;
+  background-gradient-start: ${top};
+  background-gradient-end: ${bottom};
+  box-shadow: inset 1px 1px 1px 0 ${w(light)};`;
+const glassFace = ([top, bottom, light]) => face(w(top), w(bottom), light);
+
+/**
+ * GNOME's buttons in list (selectors) as glass buttons, in every state GNOME styles: one it
+ * is not told about would keep the look at rest. accent: a CSS colour.
+ */
+export function buttonRules(list, accent) {
+    return `${states(list, '')} {
+  color: #ffffff;
+  border: 1px solid ${w(0.085)};
+${glassFace(GLASS.rest)} }
+${states(list, ':hover')} {
+  color: #ffffff;
+${glassFace(GLASS.hover)} }
+${states(list, ':active', ':active:hover')} {
+  color: #ffffff;
+${glassFace(GLASS.press)} }
+${states(list, ':insensitive')} {
+  color: ${w(0.45)};
+${glassFace(GLASS.off)} }
+${states(list, ':focus', ':focus:hover')} {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }`;
+}
+
+// The same buttons while they are on: filled with the accent, a little deeper than picked, so
+// white words on it read well (GNOME's blue: 5.3 to 1).
+function onRules(list, accent) {
+    const onFace = ([top, bottom, light]) => face(`st-mix(st-darken(${accent}, 10%), ${top})`,
+        `st-mix(st-darken(${accent}, 10%), ${bottom})`, light);
+    return `${states(list, ':checked')} {
+  color: #ffffff;
+  border-color: ${w(0.12)};
+${onFace(ON.rest)} }
+${states(list, ':checked:hover')} {
+  color: #ffffff;
+${onFace(ON.hover)} }
+${states(list, ':checked:active', ':checked:active:hover')} {
+  color: #ffffff;
+${onFace(ON.press)} }
+${states(list, ':checked:focus', ':checked:focus:hover')} {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px ${w(0.92)} !important; }`;
+}
+
+// ---- GNOME's password prompt on the card ----
+/** The part of the card's width GNOME's prompt gives it (em): the field, and a disc's room on each side. */
+export const PROMPT_WIDTH = 27;
+// Not see-through: two pictures over each other, while one takes over from the other on the
+// login screen, had a brighter edge than one.
+const PORTRAIT_EDGE = '#e6e3ec';
+const PORTRAIT_SHADOW = '0 10px 30px rgba(0, 0, 0, 0.40)';
+// The same shadow from a disc of our own under the picture, for the login screen (login.js,
+// _placeShade): smaller than the picture, so that it never shows beside it, and all but clear
+// (St gives a box without any colour no shadow, and one with the least of it a whole one).
+export const SHADE_IN = 2;
+export const PORTRAIT_SHADE = `width: ${PORTRAIT - 2 * SHADE_IN}px; height: ${PORTRAIT - 2 * SHADE_IN}px; ` +
+    `border-radius: ${PORTRAIT / 2}px; background-color: rgba(0, 0, 0, 0.01); ` +
+    `box-shadow: 0 10px 30px ${SHADE_IN}px rgba(0, 0, 0, 0.40);`;
+// The round buttons in the screen's lower corner, and the wide ones: a list of ways to log in,
+// a login in the browser, and parental controls.
+const CORNERS = ['a11y-button', 'switch-user-button', 'login-dialog-auth-menu-button', 'login-dialog-session-list-button'];
+const WIDE = ['login-dialog-auth-list-item', 'login-button', 'web-login-prompt-button', 'parental-controls-shield-button'];
+
+/**
+ * The style rules for GNOME's prompt, the same on the lock screen (lock.css, checked by a
+ * test) and the login screen (style.js). root: the dialog's class; accent: a CSS colour.
+ * GNOME's own ring around a field that has the keyboard is !important, so ours is too. The
+ * label without a class is an empty one that GNOME keeps where the caps lock line may come:
+ * it gets no room, so a message always stands the same way under the field. A message has room
+ * for three lines: GNOME's lock screen counts its lines for more width than it then gives it,
+ * and a line more than the room was cut off. The font size is
+ * GNOME's own, said again: as the screen unlocks, the user's theme is back before GNOME's lock
+ * screen is gone, and with another size (Orchis has 10pt) the prompt shrank on its way out.
+ *
+ * The heights in here are what promptSize counts with: change them together.
+ */
+export function promptRules(root, accent) {
+    return `${root} {
+  font-size: 11pt; }
+${root} .login-dialog-prompt-layout {
+  width: ${PROMPT_WIDTH}em;
+  min-width: ${PROMPT_WIDTH}em;
+  spacing: 0px; }
+${root} .user-widget.vertical {
+  spacing: ${PORTRAIT_GAP}px; }
+${root} .user-widget.vertical .user-icon {
+  icon-size: ${PORTRAIT}px;
+  border: 2px solid ${PORTRAIT_EDGE};
+  box-shadow: ${PORTRAIT_SHADOW}; }
+${root} .user-widget.vertical .user-icon StIcon {
+  padding: 30px; }
+${root} .user-widget.vertical .user-widget-label {
+  font-size: 18pt;
+  font-weight: 500;
+  margin-bottom: ${NAME_GAP}px;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+${root} .login-dialog-input-well {
+  margin: 0px;
+  spacing: 0px; }
+${root} .login-dialog-button-box {
+  height: auto;
+  min-height: 3em;
+  spacing: 12px; }
+${root} .login-dialog-prompt-entry-area {
+  margin: 0px; }
+${root} .login-dialog-prompt-entry,
+${root} .login-dialog-prompt-entry:hover,
+${root} .login-dialog-prompt-entry:focus,
+${root} .login-dialog-prompt-entry:insensitive {
+  background-color: rgba(0, 0, 0, 0.30);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(0, 0, 0, 0.38);
+  background-gradient-end: rgba(0, 0, 0, 0.24);
+  border: 1px solid ${w(0.30)};
+  border-radius: 999px;
+  padding: 0px 16px;
+  min-width: 14em;
+  color: #ffffff;
+  caret-color: #ffffff;
+  selection-background-color: ${accent};
+  selected-color: #ffffff;
+  box-shadow: none !important; }
+${root} .login-dialog-prompt-entry:hover {
+  border-color: ${w(0.44)}; }
+${root} .login-dialog-prompt-entry:focus {
+  border-color: ${w(0.70)}; }
+${root} .login-dialog-prompt-entry StLabel.hint-text {
+  color: ${w(0.72)}; }
+${root} .login-dialog-prompt-entry StIcon,
+${root} .login-dialog-button.next-button StIcon {
+  color: #ffffff; }
+${buttonRules(['cancel-button', ...CORNERS].map(c => `${root} .login-dialog-button.${c}`)
+        .concat(WIDE.map(c => `${root} .${c}`)), accent)}
+${root} .login-dialog-button.cancel-button {
+  width: 34px;
+  height: 34px;
+  margin: 0px;
+  padding: 0px;
+  border-radius: 999px; }
+${root} .login-dialog-auth-list-item {
+  margin: 0px 0px 6px 0px;
+  border-radius: 20px; }
+${root} .login-dialog-auth-list-item-subtitle {
+  color: ${w(0.72)}; }
+${root} .login-dialog-auth-list {
+  margin: 0px; }
+${root} .login-dialog-auth-list-title {
+  margin: 0px 0px 6px 0px;
+  padding: 0px;
+  min-height: 0px;
+  text-align: center;
+  color: #ffffff !important;
+  background-color: transparent !important; }
+${root} .login-dialog-auth-list-title-label {
+  padding: 0px; }
+${root} .login-dialog-input-well > StLabel,
+${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > StLabel {
+  font-size: 1px;
+  padding: 0px; }
+${root} .login-dialog-input-well > .caps-lock-warning-label,
+${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .caps-lock-warning-label {
+  font-size: 10pt;
+  font-weight: 500;
+  padding: ${CAPS_GAP}px 0px 0px 0px;
+  color: ${w(0.90)}; }
+${root} .login-dialog-input-well > .login-dialog-message,
+${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-message {
+  font-size: 11pt;
+  margin: 0px;
+  padding: ${MESSAGE_GAP}px ${CARD_SIDE}px 0px ${CARD_SIDE}px;
+  min-height: 4.1em;
+  max-width: none;
+  color: ${w(0.92)}; }
+${root} .login-dialog-input-well > .login-dialog-message-warning,
+${root} .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-message-warning {
+  color: #ffd9a0; }`;
+}
+
+// ---- GNOME's menus and dialogs over the sky ----
+const TILES = ['.quick-toggle', '.quick-toggle-has-menu .quick-toggle-menu-button'];
+const ROWS = '.popup-menu-item';
+// One plain colour and not a gradient: St gives a box with a gradient a hard black slab for a
+// shadow. A wide shadow: St ends one in a straight line, which only a faint end hides. And one
+// colour for the whole edge: St paints every straight side in the top's colour and only the
+// round corners in their own, so a brighter top breaks at the lower corners.
+const PANE = (color) => `  color: #ffffff;
+  background-color: ${color};
+  background-gradient-direction: none;
+  border: 1px solid ${w(0.24)};
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);`;
+
+/**
+ * GNOME's menus on these two screens (quick settings, power, accessibility, sessions,
+ * keyboard layouts), its dialogs and its volume display: the same glass, in plain rules. What
+ * is behind a menu here is our soft sky, so a see-through box shows it as glass would, without
+ * a pane of its own. A dialog may stand over the clock and the card, so it is nearly solid.
+ */
+export function menuRules(accent) {
+    return `.popup-menu {
+  color: #ffffff; }
+.popup-menu-content,
+.osd-window {
+${PANE('rgba(44, 42, 56, 0.42)')} }
+${ROWS} {
+  color: #ffffff; }
+${states([ROWS], ':hover', ':focus', ':selected', ':checked')} {
+  color: #ffffff;
+  background-color: ${w(0.12)}; }
+${states([ROWS], ':active', ':active:hover')} {
+  color: #ffffff;
+  background-color: ${w(0.18)}; }
+${states([ROWS], ':insensitive')} {
+  color: ${w(0.6)}; }
+.popup-sub-menu {
+  background-color: ${w(0.06)};
+  border: 1px solid ${w(0.085)}; }
+.popup-separator-menu-item .popup-separator-menu-item-separator,
+.popup-sub-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: ${w(0.14)}; }
+.device-subtitle {
+  color: ${w(0.7)}; }
+${buttonRules(['.quick-settings .icon-button', ...TILES], accent)}
+${onRules(TILES, accent)}
+.quick-toggle-has-menu .quick-toggle-separator,
+.quick-toggle-has-menu:checked .quick-toggle-separator {
+  background-color: ${w(0.09)}; }
+.quick-toggle-menu,
+.quick-toggle-menu:insensitive {
+  color: #ffffff;
+  background-color: ${w(0.12)};
+  border: 1px solid ${w(0.20)};
+  box-shadow: none; }
+.quick-toggle-menu .header .icon {
+  background-color: ${w(0.12)}; }
+.quick-toggle-menu .header .icon.active {
+  background-color: st-darken(${accent}, 10%);
+  color: #ffffff; }
+.quick-slider .slider-bin:focus {
+  background-color: ${w(0.08)};
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important; }
+.slider {
+  color: #ffffff;
+  -barlevel-background-color: ${w(0.18)};
+  -barlevel-active-background-color: ${accent}; }
+.modal-dialog,
+.switcher-list {
+${PANE('rgba(38, 36, 48, 0.95)')} }
+${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], accent)}`;
 }
 
 // The small glass chips under the clock (the battery): white text, and a pane of glass
-// lighter than the frosted sheet under it, with a bright top rim and a soft shadow.
+// lighter than the frosted sheet under it, with a bright rim and a soft shadow.
 // The sheet's own ceiling keeps the white text readable on it.
 export const CHIP_TEXT = 'color: #ffffff; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.35);';
-export const CHIP = 'background-color: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.17); ' +
-    'border-top-color: rgba(255,255,255,0.32); border-radius: 999px; padding: 7px 16px 7px 13px; ' +
+export const CHIP = 'background-color: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.22); ' +
+    'border-radius: 999px; padding: 7px 16px 7px 13px; ' +
     'spacing: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.16);';
 // The owner's message under the clock, on a wider, quieter pane of the same glass.
-export const MESSAGE = 'background-color: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.14); ' +
-    'border-top-color: rgba(255,255,255,0.26); border-radius: 16px; padding: 9px 16px; margin-top: 12px;';
+export const MESSAGE = 'background-color: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); ' +
+    'border-radius: 16px; padding: 9px 16px; margin-top: 12px;';
 
 // UPower's device states (UPowerGlib.DeviceState), as numbers so no extra library is
 // needed: if one were missing, the whole extension would fail to load.
