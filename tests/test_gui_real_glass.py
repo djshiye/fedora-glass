@@ -236,3 +236,23 @@ def test_file_names_are_in_a_fixed_width_font_everywhere(qml, backend):
     assert _theme(qml).property("mono") == fam
     if QFontInfo(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)).fixedPitch():
         assert fam == "Adwaita Mono" or QFontInfo(QFont(fam)).fixedPitch()
+
+
+def test_nothing_in_a_card_moves_when_its_reset_pill_comes_up(qml, backend):
+    """The pill is taller than the title: it once pushed the rows of the card down by some pixels, under
+    the pointer that had just clicked one of them."""
+    from PySide6.QtCore import QPointF
+    backend.buttonStyle = "soft"
+    win = _window(qml)
+    try:
+        win.setProperty("page", "glass")
+        win.show()
+        _spin(300)
+        tile = _find(win, "buttonStyle_flat")
+        before = tile.mapToScene(QPointF(0, 0)).y()
+        backend.buttonStyle = "flat"
+        _spin(80)
+        assert "button_style" in backend.changedFromDefault
+        assert tile.mapToScene(QPointF(0, 0)).y() == before
+    finally:
+        win.close()

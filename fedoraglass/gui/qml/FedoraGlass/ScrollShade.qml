@@ -14,18 +14,11 @@ Item {
     anchors.rightMargin: -bleed
     visible: view !== null && view.visible
 
-    component Shade: Rectangle {
-        id: shade
+    component Shade: SoftShade {
         property real hidden: 0             // px of the list on the far side of this edge
-        property bool upper: false
         width: parent.width
-        height: 14
         opacity: Math.max(0, Math.min(1, hidden / 24))
         visible: opacity > 0.01
-        gradient: Gradient {
-            GradientStop { position: 0; color: shade.upper ? Theme.scrollShade : "transparent" }
-            GradientStop { position: 1; color: shade.upper ? "transparent" : Theme.scrollShade }
-        }
         Rectangle {
             visible: root.bleed > 0
             y: parent.upper ? 0 : parent.height - 1

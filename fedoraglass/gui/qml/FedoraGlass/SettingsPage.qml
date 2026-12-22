@@ -28,8 +28,9 @@ Item {
         ? Math.round(Math.max(190, Math.min(340, height * 0.46)))
         : Math.round(Math.max(200, Math.min(sideW * 0.95, height - 96)))
     readonly property real gap: 24
-    // The columns scroll on down to the footer's line, past the room the page leaves above it.
-    readonly property real under: 16
+    // The columns scroll on down to the footer's line and one px under it, so no gap shows between them at
+    // 125 %, past the room the page leaves above it.
+    readonly property real under: 17
     default property alias content: col.data
     property alias side: sideCol.data
     property Item previewSlot: null
@@ -60,14 +61,11 @@ Item {
         }
     }
     // Soft fades where the column scrolls under the edges.
-    Rectangle {
-        x: flick.x; y: flick.y; width: flick.width - 12; height: 12
+    SoftShade {
+        upper: true
+        x: flick.x; y: flick.y; width: flick.width - 12
         opacity: Math.min(1, flick.contentY / 24)
         visible: opacity > 0
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.scrollShade }
-            GradientStop { position: 1; color: "transparent" }
-        }
     }
 
     // The same under the bottom edge while there is more below, so a column cut by a small window reads as
@@ -80,17 +78,13 @@ Item {
         const y = f.mapToItem(page, 0, 0).y
         return y + f.height + 4 > fade.y && y - 4 < fade.y + fade.height
     }
-    Rectangle {
+    SoftShade {
         id: moreBelow
         objectName: page.pageId + "MoreBelow"
-        x: flick.x; y: flick.y + flick.height - height; width: flick.width - 12; height: 18
+        x: flick.x; y: flick.y + flick.height - height; width: flick.width - 12
         readonly property bool more: flick.contentY + flick.height < flick.contentHeight - 2
         // contentY is read so it is asked again as the column scrolls
         visible: more && !(flick.contentY, page._focusUnder(flick, moreBelow))
-        gradient: Gradient {
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.scrollShade }
-        }
     }
 
     // The side column stays put, but scrolls when a small window (or a notice at the
@@ -118,16 +112,12 @@ Item {
         }
     }
 
-    Rectangle {
+    SoftShade {
         id: sideMoreBelow
         objectName: page.pageId + "SideMoreBelow"
-        x: sideFlick.x; y: sideFlick.y + sideFlick.height - height; width: sideFlick.width; height: 18
+        x: sideFlick.x; y: sideFlick.y + sideFlick.height - height; width: sideFlick.width
         visible: sideFlick.overflows && sideFlick.contentY + sideFlick.height < sideFlick.contentHeight - 2
                  && !(sideFlick.contentY, page._focusUnder(sideFlick, sideMoreBelow))
-        gradient: Gradient {
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.scrollShade }
-        }
     }
 
     // ---- search: reveal one control --------------------------------------------------

@@ -43,6 +43,7 @@ ResultsSheet 1.0 ResultsSheet.qml
 SectionTitle 1.0 SectionTitle.qml
 Segmented 1.0 Segmented.qml
 ScrollShade 1.0 ScrollShade.qml
+SoftShade 1.0 SoftShade.qml
 Sheet 1.0 Sheet.qml
 Spinner 1.0 Spinner.qml
 Swatch 1.0 Swatch.qml

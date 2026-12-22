@@ -50,7 +50,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.rightMargin: -12
-        readonly property real under: 16    // on down to the footer's line, as SettingsPage's columns do
+        readonly property real under: 17    // on down to the footer's line, as SettingsPage's columns do
         contentHeight: groups.height + 16 + under
         clip: true
         boundsBehavior: Flickable.StopAtBounds

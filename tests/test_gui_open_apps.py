@@ -83,7 +83,7 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
     box = _by_name(sheet, "resultsAppsNote")
     text = _by_name(sheet, "filesNoteText")
     button = _by_name(sheet, "restartFiles")
-    wait = _by_name(sheet, "dontWait")
+    wait = _by_name(sheet, "dontRestart")
     assert not box.property("visible")
     assert sheet.property("subtitle") == "Open apps pick up the new look when you reopen them."
 

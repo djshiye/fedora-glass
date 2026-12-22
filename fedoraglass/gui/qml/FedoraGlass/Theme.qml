@@ -38,7 +38,7 @@ QtObject {
     readonly property color rim: dark ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 1.0)
     readonly property color divider: dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07)
     // The shade where a column scrolls on under an edge.
-    readonly property color scrollShade: dark ? Qt.rgba(0, 0, 0, 0.30) : Qt.rgba(0.08, 0.1, 0.18, 0.10)
+    readonly property color scrollShade: dark ? Qt.rgba(0, 0, 0, 0.60) : Qt.rgba(0.08, 0.1, 0.18, 0.22)
     readonly property color hover: dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
     readonly property color pressed: dark ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.085)
     readonly property color knob: "#ffffff"

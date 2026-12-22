@@ -15,6 +15,9 @@ Rectangle {
     readonly property string others: phase !== "" && !working ? Backend.staleOthersText : ""
     width: parent ? parent.width : 400
     height: column.implicitHeight + 24
+    // Each step has its own height, and the sheet around it follows: a glide, not a jump.
+    clip: true
+    Behavior on height { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
     radius: Theme.rS
     color: Theme.well
     Accessible.role: Accessible.StaticText
@@ -82,13 +85,13 @@ Rectangle {
             onClicked: Backend.restartFiles()
         }
         LgButton {
-            objectName: "dontWait"
+            objectName: "dontRestart"
             visible: note.phase === "waiting"
             x: 8        // its words line up with the message above
             kind: "flat"
             implicitHeight: 32
             leftPadding: 12; rightPadding: 12
-            text: qsTr("Don't wait")
+            text: qsTr("Don't restart Files")
             onClicked: Backend.cancelRestartFiles()
         }
     }
