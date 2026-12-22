@@ -240,6 +240,26 @@ def read_applied_version(env: Env) -> str | None:
     return v or None
 
 
+def glass_after_apply(engine: "Engine", glass_wanted: bool) -> tuple[bool, bool]:
+    """(the glass runs now, a new login is needed to finish), after an Apply. The app's
+    results sheet and the Glass menu in Quick Settings (`fedora-glass apply --json`) both
+    ask this, so they say "log out" for the same reasons. Never raises."""
+    try:
+        from .targets.shell import glass_blocked
+        changed = Backup(engine.env).targets_with_changes()
+        if not changed or restored_path(engine.env).exists():
+            return False, False
+        glass_applied = "glass" in changed
+        running = glass_applied and GlassEffects.running(engine.env)
+        waiting = bool(read_pending())
+        # A glass that can't start (extensions off, an unsupported GNOME, an error) is
+        # not fixed by logging in again: the note in the window says what is.
+        restart = glass_wanted and ((glass_applied and not running) or waiting) and not glass_blocked(engine.env)
+        return running, restart
+    except Exception:  # noqa: BLE001 (only says what to tell the user: never a reason to fail)
+        return False, False
+
+
 def failed_parts_path(env: Env) -> Path:
     """The parts that failed in the last Apply of every part that did not stamp the version
     (see Engine._apply): a part that fails again in the next one doesn't hold the stamp back."""

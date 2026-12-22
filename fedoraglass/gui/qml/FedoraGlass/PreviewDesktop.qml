@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Window
 import FedoraGlass.Core
+import "glassrecipe.js" as Recipe
 
 // A faithful miniature of the desktop: the real wallpaper, Nautilus and Ptyxis
 // windows, Dash to Panel and an open ArcMenu, drawn with the very Tokens the
@@ -59,20 +60,11 @@ Item {
     property rect view: Qt.rect(0, 0, width, height)
     function u(n) { return n * root.s }
 
-    // ---- glass recipe, from the tokens ---------------------------------------------
-    readonly property real frost: t.frost !== undefined ? t.frost : 0.45
-    readonly property bool dark: t.dark !== undefined ? t.dark : true
-    readonly property real blurPx: (t.blur_radius || 0) * s
-    // The same lens the Shell extension draws (see render/glass.py), scaled to the preview.
-    readonly property real refraction: reduceTransparency ? 0 : (t.lens_bend !== undefined ? t.lens_bend : 16 - 11 * frost) * s
-    readonly property real bezel: Math.max(4, (t.lens_width !== undefined ? t.lens_width : 20 - 8 * frost) * s)
-    // The rainbow split is a px or two on the desktop; at the preview's scale that falls
-    // under a pixel, so it is drawn as wide as it looks at full size.
-    readonly property real fringe: reduceTransparency ? 0 : (t.dispersion !== undefined ? t.dispersion : 0.35 - 0.28 * frost) * Math.min(4.5, 1.8 / Math.max(0.33, s))
-    readonly property real vivid: t.vibrancy !== undefined ? (t.vibrancy - 1) * 0.5 : 0
-    readonly property real sheen: t.highlight ? Math.min(1, t.highlight.a * 1.6) : 0
-    readonly property real brightness: ((t.blur_brightness || 1) - 1) * 0.35
-    readonly property real saturation: reduceTransparency ? 0 : Math.min(1, root.vivid)
+    // ---- glass recipe, from the tokens (glassrecipe.js, shared with the look tiles) ---------
+    readonly property real frost: Recipe.frost(t)
+    readonly property bool dark: Recipe.dark(t)
+    readonly property real brightness: Recipe.brightness(t)
+    readonly property real saturation: reduceTransparency ? 0 : Math.min(1, Recipe.vivid(t))
     // ---- what the desktop draws (the switches under Glass effects and on the Apps page)
     readonly property var targetStates: Backend.targetStates || ({})
     function themed(id) { return targetStates[id] !== false }
@@ -140,18 +132,14 @@ Item {
         return d.toLocaleString(loc, f.trim())
     }
 
-    function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    function withAlpha(c, a) { return Recipe.withAlpha(c, a) }
 
     // The look of one part (panel, arcmenu, windows, ...): its own tint, roundness, frost and
     // lens when the user set them, the global ones otherwise. See Tokens.parts.
-    function part(name, key, fallback) {
-        const p = t.parts ? t.parts[name] : undefined
-        return p && p[key] !== undefined ? p[key] : fallback
-    }
-    // How much of its frost each part blurs on the desktop (render/glass.py FROST_SCALE): a thin
-    // bar shows the lens best with a light blur, menus hold text and want more.
-    readonly property var frostScale: ({ panel: 0.35, arcmenu: 1.2, quicksettings: 1.2, calendar: 1.2, overview: 1.0 })
-    function partBlur(name) { return Math.round(part(name, "blur", t.blur_radius || 0) * (frostScale[name] ?? 1)) }
+    function part(name, key, fallback) { return Recipe.part(t, name, key, fallback) }
+    // How much of its frost each part blurs on the desktop (render/glass.py FROST_SCALE).
+    readonly property var frostScale: Recipe.FROST_SCALE
+    function partBlur(name) { return Recipe.partBlur(t, name) }
     // Window header bars: their height (47 px is GNOME's) and, when set, their own see-through glass.
     readonly property real headPx: (gtkThemed ? (Backend.headerHeight || 47) : 47) + 3      // on the 1080 px desktop
     readonly property real headH: u(headPx)
@@ -166,34 +154,18 @@ Item {
 
     // A part's glass look as the extension gets it after Apply (render/glass.py preview_looks):
     // its edge reflections, the line along its edge, its smoke and brightness ceiling, its veil.
-    function look(name, key, fallback) {
-        const l = t.looks && name ? t.looks[name] : undefined
-        return l && l[key] !== undefined && l[key] !== null ? l[key] : fallback
-    }
+    function look(name, key, fallback) { return Recipe.look(t, name, key, fallback) }
     // A colour the desktop's numbers give as [r, g, b].
-    function rgb(v) { return Qt.rgba(v[0], v[1], v[2], 1) }
+    function rgb(v) { return Recipe.rgb(v) }
     // The theme's veil over a part's glass, as the Shell theme paints it on the desktop:
     // a thin coat of the surface colour (and on a menu its own soft shadow under that, which
     // St spreads over the whole box), over the glass's own smoke (haze) or milk (lift). Where
     // the theme paints no veil, `fallback`.
-    function veilTint(name, on, fallback) {
-        const v = on && (look(name, "haze", 0) > 0 || look(name, "lift", 0) > 0) ? look(name, "veil", null) : null
-        if (!v || v.length !== 4) return fallback
-        const a = 1 - (1 - v[3]) * (1 - look(name, "shade", 0))
-        return a > 0.001 ? Qt.rgba(v[0] * v[3] / a, v[1] * v[3] / a, v[2] * v[3] / a, a) : fallback
-    }
+    function veilTint(name, on, fallback) { return Recipe.veilTint(t, name, on, fallback) }
 
     // Edge reflections per part (the Reflections slider under Parts): the rim's strength
     // scaled by that part's own share of the global reflections.
-    function rimFor(name) {
-        const h = t.highlight
-        if (!h) return "transparent"
-        const p = name && t.parts ? t.parts[name] : undefined
-        if (!p || p.glare === undefined) return h
-        const g = t.glare || 0
-        const a = g > 0.001 ? h.a * p.glare / g : p.glare * (dark ? 0.55 : 1.3)
-        return withAlpha(h, Math.min(1, a))
-    }
+    function rimFor(name) { return Recipe.rimFor(t, name) }
 
     // ---- the pointer light: the light on the glass turns towards the pointer near it
     property bool pointerPinned: false      // screenshots: a pointer held at demoX, demoY
@@ -338,41 +310,12 @@ Item {
         ? Backend.terminalPalettes[termDark ? "dark" : "light"] : gnomeTerm
 
     // Reusable recipes so every glass surface reads its numbers from one place.
-    component ShellGlass: GlassSurface {
-        id: sg
-        property string part: ""
-        // Off (the Glass effects switches, the glass app switch, Reduce transparency): the
-        // theme's own surface with a plain edge, and nothing blurred or bent behind it.
-        property bool glass: true
-        blurRadius: (!glass ? 0 : part ? root.partBlur(part) * root.s : root.blurPx)
-                    + (glass ? root.iceBlur * root.s : 0)
-        brightness: glass ? root.brightness : 0
-        frost: glass ? root.ice.frost || 0 : 0
-        flakes: glass ? root.ice.flakes || 0 : 0
-        iceScale: root.s
+    component ShellGlass: LookGlass {
+        t: root.t
+        deskScale: root.s
+        reduceTransparency: root.reduceTransparency
+        ice: root.ice
         iceTime: root.iceTime
-        saturation: glass ? root.saturation : 0
-        refraction: !glass || root.reduceTransparency ? 0 : (part ? root.part(part, "lens_bend", 0) * root.s : root.refraction)
-        bezel: part ? Math.max(4, root.part(part, "lens_width", 0) * root.s) : root.bezel
-        fringe: glass ? root.fringe : 0
-        bleed: glass ? root.look(part, "bleed", 0) : 0      // only the parts with app icons have any
-        sheen: part && t.glare > 0 ? Math.min(1, root.sheen * root.part(part, "glare", t.glare) / t.glare) : root.sheen
-        rim: glass ? root.rimFor(part) : "transparent"
-        // The desktop's numbers: reflections as strong as the part's glare, the lens of the
-        // panel and menus, and dark glass's smoke and brightness ceiling (glass.js).
-        glare: rim.a > 0.001 ? root.look(part, "highlight", root.t.glare || 0) : 0
-        rimStrength: rim.a > 0.001 ? root.look(part, "rim", 0.85) : 0
-        lensShare: glass ? 1 : 0
-        haze: glass ? root.look(part, "haze", 0) : 0
-        ceiling: glass ? root.look(part, "ceiling", 0) : 0
-        lift: glass ? root.look(part, "lift", 0) : 0
-        milk: root.rgb(root.look(part, "milk", [0.96, 0.965, 0.98]))
-        floorY: glass ? root.look(part, "floor", 0) : 0
-        edge: root.t.edge || "transparent"
-        rimWidth: Math.max(0.8, root.u(1.6))
-        shadowColor: root.t.shadow || "transparent"
-        shadowBlur: root.u(40)
-        shadowY: root.u(10)
         // What shows through: the windows too, or only the wallpaper (See windows through
         // glass off, or the lightest glass quality).
         backdrop: root.seeWindows ? desk : wall
@@ -381,15 +324,6 @@ Item {
         pointerK: glass ? root.pointerK(x, y, width, height) : 0
         pointerReach: root.u(180)
         Behavior on pointerK { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
-        Rectangle {     // the theme's 1 px edge, drawn when the glass doesn't draw its own
-            anchors.fill: parent
-            z: 10
-            visible: !sg.glass
-            radius: sg.radius
-            color: "transparent"
-            border.width: 1
-            border.color: root.t.edge || "transparent"
-        }
     }
     // Behind app windows the extension draws plain frost; the window paints its own rim.
     component WindowGlass: ShellGlass {
@@ -1657,7 +1591,7 @@ Item {
                     }
                 }
             }
-            GlassSurface {
+            LookGlass {
                 readonly property string pn: root.closeUpPart
                 backdrop: closeUpBack
                 // The panel's rounded end, or the corner of a menu, near the middle of the box.
@@ -1666,33 +1600,20 @@ Item {
                 y: bar ? closeUpBox.height * 0.5 - root.panelH / 2 : closeUpBox.height * 0.36
                 width: closeUpBox.width; height: bar ? root.panelH : closeUpBox.height
                 radius: bar ? (root.floating ? Math.min(height / 2, root.lad(root.rPanel, "l")) : 0) : root.lad(root.part(pn, "radius", root.r), "m")
-                blurRadius: root.glassOn ? root.partBlur(pn) + root.iceBlur : 0
-                brightness: root.glassOn ? root.brightness : 0
-                frost: root.glassOn ? root.ice.frost || 0 : 0
-                flakes: root.glassOn ? root.ice.flakes || 0 : 0
-                iceScale: 1
+                // The same recipe as the preview's panes (LookGlass), at full size.
+                t: root.t
+                part: pn
+                glass: root.glassOn
+                reduceTransparency: root.reduceTransparency
+                ice: root.ice
                 iceTime: root.iceTime
-                saturation: root.glassOn ? root.saturation : 0
-                refraction: root.glassOn ? root.part(pn, "lens_bend", 0) : 0
-                bezel: Math.max(4, root.part(pn, "lens_width", 0))
-                fringe: root.glassOn ? (t.dispersion || 0) : 0
-                rim: root.glassOn ? root.rimFor(pn) : "transparent"
-                glare: root.glassOn ? root.look(pn, "highlight", root.t.glare || 0) : 0
-                rimStrength: root.glassOn ? root.look(pn, "rim", 0.85) : 0
-                lensShare: root.glassOn ? 1 : 0
+                deskScale: 1
+                fringeScale: 1
+                bleed: 0            // nothing on it to cast light
                 // The lens of the whole panel or menu, of which this is a corner.
                 readonly property Item whole: root.partItem(pn)
                 lensSize: whole ? Qt.size(whole.width / root.s, whole.height / root.s) : Qt.size(0, 0)
-                haze: root.glassOn ? root.look(pn, "haze", 0) : 0
-                ceiling: root.glassOn ? root.look(pn, "ceiling", 0) : 0
-                lift: root.glassOn ? root.look(pn, "lift", 0) : 0
-                milk: root.rgb(root.look(pn, "milk", [0.96, 0.965, 0.98]))
-                floorY: root.glassOn ? root.look(pn, "floor", 0) : 0
-                edge: root.t.edge || "transparent"
-                tint: root.shellThemed ? root.veilTint(pn, root.glassOn, root.part(pn, pn === "panel" ? "chrome" : "popover", "transparent")) : root.adw.popup
-                shadowColor: root.t.shadow || "transparent"
-                shadowBlur: 40
-                shadowY: 10
+                tint: root.shellThemed ? veil : root.adw.popup
             }
         }
         Rectangle { id: closeUpMask; anchors.fill: parent; radius: closeUpBox.radius; visible: false; layer.enabled: true }

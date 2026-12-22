@@ -20,6 +20,12 @@ from . import buttons
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk4.css.tpl"
 
 HEADER = "/* Fedora Glass for GTK 4 and libadwaita. Generated, edits are overwritten. */\n"
+# How solid menus and tooltips are where they ask GNOME for blur behind them (see menuglass.py).
+MENU_ASKS = 0.62
+TOOLTIP_ASKS = 0.68
+# How solid frosted dialogs and toasts are (data/gtk/frosted.css, GTK 4.26 and newer).
+DIALOG_FROST = 0.72
+TOAST_FROST = 0.74
 
 
 def popover_color(t: Tokens) -> Color:
@@ -99,6 +105,16 @@ def glass_colors(t: Tokens) -> dict[str, Color]:
         "lg-glass": t.fg.with_alpha(0.10 if t.dark else 0.07),
         "lg-glass-hi": t.fg.with_alpha(0.16 if t.dark else 0.11),
         "lg-popover-solid": text_popover_color(t),
+        # Menus that ask GNOME for blur (data/gtk/asks.css, only where it can be had): the same
+        # colour at 62 %, the least that keeps their text at 4.5 to 1 over a white page with
+        # GNOME's plain blur behind them, and our lens glass brings much more. Tooltips carry
+        # small text and are clearer still, so a little more solid.
+        "lg-menu-asks": t.popover.with_alpha(MENU_ASKS),
+        "lg-menu-sheen": Color(1, 1, 1, 0.05 if t.dark else 0.35),
+        "lg-tooltip-asks": t.osd.with_alpha(TOOLTIP_ASKS),
+        # Frosted dialogs and toasts (data/gtk/frosted.css): GTK blurs the window behind them itself.
+        "lg-dialog-frost": dialog_color(t).with_alpha(DIALOG_FROST),
+        "lg-toast-frost": t.tooltip.with_alpha(TOAST_FROST),
         # Tooltips and toasts carry text over the window's own text: the floating surface.
         # Overlay controls (.osd) sit on pictures and video and stay a little clearer.
         "lg-tooltip": t.tooltip,
@@ -231,13 +247,14 @@ def rules(t: Tokens) -> str:
     return Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(_geometry(t))
 
 
-def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = None) -> str:
+def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = None, asks: str = "") -> str:
     """Full gtk.css. With both schemes the file switches live with GNOME's
     light/dark setting through prefers-color-scheme; with one it is fixed.
 
     Only the colours switch: the rules, with their corner radii, are in the file once, so
-    with day and night looks they take the radii of `shown`, the look on the desktop now."""
-    parts = [HEADER]
+    with day and night looks they take the radii of `shown`, the look on the desktop now.
+    asks: the line that imports the see-through menus (menuglass.import_line), or nothing."""
+    parts = [HEADER + asks]
     if light is not None:
         for name, t in (("light", light), ("dark", dark)):
             parts.append(f"@media (prefers-color-scheme: {name}) {{\n:root {{\n{scheme_vars(t)}\n}}\n"

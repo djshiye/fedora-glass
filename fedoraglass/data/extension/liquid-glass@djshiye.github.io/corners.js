@@ -1,4 +1,5 @@
-// The two lower corners of GTK 3 windows.
+// The two lower corners of GTK 3 windows, and of apps that draw their body under a title bar from
+// our GTK 4 sheet (Slack, VS Code, see windows.js _cornerShadow).
 //
 // GTK 3 draws a window's shadow, its background and all that lies in it into one picture, and
 // cuts none of it to the window's round corners: a list, a text area or a terminal that
@@ -29,6 +30,12 @@ export const SHADOWS = {
     focused: [{down: 0, blur: 0, spread: 1, dark: 0.3, light: 0.3}, {down: 18, blur: 44, spread: 2, dark: 0.34, light: 0.22},
         {down: 4, blur: 12, spread: 0, dark: 0.36, light: 0.16}],
     other: [{down: 0, blur: 0, spread: 1, dark: 0.22, light: 0.22}, {down: 8, blur: 24, spread: 2, dark: 0.36, light: 0.16}],
+    // An app that draws its title bar from our GTK 4 sheet and its body itself (Slack, VS Code, see
+    // windows.js 'title'): the sheet's window shadow (data/gtk/gtk4.css.tpl, window.csd), where a CSS
+    // blur of 48 px is a sigma of 24. tests/test_gtk3_windows.py compares it with the sheet.
+    gtk4: [{down: 0, blur: 0, spread: 1, dark: 0.3, light: 0.3}, {down: 18, blur: 24, spread: 4, dark: 0.34, light: 0.22},
+        {down: 4, blur: 6, spread: 0, dark: 0.36, light: 0.16}],
+    gtk4Other: [{down: 0, blur: 0, spread: 1, dark: 0.22, light: 0.22}, {down: 8, blur: 14, spread: 2, dark: 0.36, light: 0.16}],
 };
 
 // Around the window's edge the mask still hides GTK 3's picture for one point of the screen, where half a
@@ -92,7 +99,9 @@ export function corner(x0, y0, n, side, bottom, r, scale, dir, dark, focused) {
     const index = Array.from({length: n}, (_, i) => i);
     const us = index.map(i => (x0 + i + 0.5 - side) * dir), vs = index.map(j => bottom - (y0 + j + 0.5));
     const q = r * scale;
-    const layers = SHADOWS[focused ? 'focused' : 'other'].map(l =>
+    // focused: true or false for GTK 3's shadow, or the name of a set in SHADOWS.
+    const set = typeof focused === 'string' ? SHADOWS[focused] ?? [] : SHADOWS[focused ? 'focused' : 'other'];
+    const layers = set.map(l =>
         [layer(us.map(u => u / scale), vs.map(v => v / scale), r, scale, l), l[dark ? 'dark' : 'light']]);
     const mask = new Uint8Array(n * n), shade = new Uint8Array(n * n);
     for (let j = 0; j < n; j++) {
@@ -120,6 +129,30 @@ const STEP = 512;
 // The sheet is filled in strips of this many rows.
 const ROWS = 64;
 
+// GNOME draws the part of a picture that the app calls opaque (Electron calls its whole page so) in a way
+// that skips the mask, as long as the window is drawn at full strength. One step below that, 254 of 255 (a
+// change of less than one shade, which no eye sees), every point of it goes through the mask. The price:
+// GNOME no longer leaves out what lies right under that window when it draws a frame.
+const NEARLY = 254;
+
+// GNOME's type for the actor that draws a window's picture (MetaSurfaceActorWayland, ...X11). GJS knows
+// it by name only: it is not in GNOME's public list of types.
+const typeName = a => a.constructor?.$gtype?.name ?? a.constructor?.name ?? '';
+
+/** The actor that draws a window's picture (GNOME's surface actor), below its window actor. */
+function surfaceOf(actor) {
+    for (const child of actor.get_children?.() ?? []) {
+        if (child.name === 'fedora-glass-corner')
+            continue;
+        if (/^(unknown_)?MetaSurfaceActor/.test(typeName(child)))
+            return child;
+        const deeper = surfaceOf(child);
+        if (deeper)
+            return deeper;
+    }
+    return null;
+}
+
 // GNOME would not do it once (some later version may have no masks): then every window keeps its square
 // corners, up to the next login. An error here must not reach the glass, which stops after three (see safety.js).
 let refused = false;
@@ -136,6 +169,7 @@ export class RoundCorners {
         this._key = '';
         this._sheet = null;      // {tex, w, h, cuts}, cuts: [x, y, n] of the two corners drawn on it
         this._shades = [];       // the two pieces of shadow, left and right
+        this._nearly = null;     // the surface actor we drew at NEARLY, and its strength before
     }
 
     /**
@@ -168,7 +202,10 @@ export class RoundCorners {
         }
         this._settle();
         const points = this._actor.get_resource_scale();
-        const key = [buffer.width, buffer.height, at.width, at.height, r, k, points, dark, focused].join();
+        // The picture's own size too: an app may draw it anew at another scale, in a buffer of the same size.
+        const tex = this._picture.get_texture?.();
+        const key = [buffer.width, buffer.height, tex?.get_width?.(), tex?.get_height?.(), at.width, at.height, r, k,
+            points, dark, focused].join();
         if (key !== this._key) {
             this._make(frame, buffer, at, r, k, points, dark, focused);
             this._key = key;
@@ -206,8 +243,12 @@ export class RoundCorners {
 
     _make(frame, buffer, at, r, k, points, dark, focused) {
         const A8 = Cogl.PixelFormat.A_8, ctx = coglContext();
-        const W = Math.round(buffer.width * points), H = Math.round(buffer.height * points);
+        // The picture's own size: an app may draw at the screen's fractional scale (Electron at
+        // 125 % draws 1.25 points a px) where GNOME's resource scale says 2.
+        const tex = this._picture.get_texture?.();
+        const W = tex?.get_width?.() || Math.round(buffer.width * points), H = tex?.get_height?.() || Math.round(buffer.height * points);
         const kx = W / buffer.width, ky = H / buffer.height;
+        points = kx;
         const left = (frame.x - buffer.x) * kx, right = left + frame.width * kx;
         const bottom = (frame.y - buffer.y + frame.height) * ky;
         const m = HOLD + BACK + 1, n = Math.ceil(r * k * points) + m + 1, y0 = Math.ceil(bottom) + m - n;
@@ -240,6 +281,26 @@ export class RoundCorners {
         });
         this._picture.set_mask_texture(Cogl.SubTexture.new(ctx, sheet.tex, 0, 0, W, H));
         this._on = true;
+        this._drawNearly();
+    }
+
+    _drawNearly() {
+        const surface = surfaceOf(this._actor);
+        if (!surface || surface === this._nearly?.actor)
+            return;
+        this._fullAgain();
+        this._nearly = {actor: surface, was: surface.opacity};
+        if (surface.opacity === 255)
+            surface.opacity = NEARLY;
+    }
+
+    _fullAgain() {
+        const {actor, was} = this._nearly ?? {};
+        this._nearly = null;
+        try {
+            if (actor && actor.opacity === NEARLY)
+                actor.opacity = was;
+        } catch {}   // gone with the window
     }
 
     _shade(i) {
@@ -268,6 +329,7 @@ export class RoundCorners {
                 this._settle();        // off already, if its size has changed
         } catch {}   // gone with the window
         const on = this._on;
+        this._fullAgain();
         this._forget();
         this._shades.slice().forEach(s => s.destroy());
         this._shades = [];
@@ -283,6 +345,7 @@ export class RoundCorners {
 
     /** The window is closing: they stay as they are, for the close animation. */
     leave() {
+        this._nearly = null;
         this._forget();
         this._shades = [];
     }

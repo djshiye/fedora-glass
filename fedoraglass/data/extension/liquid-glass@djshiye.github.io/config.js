@@ -57,11 +57,11 @@ function cleanLook(raw, base) {
     for (const [k, [lo, hi]] of Object.entries(ranges))
         out[k] = num(raw[k], base[k], lo, hi);
     if (Array.isArray(raw.tint) && raw.tint.length === 4)
-        out.tint = raw.tint.map((v, i) => num(v, base.tint[i], 0, 1));
+        out.tint = raw.tint.map((v, i) => num(v, base.tint?.[i] ?? 0, 0, 1));
     if (Array.isArray(raw.milk) && raw.milk.length === 3)
-        out.milk = raw.milk.map((v, i) => num(v, base.milk[i], 0, 1));
+        out.milk = raw.milk.map((v, i) => num(v, base.milk?.[i] ?? 0, 0, 1));
     if (Array.isArray(raw.veil) && raw.veil.length === 4)
-        out.veil = raw.veil.map((v, i) => num(v, base.veil[i], 0, i === 3 ? 0.9 : 1));
+        out.veil = raw.veil.map((v, i) => num(v, base.veil?.[i] ?? 0, 0, i === 3 ? 0.9 : 1));
     return out;
 }
 
@@ -227,6 +227,14 @@ export function parse(text) {
     // The same two, on the terminals' own look; none (a terminal then uses appLooks) in an older file.
     cfg.windows.terminalAppLooks = cfg.windows.terminalLook && rw.terminalAppLooks && typeof rw.terminalAppLooks === 'object'
         ? cleanAppLooks(rw.terminalAppLooks, cfg.windows.terminalLook) : null;
+    // Menus inside apps that ask GNOME for blur (askedblur.js): the desktop menus' lens with the corners
+    // of the app's menus. Off in a file from before they had glass.
+    // The windows you are not using see the windows behind them too, slowly (windows.js seesWindows).
+    cfg.windows.othersSee = rw.othersSee !== false;
+    const rm = rw.menus && typeof rw.menus === 'object' ? rw.menus : {};
+    const menuBase = cfg.menus.look;
+    cfg.windows.menus = {enabled: rm.enabled === true, radius: num(rm.radius, 16, 0, 48),
+        look: cleanLook(rm.look && typeof rm.look === 'object' ? {...menuBase, ...rm.look} : menuBase, menuBase)};
     // Window and panel animations: unknown names fall back to the defaults, numbers are clamped.
     cfg.animations = cleanMotion(raw.animations);
     cfg.lock = cleanLock(raw.lock);

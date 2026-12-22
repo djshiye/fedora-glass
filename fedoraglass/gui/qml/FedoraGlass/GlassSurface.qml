@@ -76,6 +76,25 @@ Item {
     default property alias content: contentLayer.data
 
     readonly property bool _blurred: blurRadius > 0.4
+    // As blurred as the desktop: there a blur of radius r is a Gaussian of sigma r / 2
+    // (Clutter's, as the colour glow below), while Qt's blur given r has a sigma of only a
+    // quarter to a third of r. On, the amount given to Qt is the one measured to reach that
+    // sigma. The desktop's pictures (the preview, the look tiles) turn it on; the app's own
+    // pop-ups keep the blur they were drawn with.
+    property bool desktopBlur: false
+    // [amount given to Qt's blur at blurMax 64 (past 64 with the multiplier), sigma it gives],
+    // measured on a sharp edge (Qt 6.10's MultiEffect, drawn with Mesa's llvmpipe).
+    readonly property var _qtSigma: [[0, 0], [4, 0.6], [5, 1.3], [8, 1.9], [12, 2.3], [16, 3.0], [20, 4.1],
+        [24, 5.3], [28, 6.6], [32, 8.0], [40, 10.7], [48, 14.2], [56, 17.3], [64, 20.6], [80, 24.0],
+        [96, 28.7], [112, 33.8], [128, 38.2], [160, 47.5]]
+    function _amountFor(sigma) {
+        const m = _qtSigma
+        for (let i = 1; i < m.length; i++)
+            if (sigma <= m[i][1])
+                return m[i - 1][0] + (m[i][0] - m[i - 1][0]) * (sigma - m[i - 1][1]) / (m[i][1] - m[i - 1][1])
+        return m[m.length - 1][0] * sigma / m[m.length - 1][1]
+    }
+    readonly property real _qtBlur: desktopBlur ? _amountFor(blurRadius / 2) : blurRadius
 
     RectangularShadow {
         anchors.fill: parent
@@ -107,8 +126,8 @@ Item {
         autoPaddingEnabled: false
         blurEnabled: root._blurred
         blurMax: 64
-        blur: Math.min(1, root.blurRadius / 64)
-        blurMultiplier: root.blurRadius > 64 ? (root.blurRadius - 64) / 64 : 0
+        blur: Math.min(1, root._qtBlur / 64)
+        blurMultiplier: root._qtBlur > 64 ? (root._qtBlur - 64) / 64 : 0
         brightness: root.brightness
         saturation: root.saturation
     }

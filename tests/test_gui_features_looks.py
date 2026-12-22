@@ -216,6 +216,103 @@ def test_home_shows_saved_looks_after_the_presets(qml):
         win.close()
 
 
+# ---------------------------------------------------------------- 1b. a tile shows its look's own glass
+
+def test_each_look_tile_has_the_glass_that_look_would_give(qml, fake_env, tmp_path):
+    """Backend.tileGlass: the tokens the preview would get with that look picked (LookTile.qml
+    draws them with the preview's own glass), and a key that changes only with the glass."""
+    from fedoraglass import palette
+    from fedoraglass.render import glass as render_glass
+    b = _backend(fake_env, tmp_path)
+    presets = {name: b.tileGlass("preset:" + name) for name in settings_mod.PRESETS}
+    assert len({t["key"] for t in presets.values()}) == len(presets)
+    menu = {name: t["looks"]["quicksettings"] for name, t in presets.items()}
+    assert menu["Clear"]["blur"] < menu["Liquid"]["blur"] < menu["Balanced"]["blur"] < menu["Frosted"]["blur"]
+    frosted = settings_mod.apply_preset(b.settings(), "Frosted")
+    want = render_glass.preview_looks(palette.build(frosted, dark=b._preview_dark, system_accent=b._system_accent))
+    assert menu["Frosted"] == want["quicksettings"]
+    assert all(t["menu_glass"] and not t["reduce_transparency"] for t in presets.values())
+    assert b.tileGlass("preset:Liquid") is presets["Liquid"]        # worked out once
+    assert b.tileGlass("preset:Nope") == {} and b.tileGlass("look:nope") == {} and b.tileGlass("x") == {}
+
+    # A saved look: its own tint, accent and Light style, whatever the editor holds.
+    b.setProperty("tint", "#e0a070")
+    b.setProperty("accent", "green")
+    b.setProperty("scheme", "light")
+    warm = b.saveLook("Warm")
+    b.setProperty("tint", "#3050c0")
+    b.setProperty("accent", "purple")
+    b.setProperty("scheme", "dark")
+    t = b.tileGlass("look:" + warm)
+    assert t["dark"] is False and t["key"] not in {p["key"] for p in presets.values()}
+    assert t["key"] == b.tileGlass("look:" + warm)["key"]
+    # A frost drag changes no preset's glass (each sets its own frost); a new tint changes all.
+    before = {n: b.tileGlass("preset:" + n)["key"] for n in settings_mod.PRESETS}
+    b.setProperty("frost", 0.12)
+    assert {n: b.tileGlass("preset:" + n)["key"] for n in settings_mod.PRESETS} == before
+    b.setProperty("tint", "#20a060")
+    assert all(b.tileGlass("preset:" + n)["key"] != before[n] for n in settings_mod.PRESETS)
+    # Reduce transparency: a preset keeps it, so its tile is solid; the saved look holds its own.
+    b.setProperty("reduceTransparency", True)
+    assert not b.tileGlass("preset:Liquid")["menu_glass"] and b.tileGlass("preset:Liquid")["reduce_transparency"]
+    assert b.tileGlass("look:" + warm)["menu_glass"]
+
+
+def test_a_slider_drag_tells_the_tiles_once_it_stops(qml, fake_env, tmp_path):
+    """The tiles read their glass again on lookTilesChanged, sent TILE_SETTLE_MS after the last
+    change: a drag of 30 ticks tells them once, not 30 times."""
+    b = _backend(fake_env, tmp_path)
+    told: list = []
+    b.lookTilesChanged.connect(lambda: told.append(b.property("lookTilesRevision")))
+    _spin(b.TILE_SETTLE_MS + 150)
+    told.clear()
+    for i in range(30):
+        b.setProperty("frost", 0.3 + i / 100)
+        _spin(5)
+    assert told == []
+    assert _settle(lambda: told, b.TILE_SETTLE_MS + 2000)
+    _spin(b.TILE_SETTLE_MS + 100)
+    assert len(told) == 1
+
+
+def test_the_look_tiles_ask_for_their_glass_and_keep_the_rest(qml):
+    """In the window: every tile has its look's glass; the name, the radio role and the saved
+    look's menu are as before. (Offscreen Qt has no shaders: there the tiles show the plain
+    picture and draw nothing, which is checked too.)"""
+    from tests.test_gui_reliability import _find, _probe, _window
+    b = _probe(qml)
+    win = _window(qml)
+    made = []
+    try:
+        win.show()
+        _spin(200)
+        made.append(b.saveLook("Glass test"))
+        _spin(b.TILE_SETTLE_MS + 300)
+        row = _find(win, "presetRow")
+        tiles = [it for it in _all_items(row) if it.metaObject().indexOfProperty("shotsTaken") >= 0]
+        assert len(tiles) == len(settings_mod.PRESETS)
+        keys = {t.property("glass")["key"] for t in tiles}
+        assert len(keys) == len(tiles)
+        saved = _find(win, "savedLook_" + made[0])
+        assert saved.property("glass")["key"] and saved.property("hasMenu")
+        assert saved.property("shotId") == made[0]
+        for t in tiles + [saved]:
+            if not t.property("_shaders"):
+                assert t.property("shotKey") == "" and t.property("shotsTaken") == 0
+    finally:
+        for look_id in made:
+            b.deleteLook(look_id)
+        b.discardChanges()
+
+
+def _all_items(item):
+    todo = [item]
+    while todo:
+        it = todo.pop()
+        yield it
+        todo.extend(it.childItems())
+
+
 # ---------------------------------------------------------------- 2. See changes in plain words
 
 def test_change_list_counts_like_the_footer_and_names_the_pages(qml, fake_env, tmp_path):

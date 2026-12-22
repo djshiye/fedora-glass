@@ -13,7 +13,8 @@ def test_focused_window_keeps_the_windows_below_whole():
     js = (EXT / "windows.js").read_text()
     # An enabled effect on the window makes Mutter leave it out of its covered-area pass.
     assert "extends Clutter.Effect" in js
-    assert "this._keepBelowWhole(sources.some(s => s.meta_window));" in js
+    assert "const seesWindows = sources.some(s => s.meta_window);" in js
+    assert "this._keepBelowWhole(seesWindows);" in js
     # Taken off again when the glass hides or goes away.
     assert js.count("this._keepBelowWhole(false);") == 2
     assert "remove_effect_by_name(NO_CULL)" in js

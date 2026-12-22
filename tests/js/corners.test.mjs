@@ -425,6 +425,43 @@ test('a closing window keeps its corners for the close animation', () => {
 });
 
 // The last test here: from the first refusal on, no window is tried again.
+test('an app that draws its body under a title bar from our GTK 4 sheet (Slack): round below too, its page at 254', () => {
+    // GNOME draws what an app calls opaque (Electron: its whole page) past the mask while the window is at
+    // full strength: one step below it the mask reaches every point.
+    class MetaSurfaceActorWayland extends Actor {}
+    const a = windowAt({room: [64, 64, 64, 64], wmClass: 'slack'});
+    a.remove_child(a.get_children()[0]);
+    const page = new MetaSurfaceActorWayland({name: 'surface'});
+    a.add_child(page);
+    const w = new Windows(config({skip: ['slack']}));
+    w.previewing = true;     // as in the tests above: not left out for lying under another
+    w.sync();
+    runLaters();
+    assert.equal(a.picture.masks, 1);
+    assert.equal(pieces(a).length, 2, 'the sheet\'s own window shadow below each corner');
+    assert.equal(page.opacity, 254);
+    w.destroy();
+    assert.equal(page.opacity, 255, 'as it was');
+    // Its own room is GTK 3's (Firefox): it draws its lower edge itself, as up to 1.8.0.
+    actors = [];
+    const fox = windowAt({wmClass: 'firefox'});
+    const v = new Windows(config({skip: ['firefox']}));
+    v.previewing = true;
+    v.sync();
+    runLaters();
+    assert.equal(fox.picture.masks, 0);
+    v.destroy();
+});
+
+test('GTK 4\'s window shadow for those apps is a set of its own, focused or not', () => {
+    const args = [0, 0, 40, 0, 30, 12, 2, 1];
+    const focused = corner(...args, true, 'gtk4'), other = corner(...args, true, 'gtk4Other');
+    assert.notDeepEqual(focused.shade, other.shade);
+    assert.deepEqual(corner(...args, true, 'focused').shade, corner(...args, true, true).shade);
+    assert.deepEqual(corner(...args, true, 'other').shade, corner(...args, true, false).shade);
+});
+
+
 test('a GNOME that will not do it: said once, the corners stay square, and the glass goes on', () => {
     const [a, b] = [windowAt(), windowAt({rect: {x: 1100, y: 300, width: 420, height: 468}})];
     const said = [], {warn} = console;

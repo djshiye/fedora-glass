@@ -25,7 +25,7 @@ from typing import Any
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QProcess, QThread, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QColor, QFontDatabase, QFontInfo, QGuiApplication, QIcon, QImageReader
 
-from .. import APP_ID, cursors, distro, login_screen, openapps, palette
+from .. import APP_ID, cursors, distro, goback, login_screen, openapps, palette
 from .. import looks as looks_mod
 from .. import weather as weather_mod
 from .. import settings as settings_mod
@@ -267,36 +267,13 @@ def installed_apps(env: Env) -> list[dict]:
 
 
 # Saved the moment it is switched, so never "not applied yet": removing the package reads
-# the first, the watcher the day and night looks.
-_SAVED_AT_ONCE = ("undo_on_remove", "look_for_light", "look_for_dark")
-
-
-def _at_once(s: Settings) -> dict:
-    """The settings saved the moment they are switched, to carry over to another look."""
-    return {k: getattr(s, k) for k in _SAVED_AT_ONCE}
+# the first, the watcher the day and night looks. These rules live in goback.py, without Qt,
+# so the command line's Go back (the Glass menu in Quick Settings) keeps to them too.
+_SAVED_AT_ONCE = goback.SAVED_AT_ONCE
+_at_once = goback.at_once
 # Bookkeeping that follows other settings (the wallpaper match): never a change of its own.
-_BOOKKEEPING = ("tint_own", "accent_own", "wallpaper_match")
-
-
-def _effective(s: Settings, has_dash_to_panel: bool = True, *, as_used: bool = True) -> dict:
-    """What a Settings really does, so a switch flipped off and on again, or a motion picked and
-    then set back to its default, doesn't count as an unapplied change. "Start on the desktop"
-    not chosen yet (None) is what Apply decides for this desktop."""
-    d = asdict(s)
-    d["targets"] = sorted(k for k, v in s.targets.items() if v != settings_mod.target_default(k))
-    d["motion"] = {ev: s.motion_for(ev) for ev in settings_mod.MOTION_EVENTS}
-    d["start_on_desktop"] = s.start_on_desktop_for(has_dash_to_panel)
-    for k in (*_SAVED_AT_ONCE, *_BOOKKEEPING):
-        d.pop(k, None)
-    # as_used=False: against the defaults (the Reset pills), where a value that is set counts
-    # also while it is not used.
-    if as_used and s.login_match_lock:
-        for k in changes_mod.LOGIN_OWN:      # not used while the login screen matches the lock screen
-            d[k] = getattr(Settings, k)
-    if as_used and not has_dash_to_panel:
-        for k in changes_mod.DTP_OWN:        # Dash to Panel's: nothing uses them without it
-            d[k] = getattr(Settings, k)
-    return d
+_BOOKKEEPING = goback.BOOKKEEPING
+_effective = goback.effective
 
 
 WEATHER_STALE = 3 * 3600     # s: the extension drops a reading older than this (frostmath.js STALE_US)
@@ -544,6 +521,8 @@ class Backend(QObject):
         # The watcher (fedora-glass watch) takes a new wallpaper's colours into settings.json
         # by itself: checked with the same timer, so the app shows them as applied.
         self._saved_stamp = self._settings_stamp()
+        self._unproven = False      # settings.json changed, but its look is not on the desktop (yet)
+        self._previous_stamp: tuple | None = None
         self._safe_timer.timeout.connect(self._poll_saved_colours)
         # Speed: what the extension reports, and the check the user can ask for.
         self._fahrenheit: bool | None = None
@@ -704,17 +683,21 @@ class Backend(QObject):
         other change is left alone: the app never loads a look under the user's hands."""
         if self._task is not None or self._applying is not None:
             return      # an Apply or Restore of its own writes the file now
-        # The watcher notes what it wrote only after saving the settings.
+        # The watcher notes what it wrote only after saving the settings, and so does an Apply
+        # from elsewhere (the Glass menu in Quick Settings): a change to settings.json not yet
+        # proven to be on the desktop is looked at again once that note changes.
+        styles_moved = False
         if (styles := self._file_styles_stamp()) != self._styles_stamp:
             self._styles_stamp = styles
             self._check_other_style()
+            styles_moved = True
+        self._poll_previous()
         stamp = self._settings_stamp()
-        if stamp is None or stamp == self._saved_stamp:
+        if stamp is None or (stamp == self._saved_stamp and not (styles_moved and self._unproven)):
             return
         self._saved_stamp = stamp
+        self._unproven = False
         old = self._saved
-        if not (wallcolour.follows(old) or old.look_for_light or old.look_for_dark):
-            return
         try:
             loaded = settings_mod.load_checked(self._path)
         except Exception:  # noqa: BLE001 - a file that can't be read now changes nothing here
@@ -722,13 +705,17 @@ class Backend(QObject):
         new = loaded.settings
         if not loaded.usable:
             return
+        if not (wallcolour.follows(old) or old.look_for_light or old.look_for_dark):
+            self._took_outside_apply(old, new)
+            return
         same = {k: getattr(old, k) for k in self._WALL_KEYS}
         # Only the wallpaper's colours changed: taken as such below, also when day and night
         # looks are picked, so the editor's colours follow even while it has unapplied changes.
         wall_only = wallcolour.follows(old) and any(getattr(new, k) != getattr(old, k) for k in self._WALL_KEYS) \
             and asdict(replace(new, **same).normalized()) == asdict(old.normalized())
         if not wall_only:
-            self._took_day_night_look(old, new)
+            if not self._took_day_night_look(old, new):
+                self._took_outside_apply(old, new)
             return
         took = {k: getattr(new, k) for k in self._WALL_KEYS}
         self._saved = replace(old, **took)
@@ -765,6 +752,60 @@ class Backend(QObject):
             self._saved_at = at
         if clean:
             self._replace_editor(replace(new, targets=dict(new.targets)))
+        self.savedChanged.emit()
+        self.settingsChanged.emit()
+        self.wallpaperMatchChanged.emit()
+        return True
+
+    def _poll_previous(self) -> None:
+        """settings.previous.json changed on disk (an Apply from elsewhere kept the look it
+        replaced): Go back offers that look, as the Glass menu in Quick Settings does."""
+        try:
+            st = settings_mod.previous_path(self._path).stat()
+            stamp: tuple | None = (st.st_mtime_ns, st.st_ino, st.st_size)
+        except OSError:
+            stamp = None
+        if stamp == self._previous_stamp:
+            return
+        self._previous_stamp = stamp
+        previous = settings_mod.load_previous(self._path)
+        if previous != self._previous:
+            self._previous = previous
+            self.previousChanged.emit()
+
+    def _took_outside_apply(self, old: Settings, new: Settings) -> bool:
+        """Another Apply put a look on the desktop while the app was open: the Glass menu in
+        Quick Settings, or `fedora-glass apply` in a terminal. Proven by the note the engine
+        writes once an Apply is through (file-styles.json, see engine.note_file_styles): only a
+        look that is on the desktop counts, never a file changed by hand. The applied look here
+        becomes that one, so nothing shows a stale look as applied, and the next Apply here
+        (and Go back) starts from it. Unapplied changes in the editor are kept, on top of the
+        new look, so none is lost and none puts the old look back in passing."""
+        from ..engine import read_file_styles
+        mine, theirs = looks_mod.fingerprint(old), looks_mod.fingerprint(new)
+        if mine == theirs or not self._usable:
+            return False    # the same look: what this app shows is still true
+        if read_file_styles(self._env).get("dark" if self._system_dark else "light") != theirs:
+            self._unproven = True       # not applied (yet): looked at again when the note moves
+            return False
+        dtp = self.hasDashToPanel
+        clean = _effective(self._s, dtp) == _effective(old.normalized(), dtp)
+        edits = {f.name: getattr(self._s, f.name) for f in fields(Settings)
+                 if f.name not in _SAVED_AT_ONCE and getattr(self._s, f.name) != getattr(old, f.name)}
+        self._saved = replace(new, targets=dict(new.targets))
+        self._good = self._saved
+        self._set_partial([])
+        self._set_apply_changed_look(False)
+        self._set_apply_same_look(False)
+        if (at := settings_mod.applied_at(self._path)) > 0:
+            self._saved_at = at
+        self._previous_stamp = None
+        self._poll_previous()
+        editor = replace(new, targets=dict(new.targets))
+        if not clean:
+            editor = replace(editor, **edits)
+        self._replace_editor(editor)
+        self._match_wallpaper()
         self.savedChanged.emit()
         self.settingsChanged.emit()
         self.wallpaperMatchChanged.emit()
@@ -1605,11 +1646,7 @@ class Backend(QObject):
 
     @Property(str, notify=settingsChanged)
     def activePreset(self) -> str:
-        for name, values in PRESETS.items():
-            want = {"opacity": None, "blur": None, **values}
-            if all(_close(getattr(self._s, k), v) for k, v in want.items()):
-                return name
-        return ""
+        return settings_mod.preset_of(self._s)
 
     @Property("QStringList", constant=True)
     def presets(self) -> list[str]:
@@ -2236,21 +2273,8 @@ class Backend(QObject):
     @staticmethod
     def _restart_state(engine: Any, glass_wanted: bool) -> tuple[bool, bool]:
         """(the glass runs now, a new login is needed to finish), read on a worker thread."""
-        try:
-            from ..engine import Backup, read_pending, restored_path
-            from ..targets.shell import GlassEffects, glass_blocked
-            changed = Backup(engine.env).targets_with_changes()
-            if not changed or restored_path(engine.env).exists():
-                return False, False
-            glass_applied = "glass" in changed
-            running = glass_applied and GlassEffects.running(engine.env)
-            waiting = bool(read_pending())
-            # A glass that can't start (extensions off, an unsupported GNOME, an error) is
-            # not fixed by logging in again: the note in the window says what is.
-            restart = glass_wanted and ((glass_applied and not running) or waiting) and not glass_blocked(engine.env)
-            return running, restart
-        except Exception:
-            return False, False
+        from ..engine import glass_after_apply
+        return glass_after_apply(engine, glass_wanted)
 
     @Slot()
     def logOut(self) -> None:
@@ -3074,7 +3098,9 @@ class Backend(QObject):
 
     @Slot()
     def windowActivated(self) -> None:
-        """The window is in front again: the user may have reopened an app or installed one."""
+        """The window is in front again: the user may have reopened an app or installed one,
+        or put another look on from the Glass menu in Quick Settings."""
+        self._poll_saved_colours()
         if self._stale:
             self._look_up_open_apps()
         # The look takes some 0.04 s, so a few seconds between two of them are plenty: whoever
@@ -4287,6 +4313,17 @@ class Backend(QObject):
         self._matching = False         # the app itself is setting the tint or accent
         self.wallpaperChanged.connect(self.wallpaperMatchChanged)
         self.savedChanged.connect(self.wallpaperMatchChanged)
+        # The look tiles' glass (tileGlass): worked out when a tile asks, kept per tile, and
+        # told to the tiles a moment after the last change, so a slider drag redraws none.
+        self._tile_memo: dict[str, tuple[Any, dict]] = {}
+        self._tile_rev = 0
+        self._tile_timer = QTimer(self)
+        self._tile_timer.setSingleShot(True)
+        self._tile_timer.setInterval(self.TILE_SETTLE_MS)
+        self._tile_timer.timeout.connect(self._tiles_settled)
+        for changed in (self.tokensChanged, self.looksChanged, self.wallpaperMatchChanged,
+                        self.systemAccentChanged, self.previewChanged):
+            changed.connect(self._tile_timer.start)
 
     # ---- saved looks ------------------------------------------------------------------
     def _look_list(self) -> list[dict]:
@@ -4320,6 +4357,76 @@ class Backend(QObject):
             s = looks_mod.apply_look(Settings(), look["settings"])
             out.append({"id": look["id"], "name": look["name"], "tint": s.tint, "frost": s.frost,
                         "accent": qcolor(palette.resolve_accent(s, self._system_accent)).name()})
+        return out
+
+    # ---- the look tiles: each look's own glass -------------------------------------------
+    # ms after the last change before the tiles are told: they draw again once, not per tick.
+    TILE_SETTLE_MS = 250
+    lookTilesChanged = Signal()
+
+    @Property(int, notify=lookTilesChanged)
+    def lookTilesRevision(self) -> int:
+        return self._tile_rev
+
+    def _tiles_settled(self) -> None:
+        self._tile_rev += 1
+        self.lookTilesChanged.emit()
+
+    @Slot(str, result="QVariantMap")
+    def tileGlass(self, key: str) -> dict:
+        """The tokens of one look tile, as the preview reads Backend.tokens (tokens_map): the
+        editor's look with that look picked, as Apply would then give it. `key` is
+        "preset:NAME" or "look:ID". A preset keeps the preview's style; a saved look has its
+        own Dark or Light (Auto: the preview's). In it, `key` names this glass: the same key,
+        the same picture, so a tile draws itself again only when its glass changed. {} for a
+        look that isn't there."""
+        kind, _sep, name = key.partition(":")
+        dark = self._preview_dark
+        if kind == "preset" and name in PRESETS:
+            picked = settings_mod.apply_preset(self._s, name)
+            inputs: Any = (picked, dark, self._system_accent)
+
+            def work() -> Settings:
+                return picked
+        elif kind == "look":
+            if not any(x["id"] == name for x in self._look_list()):
+                return {}
+            values = next(x["settings"] for x in self._look_list() if x["id"] == name)
+            # Worked out again only when what it depends on changed: the look, the editor's
+            # values for what the look doesn't hold (an older look file), the apps that get
+            # the look, and for a look that follows the wallpaper the wallpaper's colours.
+            missing = tuple((k, repr(getattr(self._s, k))) for k in looks_mod.LOOK_KEYS if k not in values)
+            scheme = values.get("scheme")
+            dark = dark if scheme not in ("dark", "light") else scheme == "dark"
+            follows = values.get("tint_from_wallpaper") or values.get("accent_from_wallpaper")
+            c = self._known_colours(self._match_path()) if follows else None
+            colours = (c.get("tint"), c.get("accent")) if c else None
+            inputs = (self._looks_version, missing, tuple(sorted(self._s.targets.items())), colours,
+                      dark, self._system_accent)
+
+            def work() -> Settings:
+                s = self._with_look(values)
+                if c and s.tint_from_wallpaper and c.get("tint"):
+                    s = replace(s, tint=c["tint"])
+                if c and s.accent_from_wallpaper and c.get("accent"):
+                    s = replace(s, accent=c["accent"])
+                return s
+        else:
+            return {}
+        kept = self._tile_memo.get(key)
+        if kept is not None and kept[0] == inputs:
+            return kept[1]
+        s = work().normalized()
+        t = palette.build(s, dark=dark, system_accent=self._system_accent)
+        out = tokens_map(t)
+        # Whether GNOME's menus get glass with this look, as the preview's menuGlass works it out.
+        glass = s.target_enabled("glass") and s.glass_menus and not s.reduce_transparency
+        out["menu_glass"] = bool(glass)
+        out["reduce_transparency"] = bool(s.reduce_transparency)
+        out["key"] = f"{hash((repr(t), glass)) & 0xFFFFFFFFFFFF:x}"
+        if len(self._tile_memo) > 4 * looks_mod.LIST_MAX:
+            self._tile_memo.clear()
+        self._tile_memo[key] = (inputs, out)
         return out
 
     def _get_active_look(self) -> str:
@@ -4625,16 +4732,10 @@ class Backend(QObject):
         """After an Apply: the look applied until then becomes the one to go back to. Only a
         look that was applied counts (not the defaults of a first start), and only when
         this Apply changed it, so pressing Apply twice doesn't lose the way back."""
-        now = time.time()
-        applied_before = before_at > 0
-        self._saved_at = now
+        self._saved_at = time.time()
         self._set_apply_changed_look(False)
-        if not applied_before or _effective(before) == _effective(self._saved):
+        if not goback.keep_previous(before, before_at, self._saved, step, path=self._path):
             return
-        try:
-            settings_mod.save_previous(before, before_at, forward=(step == "back"), path=self._path)
-        except OSError:
-            return      # the way back is a nicety: never a reason for Apply to fail
         self._previous = settings_mod.load_previous(self._path)
         self._apply_changed_look = True
         self.previousChanged.emit()
@@ -4671,18 +4772,7 @@ class Backend(QObject):
     @Property(str, notify=previousChanged)
     def previousWhen(self) -> str:
         """When the kept look was applied, as people say it ("today at 14:05")."""
-        if self._previous is None or self._previous.applied_at <= 0:
-            return ""
-        t = time.localtime(self._previous.applied_at)
-        today = time.localtime()
-        clock = time.strftime("%H:%M", t)
-        if (t.tm_year, t.tm_yday) == (today.tm_year, today.tm_yday):
-            return _("today at {time}").format(time=clock)
-        yesterday = time.localtime(time.time() - 86400)
-        if (t.tm_year, t.tm_yday) == (yesterday.tm_year, yesterday.tm_yday):
-            return _("yesterday at {time}").format(time=clock)
-        day = time.strftime("%d %B" if t.tm_year == today.tm_year else "%d %B %Y", t).lstrip("0")
-        return _("on {day} at {time}").format(day=day, time=clock)
+        return "" if self._previous is None else goback.when_text(self._previous.applied_at)
 
     @Slot()
     def goToPrevious(self) -> None:
@@ -4691,8 +4781,7 @@ class Backend(QObject):
         p = self._previous
         if p is None or self._removing or self.busy:
             return      # (a background check still running is fine: Apply waits for it)
-        s = replace(p.settings, targets=dict(p.settings.targets), **_at_once(self._saved))
-        self._replace_editor(s)
+        self._replace_editor(goback.step_to(p, self._saved))
         self._apply_step = "forward" if p.forward else "back"
         self.apply()
 

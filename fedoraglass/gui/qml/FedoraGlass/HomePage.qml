@@ -159,6 +159,8 @@ SettingsPage {
                         nameSize: presetRow.nameSize
                         name: modelData
                         frost: page.presetFrost[modelData] !== undefined ? page.presetFrost[modelData] : 0.45
+                        // Its own glass: read again when the tiles are told (not on every slider tick).
+                        glass: Backend.lookTilesRevision >= 0 ? Backend.tileGlass("preset:" + modelData) : ({})
                         selected: Backend.activePreset === modelData
                         tip: page.presetTips[modelData] || ""
                         rovingGroup: presetRow

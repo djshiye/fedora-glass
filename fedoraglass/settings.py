@@ -622,6 +622,22 @@ def apply_preset(s: Settings, name: str) -> Settings:
     return Settings(**data).normalized()
 
 
+def _near(a: object, b: object) -> bool:
+    if isinstance(a, float) or isinstance(b, float):
+        return a is not None and b is not None and abs(float(a) - float(b)) < 0.005
+    return a == b
+
+
+def preset_of(s: Settings) -> str:
+    """The preset these settings are (what apply_preset would make of them), or "" for none:
+    the tile the app's Home shows picked, and the row the Glass menu in Quick Settings checks."""
+    for name, values in PRESETS.items():
+        want = {"opacity": None, "blur": None, **values}
+        if all(_near(getattr(s, k), v) for k, v in want.items()):
+            return name
+    return ""
+
+
 # ---- storage ------------------------------------------------------------
 def config_dir() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")

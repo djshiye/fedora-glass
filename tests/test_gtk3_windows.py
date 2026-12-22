@@ -23,6 +23,7 @@ from fedoraglass.settings import PRESETS, Settings, apply_preset
 from tests.gtk3sheet import colour, style
 
 EXT = Path(glass.__file__).parent.parent / "data/extension/liquid-glass@djshiye.github.io"
+ROOT = Path(glass.__file__).resolve().parent.parent.parent
 WINDOWS = ("window", "dialog", "messagedialog", "assistant")
 SQUARE = ("maximized", "fullscreen", "tiled", "tiled-top", "tiled-right", "tiled-bottom", "tiled-left")
 
@@ -87,6 +88,7 @@ def _shadow(css: str, focused: bool, dark: bool) -> list[dict]:
 def _extension(name: str):
     src = (EXT / "corners.js").read_text(encoding="utf-8")
     value = re.search(rf"export const {name} = (.*?);\n", src, re.S).group(1)
+    value = re.sub(r"//[^\n]*", "", value)
     return json.loads(re.sub(r",(\s*[}\]])", r"\1", re.sub(r"(\w+):", r'"\1":', value)))
 
 
@@ -384,3 +386,30 @@ def test_the_arrow_of_a_field_lies_beside_the_field(part):
     """Orchis pulls the field under its arrow (margin-right: -36px). With our own field that was a half
     of a button over the field and the other half outside."""
     assert style(gtk3.render(toks()), "combobox", "box.linked", part)["margin"] == "0"
+
+
+@pytest.mark.parametrize("dark", (True, False))
+def test_apps_under_a_gtk4_title_bar_get_the_shadow_of_the_gtk4_sheet(dark):
+    # Slack and VS Code draw their body under a title bar from our GTK 4 sheet, inside the room of that
+    # sheet's window shadow (window.csd): the pieces below their cut corners are that shadow.
+    from fedoraglass.render import gtk4
+    tpl = (ROOT / "fedoraglass/data/gtk/gtk4.css.tpl").read_text(encoding="utf-8")
+    colours = gtk4.glass_colors(palette.build(Settings(), dark=dark))
+    ours = _extension("SHADOWS")
+    for name, selector in (("gtk4", "window.csd {"), ("gtk4Other", "window.csd:backdrop {")):
+        block = tpl[tpl.index(selector):]
+        block = block[block.index("box-shadow:") + len("box-shadow:"):]
+        shadow = block[:block.index(";")]
+        layers = []
+        for layer in re.split(r",\s*(?![^()]*\))", shadow.strip()):
+            x, y, blur, spread, colour = layer.split(None, 4)
+            assert x == "0"
+            if colour == "transparent":
+                continue
+            black = re.fullmatch(r"rgba\(0, 0, 0, ([\d.]+)\)", colour)
+            strength = float(black.group(1)) if black else colours[colour[len("var(--"):-1]].a
+            # A CSS blur is twice the sigma that corners.js takes.
+            layers.append({"down": float(y.removesuffix("px")), "blur": float(blur.removesuffix("px")) / 2,
+                           "spread": float(spread.removesuffix("px")), "dark" if dark else "light": round(strength, 2)})
+        key = "dark" if dark else "light"
+        assert layers == [{"down": q["down"], "blur": q["blur"], "spread": q["spread"], key: q[key]} for q in ours[name]], name
