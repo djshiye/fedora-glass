@@ -237,25 +237,27 @@ test('together, what the mask leaves and the shadow below it are as strong as a 
     assert.ok(at(true, true) > at(true, false), 'and under the focused window');
 });
 
-test('only those: not GTK 4\'s, not X11\'s, not an app\'s own body, not where the corners are square', () => {
+test('only those: not GTK 4\'s, not one in GNOME\'s frame, not an app\'s own body, not where the corners are square', () => {
     const all = {
         'one that is cut': windowAt(),
+        'one that is cut, under X11': windowAt(),
         'GTK 4': windowAt({room: [63, 45, 63, 81]}),
         'no room at all': windowAt({room: [0, 0, 0, 0]}),
         'an app that paints its own body': windowAt({wmClass: 'firefox'}),
-        X11: windowAt(),
+        'in GNOME\'s frame': windowAt(),
         maximized: windowAt(),
         'as wide as the screen': windowAt({rect: {x: 0, y: 300, width: 2048, height: 400}}),
         tiny: windowAt({rect: {x: 500, y: 300, width: 50, height: 468}}),
     };
-    all.X11.meta_window.client = 1;
+    all['one that is cut, under X11'].meta_window.client = 1;
+    Object.assign(all['in GNOME\'s frame'].meta_window, {client: 1, decorated: true});
     all.maximized.meta_window.maximized = true;
     const w = new Windows(config());
     w.previewing = true;     // so that none of them is left out for lying under another
     w.sync();
     runLaters();
     for (const [name, a] of Object.entries(all)) {
-        const cut = name === 'one that is cut';
+        const cut = name.startsWith('one that is cut');
         assert.equal(a.picture.masks, cut ? 1 : 0, name);
         assert.equal(pieces(a).length, cut ? 2 : 0, name);
     }
@@ -319,6 +321,8 @@ test('a move only moves the two pieces along with the picture, which GNOME puts 
     };
     globalThis.fake.pictureRect = at125;
     const a = windowAt({rect: {x: 500, y: 300, width: 420, height: 470}});
+    const x11 = windowAt({rect: {x: 1000, y: 301, width: 420, height: 470}});
+    x11.meta_window.client = 1;
     const w = new Windows(config());
     runLaters();
     const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, `${x} is ${y}`);
@@ -329,6 +333,9 @@ test('a move only moves the two pieces along with the picture, which GNOME puts 
     // 722 px are 902.5 points: GNOME draws the picture 903 points high, and the pieces lie on it.
     const y0 = (108 + 470) * 2 + 4 - 53;
     near(pieces(a)[0].y, y0 / (722 * 2) * 722.4);
+    // Under X11 it draws the picture where the window is, between two points or not.
+    for (const p of pieces(x11))
+        assert.deepEqual([p.translation_x, p.translation_y, p.y], [0, 0, y0 / 2]);
     const {masks} = a.picture, content = pieces(a).map(p => p.content);
     moveTo(a, {x: 501, y: 301});
     for (const p of pieces(a)) {
