@@ -171,7 +171,8 @@ const ink = (a = 1) => `rgba(244, 245, 249, ${a})`;     // the words of the desk
 
 // The keyboard's ring: round what is made of glass, and round what is filled with the accent, where
 // one of its own blue would not show.
-const ring = accent => `inset 0 0 0 2px st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1) !important`;
+const ringColour = accent => `st-transparentize(st-mix(${accent}, #ffffff, 70%), 0.1)`;
+const ring = accent => `inset 0 0 0 2px ${ringColour(accent)} !important`;
 const WHITE_RING = `inset 0 0 0 2px ${w(0.92)} !important`;
 
 const states = (list, ...ends) => ends.flatMap(end => list.map(s => s + end)).join(',\n');
@@ -451,6 +452,7 @@ const LEVEL = '.keyboard-brightness-level .icon-button';        // how bright a 
 const PLAIN = '.quick-settings .icon-button.flat';              // beside a slider: the speaker, an arrow
 const ROWS = '.popup-menu-item';
 const ANSWER = '.modal-dialog .modal-dialog-button-box .modal-dialog-button';
+const SHOT = '.screenshot-ui-type-button', POINTER = '.screenshot-ui-show-pointer-button';
 const NOTES = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
 // One plain colour and not a gradient: St gives a box with a gradient a hard black slab for a
 // shadow. A clear outline as wide as the shadow reaches (1.5 times its blur, and the 12 px it is
@@ -465,6 +467,8 @@ const PANE = (color) => `  color: ${ink()};
   box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);
   outline: 84px solid transparent;`;
 const OPAQUE = '#272532';       // such a pane that nothing shines through
+const HINT = 'rgb(32, 33, 39)';         // the solid grey of the desktop's small things: hints, a round X
+const WELL = 'rgba(32, 33, 39, 0.62)';  // what something lies in: a password field, the halves of a switch
 
 /**
  * GNOME's menus on these two screens (quick settings, power, accessibility, sessions,
@@ -567,8 +571,7 @@ ${states([PLAIN], ':active', ':active:hover')} {
   box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.36); }
 .modal-dialog,
 .switcher-list,
-.osd-window,
-.screenshot-ui-panel {
+.osd-window {
 ${PANE(OPAQUE)} }
 .switcher-list .item-box {
   border: 1px solid transparent; }
@@ -610,7 +613,7 @@ ${onRules([ANSWER], accent, ':default')}
   box-shadow: ${ring(accent)}; }
 .prompt-dialog .prompt-dialog-password-entry {
   color: ${ink(0.7)};
-  background-color: rgba(32, 33, 39, 0.62);
+  background-color: ${WELL};
   border: 1px solid ${w(0.17)};
   box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.35); }
 .prompt-dialog .prompt-dialog-password-entry:hover,
@@ -623,6 +626,63 @@ ${onRules([ANSWER], accent, ':default')}
 ${cornerRules()}`;
 }
 
+/**
+ * The screenshot tool: GNOME lets people open it on the lock screen too, but not on the login
+ * screen. As on the desktop: what is picked is blue, picture or video is a switch with a raised
+ * half, and the shutter is the brightest thing in it. Solid, as all that comes over the clock.
+ */
+export function shotRules(accent) {
+    const half = '.screenshot-ui-shot-cast-button', shutter = '.screenshot-ui-capture-button', close = '.screenshot-ui-close-button';
+    const disc = (state, colour) => `${shutter}${state} ${shutter}-circle {
+  background-color: ${colour}; }`;
+    return `.screenshot-ui-panel {
+${PANE(OPAQUE)} }
+${buttonRules([SHOT, POINTER], accent, ink())}
+${onRules([SHOT, POINTER], accent)}
+.screenshot-ui-shot-cast-container {
+  background-color: ${WELL};
+  border: 1px solid ${w(0.085)}; }
+${half} {
+  color: ${ink(0.7)};
+  border: 1px solid transparent; }
+${states([half], ':hover', ':focus')} {
+  color: ${ink()};
+  background-color: ${w(0.08)}; }
+${half}:active {
+  color: ${ink()};
+  background-color: ${w(0.14)}; }
+${half}:checked {
+  color: ${ink()};
+  background-color: ${w(0.20)};
+  border-color: ${w(0.085)};
+  box-shadow: inset 1px 1px 1px 0 ${w(0.197)}; }
+${half}:focus {
+  box-shadow: ${ring(accent)}; }
+${half}:insensitive {
+  color: ${ink(0.46)}; }
+${shutter} {
+  border-color: ${ink()}; }
+${shutter}:focus {
+  border-color: ${ringColour(accent)}; }
+${disc('', ink())}
+${disc(':hover', '#cecfd3')}
+${disc(':focus', '#cecfd3')}
+${disc(':active', '#9d9ea3')}
+${disc(':cast', '#d8273b')}
+${disc(':cast:hover', '#d92a3d')}
+${disc(':cast:focus', '#d92a3d')}
+${disc(':cast:active', '#bc1629')}
+${close},
+.screenshot-ui-tooltip {
+  color: ${ink()};
+  background-color: ${HINT};
+  border: 1px solid ${w(0.17)}; }
+${states([close], ':hover', ':focus')} {
+  background-color: #313338; }
+${close}:active {
+  background-color: #43454a; }`;
+}
+
 /** The corners of all those, and of the messages (noteRules). GNOME's own differ from box to box. */
 export function cornerRules({xs, s, m, l} = LADDER) {
     return `.popup-menu-content,
@@ -630,9 +690,11 @@ export function cornerRules({xs, s, m, l} = LADDER) {
 .quick-toggle-menu,
 .osd-window,
 .switcher-list,
+${SHOT},
 ${NOTES.join(',\n')} {
   border-radius: ${m}px; }
-${ROWS} {
+${ROWS},
+.screenshot-ui-tooltip {
   border-radius: ${xs}px; }
 ${ROWS}:checked {
   border-radius: ${xs}px !important; }

@@ -2,7 +2,8 @@
 questions, the volume display) has the same corners and colours on both sides.
 
 The desktop's rules are the Shell theme's (glass.css.tpl). Those of the lock and login screen are in
-lock.css (menuRules in locklook.js, which the login add-on uses too)."""
+lock.css (menuRules in locklook.js, which the login add-on uses too, and shotRules for the lock screen
+alone)."""
 from __future__ import annotations
 
 import re
@@ -41,7 +42,8 @@ def lock() -> Rules:
 
 # ---------------------------------------------------------------- corners
 ON_BOTH = [".popup-menu-content", ".popup-menu-item", ".popup-menu-item:checked", ".popup-sub-menu", ".quick-toggle-menu",
-           ".osd-window", ".switcher-list", ".switcher-list .item-box", ".modal-dialog", ".screenshot-ui-panel"]
+           ".osd-window", ".switcher-list", ".switcher-list .item-box", ".modal-dialog",
+           ".screenshot-ui-panel", ".screenshot-ui-type-button", ".screenshot-ui-tooltip"]
 
 
 def test_menus_and_questions_have_the_desktops_corners():
@@ -141,6 +143,9 @@ def colours(decls: dict[str, str]) -> dict[str, str]:
 TILES = (".quick-toggle", ".quick-toggle-has-menu .quick-toggle-menu-button")
 LEVEL = ".keyboard-brightness-level .icon-button"       # how bright a laptop's keyboard is: off, low, high
 ANSWER = ".modal-dialog .modal-dialog-button-box .modal-dialog-button"
+# The screenshot tool: what of, the pointer or not, picture or video, the shutter and its disc.
+SHOTS = (".screenshot-ui-type-button", ".screenshot-ui-show-pointer-button")
+HALF, SHUTTER = ".screenshot-ui-shot-cast-button", ".screenshot-ui-capture-button"
 STATES = ("", ":hover", ":active", ":insensitive", ":focus")
 SAME = [
     ".popup-menu", ".popup-menu-item", *(f".popup-menu-item:{s}" for s in ("hover", "focus", "selected", "checked", "active", "insensitive")),
@@ -153,8 +158,12 @@ SAME = [
     ".dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description",
     ".end-session-dialog .end-session-dialog-battery-warning", ".switcher-list .item-box:selected", ".switcher-list .item-box:highlighted",
     *(f".check-box{s} StIcon" for s in ("", ":hover", ":active", ":checked", ":checked:hover", ":checked:active")), ".check-box:focus StBin",
-    *(b + on + s for b, on in [*((t, on) for t in TILES for on in ("", ":checked")), (ANSWER, ""), (ANSWER, ":default"), (LEVEL, ":checked")] for s in STATES),
+    *(b + on + s for b, on in [*((t, on) for t in TILES + SHOTS for on in ("", ":checked")), (ANSWER, ""), (ANSWER, ":default"), (LEVEL, ":checked")] for s in STATES),
+    *(HALF + s for s in (*STATES, ":checked")), SHUTTER, f"{SHUTTER}:focus",
+    *(f"{SHUTTER}{s} {SHUTTER}-circle" for on in ("", ":cast") for s in (on, f"{on}:hover", f"{on}:focus", f"{on}:active")),
 ]
+# Solid greys, which get lighter with Frost on the desktop.
+GREY = [".screenshot-ui-shot-cast-container", ".screenshot-ui-tooltip", *(f".screenshot-ui-close-button{s}" for s in ("", ":hover", ":focus", ":active"))]
 # What the lock and login screen have under a name of their own.
 OTHER_NAME = {
     **{f"{LEVEL}{s}": f".icon-button{s}" for s in STATES},
@@ -170,7 +179,7 @@ CLEAR = {"frost": 0.0, "highlight": 0.9}      # the look the lock and login scre
 def test_menus_and_questions_have_the_desktops_colours(look):
     here, there = desktop(**look), lock()
     far = {}
-    for sel, name in [*((s, s) for s in SAME), *OTHER_NAME.items()]:
+    for sel, name in [*((s, s) for s in SAME + (GREY if look == CLEAR else [])), *OTHER_NAME.items()]:
         ours, theirs = colours(there[sel]), colours(here[name])
         both = ours.keys() & theirs.keys()
         assert both, sel

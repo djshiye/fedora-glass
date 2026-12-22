@@ -446,8 +446,7 @@
   box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.36); }
 .modal-dialog,
 .switcher-list,
-.osd-window,
-.screenshot-ui-panel {
+.osd-window {
   color: rgba(244, 245, 249, 1);
   background-color: #272532;
   background-gradient-direction: none;
@@ -571,10 +570,12 @@
 .quick-toggle-menu,
 .osd-window,
 .switcher-list,
+.screenshot-ui-type-button,
 .unlock-dialog-notifications-container .message,
 .unlock-dialog-notifications-container .unlock-dialog-notification-source {
   border-radius: 16px; }
-.popup-menu-item {
+.popup-menu-item,
+.screenshot-ui-tooltip {
   border-radius: 8px; }
 .popup-menu-item:checked {
   border-radius: 8px !important; }
@@ -585,6 +586,141 @@
 .modal-dialog,
 .screenshot-ui-panel {
   border-radius: 24px; }
+
+/* The screenshot tool: shotRules in locklook.js. */
+.screenshot-ui-panel {
+  color: rgba(244, 245, 249, 1);
+  background-color: #272532;
+  background-gradient-direction: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);
+  outline: 84px solid transparent; }
+.screenshot-ui-type-button,
+.screenshot-ui-show-pointer-button {
+  color: rgba(244, 245, 249, 1);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.15);
+  background-gradient-end: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.screenshot-ui-type-button:hover,
+.screenshot-ui-show-pointer-button:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.23);
+  background-gradient-end: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.275); }
+.screenshot-ui-type-button:active,
+.screenshot-ui-show-pointer-button:active,
+.screenshot-ui-type-button:active:hover,
+.screenshot-ui-show-pointer-button:active:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.07);
+  background-gradient-end: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.069); }
+.screenshot-ui-type-button:insensitive,
+.screenshot-ui-show-pointer-button:insensitive {
+  color: rgba(255, 255, 255, 0.45);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.06);
+  background-gradient-end: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.098); }
+.screenshot-ui-type-button:focus,
+.screenshot-ui-show-pointer-button:focus,
+.screenshot-ui-type-button:focus:hover,
+.screenshot-ui-show-pointer-button:focus:hover {
+  color: rgba(244, 245, 249, 1);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.screenshot-ui-type-button:checked,
+.screenshot-ui-show-pointer-button:checked {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 94%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 90%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.283); }
+.screenshot-ui-type-button:checked:hover,
+.screenshot-ui-show-pointer-button:checked:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 93%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 97%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.383); }
+.screenshot-ui-type-button:checked:active,
+.screenshot-ui-show-pointer-button:checked:active,
+.screenshot-ui-type-button:checked:active:hover,
+.screenshot-ui-show-pointer-button:checked:active:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #000000, 88%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 95%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.099); }
+.screenshot-ui-type-button:checked:insensitive,
+.screenshot-ui-show-pointer-button:checked:insensitive {
+  color: rgba(244, 245, 249, 0.7);
+  border-color: transparent;
+  background-color: st-transparentize(st-darken(-st-accent-color, 10%), 0.62);
+  background-gradient-direction: none;
+  box-shadow: none; }
+.screenshot-ui-type-button:checked:focus,
+.screenshot-ui-show-pointer-button:checked:focus,
+.screenshot-ui-type-button:checked:focus:hover,
+.screenshot-ui-show-pointer-button:checked:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92) !important; }
+.screenshot-ui-shot-cast-container {
+  background-color: rgba(32, 33, 39, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.085); }
+.screenshot-ui-shot-cast-button {
+  color: rgba(244, 245, 249, 0.7);
+  border: 1px solid transparent; }
+.screenshot-ui-shot-cast-button:hover,
+.screenshot-ui-shot-cast-button:focus {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.08); }
+.screenshot-ui-shot-cast-button:active {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.14); }
+.screenshot-ui-shot-cast-button:checked {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.screenshot-ui-shot-cast-button:focus {
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.screenshot-ui-shot-cast-button:insensitive {
+  color: rgba(244, 245, 249, 0.46); }
+.screenshot-ui-capture-button {
+  border-color: rgba(244, 245, 249, 1); }
+.screenshot-ui-capture-button:focus {
+  border-color: st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1); }
+.screenshot-ui-capture-button .screenshot-ui-capture-button-circle {
+  background-color: rgba(244, 245, 249, 1); }
+.screenshot-ui-capture-button:hover .screenshot-ui-capture-button-circle {
+  background-color: #cecfd3; }
+.screenshot-ui-capture-button:focus .screenshot-ui-capture-button-circle {
+  background-color: #cecfd3; }
+.screenshot-ui-capture-button:active .screenshot-ui-capture-button-circle {
+  background-color: #9d9ea3; }
+.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle {
+  background-color: #d8273b; }
+.screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle {
+  background-color: #d92a3d; }
+.screenshot-ui-capture-button:cast:focus .screenshot-ui-capture-button-circle {
+  background-color: #d92a3d; }
+.screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
+  background-color: #bc1629; }
+.screenshot-ui-close-button,
+.screenshot-ui-tooltip {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgb(32, 33, 39);
+  border: 1px solid rgba(255, 255, 255, 0.17); }
+.screenshot-ui-close-button:hover,
+.screenshot-ui-close-button:focus {
+  background-color: #313338; }
+.screenshot-ui-close-button:active {
+  background-color: #43454a; }
 
 /* Messages and the music: noteRules in locklook.js. */
 .unlock-dialog-notifications-container {

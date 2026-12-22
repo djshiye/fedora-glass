@@ -95,6 +95,7 @@ test('a part of GNOME\'s lock screen is moved to the middle by a px or two, and 
 const RULES = {
     'the prompt': L.promptRules('.unlock-dialog', BLUE),
     'the menus': L.menuRules(BLUE),
+    'the screenshot tool': L.shotRules(BLUE),
     'the buttons': L.buttonRules(['.a', '.b'], BLUE),
 };
 const gradient = r => ['vertical', 'horizontal', 'radial'].includes(r.decls['background-gradient-direction']);
@@ -128,11 +129,11 @@ test('every one of GNOME\'s buttons has a look for every state', () => {
     const named = css => new Set(rulesOf(css).flatMap(r => r.selectors));
     const own = named(L.buttonRules(['.a', '.b'], BLUE));
     assert.deepEqual([...own].sort(), ['.a', '.b'].flatMap(b => states.map(s => b + s)).sort());
-    // The quick settings tiles are on or off too.
-    const menus = named(L.menuRules(BLUE));
-    for (const tile of ['.quick-toggle', '.quick-toggle-has-menu .quick-toggle-menu-button']) {
+    // The quick settings tiles are on or off too, and so is what a screenshot is taken of.
+    const all = named(L.menuRules(BLUE) + L.shotRules(BLUE));
+    for (const button of ['.quick-toggle', '.quick-toggle-has-menu .quick-toggle-menu-button', '.screenshot-ui-type-button', '.screenshot-ui-show-pointer-button']) {
         for (const s of [...states, ':checked', ':checked:hover', ':checked:active', ':checked:active:hover', ':checked:focus', ':checked:focus:hover'])
-            assert.ok(menus.has(tile + s), tile + s);
+            assert.ok(all.has(button + s), button + s);
     }
 });
 
@@ -148,12 +149,13 @@ test('the prompt\'s rules keep to the dialog they are for, at the sizes promptSi
     assert.equal(Math.round(parseFloat(L.em(L.PROMPT_WIDTH)) * 44 / 3), 400, 'at GNOME\'s 11pt');
 });
 
-test('lock.css says what promptRules, menuRules and noteRules say today', () => {
+test('lock.css says what promptRules, menuRules, shotRules and noteRules say today', () => {
     const css = readFileSync(new URL(`${EXT}lock.css`, import.meta.url), 'utf8');
     const written = (from, to) => css.slice(css.indexOf(from) + from.length, to ? css.indexOf(to) : css.length).trim();
     assert.equal(written('(a test compares the two). */\n', '/* The prompt stands where lock.js'),
         L.promptRules('.unlock-dialog', '-st-accent-color'));
-    assert.equal(written('menuRules in locklook.js. */\n', '/* Messages and the music'), L.menuRules('-st-accent-color'));
+    assert.equal(written('menuRules in locklook.js. */\n', '/* The screenshot tool'), L.menuRules('-st-accent-color'));
+    assert.equal(written('shotRules in locklook.js. */\n', '/* Messages and the music'), L.shotRules('-st-accent-color'));
     assert.equal(written('noteRules in locklook.js. */\n'), L.noteRules('-st-accent-color'));
 });
 
