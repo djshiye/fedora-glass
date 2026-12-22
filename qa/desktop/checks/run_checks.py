@@ -1024,16 +1024,23 @@ def lock_mask(ctx: Ctx, shape) -> np.ndarray:
     return lgqa.rect_mask(shape, [ctx.px(b) for b in boxes], grow=8) | clock_mask(ctx, shape)
 
 
-# True when the lock screen's glass card sits right behind the password prompt, CARD_PAD px (locklook.js)
-# around it. A prompt GNOME has not laid out yet does not count: it says the size it would like.
+# True when the lock screen's glass card goes around the password prompt (cardAround in promptcard.js): from the
+# middle of the user's picture, as wide as the prompt, down to 36 px under the field or 24 px under the words of a
+# message, and never shorter than with the field (247 px under the picture's top), which GNOME 51 brings later.
+# A prompt GNOME has not laid out yet does not count: it says the size it would like.
 LOCK_CARD_JS = """
  const d = Main.screenShield._dialog; const p = d._promptBox.get_first_child();
  const card = d.get_children().find(k => k.constructor.name === 'FedoraGlassPane' && k.name !== 'fedora-glass-lock-sheet');
  const round = v => v.map(n => Math.round(n));
- if (!p?.visible || !p.has_allocation())
+ const box = a => { const [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size(); return [x, y, w, h]; };
+ const picture = p?.visible && p.has_allocation() ? p._userWell?.get_child()?._avatar : null;
+ if (!picture?.mapped || !picture.has_allocation())
      return {fits: false, why: 'the password prompt is not laid out'};
- const [x, y] = p.get_transformed_position(), [w, h] = p.get_transformed_size();
- const want = [x - 28, y - 28, w + 56, h + 56];
+ const [x, , w] = box(p), [, top, , tall] = box(picture), ends = [top + 247 + 36], m = p._message;
+ if (p._entry.mapped) { const [, y, , h] = box(p._entry); ends.push(y + h + 36); }
+ if (m.mapped && m.opacity && m.text) { const t = m.clutter_text, [, y] = t.get_transformed_position();
+     const r = t.get_layout().get_pixel_extents()[1], k = t.get_resource_scale(); ends.push(y + (r.y + r.height) / k + 24); }
+ const want = [x, top + tall / 2, w, Math.max(...ends) - top - tall / 2];
  if (!card?.visible || card.opacity === 0)
      return {fits: false, why: `no card shows behind the prompt (it should be at ${round(want)})`};
  const P = card._pad, [cx, cy] = card.get_transformed_position();
@@ -1075,8 +1082,8 @@ def lock_card_follows(c: Check, sh) -> None:
     """At the password screen: the card follows the prompt whenever GNOME lays it out or makes a new one."""
     lock_prompt_shown(c, sh)
     why = lock_card_behind_prompt(sh)
-    c.add(not why, "The glass card sits right behind the password prompt." if not why else
-          f"The glass card is not behind the password prompt: {why}.")
+    c.add(not why, "The glass card goes around the password prompt, from the middle of the user's picture." if not why else
+          f"The glass card does not go around the password prompt: {why}.")
     # The card looks just before a frame and GNOME lays the screen out after that: with a layout due, the
     # prompt says the size it would like. 1.7.1 took that and kept it (a card 18 px too tall on GNOME 51).
     lock_prompt_shown(c, sh)
