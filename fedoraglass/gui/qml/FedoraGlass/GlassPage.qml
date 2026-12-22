@@ -226,19 +226,19 @@ SettingsPage {
             Item {
                 width: parent.width
                 height: Math.max(tile.height, qsRow.implicitHeight)
-                Rectangle {
+                Face {
                     id: tile
                     objectName: "quickTogglePreview"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 132; height: 44
                     radius: height / 2
-                    color: Theme.accent
+                    face: tileTap.pressed ? "on_press" : tileHover.hovered ? "on_hover" : "on_rest"
                     opacity: Backend.quickToggle ? 1 : 0.35
                     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     Accessible.ignored: true
                     // It looks like a button, so it acts as one for the switch beside it.
-                    TapHandler { onTapped: Backend.quickToggle = !Backend.quickToggle }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { id: tileTap; onTapped: Backend.quickToggle = !Backend.quickToggle }
+                    HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
                     Row {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter

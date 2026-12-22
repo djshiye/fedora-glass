@@ -270,7 +270,7 @@ Item {
         radius: Math.min(Theme.rS + 2, height / 2)
         color: "transparent"
         border.width: 2
-        border.color: Theme.accent
+        border.color: Theme.accentLine
         opacity: visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.normal } }
         Rectangle {     // a soft halo, so the line reads on any wallpaper
@@ -279,7 +279,7 @@ Item {
             radius: parent.radius + 3
             color: "transparent"
             border.width: 3
-            border.color: Theme.alpha(Theme.accent, 0.3)
+            border.color: Theme.alpha(Theme.accentLine, 0.3)
         }
     }
 }

@@ -204,6 +204,8 @@ Window {
 
     // Popups (tooltips, dropdowns, colour pickers) capture this for their glass.
     Binding { target: Theme; property: "backdrop"; value: frame }
+    Binding { target: Theme; property: "windowMargin"; value: win.margin }
+    Binding { target: Theme; property: "windowRadius"; value: win.cornerRadius }
     Binding { target: Theme; property: "preview"; value: previewPane.preview }
 
     // ------------------------------------------------------------ shadow
@@ -929,7 +931,7 @@ Window {
                         visible: !Backend.busy && footerStatus.fits && footerStatus.phase !== "new"
                         width: 8; height: 8; radius: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        color: footerStatus.phase === "dirty" ? Theme.accent
+                        color: footerStatus.phase === "dirty" ? Theme.accentLine
                              : footerStatus.phase === "done" ? Theme.good
                              : footerStatus.phase === "none" ? Theme.textFaint : Theme.warn
                     }

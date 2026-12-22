@@ -7,7 +7,7 @@ C.Popup {
     property string title: ""
     property string subtitle: ""
     property string iconName: ""
-    property color iconColor: Theme.accent
+    property color iconColor: Theme.accentText
     default property alias body: bodyHolder.data
     property alias buttons: buttonRow.data
     // Quiet buttons at the left end of the button row (never the one Enter presses).
@@ -92,8 +92,13 @@ C.Popup {
     padding: 0
     closePolicy: C.Popup.CloseOnEscape
 
-    C.Overlay.modal: Rectangle {
-        color: Theme.dark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(0.1, 0.12, 0.18, 0.22)
+    C.Overlay.modal: Item {
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: Theme.windowMargin
+            radius: Theme.windowRadius
+            color: Theme.dark ? Qt.rgba(0, 0, 0, 0.42) : Qt.rgba(0.1, 0.12, 0.18, 0.22)
+        }
         Behavior on opacity { NumberAnimation { duration: Theme.normal } }
     }
     enter: Transition {
@@ -105,20 +110,16 @@ C.Popup {
         NumberAnimation { property: "scale"; from: 1; to: 0.97; duration: Theme.fast }
     }
 
-    background: Item {
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -1
-            anchors.topMargin: 6
-            radius: Theme.rL + 2
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.35 : 0.10)
-            opacity: 0.6
-        }
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.rL
-            color: Theme.sheet
-        }
+    // Frosted glass over the page, like the desktop's own dialogs. Light glass is nearly solid: a
+    // dark picture on the page would lie under the text like a smudge.
+    background: PopupGlass {
+        owner: sheet
+        radius: Theme.rL
+        blurRadius: 64
+        tintAlphaDark: 0.78
+        tintAlphaLight: 0.94
+        shadowBlur: 48
+        shadowY: 14
     }
 
     contentItem: Column {

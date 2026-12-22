@@ -37,7 +37,7 @@ Sheet {
             radius: Theme.rS
             color: field.activeFocus ? Theme.wellHi : Theme.well
             border.width: field.activeFocus ? 2 : 1
-            border.color: field.activeFocus ? Theme.accent : Theme.border
+            border.color: field.activeFocus ? Theme.ring : Theme.border
             Icon {
                 x: 11
                 anchors.verticalCenter: parent.verticalCenter

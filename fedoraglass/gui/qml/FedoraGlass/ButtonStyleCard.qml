@@ -12,9 +12,9 @@ Card {
     objectName: "buttonStyleCard"
     height: implicitHeight
     readonly property var styles: [
-        { id: "soft", name: qsTr("Softer glass"), note: qsTr("A thin light on the edge") },
-        { id: "shiny", name: qsTr("Shiny"), note: qsTr("A bright line, the look so far") },
-        { id: "flat", name: qsTr("Flat"), note: qsTr("One even colour, no light") }
+        { id: "soft", name: qsTr("Softer glass"), note: qsTr("Thin edge light") },
+        { id: "shiny", name: qsTr("Shiny"), note: qsTr("Bright edge light") },
+        { id: "flat", name: qsTr("Flat"), note: qsTr("No edge light") }
     ]
 
     Column {

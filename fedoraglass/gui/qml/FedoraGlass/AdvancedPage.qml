@@ -97,7 +97,7 @@ SettingsPage {
                         Rectangle {      // a dot marks the other parts that have their own look
                             visible: parent.own && !parent.selected
                             width: 6; height: 6; radius: 3
-                            color: Theme.accent
+                            color: Theme.accentLine
                             anchors.top: parent.top; anchors.right: parent.right
                             anchors.topMargin: 3; anchors.rightMargin: 5
                         }

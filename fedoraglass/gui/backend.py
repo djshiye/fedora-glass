@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QProcess, QThread, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QColor, QGuiApplication, QIcon
+from PySide6.QtGui import QColor, QFontDatabase, QFontInfo, QGuiApplication, QIcon
 
 from .. import APP_ID, cursors, distro, login_screen, openapps, palette
 from .. import looks as looks_mod
@@ -31,7 +31,7 @@ from .. import weather as weather_mod
 from .. import settings as settings_mod
 from . import changes as changes_mod
 from . import loginlook, wallcolour
-from ..color import Color
+from ..color import WHITE, Color
 from ..render import buttons
 from ..env import Env
 from .. import i18n
@@ -1799,8 +1799,11 @@ class Backend(QObject):
 
     @Property(QColor, notify=uiLookChanged)
     def uiAccentText(self) -> QColor:
-        """Text in the accent's colour, as links in other apps have it."""
-        return qcolor((self._dark_t if self._system_dark else self._light_t).accent_text)
+        """Text in the accent's colour, as links in other apps have it. In dark a little lighter:
+        a white window behind this one's glass lifts the ground under it."""
+        if self._system_dark:
+            return qcolor(self._dark_t.accent_text.mix(WHITE, 0.14))
+        return qcolor(self._light_t.accent_text)
 
     @Property(QColor, notify=tokensChanged)
     def uiAccentFg(self) -> QColor:
@@ -1811,6 +1814,14 @@ class Backend(QObject):
         """The buttons of this window, in the style picked: the table of render/buttons.py, and
         red_... for the ones that take something away."""
         return self._ui_buttons
+
+    @Property(str, constant=True)
+    def monoFont(self) -> str:
+        """The font for file names and settings: GNOME's own, or this system's fixed-width one
+        (asked for a font that isn't there, Qt takes the plain one)."""
+        if "Adwaita Mono" in QFontDatabase.families():
+            return "Adwaita Mono"
+        return QFontInfo(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)).family()
 
     @Property("QVariantMap", notify=uiLookChanged)
     def windowVeil(self) -> dict:

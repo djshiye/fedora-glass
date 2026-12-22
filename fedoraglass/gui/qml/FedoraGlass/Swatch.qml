@@ -18,6 +18,9 @@ C.AbstractButton {
     property bool rovingSelects: false
     readonly property bool _groupFocused: rovingGroup !== null && Window.activeFocusItem !== null
                                           && Window.activeFocusItem.rovingGroup === rovingGroup
+    // How bright the colour is (WCAG's relative luminance): the check on it is dark from there on.
+    function _lin(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+    readonly property real _bright: 0.2126 * _lin(swatch.r) + 0.7152 * _lin(swatch.g) + 0.0722 * _lin(swatch.b)
     implicitWidth: size
     implicitHeight: size
     hoverEnabled: true
@@ -61,7 +64,7 @@ C.AbstractButton {
                 x: parent.width / 2
                 topRightRadius: width
                 bottomRightRadius: width
-                color: Theme.dark ? "#5e5c64" : "#c0bfbc"
+                color: Theme.dark ? "#5e5c64" : "#85858c"
             }
             Icon {
                 anchors.centerIn: parent
@@ -69,7 +72,13 @@ C.AbstractButton {
                 name: "check"
                 size: 14
                 strokeWidth: 2.4
-                color: control.swatch.hslLightness > 0.72 ? "#1a1b20" : "white"
+                color: control._bright > 0.29 ? "#1a1b20" : "white"
+            }
+            Rectangle {     // a calm middle: white on the wheel's yellow could not be seen
+                visible: control.rainbow
+                anchors.centerIn: parent
+                width: 18; height: 18; radius: 9
+                color: Qt.rgba(0, 0, 0, 0.45)
             }
             Icon {
                 anchors.centerIn: parent

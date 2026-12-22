@@ -102,10 +102,10 @@ Item {
         visible: page.hasSide
         x: page.width - page.sideW
         width: page.sideW
-        height: page.stacked ? sideCol.height : Math.min(page.height, sideCol.height)
+        readonly property bool overflows: !page.stacked && sideCol.height > page.height + 1
+        height: overflows ? page.height + page.under : sideCol.height
         contentWidth: width
-        contentHeight: sideCol.height
-        readonly property bool overflows: contentHeight > height + 1
+        contentHeight: sideCol.height + (overflows ? page.under + 4 : 0)
         interactive: overflows
         clip: overflows
         boundsBehavior: Flickable.StopAtBounds
@@ -208,9 +208,9 @@ Item {
         objectName: "searchFlash"
         opacity: 0
         radius: Theme.rS
-        color: Theme.alpha(Theme.accent, 0.14)
+        color: Theme.alpha(Theme.accentLine, 0.14)
         border.width: 2
-        border.color: Theme.alpha(Theme.accent, 0.8)
+        border.color: Theme.alpha(Theme.accentLine, 0.8)
         z: 50
         SequentialAnimation {
             id: flashAnim

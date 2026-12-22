@@ -300,7 +300,7 @@ Card {
             y: bar.y - 3
             width: 6; height: bar.height + 6
             radius: 3
-            color: Theme.accent
+            color: Theme.accentLine
             border.width: 2
             border.color: "white"
         }

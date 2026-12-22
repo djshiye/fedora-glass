@@ -56,15 +56,10 @@ FocusScope {
     HoverHandler { id: hover; cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
     LgToolTip { shown: root.tip.length > 0 && hover.hovered && !popup.visible; text: root.tip }
 
-    Rectangle {
+    Face {      // a button like any other
         id: track
         anchors.fill: parent
-        radius: Theme.rS
-        color: popup.visible ? Theme.wellHi : hover.hovered ? Theme.wellHi : Theme.well
-        border.width: 1
-        border.color: Theme.border
-        opacity: root.enabled ? 1 : 0.45
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        face: !root.enabled ? "off" : popup.visible ? "press" : hover.hovered ? "hover" : "rest"
     }
 
     Row {
@@ -128,7 +123,10 @@ FocusScope {
         property real lastY: -1
         readonly property real itemH: 36
         parent: root
-        x: root.width - width
+        // Wider than its button, it grows towards the middle of the window: to the left from a button
+        // on the right, as most are, and to the right from one that starts a line.
+        x: _fromLeft ? 0 : root.width - width
+        property bool _fromLeft: false
         padding: 6
         // Keeps clear of the window's transparent shadow edge as well as of the window.
         readonly property real edge: 10 + (root.Window.window && root.Window.window.margin !== undefined ? root.Window.window.margin : 0)
@@ -158,6 +156,8 @@ FocusScope {
                 }
             }
             y = up ? -height - 6 : root.height + 6
+            // To the left it would lie over the sidebar (248 px).
+            _fromLeft = !!win && root.mapToItem(win, root.width, 0).x - width < edge + 248
         }
         // Puts the row the keys are on inside the visible part of a long list.
         function reveal() {

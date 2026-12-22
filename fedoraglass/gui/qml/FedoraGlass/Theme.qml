@@ -28,7 +28,7 @@ QtObject {
     readonly property color scrim: dark ? Qt.rgba(0.06, 0.063, 0.08, 0.80) : Qt.rgba(0.945, 0.95, 0.965, 0.93)
     readonly property color surface: dark ? Qt.rgba(1, 1, 1, 0.045) : Qt.rgba(1, 1, 1, 0.70)
     readonly property color surfaceHi: dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(1, 1, 1, 0.92)
-    readonly property color sheet: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.96) : Qt.rgba(0.975, 0.978, 0.985, 0.97)
+    readonly property color sheet: dark ? Qt.rgba(0.11, 0.115, 0.14, 1) : Qt.rgba(0.975, 0.978, 0.985, 1)
     readonly property color well: dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(0, 0, 0, 0.06)
     // A field to type in, and the groove a chosen segment lies in: let into the surface.
     readonly property color field: dark ? Qt.rgba(0, 0, 0, 0.20) : Qt.rgba(1, 1, 1, 0.62)
@@ -51,9 +51,9 @@ QtObject {
 
     readonly property color good: dark ? "#4ad48a" : "#1b8a4b"
     readonly property color warn: dark ? "#f5c04f" : "#9a6500"
-    readonly property color bad: dark ? "#ff7272" : "#cc2f3e"
+    readonly property color bad: dark ? "#ff8484" : "#cc2f3e"
 
-    readonly property string mono: "Adwaita Mono"
+    readonly property string mono: Backend.monoFont
 
     // Type scale (px) and 8 px spacing grid. A page has three sizes: its name (fsHeading), what is
     // read or pressed (fsBody, and the same in bold for a card's title) and captions (fsSmall).
@@ -67,6 +67,10 @@ QtObject {
     // The window's content (header and pages, not the popup overlay): what
     // popups capture to draw real glass. Set from Main.qml.
     property Item backdrop: null
+    // The room the window's shadow takes round it, and the window's corners: a dimmed window is
+    // dimmed to its own edge, not over its shadow. Set from Main.qml.
+    property real windowMargin: 0
+    property real windowRadius: 0
 
     // One corner scale for the app (fedoraglass/radius.py at its default base, 18). The app's own
     // chrome is fixed: it does not follow the user's radius slider, which only styles the desktop.

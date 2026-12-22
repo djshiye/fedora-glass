@@ -64,7 +64,9 @@ Sheet {
         }
     ]
 
+    ScrollShade { view: flick; bleed: 24; z: 1 }
     Flickable {
+        id: flick
         width: parent.width
         height: Math.min(contentHeight, sheet.maxBodyHeight)
         contentHeight: col.height

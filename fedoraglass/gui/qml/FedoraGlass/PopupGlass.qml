@@ -59,9 +59,7 @@ Item {
         anchors.fill: parent
         visible: !root.glassy
         radius: root.radius
-        color: Theme.dark ? Qt.rgba(0.105, 0.11, 0.135, 1) : Qt.rgba(0.985, 0.987, 0.993, 1)
-        border.width: 1
-        border.color: Theme.borderHi
+        color: Theme.sheet
     }
 
     // The window may be see-through itself: what floats in it lies on a solid base, so the text
@@ -84,11 +82,13 @@ Item {
         radius: root.radius
         blurRadius: root.blurRadius
         tint: root.tint
-        rim: Theme.rim
+        rim: "transparent"
+        edge: "transparent"
         refraction: 4
         bezel: Math.min(10, root.radius)
         shadowColor: Theme.shadow
         shadowBlur: root.shadowBlur
         shadowY: root.shadowY
     }
+    EdgeLight { anchors.fill: parent; radius: root.radius }
 }

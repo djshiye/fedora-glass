@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Window
 
 // The face of a button or a card: its shade, the light on its edge and its hairline, as the
 // desktop draws them. `buttons` is one style's table from render/buttons.py (the app's own is
@@ -22,7 +21,6 @@ ShaderEffect {
     property real soft: buttons.light_at[2] * k
     property real hair: k
     property size size: Qt.size(width, height)
-    property real dot: 1 / Math.max(1, Screen.devicePixelRatio)
 
     property bool animated: true
     Behavior on high { enabled: root.animated; ColorAnimation { duration: Theme.fast } }

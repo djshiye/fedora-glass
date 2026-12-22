@@ -23,7 +23,7 @@ Card {
         readonly property bool usable: modelData.installed || modelData.id === "keep"
         objectName: "cursor_" + modelData.id
         width: root.tileW
-        height: 112
+        height: 116
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         Accessible.name: qsTr("Pointer style %1").arg(modelData.name)
@@ -113,8 +113,8 @@ Card {
                     textFormat: Text.PlainText
                     text: tile.modelData.name
                     elide: Text.ElideRight
-                    color: tile.selected ? Theme.accentText : Theme.text
-                    font.pixelSize: Theme.fsSmall
+                    color: Theme.text
+                    font.pixelSize: Theme.fsBody
                     font.weight: tile.selected ? Font.DemiBold : Font.Medium
                 }
                 Text {
@@ -122,8 +122,8 @@ Card {
                     textFormat: Text.PlainText
                     text: tile.usable ? tile.modelData.blurb : qsTr("Not installed")
                     elide: Text.ElideRight
-                    color: Theme.textFaint
-                    font.pixelSize: 11
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fsSmall
                 }
             }
             Icon {

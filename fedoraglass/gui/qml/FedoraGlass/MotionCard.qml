@@ -294,7 +294,7 @@ Card {
                 textFormat: Text.PlainText
                 text: root.pvEvent === "minimize" ? qsTr("Minimize and restore") : root.pvEvent === "launch" ? qsTr("App starting") : root.pvEvent === "hover" ? qsTr("Panel hover") : root.pvEvent === "close" ? qsTr("Close") : qsTr("Open", "motion event")
                 color: Theme.textFaint
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
                 font.weight: Font.Medium
             }
 

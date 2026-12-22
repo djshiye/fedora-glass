@@ -46,10 +46,12 @@ Item {
         anchors.top: intro.bottom
         anchors.topMargin: 8
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: -under
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.rightMargin: -12
-        contentHeight: groups.height + 16
+        readonly property real under: 16    // on down to the footer's line, as SettingsPage's columns do
+        contentHeight: groups.height + 16 + under
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         visible: Backend.targetsReady
@@ -245,22 +247,5 @@ Item {
     }
 
     // Soft edges where the list scrolls under, so it's clear there is more.
-    Rectangle {
-        x: list.x; width: groups.width
-        y: list.y; height: 24
-        visible: list.visible && list.contentY > 1
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.base, 0.9) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0) }
-        }
-    }
-    Rectangle {
-        x: list.x; width: groups.width
-        y: list.y + list.height - height; height: 32
-        visible: list.visible && list.contentY + list.height < list.contentHeight - 1
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.base, 0) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0.92) }
-        }
-    }
+    ScrollShade { view: list }
 }

@@ -153,108 +153,114 @@ Sheet {
             }
         }
 
-        Flickable {
-            objectName: "resultsList"
+        Item {
             width: parent.width
-            height: Math.min(contentHeight, sheet.maxBodyHeight - 40)
-            contentHeight: list.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            C.ScrollBar.vertical: LgScrollBar {}
-            Column {
-                id: list
-                width: parent.width - 8
-                Repeater {
-                    model: sheet.rows
-                    delegate: Item {
-                        id: row
-                        required property var modelData
-                        required property int index
-                        readonly property bool isFold: modelData.fold === true
-                        readonly property bool underFold: sheet.foldSkipped && !isFold && modelData.status === "skipped"
-                        readonly property var m: sheet.meta(isFold ? "skipped" : modelData.status)
-                        visible: !underFold || sheet.skippedOpen
-                        width: list.width
-                        height: !visible ? 0 : isFold ? 40 : Math.max(40, txt.height + 18)
-                        Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: Theme.divider }
+            height: flick.height
+            ScrollShade { view: flick; bleed: 24; z: 1 }
+            Flickable {
+                id: flick
+                objectName: "resultsList"
+                width: parent.width
+                height: Math.min(contentHeight, sheet.maxBodyHeight - 40)
+                contentHeight: list.height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                C.ScrollBar.vertical: LgScrollBar {}
+                Column {
+                    id: list
+                    width: parent.width - 8
+                    Repeater {
+                        model: sheet.rows
+                        delegate: Item {
+                            id: row
+                            required property var modelData
+                            required property int index
+                            readonly property bool isFold: modelData.fold === true
+                            readonly property bool underFold: sheet.foldSkipped && !isFold && modelData.status === "skipped"
+                            readonly property var m: sheet.meta(isFold ? "skipped" : modelData.status)
+                            visible: !underFold || sheet.skippedOpen
+                            width: list.width
+                            height: !visible ? 0 : isFold ? 40 : Math.max(40, txt.height + 18)
+                            Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: Theme.divider }
 
-                        // The folded "not installed here" row.
-                        C.AbstractButton {
-                            id: foldButton
-                            objectName: "skippedFold"
-                            visible: row.isFold
-                            anchors.fill: parent
-                            anchors.topMargin: 1
-                            hoverEnabled: true
-                            focusPolicy: Qt.StrongFocus
-                            Accessible.name: foldText.text
-                            Accessible.role: Accessible.Button
-                            onClicked: sheet.skippedOpen = !sheet.skippedOpen
-                            Keys.onReturnPressed: clicked()
-                            Keys.onEnterPressed: clicked()
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            background: Rectangle {
-                                radius: Theme.rXs
-                                color: foldButton.hovered ? Theme.hover : "transparent"
-                                FocusRing { target: foldButton; radius: Theme.rXs + 2; gap: 1 }
-                            }
-                            contentItem: Item {
-                                Icon { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "skipCircle"; size: 18; color: Theme.textFaint }
-                                Text {
-                                    id: foldText
-                                    objectName: "skippedFoldText"
-                                    x: 32
-                                    width: parent.width - x - foldChevron.width - 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    textFormat: Text.PlainText
-                                    text: qsTr("%1 parts not installed here, skipped").arg(sheet.skippedRows.length)
-                                    color: Theme.textDim
-                                    font.pixelSize: Theme.fsBody
-                                    elide: Text.ElideRight
+                            // The folded "not installed here" row.
+                            C.AbstractButton {
+                                id: foldButton
+                                objectName: "skippedFold"
+                                visible: row.isFold
+                                anchors.fill: parent
+                                anchors.topMargin: 1
+                                hoverEnabled: true
+                                focusPolicy: Qt.StrongFocus
+                                Accessible.name: foldText.text
+                                Accessible.role: Accessible.Button
+                                onClicked: sheet.skippedOpen = !sheet.skippedOpen
+                                Keys.onReturnPressed: clicked()
+                                Keys.onEnterPressed: clicked()
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                background: Rectangle {
+                                    radius: Theme.rXs
+                                    color: foldButton.hovered ? Theme.hover : "transparent"
+                                    FocusRing { target: foldButton; radius: Theme.rXs + 2; gap: 1 }
                                 }
-                                Icon {
-                                    id: foldChevron
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 2
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: "chevronRight"; size: 16; color: Theme.textDim
-                                    rotation: sheet.skippedOpen ? 90 : 0
-                                    Behavior on rotation { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+                                contentItem: Item {
+                                    Icon { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "skipCircle"; size: 18; color: Theme.textFaint }
+                                    Text {
+                                        id: foldText
+                                        objectName: "skippedFoldText"
+                                        x: 32
+                                        width: parent.width - x - foldChevron.width - 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        textFormat: Text.PlainText
+                                        text: qsTr("%1 parts not installed here, skipped").arg(sheet.skippedRows.length)
+                                        color: Theme.textDim
+                                        font.pixelSize: Theme.fsBody
+                                        elide: Text.ElideRight
+                                    }
+                                    Icon {
+                                        id: foldChevron
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "chevronRight"; size: 16; color: Theme.textDim
+                                        rotation: sheet.skippedOpen ? 90 : 0
+                                        Behavior on rotation { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+                                    }
                                 }
                             }
-                        }
 
-                        // A result.
-                        Icon { visible: !row.isFold; x: row.underFold ? 14 : 2; y: 11; name: row.m.icon; size: 18; color: row.m.color }
-                        Column {
-                            id: txt
-                            visible: !row.isFold
-                            x: row.underFold ? 44 : 32; y: 9
-                            width: parent.width - x - status.width - 8
-                            spacing: 2
-                            Text { textFormat: Text.PlainText; text: row.modelData.name || ""; color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium; width: parent.width; elide: Text.ElideRight }
-                            TextEdit {
-                                visible: (row.modelData.message || "").length > 0
-                                width: parent.width
-                                text: row.modelData.message || ""
-                                readOnly: true
-                                selectByMouse: true
-                                wrapMode: TextEdit.Wrap
-                                color: row.modelData.status === "failed" ? Theme.bad : Theme.textDim
-                                selectionColor: Theme.alpha(Theme.accent, 0.4)
+                            // A result.
+                            Icon { visible: !row.isFold; x: row.underFold ? 14 : 2; y: txt.y + (nameLabel.height - height) / 2; name: row.m.icon; size: 18; color: row.m.color }
+                            Column {
+                                id: txt
+                                visible: !row.isFold
+                                x: row.underFold ? 44 : 32; y: 9
+                                width: parent.width - x - status.width - 8
+                                spacing: 2
+                                Text { id: nameLabel; textFormat: Text.PlainText; text: row.modelData.name || ""; color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.Medium; width: parent.width; elide: Text.ElideRight }
+                                TextEdit {
+                                    visible: (row.modelData.message || "").length > 0
+                                    width: parent.width
+                                    text: row.modelData.message || ""
+                                    readOnly: true
+                                    selectByMouse: true
+                                    wrapMode: TextEdit.Wrap
+                                    color: row.modelData.status === "failed" ? Theme.bad : Theme.textDim
+                                    selectionColor: Theme.alpha(Theme.accent, 0.4)
+                                    font.pixelSize: Theme.fsSmall
+                                }
+                            }
+                            Text {
+                                id: status
+                                visible: !row.isFold
+                                anchors.right: parent.right
+                                y: txt.y + (nameLabel.height - height) / 2
+                                textFormat: Text.PlainText
+                                text: row.m.label
+                                color: row.m.color
                                 font.pixelSize: Theme.fsSmall
+                                font.weight: Font.DemiBold
                             }
-                        }
-                        Text {
-                            id: status
-                            visible: !row.isFold
-                            anchors.right: parent.right
-                            y: 11
-                            textFormat: Text.PlainText
-                            text: row.m.label
-                            color: row.m.color
-                            font.pixelSize: Theme.fsSmall
-                            font.weight: Font.DemiBold
                         }
                     }
                 }

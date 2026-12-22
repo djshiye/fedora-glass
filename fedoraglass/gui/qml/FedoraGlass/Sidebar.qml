@@ -241,7 +241,7 @@ Item {
     }
 
     // ---- results, floating over the page ------------------------------------------------
-    Rectangle {
+    Item {
         id: resultsBox
         objectName: "searchResults"
         visible: field.activeFocus && field.text.trim().length > 0
@@ -250,18 +250,7 @@ Item {
         z: 100
         width: 420
         height: list.height + 16
-        radius: Theme.rM
-        color: Theme.sheet
-        border.width: 1
-        border.color: Theme.borderHi
-        Rectangle {     // soft drop shadow, without a shader
-            z: -1
-            anchors.fill: parent
-            anchors.margins: -1
-            anchors.topMargin: 4
-            radius: parent.radius + 1
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.35 : 0.12)
-        }
+        FloatSurface { anchors.fill: parent }
         Column {
             id: list
             x: 8; y: 8

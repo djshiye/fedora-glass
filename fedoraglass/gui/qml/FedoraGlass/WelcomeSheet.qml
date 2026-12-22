@@ -77,7 +77,7 @@ Sheet {
                             color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
                                  : tile.hovered ? Theme.surfaceHi : Theme.well
                             border.width: tile.selected ? 2 : 1
-                            border.color: tile.selected ? Theme.accent : Theme.border
+                            border.color: tile.selected ? Theme.accentLine : Theme.border
                             Behavior on color { ColorAnimation { duration: Theme.fast } }
                             FocusRing { target: tile; radius: Theme.rM + 3 }
                         }
@@ -169,7 +169,7 @@ Sheet {
                                 Text {
                                     textFormat: Text.PlainText
                                     text: Theme.presetLabel(tile.modelData.name)
-                                    color: tile.selected ? Theme.accentText : Theme.text
+                                    color: Theme.text
                                     font.pixelSize: Theme.fsBody
                                     font.weight: Font.DemiBold
                                 }
@@ -223,7 +223,7 @@ Sheet {
                 Repeater {
                     model: [
                         { icon: "eye", title: qsTr("Try it here"), text: qsTr("The preview shows every change straight away.") },
-                        { icon: "check", title: qsTr("Press Apply"), text: qsTr("Apps you open from now on have it at once. Apps that are open take it when you reopen them. Log out and back in once for the glass.") },
+                        { icon: "check", title: qsTr("Press Apply"), text: qsTr("Apps take the look when you open them, the glass after one log out.") },
                         { icon: "undo", title: qsTr("Undo any time"), text: qsTr("Restore original puts everything back.") }
                     ]
                     delegate: Row {

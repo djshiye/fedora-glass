@@ -38,7 +38,7 @@ Item {
             y: 6
             width: 10; height: 10; radius: 5
             objectName: "statusMark"
-            color: !row.available || row.optionalOff ? Theme.textFaint : row.isNew ? Theme.accent : row.on ? Theme.good : Theme.warn
+            color: !row.available || row.optionalOff ? Theme.textFaint : row.isNew ? Theme.accentLine : row.on ? Theme.good : Theme.warn
             opacity: row.available ? 1 : 0.6
         }
 
@@ -59,41 +59,41 @@ Item {
                 Rectangle {
                     visible: !row.available
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: naLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.well
-                    Text { id: naLabel; anchors.centerIn: parent; text: qsTr("Not available"); color: Theme.textDim; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: naLabel; anchors.centerIn: parent; text: qsTr("Not available"); color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
                 Rectangle {
                     objectName: "newPill"
                     visible: row.isNew
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: newLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.alpha(Theme.accent, 0.16)
-                    Text { id: newLabel; anchors.centerIn: parent; text: qsTr("New"); color: Theme.accentText; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: newLabel; anchors.centerIn: parent; text: qsTr("New"); color: Theme.accentText; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
                 Rectangle {
                     objectName: "optionalPill"
                     visible: row.optionalOff
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: optLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.well
-                    Text { id: optLabel; anchors.centerIn: parent; text: qsTr("Optional"); color: Theme.textDim; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: optLabel; anchors.centerIn: parent; text: qsTr("Optional"); color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
                 Rectangle {
                     objectName: "offPill"
                     visible: row.available && !row.on && !row.optionalOff
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: offLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.alpha(Theme.warn, 0.16)
-                    Text { id: offLabel; anchors.centerIn: parent; text: qsTr("Off"); color: Theme.warn; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: offLabel; anchors.centerIn: parent; text: qsTr("Off"); color: Theme.warn; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
             }
             Text {
