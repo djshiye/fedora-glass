@@ -183,3 +183,18 @@ test('a second window of the app closing leaves the first one\'s glass said; oth
     start().destroy();
     assert.equal(writes, 0);
 });
+
+test('its dark glass stays as dark as a menu\'s, whatever other windows allow', () => {
+    const bright = look => {
+        const [own, other] = [appWindow(), appWindow('org.gnome.gedit')];
+        actors = [own, other];
+        const cfg = config([]);
+        const ws = start({...cfg, windows: {...cfg.windows, look: {...cfg.windows.look, ...look}}});
+        const out = [own, other].map(a => ws.glassOf(a).pane._look.ceiling);
+        ws.destroy();
+        return out;
+    };
+    assert.deepEqual(bright({ceiling: 0.28}), [0.15, 0.28]);
+    assert.deepEqual(bright({ceiling: 0.1}), [0.1, 0.1], 'a darker one is left as it is');
+    assert.deepEqual(bright({ceiling: 0, floor: 0.25}), [0, 0], 'and light glass has none');
+});

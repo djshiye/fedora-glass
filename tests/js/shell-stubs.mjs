@@ -151,7 +151,7 @@ const STUBS = {
     'resource/messageList.js': 'export const NotificationMessageGroup = globalThis.fake.NotificationMessageGroup ?? class {};',
     'glass': `export class GlassPane extends globalThis.fake.Actor {
         constructor(name) { super(); this.name = name; this.pad = 0; }
-        setLook() { if (globalThis.fake.glassFails) throw new Error('forced test failure'); }
+        setLook(look) { if (globalThis.fake.glassFails) throw new Error('forced test failure'); this._look = look; }
         setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
         setRimEnd(px) { this.rimEnd = px; }
         setOnIce(fn) { this.onIce = fn; fn(false); } setShadeShed(v) { this._shadeShed = v; }

@@ -52,6 +52,10 @@ const SETTLE_MS = 250;
 // whether it has it (ownwindow.js). On the user's list, or while the glass is off, it gets
 // nothing at all: it paints itself solid then.
 const OWN_APP = /^(io\.github\.djshiye\.LiquidGlass|fedora-glass|Fedora Glass)$/;
+// The brightest that dark glass gets behind it (linear), whatever other windows allow. Its sidebar
+// lies on the glass with hardly more over it than a menu has, so the glass stays as dark as a
+// menu's (render/glass.py CLEAR_CEILING): over a white window the sidebar was a pale grey slab.
+const OWN_CEILING = 0.15;
 // Frameless Qt apps that draw their own window: a rounded card inside a clear margin
 // for their own shadow (RGBeast, Wheelguard, Fedora Glass). Mutter counts that margin as
 // part of the window (a Qt window can't say where its frame really is), so glass on the
@@ -766,7 +770,9 @@ class WindowGlass {
     _applyLook() {
         if (!this.pane || !this.settings)
             return;
-        const look = lookFor(this.appIds(), this.settings);
+        let look = lookFor(this.appIds(), this.settings);
+        if (look?.ceiling > OWN_CEILING && this._isOwnApp())
+            look = {...look, ceiling: OWN_CEILING};
         this.pane.setLook(look);
         this.rims.forEach(r => r.setLook(look));
     }

@@ -38,7 +38,7 @@ Sheet {
          : needsRestart ? qsTr("Applied. Log out to finish")
          : Backend.glassBlocked ? qsTr("Applied, but the glass can't start")
          : glassOff ? qsTr("Your new look is saved")
-         : wentBack ? qsTr("Your last look is back")
+         : wentBack ? qsTr("Your previous look is back")
          : Backend.glassLive ? qsTr("Fedora Glass is on") : qsTr("Your new look is applied")
     subtitle: results.length === 0 ? qsTr("Nothing to theme was found yet, so only your settings were saved.")
             : failedCount > 0 ? qsTr("Everything else was applied. The details are below.")
