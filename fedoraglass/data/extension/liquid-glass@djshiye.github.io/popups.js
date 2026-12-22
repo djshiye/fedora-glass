@@ -10,7 +10,7 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 
-import {Signals, grow, motion} from './common.js';
+import {Signals, grow, menuWatch, motion} from './common.js';
 import {report} from './safety.js';
 import {Follower} from './follower.js';
 
@@ -30,6 +30,16 @@ export function partOf(bp) {
     if (bp.has_style_class_name?.('arcmenu-menu') || bp.has_style_class_name?.('spawn-menu-popup'))
         return 'arcmenu';
     return 'quicksettings';      // app menus and the rest look like quick settings
+}
+
+// Alt+Tab with app icons: the menus' glass, lit by the icons as the taskbar's is
+// (render/glass.py ICON_PARTS). They are three times as big, so the same light is stronger.
+const SWITCHER = 'switcher';
+const SWITCHER_GLOW = 0.35;
+
+/** Whether a switcher shows the icons of apps, not pictures of windows, keyboards or places. */
+export function showsApps(list) {
+    return Array.isArray(list?.icons?.[0]?.cachedWindows);
 }
 
 /**
@@ -186,6 +196,7 @@ export class Popups {
         this._laters = new Map();      // pending later -> [child, its destroy handler]
         this._switchers = new Map();   // Alt+Tab pop-up -> [signal ids]
         this._tints = new Map();       // Dash to Panel's window previews -> PreviewTint
+        this._menus = new Map();       // a menu's surface -> its handler for the speed log
         // What is on screen as the glass starts (the Glass tile switched back on under the open
         // Quick Settings): the glass comes in under it, the menu does not open again.
         this._starting = true;
@@ -210,6 +221,13 @@ export class Popups {
         const shotPanel = Main.screenshotUI?._panel;
         if (shotPanel?.get_parent?.())
             this._follow(shotPanel, shotPanel.get_parent(), 'quicksettings');
+        // The list of words for typing Japanese, Chinese or Korean: GNOME 51 has moved it out of
+        // the UI group, to the on-screen keyboard.
+        const typing = global.compositor.get_input_panel_group?.();
+        if (typing) {
+            this._signals.on(typing, 'child-added', (_g, c) => this._soon(c, () => this._words(c)));
+            typing.get_children().forEach(c => this._words(c));
+        }
         // Banners come and go inside the message tray.
         const tray = Main.messageTray, bin = tray?._bannerBin;
         if (bin) {
@@ -255,6 +273,8 @@ export class Popups {
             }
             return;
         }
+        if (this._words(child))
+            return;
         // Menus: a BoxPointer, or one wrapped in a widget (quick settings).
         const bp = child instanceof BoxPointer ? child
             : child.get_children?.().find(c => c instanceof BoxPointer) ?? null;
@@ -280,9 +300,18 @@ export class Popups {
         }
         // Alt+Tab and friends.
         if (child._switcherList) {
-            this._follow(child._switcherList, child, 'quicksettings');
+            this._follow(child._switcherList, child, showsApps(child._switcherList) ? SWITCHER : 'quicksettings');
             this._watchSwitcher(child);
         }
+    }
+
+    // The list of words for typing Japanese, Chinese or Korean. It comes and goes with every word,
+    // right at the text, so it is simply there: it does not grow and nothing springs.
+    _words(child) {
+        if (!(child instanceof BoxPointer) || !child.has_style_class_name?.('candidate-popup-boxpointer'))
+            return false;
+        this._follow(child.bin?.get_child?.(), child, 'quicksettings', null, {still: true, plainParent: true});
+        return true;
     }
 
     // A Shell dialog: the glass sits over its dimmed backdrop and under its box.
@@ -298,23 +327,26 @@ export class Popups {
     }
 
     // Alt+Tab shows an app's windows in a second list under the first one, made only
-    // when that app is picked: glass for it too.
+    // when that app is picked: glass for it too. Alt+` (an app's own windows) makes it at
+    // once, before we get to look at the pop-up.
     _watchSwitcher(popup) {
         if (this._switchers.has(popup))
             return;
-        const added = popup.connect('child-added', (_p, c) => {
+        const look = (_p, c) => {
             if (c !== popup._switcherList && c.has_style_class_name?.('switcher-list'))
                 this._follow(c, popup, 'quicksettings');
-        });
+        };
+        const added = popup.connect('child-added', look);
         const gone = popup.connect('destroy', () => this._switchers.delete(popup));
         this._switchers.set(popup, [added, gone]);
+        popup.get_children().forEach(c => look(popup, c));
     }
 
-    _follow(surface, anchor, part = 'menus', source = null) {
+    _follow(surface, anchor, part = 'menus', source = null, how = {}) {
         if (!surface || this._followers.has(surface) || this._waiting.has(surface))
             return;
         if (surface.mapped) {
-            const f = this._makeFollower(surface, anchor, part, source);
+            const f = this._makeFollower(surface, anchor, part, source, how);
             if (f && this._starting) {
                 motion.current?.forget(f);
                 f.setMotion({open: 1});
@@ -331,7 +363,7 @@ export class Popups {
                 // It is about to be seen: hold it back until its glass is up. The hold
                 // gives up after HOLD_MAX_MS, and if the glass cannot be built at all
                 // the menu shows as it is, without glass.
-                this._makeFollower(surface, anchor, part, source)?._hold();
+                this._makeFollower(surface, anchor, part, source, how)?._hold();
             }),
             surface.connect('destroy', () => this._stopWaiting(surface)),
         ];
@@ -346,16 +378,19 @@ export class Popups {
         ids.forEach(id => surface.disconnect(id));
     }
 
-    _makeFollower(surface, anchor, part, source = null) {
+    _makeFollower(surface, anchor, part, source = null, how = {}) {
         let f;
         try {
-            f = new Follower(surface, anchor, this._settings(part), () => this._followers.delete(surface));
+            f = new Follower(surface, anchor, this._settings(part), () => {
+                this._followers.delete(surface);
+                this._forgetMenu(surface, part);
+            }, how);
         } catch (e) {
             report('menu shown without glass', e);
             return null;
         }
         f.part = part;
-        f.condense = true;
+        f.condense = !how.still;
         const qs = quickSettingsOf(anchor);
         if (qs)
             f.onFullSize = () => {
@@ -367,10 +402,36 @@ export class Popups {
             };
         f.source = source;
         this._followers.set(surface, f);
+        if (source)
+            this._tellMenu(surface, part);    // only menus have a button they open from
         return f;
     }
 
+    // The speed log notes how smoothly the last menu drew (speed.js), by our part's name only.
+    _tellMenu(surface, part) {
+        const tell = () => menuWatch.current?.(surface, part, surface.mapped);
+        this._menus.set(surface, surface.connect('notify::mapped', tell));
+        if (surface.mapped && !this._starting)
+            tell();     // made as it first opens
+    }
+
+    _forgetMenu(surface, part) {
+        const id = this._menus.get(surface);
+        if (!id)
+            return;
+        this._menus.delete(surface);
+        try {
+            surface.disconnect(id);
+        } catch {}   // already gone
+        menuWatch.current?.(surface, part, false);
+    }
+
     _settings(part) {
+        if (part === SWITCHER) {
+            // The menus' glass, and the light of app icons in it, which the menus have not.
+            const base = this.cfg.parts.quicksettings ?? this.cfg.menus;
+            return {...base, look: {...base.look, bleed: SWITCHER_GLOW * (this.cfg.look?.bleed ?? 0)}};
+        }
         return this.cfg.parts[part] ?? this.cfg.menus;
     }
 

@@ -51,6 +51,10 @@ export function dtpPanels() {
     });
 }
 
+// Told as a glass menu opens and closes: menuWatch.current(surface, part, open), set by the
+// speed watch (speed.js) and called by popups.js.
+export const menuWatch = {current: null};
+
 export const HOLD_MAX_MS = 100;   // a menu waits at most this long for its glass
 const CORNERS = [St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMRIGHT, St.Corner.BOTTOMLEFT];
 export const MOVES = ['notify::allocation', 'notify::visible', 'notify::opacity', 'notify::translation-x',
@@ -259,13 +263,13 @@ export function glowSource(anchor, target) {
 }
 
 // ---- the lock screen clock's place (lock.js) ----
-const NOTES_GAP = 24;           // px between the clock (and its hint) and GNOME's notifications
+export const NOTES_GAP = 24;    // px between GNOME's notifications and what stands above them
 
-/** Where GNOME's notifications start under the clock, or null when none show. */
+/** Where GNOME's notifications start under the clock (as last laid out), or null when none show. */
 export function notificationsTop(notes) {
     if (!notes?.visible)
         return null;
-    const b = notes.get_allocation_box();
+    const b = notes.allocation;
     return b.y2 - b.y1 > 0 ? b.y1 : null;
 }
 
@@ -294,9 +298,12 @@ export const CARD_LOOKS = 30;   // frames the card waits for GNOME to lay the pr
  * machine it ended up 18 px too tall, or stayed hidden behind a prompt that was there,
  * because the layout that followed left the box around the prompt as it was and so nothing
  * said to look again. Asking for the prompt's box has GNOME do a layout that is due.
+ *
+ * A prompt that is still fully see-through gets its card too (as see-through as the prompt):
+ * then the glass is ready when both fade in, and no step of that fade has to wait for it.
  */
 export function cardStep(box, prompt) {
-    if (!prompt || !box?.visible || box.opacity === 0 || !prompt.visible)
+    if (!prompt || !box?.visible || !prompt.visible)
         return 'hide';
     prompt.get_allocation_box();
     if (!prompt.has_allocation())

@@ -17,12 +17,15 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtGui = pytest.importorskip("PySide6.QtGui")
+QtCore = pytest.importorskip("PySide6.QtCore")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes back as a QQuickWindow
 
 from fedoraglass.gui import loginlook  # noqa: E402
 from fedoraglass.settings import Settings  # noqa: E402
+from tests.test_bug_hunt_3_pages import LANGS, _page_window, _shown, _walk, speaking  # noqa: E402,F401
 from tests.test_gui_polish import _backend as _qml_backend, _find, _goto, _spin, _window  # noqa: E402
+from tests.words import said  # noqa: E402
 
 _keep: list = []
 
@@ -196,12 +199,12 @@ def test_values_stay_inside_the_contracts_bounds():
     s = Settings(login_match_lock=False, login_blur=999, login_dim=0.99, login_tint=-1, login_clock="huge",
                  login_picture="/etc/shadow", login_message="x" * 500 + "\x00\x1b").normalized()
     v = loginlook.values(s, "#000000")
-    assert (v["blur"], v["dim"], v["tint_amount"], v["clock"], v["picture"]) == (100, 0.65, 0.0, "bold", "wallpaper")
+    assert (v["blur"], v["dim"], v["tint_amount"], v["clock"], v["picture"]) == (100, 0.65, 0.0, "thin", "wallpaper")
     assert len(v["message"]) <= 120 and "\x00" not in v["message"]
     low = loginlook.values(Settings(login_match_lock=False, login_blur=0), "#000000")
     assert low["blur"] == 10
     # The settings themselves are kept in range too.
-    assert (s.login_blur, s.login_dim, s.login_tint, s.login_clock, s.login_picture) == (100, 0.65, 0.0, "bold", "wallpaper")
+    assert (s.login_blur, s.login_dim, s.login_tint, s.login_clock, s.login_picture) == (100, 0.65, 0.0, "thin", "wallpaper")
     assert Settings(login_match_lock="false").normalized().login_match_lock is False
 
 
@@ -250,7 +253,7 @@ def test_status_answers_are_checked():
     good = json.dumps({"version": 1, "available": True, "why": "", "state": "trial", "stopped": "",
                        "values": {"blur": 500, "clock": "nope"}, "picture_sha256": "AB" * 32})
     st = loginlook.parse_status(good)
-    assert st["state"] == "trial" and st["values"]["blur"] == 100 and st["values"]["clock"] == "bold"
+    assert st["state"] == "trial" and st["values"]["blur"] == 100 and st["values"]["clock"] == "thin"
     assert st["picture_sha256"] == "ab" * 32
     assert loginlook.parse_status("not json") is None
     assert loginlook.parse_status(json.dumps({"version": 2})) is None
@@ -862,6 +865,85 @@ def test_an_unreadable_wallpaper_offers_glow(backend, helper, tmp_path):
     assert not b.property("glassLoginPictureFailed")
 
 
+# ---- a wallpaper only GNOME's own loaders read. Fedora's are .jxl, which Qt reads only with KDE's picture
+# plugins: on a new PC the glass login screen could not be turned on, and the previews showed their own sky.
+
+def _only_gnome_reads(tmp_path, monkeypatch, name="wall.jxl", colour=(0x22, 0x55, 0x88)):
+    """A picture Qt can't read, and GNOME's loaders played by a plain colour. (path, the reads)"""
+    pic = tmp_path / name
+    pic.write_bytes(b"\xff\x0a not for Qt")
+    asked: list = []
+
+    def read(path, side, pixels):
+        asked.append(path)
+        return (64, 36, bytes(colour) * (64 * 36)) if path == str(pic) else None
+    monkeypatch.setattr(loginlook.wallcolour, "pixbuf_picture_apart", read)
+    return pic, asked
+
+
+def test_fedoras_own_wallpaper_goes_on_the_login_screen(backend, helper, tmp_path, monkeypatch):
+    pic, asked = _only_gnome_reads(tmp_path, monkeypatch)
+    b = backend()
+    b._wallpapers = {"light": f"file://{pic}", "dark": ""}
+    b.turnOnGlassLogin()
+    _wait(b)
+    assert not b.property("glassLoginPictureFailed") and len(helper.calls("on")) == 1 and asked == [str(pic)]
+    sent = (helper.dir / "last-stdin.bin").read_bytes()
+    img = QtGui.QImage.fromData(sent, "JPG")
+    assert (img.width(), img.height()) == (64, 36)
+    c = img.pixelColor(30, 20)
+    assert abs(c.red() - 0x22) < 6 and abs(c.green() - 0x55) < 6 and abs(c.blue() - 0x88) < 6
+
+
+def test_the_previews_show_fedoras_own_wallpaper(backend, fake_env, tmp_path, monkeypatch):
+    pic, asked = _only_gnome_reads(tmp_path, monkeypatch)
+    b = backend()
+    changed: list = []
+    b.wallpaperChanged.connect(lambda: changed.append(1))
+    b._wallpapers = {"light": f"file://{pic}", "dark": ""}
+    assert b.property("wallpaper") == "", "their own sky while the copy is made"
+    assert b.waitIdle() and changed
+    shown = b.property("wallpaper")
+    copy = Path(QtCore.QUrl(shown).toLocalFile())
+    assert copy.parent == fake_env.cache / "liquid-glass" and QtGui.QImageReader(str(copy)).canRead()
+    assert copy.stat().st_mode & 0o077 == 0, "a picture of yours: nobody else reads it"
+    assert b.property("loginWallpaper") == shown == b.property("appWallpaper")
+    again = backend()
+    again._wallpapers = b._wallpapers
+    assert again.property("wallpaper") == shown and asked == [str(pic)], "made once, also for the next start"
+
+
+def test_a_wallpaper_nothing_can_read_is_tried_once(backend, tmp_path, monkeypatch):
+    _pic, asked = _only_gnome_reads(tmp_path, monkeypatch)
+    bad = tmp_path / "other.jxl"
+    bad.write_bytes(b"nothing")
+    b = backend()
+    b._wallpapers = {"light": f"file://{bad}", "dark": ""}
+    for _ in range(3):
+        assert b.property("wallpaper") == ""
+        assert b.waitIdle()
+    assert asked == [str(bad)]
+
+
+def test_the_previews_show_a_slideshows_picture_of_now(backend, tmp_path):
+    pic = _wallpaper(tmp_path / "slide.png", 64, 36)
+    show = tmp_path / "show.xml"
+    show.write_text(f"<background><static><duration>3600</duration><file>{pic}</file></static></background>")
+    b = backend()
+    b._wallpapers = {"light": f"file://{show}", "dark": ""}
+    assert b.property("wallpaper") == f"file://{pic}" == b.property("loginWallpaper")
+
+
+def test_only_a_few_copies_are_kept(backend, fake_env, tmp_path, monkeypatch):
+    b = backend()
+    for i in range(6):
+        pic, _asked = _only_gnome_reads(tmp_path, monkeypatch, f"wall{i}.jxl")
+        b._wallpapers = {"light": f"file://{pic}", "dark": ""}
+        b.property("wallpaper")
+        assert b.waitIdle() and b.property("wallpaper")
+    assert len(list((fake_env.cache / "liquid-glass").glob("wallpaper-*.jpg"))) == b.COPIES_KEPT
+
+
 def test_the_picture_is_kept_until_the_wallpaper_changes(backend, helper, monkeypatch):
     b = backend()
     made: list = []
@@ -983,7 +1065,7 @@ def test_the_card_while_a_turn_off_is_unfinished(qml, helper):
         _spin(200)
         _goto(win, "lock", 400)
         assert _find(win, "loginGlassCard").property("visible")
-        assert _find(win, "loginGlassStatus").property("text") == "Not fully off yet: Turn off finishes it"
+        assert said(_find(win, "loginGlassStatus")) == "Not fully off yet: Turn off finishes it"
         toggle = _find(win, "loginGlassToggle")
         assert toggle.property("visible") and toggle.property("enabled")
         assert toggle.property("text") == "Turn off"
@@ -997,6 +1079,56 @@ def test_the_card_while_a_turn_off_is_unfinished(qml, helper):
         assert _find(win, "loginSafe").property("visible")
     finally:
         _card_state(qml, helper)
+        b.discardChanges()
+        win.close()
+
+
+@pytest.mark.parametrize("width", [1316, 1196])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_switches_under_the_preview_have_room_for_their_words(qml, helper, speaking, lang, width):
+    """Lock and login, Lock or Login: the two shared 150 px. French "Verrouillage" filled its half
+    to the edge and touched "Connexion". Both switches together stay under the preview, also in the
+    narrowest window that has it beside the cards."""
+    speaking(lang)
+    b = _card_state(qml, helper)
+    win = _page_window(qml, "lock", width)
+    try:
+        page = _find(win, "lockPage")
+        side = _find(win, "lockSideScroller")
+        assert not page.property("stacked"), "the preview is beside the cards"
+        for name in ("lockPreviewScreen", "lockPreviewMode"):
+            seg = _find(win, name)
+            assert _shown(seg), name
+            right = seg.mapToItem(side, 0, 0).x() + seg.width()
+            assert right <= side.width() + 0.5, f"{name} ends at {right:.0f} of {side.width():.0f}"
+            parts = [d for d in _walk(seg) if d.metaObject().indexOfProperty("selected") >= 0]
+            assert len(parts) == 2
+            for d in parts:
+                row = next(r for r in d.childItems() if r.metaObject().className().startswith("QQuickRow"))
+                beside = (d.width() - row.width()) / 2
+                assert beside >= 8, f"{said(row.childItems()[-1])}: {beside:.1f} px beside it"
+    finally:
+        b.discardChanges()
+        win.close()
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_way_out_from_a_text_console_is_never_broken(qml, helper, speaking, lang):
+    """How it stays safe, the command to type when the login screen has trouble: in the smallest
+    window it broke at its hyphen, "login-" and "screen off" on two lines."""
+    speaking(lang)
+    b = _card_state(qml, helper)
+    win = _page_window(qml, "lock", 1072)
+    try:
+        _find(win, "loginSafe").setProperty("expanded", True)
+        _spin(400)
+        lines = [t for t in _walk(_find(win, "loginSafe")) if "sudo" in (t.property("text") or "")]
+        assert len(lines) == 1
+        words = lines[0].property("text")
+        command = words[words.index("sudo"):]
+        assert command.replace("\u2060", "").replace("\u00a0", " ") == "sudo fedora-glass login-screen off"
+        assert " " not in command and command.count("\u2060-\u2060") == command.count("-") == 2
+    finally:
         b.discardChanges()
         win.close()
 

@@ -9,11 +9,7 @@ FocusScope {
     property var value
     property bool compact: false
     property bool iconOnly: false
-    property bool onWallpaper: false     // floats over the preview: always light-on-dark
     property bool fit: false             // segments as wide as their labels, the spare room shared out
-    readonly property color _text: onWallpaper ? "#f4f5f9" : Theme.text
-    readonly property color _textDim: onWallpaper ? Qt.rgba(0.96, 0.96, 0.98, 0.7) : Theme.textDim
-    readonly property bool _dark: onWallpaper || Theme.dark
     signal activated(var value)
     property bool _byMouse: false         // focus came from a click, so no tip is pinned to the item
     onActiveFocusChanged: if (!activeFocus) _byMouse = false
@@ -67,8 +63,8 @@ FocusScope {
         id: track
         anchors.fill: parent
         radius: height / 2
-        color: root.onWallpaper ? "transparent" : Theme.well
-        border.width: root.onWallpaper ? 0 : 1
+        color: Theme.well
+        border.width: 1
         border.color: Theme.border
     }
 
@@ -80,18 +76,16 @@ FocusScope {
         width: root.segWidths[Math.max(0, root.currentIndex)] || 0
         height: root.height - 6
         radius: height / 2
-        color: root._dark ? Qt.rgba(1, 1, 1, 0.18) : "white"
-        border.width: 1
-        border.color: root._dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.06)
+        color: "transparent"
         Behavior on x { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
         Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-        Rectangle {
+        Face {
             anchors.fill: parent
-            anchors.margins: 1
             radius: height / 2
-            color: "transparent"
-            border.width: 1
-            border.color: root._dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 1)
+            high: Theme.dark ? Qt.rgba(1, 1, 1, 0.20) : "white"
+            low: Theme.dark ? Qt.rgba(1, 1, 1, 0.20) : "white"
+            light: Theme.buttons.rest.light
+            edge: Theme.buttons.edge
         }
     }
 
@@ -122,14 +116,14 @@ FocusScope {
                         visible: (seg.modelData.icon || "") !== ""
                         name: seg.modelData.icon || ""
                         size: root.compact ? 15 : 16
-                        color: seg.selected ? root._text : root._textDim
+                        color: seg.selected ? Theme.text : Theme.textDim
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
                         visible: !root.iconOnly
                         textFormat: Text.PlainText
                         text: seg.modelData.label || ""
-                        color: seg.selected ? root._text : root._textDim
+                        color: seg.selected ? Theme.text : Theme.textDim
                         font.pixelSize: root.compact ? 13 : Theme.fsBody
                         font.weight: seg.selected ? Font.DemiBold : Font.Medium
                         anchors.verticalCenter: parent.verticalCenter
@@ -148,7 +142,7 @@ FocusScope {
         radius: height / 2
         color: "transparent"
         border.width: 2
-        border.color: Theme.alpha(Theme.accent, 0.85)
+        border.color: Theme.ring
         opacity: root.activeFocus && !root._byMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     }

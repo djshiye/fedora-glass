@@ -136,7 +136,8 @@ test('who gets what: the user\'s own apps solid, the built-in ones glass behind 
         [...c.solid, 'org.mozilla.firefox']), 'title', 'one of its ids is built in');
     assert.equal(windowKind(['steam'], c.skip, c.solid), 'none', 'Steam: no title bar of ours');
     assert.equal(windowKind(['mpv'], c.skip, c.solid), 'none', 'a video player');
-    assert.equal(windowKind(['io.github.djshiye.LiquidGlass'], c.skip, c.solid), 'none', 'draws its own glass');
+    assert.equal(windowKind(['io.github.djshiye.LiquidGlass'], c.skip, c.solid), 'none', 'listed: nothing at all');
+    assert.equal(windowKind(['io.github.djshiye.LiquidGlass'], config([]).windows.skip, []), 'glass');
     // A file from before (no solidFrom): the whole list counts as built in.
     const old = parse(JSON.stringify({windows: {skip: ['steam', 'org.gnome.gedit']}})).windows;
     assert.deepEqual(old.solid, []);
@@ -174,7 +175,7 @@ test('a listed window gets one solid box under its surface, on its frame, with t
     assert.ok(box, 'a backdrop');
     assert.equal(a.get_children()[0], box, 'under the window\'s own surface');
     assert.deepEqual([box.x, box.y, box.width, box.height], [20, 20, 800, 600], 'on the frame, not the shadow');
-    assert.equal(box.styles.at(-1), 'background-color: #1d1e23; border-radius: 12px;');
+    assert.equal(box.styles.at(-1), 'background-color: #1d1e23; border-radius: 12px 12px 12px 12px;');
     assert.equal(box.reactive, false);
     assert.equal(g.pane, null, 'no glass, so nothing blurred or copied');
     assert.equal(g.shown, false);
@@ -183,7 +184,7 @@ test('a listed window gets one solid box under its surface, on its frame, with t
     a.meta_window.maximized = true;
     a.meta_window.emit('notify::maximized-horizontally');
     runLaters();
-    assert.match(solidOf(a).styles.at(-1), /border-radius: 0px;/);
+    assert.match(solidOf(a).styles.at(-1), /border-radius: 0px 0px 0px 0px;/);
     ws.destroy();
     assert.equal(solidOf(a), null, 'gone with the glass');
 });
@@ -234,6 +235,7 @@ test('taking the app off the list gives it glass again, and putting it back make
 
 test('Steam and full screen get nothing in their actor; other built-in apps glass behind their title bar only', () => {
     const code = windowAt(0, 100, 100, 800, 600, 'Code');
+    code.meta_window.shadow = 46;       // its title bar comes from the GTK theme, and so does its shadow
     const gedit = windowAt(1, 200, 200, 800, 600);
     const steam = windowAt(2, 300, 300, 800, 600, 'steam');
     actors = [code, gedit, steam];
@@ -330,6 +332,7 @@ test('an X11 window with a title bar from GNOME gets glass like any other, and a
     const paused = new Windows(allSolid(config([])));
     runLaters();
     assert.ok(solidOf(b), 'a solid backdrop');
+    assert.match(solidOf(b).styles.at(-1), /border-radius: 12px 12px 0px 0px;/, 'round where GNOME\'s frame is');
     paused.destroy();
 });
 
@@ -339,6 +342,7 @@ test('glass off (allSolid): every glass window solid, built-in title-bar apps so
     const gedit = windowAt(0, 100, 100, 800, 600, 'org.gnome.gedit');
     const term = windowAt(1, 200, 200, 600, 400, 'org.gnome.Ptyxis');
     const code = windowAt(2, 300, 300, 600, 400, 'Code');
+    code.meta_window.shadow = 46;
     const steam = windowAt(3, 400, 400, 600, 400, 'steam');
     const mpv = windowAt(4, 500, 500, 600, 400, 'mpv');
     actors = [gedit, term, code, steam, mpv];

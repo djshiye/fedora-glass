@@ -29,11 +29,23 @@ const STUBS = {
     };`,
     'gi/Clutter': `export default {ActorAlign: {START: 1, CENTER: 2}, Orientation: {HORIZONTAL: 0, VERTICAL: 1},
         AnimationMode: {EASE_OUT_QUAD: 3},
-        Actor: globalThis.fake.Actor, Clone: globalThis.fake.Clone, Text: class {}};`,
+        // Steps for each frame: here each time the test runs the 16 ms timers.
+        Timeline: class { constructor({actor, duration}) { this.actor = actor; this.ms = duration; this.h = []; this.id = 0; }
+            connect(s, fn) { this.h.push([s, fn]); return this.h.length; }
+            emit(s) { for (const [k, fn] of this.h) if (k === s) fn(this); }
+            get_progress() { return Math.min(1, (globalThis.fake.now - this.t0) / (this.ms * 1000)); }
+            start() { this.t0 = globalThis.fake.now ??= 0;
+                this.id = globalThis.fake.timeouts.add(16, () => { this.emit('new-frame');
+                    if (!this.id) return false;
+                    if (this.get_progress() < 1) return true;
+                    this.id = 0; this.emit('completed'); return false; }); }
+            stop() { if (this.id) globalThis.fake.timeouts.remove(this.id); this.id = 0; } },
+        Actor: globalThis.fake.Actor, Clone: globalThis.fake.Clone, Text: class {},
+        TextDirection: {LTR: 1, RTL: 2}};`,
     'gi/St': `const A = globalThis.fake.Actor;
-        export default {Widget: A, BoxLayout: A, Bin: A, Label: globalThis.fake.Label, Icon: globalThis.fake.Icon,
+        export default {Widget: A, BoxLayout: globalThis.fake.BoxLayout, Bin: A, Label: globalThis.fake.Label, Icon: globalThis.fake.Icon,
             Entry: globalThis.fake.Entry, Button: globalThis.fake.Button,
-            Side: {TOP: 0, RIGHT: 1, BOTTOM: 2, LEFT: 3},
+            Side: {TOP: 0, RIGHT: 1, BOTTOM: 2, LEFT: 3}, TextAlign: {CENTER: 'center'},
             Settings: {get: () => globalThis.fake.stSettings},
             ThemeContext: {get_for_stage: () => globalThis.fake.themeContext}};`,
     // A picture "decodes" when its text starts with PICTURE.
@@ -75,6 +87,7 @@ const STUBS = {
             set: (_t, p, v) => { globalThis.fake[k][p] = v; return true; }});
         export const layoutManager = live('layoutManager');
         export const panel = live('panel');
+        export const uiGroup = live('uiGroup');
         export const screenShield = live('screenShield');`,
     'resource/extension.js': 'export class Extension { constructor(m) { this.metadata = m; } }',
     // Says 'loaded' a moment after it is made, as GNOME's does (unless fake.bgNeverLoads).
@@ -103,6 +116,8 @@ const STUBS = {
         export default {WallClock};`,
     'resource/dateUtils.js': `export const formatTime = d => [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
         export const formatDateWithCFormatString = (_d, f) => 'Friday ' + f;`,
+    // The picture over the name, as GNOME's prompt has them too (login-fake.mjs).
+    'resource/userWidget.js': 'export const UserWidget = globalThis.fake.UserWidget;',
     'gettext': 'export const dgettext = (_d, s) => s;',
 };
 
@@ -112,11 +127,12 @@ const SHARED = new URL('../../fedoraglass/data/extension/liquid-glass@djshiye.gi
 export async function resolve(specifier, context, next) {
     if (specifier === 'stub:gi/GioBase')
         return {url: specifier, shortCircuit: true};
-    if (context.parentURL?.includes('/login-extension/') && ['./locklook.js', './holdstate.js', './glsl.js'].includes(specifier))
+    if (context.parentURL?.includes('/login-extension/') && ['./locklook.js', './promptcard.js', './holdstate.js', './glsl.js'].includes(specifier))
         return {url: new URL(specifier.slice(2), SHARED).href, shortCircuit: true};
     if (specifier === 'gettext')
         return {url: 'stub:gettext', shortCircuit: true};
-    if (specifier.startsWith('resource://') && specifier.split('/').pop() in {'extension.js': 1, 'dateUtils.js': 1})
+    if (specifier.startsWith('resource://') &&
+        ['extension.js', 'dateUtils.js', 'userWidget.js'].includes(specifier.split('/').pop()))
         return {url: `stub:resource/${specifier.split('/').pop()}`, shortCircuit: true};
     return next(specifier, context);
 }

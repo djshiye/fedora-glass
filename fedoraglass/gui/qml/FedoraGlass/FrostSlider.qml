@@ -105,6 +105,7 @@ FocusScope {
                     border.color: Theme.border
 
                     Rectangle {     // fill: clear accent glass turning milky towards "frosted"
+                        visible: slider.visualPosition > 0      // at the very start it showed only as a blue sliver round the knob
                         width: Math.max(height, slider.knobCx)
                         height: parent.height
                         radius: height / 2
@@ -183,7 +184,7 @@ FocusScope {
                 radius: height / 2
                 color: "transparent"
                 border.width: 2
-                border.color: Theme.alpha(Theme.accent, 0.85)
+                border.color: Theme.ring
                 opacity: slider.visualFocus ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
             }

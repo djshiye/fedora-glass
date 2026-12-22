@@ -22,12 +22,14 @@ export const DEFAULTS = Object.freeze({
     // solidColor instead (windows.js).
     windows: {enabled: true, behind: 'windows', radius: 12, skip: [], solid: [], solidColor: '#242424',
         look: {refraction: 14, bend: 16, dispersion: 0.2, depth: 0.1, highlight: 0.45, bleed: 0, blur: 30}},
-    overview: {enabled: true, blur: 40, brightness: 0.7},
+    overview: {enabled: true, blur: 40, brightness: 0.7, floor: 0, ceiling: 0},
     desktop: {startOnDesktop: false, overviewOff: false, altTabApps: false},
     // The glass lock screen: frost, darkening and tint of the sheet, the password card,
     // GNOME's clock look and place, and how the sheet slides away on unlock.
-    lock: {enabled: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,
-        clockStyle: 'bold', clockPosition: 'gnome', slide: 'spring', slideMs: 450, bounce: 0.2,
+    lock: {enabled: true, wanted: true, blur: 60, dim: 0.72, tint: [0, 0, 0, 0.12], card: true,
+        clockStyle: 'thin', clockPosition: 'gnome', slide: 'spring', slideMs: 450, bounce: 0.2,
+        // The corners of its menus, questions and messages, px: the desktop's (LADDER in locklook.js).
+        corners: {xs: 8, s: 12, m: 16, l: 24},
         // Widgets on the lock screen (lockwidgets.js). Only the battery is on by default:
         // it tells a passer-by nothing about the owner.
         widgets: {battery: true, weather: false, weatherPlace: false, greeting: false, message: '',
@@ -79,6 +81,9 @@ function cleanSurface(raw, def) {
         out.blur = num(raw.blur, def.blur, 0, 100);
     if ('brightness' in def)
         out.brightness = num(raw.brightness, def.brightness, 0, 1);
+    // The overview's limits (backdrop.js), linear Y: 0 = none.
+    for (const k of ['floor', 'ceiling'].filter(l => l in def))
+        out[k] = num(raw[k], def[k], 0, 0.95);
     if ('look' in def && raw.look && typeof raw.look === 'object')
         out.look = {...def.look, ...raw.look};
     return out;
@@ -94,6 +99,8 @@ function cleanLock(raw) {
         return out;
     for (const k of ['enabled', 'card'])
         out[k] = typeof raw[k] === 'boolean' ? raw[k] : def[k];
+    // The owner's own switch: `enabled` is off as well for as long as High Contrast is on.
+    out.wanted = typeof raw.wanted === 'boolean' ? raw.wanted : out.enabled;
     // Never a sharp copy of the wallpaper behind the password, and never black.
     out.blur = num(raw.blur, def.blur, 10, 100);
     out.dim = num(raw.dim, def.dim, 0.35, 1);
@@ -103,6 +110,7 @@ function cleanLock(raw) {
         out.tint = raw.tint.map((v, i) => num(v, def.tint[i], 0, 1)).map((v, i) => (i === 3 ? Math.min(v, 0.6) : v));
     for (const [k, list] of Object.entries(CHOICES))
         out[k] = list.includes(raw[k]) ? raw[k] : def[k];
+    out.corners = Object.fromEntries(Object.entries(def.corners).map(([step, px]) => [step, Math.round(num(raw.corners?.[step], px, 0, 48))]));
     out.widgets = cleanWidgets(raw.widgets);
     return out;
 }

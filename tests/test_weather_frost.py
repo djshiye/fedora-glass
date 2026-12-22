@@ -18,6 +18,7 @@ from fedoraglass import weather
 from fedoraglass.palette import build
 from fedoraglass.render import glass as render_glass
 from fedoraglass.settings import WEATHER_RANGES, Settings, clean_weather_steps
+from tests.words import said
 
 ROOT = Path(__file__).resolve().parent.parent
 EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
@@ -323,7 +324,7 @@ def test_glass_is_placed_again_when_frost_changes_the_room_it_needs():
     assert look.index("this._applyShape();") < look.index("this.onPad?.();"), "after the new look is in"
     assert "this.pane.setOnPad(() => this.queue());" in (EXT / "follower.js").read_text()
     assert "this.pane.setOnPad(() => this.queue());" in (EXT / "windows.js").read_text()
-    assert "this._card.setOnPad(() => this._queue());" in (EXT / "lock.js").read_text()
+    assert "this._card.setOnPad(() => this._cardMove?.again());" in (EXT / "lock.js").read_text()
     # place() goes by the room too, so the same call places it anew.
     place = src[src.index("    place(x, y, w, h, radii, sx, sy, inner = null, synced = false) {"):]
     assert "const key = [x, y, w, h, sx, sy, p, ...radii, ...part]" in place[:600]
@@ -396,7 +397,7 @@ def test_temperature_controls_are_dimmed_with_a_hint_until_weather_frost_is_on(q
     body = _find(win, "weatherStepsBody")
     try_row = _find(win, "weatherTry")
     cool = _find(win, "weatherCool")
-    assert hint.property("visible") and "once Frost with the weather is on" in hint.property("text")
+    assert hint.property("visible") and "once Frost with the weather is on" in said(hint)
     _spin(400)
     assert scale.property("opacity") < 1 and body.property("opacity") < 1
     assert cool.property("enabled"), "they can still be set up beforehand"

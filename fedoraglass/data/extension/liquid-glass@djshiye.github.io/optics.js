@@ -60,6 +60,23 @@ float unfoldKnee(float K, float squircle) {
 `;
 
 // Light, colour and grain, shared by the Shell's glass and the app's preview.
+// Read by the vertex stage (ADAPT_VERTEX) on the desktop.
+export const PANE_DARK = `// 0..1, how much of a pane lies over something dark, from how bright the backdrop is at
+// the middle of its four quarters, near its four corners (both: top left, top right, bottom
+// left, bottom right) and near the middle of its top, bottom, left and right edge. Two dark
+// quarters count in full, one of them half. A dark strip along one whole edge, beside a
+// light window, counts in full too: no quarter sees it.
+// How bright: a colour's strongest channel. A deep blue wallpaper is a colour, not darkness,
+// though little of its light counts for the eye: lifted as if it were dark, the glass over
+// it turned white.
+float paneDark(vec4 four, vec4 corner, vec4 side) {
+    vec4 edge = max(side, max(corner.xzxy, corner.ywzw));
+    vec4 d = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four);
+    vec4 e = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), edge);
+    return min(dot(d, vec4(0.5)) + dot(e, vec4(1.0)), 1.0);
+}
+`;
+
 export const OPTICS_GLSL = `
 // Where a view ray, refracted into glass of index n at normal N, meets the
 // backdrop under a thickness th.
@@ -126,16 +143,21 @@ vec3 caustic(vec3 c, vec2 n, vec2 L, float x, vec2 h) {
     // A thin bar is nearly all edge, so it eases less.
     lin = mix(vec3(Y), lin, 1.0 - 0.25 * mix(0.6, 1.0, wide) * facing * gather);
     float Ls = 116.0 * pow(Y, 1.0 / 3.0) - 16.0;
-    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
-    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
     // Brighter in the backdrop's own hue, as far as its fullest channel allows;
     // past that a little of the light comes in whiter on soft colours only, so a
     // vivid colour never turns pale or dusty: there the lift stays short instead.
     float mc = max(lin.r, max(lin.g, lin.b));
+    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
+    // Short all along: light glass is near white already, and cut off at the top the light
+    // was full 2 px in from where it starts, a paler band with a hard line inside the edge.
+    float most = min(Y / max(mc, 1e-6), 1.0);
+    most += (1.0 - most) * 0.08 * soft * soft;
+    dL *= clamp((116.0 * pow(most, 1.0 / 3.0) - 16.0 - Ls) / 15.0, 0.0, 1.0);
+    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
+    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
     vec3 up = lin * min(Yn / Y, 1.0 / max(mc, 1e-6));
     float left = Yn - dot(up, vec3(0.2126, 0.7152, 0.0722));
     float room = dot(vec3(1.0) - up, vec3(0.2126, 0.7152, 0.0722));
-    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
     up += (vec3(1.0) - up) * clamp(left / max(room, 1e-4), 0.0, 0.08 * soft * soft);
     return pow(up, vec3(1.0 / 2.2));
 }

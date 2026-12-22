@@ -54,6 +54,9 @@ layout(std140, binding = 0) uniform buf {
     float ceil_y;      // 0 = off; else the brightest the glass may get, linear Y (glass.js ceil_y)
     vec2 lensHalf;     // desktop px: half the size of the whole glass this item shows a piece of
                        // (the edge close-up), so its lens is the whole glass's; 0: this item's own
+    float lift;        // 0..1, light glass: how much its milk thickens over a dark backdrop (glass.js lift)
+    float floor_y;     // 0 = off; light glass: the darkest it may get, linear Y (glass.js floor_y)
+    vec4 milk;         // the light glass's own body colour (glass.js milk_r, milk_g, milk_b)
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D content;
@@ -79,6 +82,7 @@ vec4 over(vec4 dst, vec4 c, float k) {
 
 // Test "is it on" against OFF, as glass.js does.
 const float OFF = 0.001;
+const float LIGHT_FLOOR = 0.70;  // linear Y, as in glass.js: light glass with part of it over dark
 const float IOR = 1.5;
 const float F0 = 0.04;
 // The room's light, from the top left: glass.js DEFAULT_LOOK.lightAngle, -125 degrees.
@@ -91,6 +95,32 @@ float REACH = ENV_REACH;                     // the same in preview px, set in m
 
 vec4 at(vec2 p) {
     return texture(source, (p + vec2(pad)) / (size + vec2(2.0 * pad)));
+}
+
+// What lies behind a point of the pane, and how strong its strongest channel is.
+vec3 plainAt(vec2 p) {
+    vec4 s = at(p);
+    return s.rgb / max(s.a, 1e-3);
+}
+float strongAt(vec2 p) {
+    vec3 c = plainAt(p);
+    return max(c.r, max(c.g, c.b));
+}
+
+// Word for word as optics.js PANE_DARK (a test checks):
+// 0..1, how much of a pane lies over something dark, from how bright the backdrop is at
+// the middle of its four quarters, near its four corners (both: top left, top right, bottom
+// left, bottom right) and near the middle of its top, bottom, left and right edge. Two dark
+// quarters count in full, one of them half. A dark strip along one whole edge, beside a
+// light window, counts in full too: no quarter sees it.
+// How bright: a colour's strongest channel. A deep blue wallpaper is a colour, not darkness,
+// though little of its light counts for the eye: lifted as if it were dark, the glass over
+// it turned white.
+float paneDark(vec4 four, vec4 corner, vec4 side) {
+    vec4 edge = max(side, max(corner.xzxy, corner.ywzw));
+    vec4 d = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four);
+    vec4 e = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), edge);
+    return min(dot(d, vec4(0.5)) + dot(e, vec4(1.0)), 1.0);
 }
 
 // The glass's optics, word for word as optics.js OPTICS_GLSL and LENS_PROFILE (a test checks):
@@ -161,16 +191,21 @@ vec3 caustic(vec3 c, vec2 n, vec2 L, float x, vec2 h) {
     // A thin bar is nearly all edge, so it eases less.
     lin = mix(vec3(Y), lin, 1.0 - 0.25 * mix(0.6, 1.0, wide) * facing * gather);
     float Ls = 116.0 * pow(Y, 1.0 / 3.0) - 16.0;
-    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
-    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
     // Brighter in the backdrop's own hue, as far as its fullest channel allows;
     // past that a little of the light comes in whiter on soft colours only, so a
     // vivid colour never turns pale or dusty: there the lift stays short instead.
     float mc = max(lin.r, max(lin.g, lin.b));
+    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
+    // Short all along: light glass is near white already, and cut off at the top the light
+    // was full 2 px in from where it starts, a paler band with a hard line inside the edge.
+    float most = min(Y / max(mc, 1e-6), 1.0);
+    most += (1.0 - most) * 0.08 * soft * soft;
+    dL *= clamp((116.0 * pow(most, 1.0 / 3.0) - 16.0 - Ls) / 15.0, 0.0, 1.0);
+    float Ln = Ls + dL * smoothstep(0.0, 20.0, Ls);
+    float Yn = pow((Ln + 16.0) / 116.0, 3.0);
     vec3 up = lin * min(Yn / Y, 1.0 / max(mc, 1e-6));
     float left = Yn - dot(up, vec3(0.2126, 0.7152, 0.0722));
     float room = dot(vec3(1.0) - up, vec3(0.2126, 0.7152, 0.0722));
-    float soft = min(lin.r, min(lin.g, lin.b)) / max(mc, 1e-6);   // 1 grey, 0 vivid
     up += (vec3(1.0) - up) * clamp(left / max(room, 1e-4), 0.0, 0.08 * soft * soft);
     return pow(up, vec3(1.0 / 2.2));
 }
@@ -289,22 +324,45 @@ vec4 env(vec2 p) {
          + at(p + vec2(0.0, sp)) + at(p - vec2(0.0, sp))) * 0.15;
 }
 
-// The content's light: each coloured icon lights the glass around it, and light
-// caught inside the glass comes out at the nearest edge, mirrored there. Only
-// colour bleeds (white and grey cast nothing, or the glass turns milky); the
-// surface's light also leaves at the very edge as a faint one px hairline.
-vec3 glow(vec2 px, vec2 n, float inside, float bev, float F, float crest) {
+// A faint one px hairline in the surface's own colour, where its light leaves at the very edge.
+vec3 hairline(vec2 px, float inside) {
     vec4 g = texture(content, px / size);
-    vec3 c = (g.rgb - vec3(min(g.r, min(g.g, g.b)))) * 2.86;
-    if (inside < bev + 4.0) {
-        vec4 m = texture(content, (px - n * (2.0 * inside + 6.0)) / size);
-        vec3 mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
-        c += mc * (0.25 + 0.75 * F) * max(crest, 1.0 - inside / max(bev, 1.0)) * 1.2;
-    }
     float hair = smoothstep(2.2, 0.9, inside) * smoothstep(0.0, 0.6, inside);
     float gm = max(g.r, max(g.g, g.b));
-    vec3 tone = mix(vec3(1.0), g.rgb / max(gm, 1e-3), 0.5 * step(0.01, gm));
-    return vec3(1.0) - exp(-c * bleed * 2.6) + tone * hair * 0.065;
+    return mix(vec3(1.0), g.rgb / max(gm, 1e-3), 0.5 * step(0.01, gm)) * hair * 0.065;
+}
+
+// The light a place in the blurred content gives: its colour without its grey, as glass.js
+// lightOf() (white and grey text and icons cast nothing, or the glass would turn milky).
+vec3 lightOf(vec2 px) {
+    vec3 t = texture(content, px / size).rgb;
+    return max(t - vec3(min(t.r, min(t.g, t.b)) + 1.0 / 255.0), 0.0);
+}
+
+// The light that app icons cast into the glass around them, as glass.js draws it: it scatters
+// round each icon, and what is caught inside the glass comes out at the outer 18 px of the
+// nearest edge, mirrored there (half as much as on the desktop: Qt's blur has a sharper middle,
+// and the mirrored icon would show as a second spot). In dark glass the light adds up; light
+// glass is near white already, so there it tints the milk. On the desktop the theme's veil lies
+// over it, here the pane has its veil already: `through` is what the veil lets by.
+// Premultiplied. k: preview px per desktop px.
+vec4 glow(vec2 px, vec2 n, float inside, float bev, float F, float k) {
+    vec3 c = vec3(0.0);
+    if (bleed > OFF) {
+        float outer = max(min(bev, 18.0 * k), 1.0);
+        float xo = clamp(1.0 - inside / outer, 0.0, 1.0);
+        c = lightOf(px) * 2.6;
+        if (xo > 0.0)
+            c += lightOf(px - n * (2.0 * inside + 6.0 * k)) * 0.8
+                * (0.25 + 0.75 * F) * max(4.0 * xo * (1.0 - xo), xo) * 1.2;
+    }
+    float through = 1.0 - tint.a;
+    if (lift > OFF || dot(tint.rgb, vec3(0.2126, 0.7152, 0.0722)) > 0.5 * tint.a) {
+        float m = max(c.r, max(c.g, c.b));
+        float a = (1.0 - exp(-m * bleed * 4.6)) * 0.42;
+        return vec4((tint.rgb + through * c / max(m, 1e-3)) * a, a);
+    }
+    return vec4((vec3(1.0) - exp(-c * bleed * 4.6) + hairline(px, inside)) * through, 0.0);
 }
 
 // Pressed, the glass gives under the finger, as in glass.js touch() and dent():
@@ -550,7 +608,9 @@ void main() {
         return;
     }
 
-    float inside = -d;
+    // Never below 0, as in glass.js: on the half covered pixels just past the edge the
+    // powers below would have no answer, and a round corner drew a dotted white line.
+    float inside = max(-d, 0.0);
 
     // The lens, as in glass.js: on the panel and menus the slab and the rounded edge grow
     // with the glass (lensDepth, lensBevel), a squircle; behind app windows the edge is a
@@ -584,8 +644,7 @@ void main() {
     float crest = 4.0 * x * (1.0 - x);
 
     if (mode > 2.5) {
-        vec3 b = glow(px0, n, inside, bev, F, crest);
-        fragColor = vec4(b, 0.0) * cov * qt_Opacity;     // added light: nothing under it dims
+        fragColor = glow(px0, n, inside, bev, F, k) * cov * qt_Opacity;
         return;
     }
 
@@ -607,10 +666,11 @@ void main() {
     }
     float mistK = 0.0;
     vec3 mistC = vec3(0.0);
-    // Light glass (it has a milk), as glass.js light_glass: here told by how light the
-    // glass is under its veil. Over the content (mode 2), by the backdrop under the veil.
+    // Light glass (it has a milk), as glass.js light_glass. A glass with no milk told (lift 0)
+    // goes by how light it is under its veil; over the content (mode 2), by the backdrop.
     const vec3 Yw = vec3(0.2126, 0.7152, 0.0722);
     float lightGlass = 0.0;
+    float dark = 0.0;       // 0..1, how much of the pane lies over something dark (glass.js fg_dark)
     float clearEdge = lens_share > 0.5 ? smoothstep(0.35, 0.95, x) : 0.0;
     vec3 iceLight = vec3(0.0);
     if (mode < 1.5) {
@@ -633,6 +693,23 @@ void main() {
         // Beer-Lambert, over the path's length in desktop px.
         vec3 Rt = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / IOR);
         col.rgb *= exp(-vec3(0.006, 0.0025, 0.004) * min((th / max(-Rt.z, 0.2) - th) / k, 40.0));
+        // Light glass is milky by nature, as in glass.js: over a dark backdrop its milk
+        // thickens, told by how bright the backdrop is under the whole pane.
+        if (lift > OFF) {
+            vec2 h = c * 0.5;
+            float bl = dot((plainAt(c - h) + plainAt(c + vec2(h.x, -h.y)) + plainAt(c + vec2(-h.x, h.y)) + plainAt(c + h)) * 0.25,
+                           vec3(0.213, 0.715, 0.072));
+            vec4 four = vec4(strongAt(c - h), strongAt(c + vec2(h.x, -h.y)), strongAt(c + vec2(-h.x, h.y)), strongAt(c + h));
+            vec2 e = c * 0.93;
+            vec4 corner = vec4(strongAt(c - e), strongAt(c + vec2(e.x, -e.y)), strongAt(c + vec2(-e.x, e.y)), strongAt(c + e));
+            vec4 side = vec4(strongAt(c - vec2(0.0, e.y)), strongAt(c + vec2(0.0, e.y)),
+                             strongAt(c - vec2(e.x, 0.0)), strongAt(c + vec2(e.x, 0.0)));
+            dark = paneDark(four, corner, side);
+            float m = lift * (1.0 - smoothstep(0.06, 0.5, bl));
+            float gap = max(dot(milk.rgb, Yw) - dot(col.rgb / max(col.a, 1e-3), Yw), 0.0);
+            vec3 up = col.rgb + vec3(gap * m) * col.a;
+            col.rgb = min(mix(up, milk.rgb * col.a, 0.3 * m), vec3(col.a));
+        }
         // Dark smoked glass, as in glass.js: a grey of its own, so over a bright backdrop
         // it is the calm darker pane the desktop draws. Toward the rounded edge the smoke
         // thins and the bent backdrop shows in its own colours (clearEdge).
@@ -641,7 +718,7 @@ void main() {
         if (haze > OFF)
             col.rgb = mix(col.rgb, vec3(0.157, 0.157, 0.165) * col.a, haze * (1.0 - 0.75 * clearEdge));
         vec4 veiled = over(col, tint, 1.0);
-        lightGlass = smoothstep(0.35, 0.7, dot(veiled.rgb / max(veiled.a, 1e-3), Yw));
+        lightGlass = lift > OFF ? 1.0 : smoothstep(0.35, 0.7, dot(veiled.rgb / max(veiled.a, 1e-3), Yw));
         // Weather frost: the same mist and ice as on the desktop (glass.js).
         // The edge's reflection below goes through the same mist (mistC, mistK).
         if (frost > 0.001) {
@@ -687,6 +764,21 @@ void main() {
                 }
             }
         }
+        // And a floor for light glass, the ceiling's mirror (glass.js): dark or vivid things
+        // behind it ease into its milk, so dark text keeps its contrast.
+        float least = lift > OFF ? mix(floor_y, max(floor_y, LIGHT_FLOOR), dark) : 0.0;
+        if (least > OFF) {
+            vec3 lin = pow(max(col.rgb / max(col.a, 1e-3), vec3(0.0)), vec3(2.2));
+            float knee = min(1.5 * least, 0.95);
+            float Yp = dot(lin, Yw);
+            if (Yp < knee) {
+                float room = knee - least;
+                float Yc = knee - room * (1.0 - exp(-(knee - Yp) / room));
+                vec3 mk = pow(milk.rgb, vec3(2.2));
+                float to = clamp((Yc - Yp) / max(dot(mk, Yw) - Yp, 1e-4), 0.0, 1.0);
+                col.rgb = pow(mix(lin, mk, to), vec3(1.0 / 2.2)) * col.a;
+            }
+        }
         if (iceF.x > 0.001) {
             // Worked out on what shows through the veil, and drawn so it reads through it,
             // as in glass.js.
@@ -721,7 +813,7 @@ void main() {
     }
     if (mode > 1.5) {
         vec4 veiled = over(at(px0), tint, 1.0);
-        lightGlass = smoothstep(0.35, 0.7, dot(veiled.rgb / max(veiled.a, 1e-3), Yw));
+        lightGlass = lift > OFF ? 1.0 : smoothstep(0.35, 0.7, dot(veiled.rgb / max(veiled.a, 1e-3), Yw));
     }
 
     // Reflection of the real surroundings: a ray mirrored off the rounded edge
@@ -771,7 +863,9 @@ void main() {
     }
     // The line of light at the very edge and the glint on the curve of the bevel, as in
     // glass.js: the backdrop beyond it mixed most of the way to white, read through the veil.
-    float ln = rimL > OFF ? min(1.0, (rimLine(inside, n, LIGHT) * 0.42 + edgeLine(inside) * 0.12) * rimL) : 0.0;
+    // Only inside the edge: in its soft outer half px rimLine has no value, and the round
+    // corners got a row of white dots.
+    float ln = rimL > OFF && inside > 0.0 ? min(1.0, (rimLine(inside, n, LIGHT) * 0.42 + edgeLine(inside) * 0.12) * rimL) : 0.0;
     float gw = clamp(0.008 * shortSide, 1.8, 3.5);
     float gl = rimL > OFF && inside < 2.2 * gw ? min(1.0, glint(inside, n, LIGHT, gw) * 0.85 * rimL * (1.0 - 0.6 * lightGlass)) : 0.0;
     vec3 le = vec3(0.0);
@@ -782,8 +876,8 @@ void main() {
     vec3 lc = mix(le, vec3(1.0), 0.8);
     vec3 shine = mix(le, vec3(1.0), 0.85);
     if (mode > 1.5) {
-        // Over the content: the reflection and the line blend in, the bleed adds light.
-        vec3 b = glow(px0, n, inside, bev, F, crest);
+        // Over the content: the reflection and the line blend in, the hairline adds light.
+        vec3 b = hairline(px0, inside);
         vec3 c2 = min(seen * a, vec3(1.0));
         float a2 = a + (1.0 - a) * ln;
         c2 = c2 * (1.0 - ln) + lc * ln;

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
+import {CARD_FOOT, CARD_PAD, PORTRAIT, SHADE_IN, UNDER_CHIPS, UNDER_DATE, promptSize} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
 import {BOOT, CSS_PATH, LOOK, LOOK_PATH, NOTE_PATH, PICTURE_PATH, RUN_PATH, TOKEN, makeGreeter, note, ours,
     registerStubs} from './login-fake.mjs';
 
@@ -14,7 +15,7 @@ const {default: FedoraGlassLogin} =
     await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
 // Loaded once here, so extension.js's own import('./login.js') only has to be answered.
 const LOGIN_JS = '../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
-await import(LOGIN_JS);
+const {LoginGlass} = await import(LOGIN_JS);
 
 // The login screen's clock ticks on the minute, by the real time of day. The tests get a
 // fixed time of day, well away from the minute's end: run in the last second of a minute,
@@ -57,9 +58,22 @@ async function started(opts = {}) {
 const layer = group => group.get_children().find(a => a.name === 'fedora-glass-login') ?? null;
 const smallClock = fake => fake.panel.statusArea.dateMenu.container;
 
+// On the 1920 x 1080 screen with GNOME 51.0: the user's picture begins 480 px down (where
+// GNOME's prompt has it), and the card begins at the picture's middle. What GNOME shows is
+// 247 px tall (promptSize): the card around the prompt ends CARD_FOOT under the field, as wide
+// as GNOME's prompt (400 px).
+const TOP = 480;
+const PROMPT_CARD = [760, TOP + PORTRAIT / 2, 400, promptSize(1).content + CARD_FOOT - PORTRAIT / 2];
+// With one user the row is dressed like the prompt: 203 px of picture and name, "Not
+// listed?" (31 px) 4 px under it, and 18 px of card under that line of text.
+const ONE_USER_CARD = [760, TOP + PORTRAIT / 2, 400, 203 + 4 + 31 + 18 - PORTRAIT / 2];
+
 function assertPlain(fake, group, before) {
-    assert.deepEqual(ours(), [], 'nothing of ours is left');
-    assert.deepEqual(group.get_children(), before.kids.filter(k => !k.destroyed));
+    // By their names: printing whole actors, each with the tree it is in, takes all of a machine's memory.
+    assert.deepEqual(ours().map(a => a.name), [], 'nothing of ours is left');
+    const kids = before.kids.filter(k => !k.destroyed);
+    assert.ok(group.get_children().length === kids.length && group.get_children().every((k, i) => k === kids[i]),
+        'what is GNOME\'s is still there, and nothing else');
     assert.deepEqual(fake.themeContext.theme.sheets, [], 'no stylesheet of ours');
     assert.ok(!fake.fs.has(CSS_PATH), 'the stylesheet file is gone');
     assert.equal(smallClock(fake).visible, true, 'the panel\'s small clock shows');
@@ -95,7 +109,7 @@ test('one card: around the user list, then around the prompt, and it waits while
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     const settleCard = () => {
         fake.laters.run();
         fake.now = (fake.now ?? 0) + 300000;
@@ -107,19 +121,18 @@ test('one card: around the user list, then around the prompt, and it waits while
     d._userList.emit('notify::allocation');
     fake.laters.run();
     assert.equal(card.visible, true, 'a card with the user list');
-    // The row 780..1140 x 500..580 and "Not listed?" down to 616; 28 px all round.
-    assert.deepEqual(placed.at(-1), [752, 472, 416, 172]);
+    assert.deepEqual(placed.at(-1), ONE_USER_CARD);
     assert.equal(card.opacity, 255);
 
     // A user is chosen: GNOME hides the list, asks GDM, and only then shows the prompt.
     d._userSelectionBox.hide();
     fake.laters.run();
     assert.equal(card.visible, true, 'the card waits where it is');
-    assert.deepEqual(placed.at(-1), [752, 472, 416, 172]);
+    assert.deepEqual(placed.at(-1), ONE_USER_CARD);
     prompt.opacity = 0;     // GNOME fades it in from nothing
     prompt.show();
     fake.laters.run();
-    assert.deepEqual([card.visible, placed.at(-1)], [true, [752, 472, 416, 172]], 'nothing of the prompt is seen yet: still waiting');
+    assert.deepEqual([card.visible, placed.at(-1)], [true, ONE_USER_CARD], 'nothing of the prompt is seen yet: still waiting');
     prompt.opacity = 40;
     prompt.emit('notify::opacity');
     fake.laters.run();
@@ -128,16 +141,15 @@ test('one card: around the user list, then around the prompt, and it waits while
     fake.now = (fake.now ?? 0) + 125000;
     fake.timeouts.run(16);
     const half = placed.at(-1)[3];
-    assert.ok(half > 172 && half < 260, `on its way: ${half}`);
+    assert.ok(half > ONE_USER_CARD[3] && half < PROMPT_CARD[3], `on its way: ${half}`);
     settleCard();
-    // The avatar 400..528 and the entry row 540..580, x 800..1120: 40 px above and below, 28 beside.
-    assert.deepEqual(placed.at(-1), [772, 360, 376, 260]);
+    assert.deepEqual(placed.at(-1), PROMPT_CARD);
 
     // Back to the list: to its shape again.
     prompt.hide();
     d._userSelectionBox.show();
     settleCard();
-    assert.deepEqual([card.visible, placed.at(-1)], [true, [752, 472, 416, 172]]);
+    assert.deepEqual([card.visible, placed.at(-1)], [true, ONE_USER_CARD]);
 
     // Nothing comes after the list went (a login by other means): the card goes after a second.
     d._userSelectionBox.hide();
@@ -159,7 +171,7 @@ test('one card: around the user list, then around the prompt, and it waits while
     prompt.opacity = 128;
     prompt.emit('notify::opacity');
     fake.laters.run();
-    assert.deepEqual([card.visible, card.opacity, placed.at(-1)], [true, 128, [772, 360, 376, 260]]);
+    assert.deepEqual([card.visible, card.opacity, placed.at(-1)], [true, 128, PROMPT_CARD]);
     prompt.opacity = 255;
     prompt.emit('notify::opacity');
     fake.laters.run();
@@ -174,6 +186,52 @@ test('one card: around the user list, then around the prompt, and it waits while
     fake.timeouts.run(1000);
     fake.laters.run();
     assert.equal(card.visible, false, 'no card around nothing');
+    ext.disable();
+    assert.equal(fake.timeouts.list.size, 0, 'no timer left');
+});
+
+test('a user is picked: the card sets off at once, in step with the screen, and does not wait for GDM', async () => {
+    const {fake, ext} = await started();
+    const d = fake.screenShield._dialog, prompt = d._authPrompt;
+    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const placed = [];
+    card.place = (...a) => placed.push({pane: a.slice(0, 4).join(), shape: a[7] ?? a.slice(0, 4)});
+    const frame = ms => {
+        fake.now = (fake.now ?? 0) + ms * 1000;
+        fake.timeouts.run(16);
+        fake.laters.run();
+    };
+    d._userList.emit('notify::allocation');
+    fake.laters.run();
+    const list = placed.at(-1).shape;
+    placed.length = 0;
+    fake.pickUser();
+    fake.laters.run();
+    for (let i = 0; i < 12; i++)
+        frame(8);
+    assert.equal(placed.length, 12, 'one step for each frame');
+    assert.equal(new Set(placed.map(p => p.pane)).size, 1, 'one pane all the way: the backdrop is copied once');
+    assert.ok(placed.every((p, i) => p.shape[3] > (placed[i - 1]?.shape ?? list)[3]), 'growing with every step');
+    frame(300);
+    const there = placed.at(-1).shape;
+    assert.deepEqual(there, PROMPT_CARD, 'where the prompt will stand');
+
+    // GNOME brings the avatar first, the field when GDM asks: the card does not shrink meanwhile.
+    prompt._entry.hide?.();
+    prompt.opacity = 40;
+    prompt.show();
+    fake.laters.run();
+    frame(300);
+    assert.deepEqual(placed.at(-1).shape, PROMPT_CARD, 'no shrinking');
+    // No prompt after all: no empty card is left standing.
+    prompt.hide();
+    fake.timeouts.run(3000);
+    fake.laters.run();
+    if (card.visible) {
+        fake.timeouts.run(1000);
+        fake.laters.run();
+    }
+    assert.equal(card.visible, false);
     ext.disable();
     assert.equal(fake.timeouts.list.size, 0, 'no timer left');
 });
@@ -193,29 +251,33 @@ test('without the card: no card anywhere, and GNOME\'s prompt still stands in th
     const {fake, ext} = await started({look: {...LOOK, card: false}});
     fake.laters.run();
     assert.equal(ours().find(a => a.name === 'fedora-glass-login-card'), undefined);
-    assert.match(fake.fs.get(CSS_PATH).text, /prompt-layout {[^}]*margin-top: 155px;/);
+    // GNOME 51.0's fixed top is 275 px above the middle: 480 - 265.
+    assert.match(fake.fs.get(CSS_PATH).text, /prompt-layout {[^}]*margin-top: 215px;/);
     ext.disable();
 });
 
 test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale and large text', async () => {
     const margin = fake => Number(/prompt-layout {[^}]*margin-top: (\d+)px;/.exec(fake.fs.get(CSS_PATH).text)[1]);
     const a = await started();
-    assert.equal(margin(a.fake), 155, 'GNOME 51: a fixed top');
+    assert.equal(margin(a.fake), TOP - (540 - 275), 'GNOME 51: a fixed top');
     // The screen is scaled by 2 from now on: everything is built again with it.
     a.fake.themeContext.scale_factor = 2;
     a.fake.layoutManager.emit('monitors-changed');
     a.fake.laters.run();
-    assert.equal(margin(a.fake), 18);
+    // Everything twice as tall: GNOME's room under the field (119 px of CSS) would end below
+    // the screen at 56 % down, so the picture begins at 1080 - 2 * (247 + 119) = 348.
+    assert.equal(margin(a.fake), Math.round((348 - (540 - 275)) / 2));
     a.ext.disable();
     const b = await started({gnome50: true});
-    assert.equal(margin(b.fake), 67, 'GNOME 50: centred');
+    assert.equal(margin(b.fake), 2 * (TOP - 540) + 247 + 70, 'GNOME 50: centred');
     b.ext.disable();
     const fake = makeGreeter();
     fake.gsettings['org.gnome.desktop.interface']['text-scaling-factor'] = 1.25;
     const ext = new FedoraGlassLogin({});
     ext.enable();
     await settle();
-    assert.equal(margin(fake), 143);
+    // Large Text: what GNOME shows is 265 px tall, its middle 56 % down: 472.
+    assert.equal(margin(fake), 472 - (540 - 275));
     ext.disable();
     // Large Text switched on at the login screen itself: everything is built again with
     // it. A change that changes nothing builds nothing.
@@ -233,82 +295,81 @@ test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale
     live.laters.run();
     await settle();
     assert.notEqual(layer(live.screenShield._lockDialogGroup), first);
-    assert.equal(margin(live), 143);
+    assert.equal(margin(live), 472 - (540 - 275));
     e5.disable();
     assert.ok([...live.settingsLive].every(g => g.listeners === 0), 'nobody listens to the settings any more');
-    // A short screen (600 px): the middle would leave the big clock no room, so the prompt
-    // stands right under it: 48 px to clear the panel, the clock (100 px in this fake), 24 px
-    // of air, 40 px of card and 4 px to spare = 216 px from the top, 191 under GNOME's fixed top.
+    // A short screen (600 px): the picture stands 212 px down (56 % of the screen). The clock
+    // (100 px in this fake) fits above it, the owner's message as well does not.
     const low = makeGreeter();
     low.layoutManager.monitors = [{x: 0, y: 0, width: 1920, height: 600}];
     const e3 = new FedoraGlassLogin({});
     e3.enable();
     await settle();
-    assert.equal(margin(low), 191);
+    assert.equal(margin(low), 212 - (300 - 275));
     low.laters.run();
     const top = ours().find(a => a.name === 'fedora-glass-login-top');
     const [clock, , message] = top.get_children();
-    assert.deepEqual([top.y, clock.visible, message.visible], [48, true, false], 'the clock stays, the message gives way');
+    assert.deepEqual([top.y, clock.visible, message.visible], [56, true, false], 'the clock stays, the message gives way');
     e3.disable();
-    // Without a big clock there is nothing to make room for.
-    const plainClock = makeGreeter({look: {...LOOK, clock: 'gnome'}});
-    plainClock.layoutManager.monitors = [{x: 0, y: 0, width: 1920, height: 600}];
-    const e4 = new FedoraGlassLogin({});
-    e4.enable();
-    await settle();
-    assert.equal(margin(plainClock), 155);
-    e4.disable();
+    // A taller panel leaves the clock no room there: the prompt stands lower, under it (80 px
+    // of panel, 16 px of air, the clock's 100 px, 24 px to the picture and 4 to spare). Without a
+    // big clock there is nothing to make room for.
+    for (const [name, want] of [['bold', 224], ['gnome', 212]]) {
+        const tall = makeGreeter({look: {...LOOK, clock: name}});
+        tall.layoutManager.monitors = [{x: 0, y: 0, width: 1920, height: 600}];
+        tall.layoutManager.panelBox = {height: 80};
+        const e4 = new FedoraGlassLogin({});
+        e4.enable();
+        await settle();
+        assert.equal(margin(tall), want - (300 - 275), name);
+        e4.disable();
+    }
     // A greeter without that setting: the usual text size.
     const bare = makeGreeter();
     delete bare.gsettings['org.gnome.desktop.interface']['text-scaling-factor'];
     const e2 = new FedoraGlassLogin({});
     e2.enable();
     await settle();
-    assert.equal(margin(bare), 155);
+    assert.equal(margin(bare), TOP - (540 - 275));
     e2.disable();
 });
 
-test('the clock stands in the middle of the room above the card, and gives way to a long user list', async () => {
-    const {fake, ext} = await started();
+test('the clock stands in the middle of the room above the picture, and gives way to a long user list', async () => {
+    // Rows placed by hand here: a list that reaches higher than GNOME's layout could be lowered.
+    const {fake, ext} = await started({layout: false});
     const d = fake.screenShield._dialog;
+    fake.users(2);
     const top = ours().find(a => a.name === 'fedora-glass-login-top');
     const [clock, , message] = top.get_children();   // the clock, the battery row (no battery here), the message
     fake.laters.run();
-    // The prompt's card begins at 540 - 120 - 40 = 380. The clock and the message (100 px
-    // each in this fake) stand in the middle of the 380 px above it.
-    assert.deepEqual([top.x, top.y], [760, 90]);
+    // The picture begins 480 px down. The clock and the message (100 px each in this fake)
+    // stand in the middle of those 480 px.
+    assert.deepEqual([top.x, top.y], [760, 140]);
     assert.deepEqual([clock.visible, message.visible], [true, true]);
     assert.equal(top.eased, undefined, 'placed at once, not moved');
-    // With the prompt up it stays exactly there (the room above the prompt puts its
-    // content at 540 - 120 = 420; this fake's prompt is made at 400).
-    for (const a of d._authPrompt.all())
-        a.y += 20;
+    // With the prompt up it stays exactly there.
     d._userSelectionBox.hide();
     d._authPrompt.show();
     fake.laters.run();
-    assert.deepEqual([top.x, top.y], [760, 90]);
+    assert.deepEqual([top.x, top.y], [760, 140]);
     d._authPrompt.hide();
     d._userSelectionBox.show();
-    // A longer list begins higher (its card at 300 - 28): the clock moves up softly...
-    const row = d._userList._box.get_children()[0];
-    for (const a of [row, d._userList])
-        a.y = 300;
-    d._userList.emit('notify::allocation');
-    fake.laters.run();
+    const [row] = d._userList._box.get_children();
+    const listAt = y => {
+        row.y = d._userList.y = y;
+        d._userList.emit('notify::allocation');
+        fake.laters.run();
+    };
+    // A longer list begins higher (its card at 300 - 16): the clock moves up softly...
+    listAt(300);
     assert.deepEqual([top.y, top.eased], [48, {duration: 200, y: 48}], 'right under the panel');
     assert.deepEqual([clock.visible, message.visible], [true, true]);
     // ...a longer one still takes the message's place (the clock alone, in the middle)...
-    for (const a of [row, d._userList])
-        a.y = 280;
-    d._userList.emit('notify::allocation');
-    fake.laters.run();
-    assert.deepEqual([clock.visible, message.visible, top.y], [true, false, 76]);
+    listAt(280);
+    assert.deepEqual([clock.visible, message.visible, top.y], [true, false, 84]);
     assert.equal(smallClock(fake).visible, false);
     // ...and then the clock's: the panel's small clock shows again.
-    for (const a of [row, d._userList])
-        a.y = 190;
-    d._userList.emit('notify::allocation');
-    fake.laters.run();
+    listAt(150);
     assert.deepEqual([clock.visible, message.visible], [false, false]);
     assert.equal(smallClock(fake).visible, true);
     // It stays away: looked at again and again, it does not come back by itself (the
@@ -318,12 +379,9 @@ test('the clock stands in the middle of the room above the card, and gives way t
         fake.laters.run();
         assert.deepEqual([clock.visible, message.visible, smallClock(fake).visible], [false, false, true]);
     }
-    // Back to one user: everything again, where it was.
-    for (const a of [row, d._userList])
-        a.y = 500;
-    d._userList.emit('notify::allocation');
-    fake.laters.run();
-    assert.deepEqual([clock.visible, message.visible, top.y], [true, true, 90]);
+    // Back to a short list: everything again, where it was.
+    listAt(500);
+    assert.deepEqual([clock.visible, message.visible, top.y], [true, true, 140]);
     assert.equal(smallClock(fake).visible, false);
     ext.disable();
 });
@@ -334,46 +392,32 @@ test('a long list of users grows downward: one margin above the list, and the cl
     const top = ours().find(a => a.name === 'fedora-glass-login-top');
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
-    const margin = () => fake.fs.get(CSS_PATH).text.match(/user-selection-box {[^}]*}/)[0].match(/margin-top: (\d+)px/)?.[1] ?? null;
-    // GNOME's dialog fills the screen. Its list keeps 59 px of room above and below (our
-    // 4em), and stands in the middle: what it asks for is the rows, "Not listed?", that
-    // room and its margin.
-    Object.assign(d, {width: 1920, height: 1080});
-    box.pad = [59, 59];
-    // What GNOME's layout does with n users (84 px each, 4 between) and the margin our style gives.
-    const layout = n => {
-        const rows = 84 * n + 4 * (n - 1), m = Number(margin() ?? 0);
-        box.margin_top = m;
-        box.prefH = rows + 37 + 118 + m;
-        const y = Math.max(0, Math.floor(540 - box.prefH / 2)) + m + 59;
-        Object.assign(d._userList, {y, height: rows});
-        d._userList._box.get_children().forEach(r => r.destroy());
-        for (let i = 0; i < n; i++)
-            d._userList._box.add_child(new fake.Actor({name: `user${i}`, x: 780, y: y + 88 * i, width: 360, height: 84}));
-        Object.assign(d._notListedButton, {y: y + rows + 6, height: 31});
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
+    const margin = () => fake.fs.get(CSS_PATH).text.match(/user-list-view {[^}]*}/)[0].match(/margin-top: (\d+)px/)?.[1] ?? null;
+    const users = n => {
+        fake.users(n);
         d._userList.emit('notify::allocation');
         fake.laters.run();
-        return y;
     };
-    // One user stands in the middle, as GNOME puts it: no margin, the stylesheet loaded once.
-    assert.equal(layout(1), 479);
-    assert.equal(margin(), null);
-    assert.equal(theme.loads, 1);
-    assert.deepEqual([top.y, placed.at(-1)], [90, [752, 451, 416, 177]]);
-    // Six users would begin at 259, far above the prompt's card (380): the list is given
-    // a margin, once, that lowers it to 408...
-    assert.equal(layout(6), 259);
-    assert.equal(margin(), '297');
-    assert.deepEqual([theme.loads, theme.sheets.length], [2, 1], 'the stylesheet again, once, and only one of it');
-    // ...GNOME lays it out with that, and its card begins where the prompt's card begins.
-    assert.equal(layout(6), 408);
-    assert.equal(theme.loads, 2, 'our own margin does not make it ask again');
-    assert.deepEqual(placed.at(-1), [752, 380, 416, 617], 'the card around it, down to 997');
-    assert.equal(fake.timeouts.list.size, [...fake.timeouts.list.values()].filter(t => t.ms !== 16).length, 'in one step, not gliding after the list');
-    // The clock and the message stand where they stood with one user.
     const [clock, , message] = top.get_children();
-    assert.deepEqual([top.y, clock.visible, message.visible], [90, true, true]);
+    // One user: the dressed row is lowered until its picture is exactly where the prompt's is.
+    users(1);
+    const picture = () => d._userList._box.get_children()[0]._userWidget._avatar.y;
+    assert.equal(picture(), TOP);
+    assert.equal(d._authPrompt._userWell.get_child()._avatar.y, TOP, 'the prompt has it there too');
+    assert.deepEqual([top.y, placed.at(-1)], [140, ONE_USER_CARD]);
+    // Four users: 84 px each, 4 between. In the middle they would begin far above the picture:
+    // one margin lowers the list until its card begins where the picture begins.
+    const loads = theme.loads;
+    users(4);
+    assert.equal(d._userList.y, TOP + CARD_PAD);
+    assert.equal(margin(), '295');
+    assert.deepEqual([theme.loads, theme.sheets.length], [loads + 1, 1], 'the stylesheet again, once, and only one of it');
+    // Its card keeps CARD_PAD all round: the rows, "Not listed?" 4 px under them (31 px).
+    assert.deepEqual(placed.at(-1), [760, TOP, 400, 4 * 84 + 3 * 4 + 4 + 31 + 2 * CARD_PAD]);
+    assert.equal([...fake.timeouts.list.values()].filter(t => t.ms === 16).length, 0, 'in one step, not gliding after the list');
+    // The clock and the message stand where they stood with one user.
+    assert.deepEqual([top.y, clock.visible, message.visible], [140, true, true]);
     // With the prompt up and back again nothing is asked anew.
     box.hide();
     d._authPrompt.show();
@@ -381,39 +425,69 @@ test('a long list of users grows downward: one margin above the list, and the cl
     d._authPrompt.hide();
     box.show();
     fake.laters.run();
-    assert.deepEqual([margin(), theme.loads], ['297', 2]);
+    assert.deepEqual([margin(), theme.loads], ['295', loads + 1]);
     // GNOME's logo under the list: the card keeps 8 px clear of it.
-    d._logoBin = new fake.Actor({name: 'logo', x: 936, y: 990, width: 48, height: 48});
+    d._logoBin = new fake.Actor({name: 'logo', x: 936, y: 870, width: 48, height: 48});
     d.add_child(d._logoBin);
-    layout(6);
-    assert.equal(margin(), '267', 'ends at 990 - 8 - 28');
+    users(4);
+    assert.equal(placed.at(-1)[1] + placed.at(-1)[3], 870 - 8);
     d._logoBin.hide();
-    layout(6);
-    assert.equal(margin(), '297');
+    users(4);
+    assert.equal(margin(), '295');
     // A banner: GNOME lays the list out together with it, so it is left alone.
     d._bannerView = new fake.Actor({name: 'banner'});
     d.add_child(d._bannerView);
-    layout(6);
+    users(4);
     assert.equal(margin(), null);
     d._bannerView.hide();
-    layout(6);
-    assert.equal(margin(), '297');
-    // Back to two users: in the middle again, no margin left.
-    const loads = theme.loads;
-    layout(2);
-    assert.equal(margin(), null);
-    assert.equal(layout(2), 435);
-    // Should the list ever keep asking for another place, that ends: 8 times (that one
-    // was the first), until a row comes or goes.
+    users(4);
+    assert.equal(margin(), '295');
+    // A list too long to begin there goes as far down as it still ends on the screen, above
+    // GNOME's 4em of room under it.
+    users(6);
+    assert.equal(d._notListedButton.y + d._notListedButton.height, 1080 - 59);
+    // Should the list ever keep asking for another place, that ends: 8 times, until a row
+    // comes or goes. (GNOME's layout stands still here, the list asks for the test.)
+    users(2);
+    fake.relayout = null;
+    const before2 = theme.loads;
     for (let i = 0; i < 12; i++) {
-        box.prefH = 209 + 118 + (i % 2 ? 0 : 400) + box.margin_top;
+        box.prefH = 207 + 118 + (i % 2 ? 0 : 400) + d._userList.margin_top;
         d._userList.emit('notify::allocation');
         fake.laters.run();
     }
-    assert.equal(theme.loads, loads + 8, 'no more than 8 times');
+    assert.ok(theme.loads - before2 <= 8, `no more than 8 times: ${theme.loads - before2}`);
+    assert.ok(theme.loads - before2 >= 7, `it did try: ${theme.loads - before2}`);
     assert.deepEqual(logged, []);
     ext.disable();
     assertPlain(fake, group, before);
+});
+
+test('the user list and its card have their place in the first frame they show in: one person or several', async () => {
+    for (const n of [1, 5]) {
+        const {fake, ext} = await started();
+        const d = fake.screenShield._dialog, list = d._userList;
+        const card = ours().find(a => a.name === 'fedora-glass-login-card');
+        const placed = [];
+        card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
+        const stands = () => ({list: list.y, picture: list._box.get_children()[0]._userWidget._avatar.y, card: placed.at(-1)});
+        fake.laters.run();
+        placed.length = 0;
+        // GNOME brings the rows in one step, and has yet to lay them out as we look.
+        fake.users(n, {due: true});
+        const drawn = [];
+        for (let i = 0; i < 6; i++) {
+            fake.laters.frame();
+            drawn.push(stands());
+        }
+        const [first] = drawn;
+        assert.equal(n === 1 ? first.picture : first.list, n === 1 ? TOP : TOP + CARD_PAD);
+        assert.equal(first.card[1] + first.card[3], list.y + list.height + 4 + 31 + (n === 1 ? 18 : CARD_PAD), 'the card goes around it');
+        for (const later of drawn)
+            assert.deepEqual(later, first, 'it stands from the first frame on');
+        assert.deepEqual(logged, []);
+        ext.disable();
+    }
 });
 
 test('what GNOME shows under the field never ends below the screen: the prompt gets GNOME\'s own place back', async () => {
@@ -424,7 +498,7 @@ test('what GNOME shows under the field never ends below the screen: the prompt g
     d._userSelectionBox.hide();
     prompt.show();
     fake.laters.run();
-    assert.match(css(), /prompt-layout {[^}]*margin-top: 155px;/, 'it fits: in the middle, where we put it');
+    assert.match(css(), /prompt-layout {[^}]*margin-top: 215px;/, 'it fits: where we put it');
     const before = loads();
     // Before GNOME has laid the prompt out again it says how tall it would like to be,
     // the room above it included: that does not count.
@@ -432,7 +506,7 @@ test('what GNOME shows under the field never ends below the screen: the prompt g
     prompt.height = 1500;
     prompt.emit('notify::allocation');
     fake.laters.run();
-    assert.match(css(), /margin-top: 155px;/, 'not laid out yet: nothing is decided');
+    assert.match(css(), /prompt-layout {[^}]*margin-top: 215px;/, 'not laid out yet: nothing is decided');
     prompt.needsLayout = false;
     prompt.height = 300;
     prompt.emit('notify::allocation');
@@ -443,7 +517,8 @@ test('what GNOME shows under the field never ends below the screen: the prompt g
     prompt.height = 1073 - prompt.y;
     prompt.emit('notify::allocation');
     fake.laters.run();
-    assert.ok(!css().includes('margin-top'), 'no room of ours above the prompt any more: GNOME\'s own place');
+    const ourRoom = () => /prompt-layout {[^}]*margin-top/.test(css());
+    assert.ok(!ourRoom(), 'no room of ours above the prompt any more: GNOME\'s own place');
     assert.deepEqual(fake.themeContext.theme.sheets, [CSS_PATH], 'the stylesheet is loaded once');
     assert.equal(loads(), before + 1);
     // It stays so, however the prompt changes afterwards: no going back and forth.
@@ -453,7 +528,8 @@ test('what GNOME shows under the field never ends below the screen: the prompt g
     prompt.height = 2000;
     prompt.emit('notify::allocation');
     fake.laters.run();
-    assert.ok(!css().includes('margin-top'));
+    assert.ok(!ourRoom());
+    // The sheet is also written for the place of the user list: only the prompt's room counts.
     assert.equal(loads(), before + 1, 'given back once');
     assert.equal(note().phase, 'starting', 'and no failure');
     // A new screen: everything again, in the middle again.
@@ -461,7 +537,7 @@ test('what GNOME shows under the field never ends below the screen: the prompt g
     fake.layoutManager.emit('monitors-changed');
     fake.laters.run();
     await settle();
-    assert.match(css(), /prompt-layout {[^}]*margin-top: 155px;/);
+    assert.match(css(), /prompt-layout {[^}]*margin-top: 215px;/);
     ext.disable();
 });
 
@@ -870,39 +946,58 @@ test('the card hugs what the prompt shows, and grows smoothly with a message', a
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
     const card = ours().find(a => a.name === 'fedora-glass-login-card');
     const placed = [];
-    card.place = (...a) => placed.push(a.slice(0, 4));
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     fake.laters.run();
     d._userSelectionBox.hide();
     prompt.show();
     fake.laters.run();
     fake.now = 300000;      // from the user list's shape to the prompt's
     fake.timeouts.run(16);
-    // Content: avatar 400..528, entry row 540..580, from x 800 to 1120; 40 px above and
-    // below, 28 px beside.
-    assert.deepEqual(placed.at(-1), [772, 360, 376, 260]);
+    assert.deepEqual(placed.at(-1), PROMPT_CARD);
+    // The message begins at the field's bottom (480 + 247) with 10 px of air; its words are
+    // 20 px tall here, and a line of text has CARD_FOOT_TEXT (24 px) of card under it.
+    const withMessage = [760, PROMPT_CARD[1], 400, TOP + 247 + 10 + 20 + 24 - PROMPT_CARD[1]];
     prompt._message.text = 'Sorry, that didn’t work. Please try again.';
     fake.laters.run();
     assert.ok(fake.timeouts.list.size > 0, 'it eases');
     fake.now = 380000;
     fake.timeouts.run(16);
     const mid = placed.at(-1)[3];
-    assert.ok(mid > 260 && mid < 320, `half way: ${mid}`);
+    assert.ok(mid > PROMPT_CARD[3] && mid < withMessage[3], `half way: ${mid}`);
     fake.now = 500000;
     fake.timeouts.run(16);
-    assert.deepEqual(placed.at(-1), [772, 360, 376, 320], 'to the message’s foot (640) + 40');
+    assert.deepEqual(placed.at(-1), withMessage);
     prompt._message.text = '';
     fake.laters.run();
     fake.now = 700000;
     fake.timeouts.run(16);
-    assert.deepEqual(placed.at(-1), [772, 360, 376, 260]);
+    assert.deepEqual(placed.at(-1), PROMPT_CARD);
     // Animations off (GNOME's own setting): there in one step, no timer.
     fake.stSettings.enable_animations = false;
     prompt._message.text = 'Caps Lock is on.';
     const before = fake.timeouts.list.size;
     fake.laters.run();
-    assert.deepEqual(placed.at(-1), [772, 360, 376, 320]);
+    assert.deepEqual(placed.at(-1), withMessage);
     assert.equal(fake.timeouts.list.size, before);
     ext.disable();
+});
+
+test('the message stands under the date as on the lock screen: closer when the battery is between them', async () => {
+    const {ext} = await started();
+    const glass = ext._glass;
+    const margin = a => Number(a.style.match(/margin-top: (\d+)px/)[1]);
+    const charge = present => {
+        const p = {IsPresent: present, Percentage: 80, Type: 2, State: 2};
+        glass._battery = {get_cached_property: n => ({unpack: () => p[n]})};
+        glass._syncBattery();
+    };
+    assert.deepEqual([margin(glass._batteryRow), margin(glass._message)], [UNDER_DATE, UNDER_DATE]);
+    charge(true);
+    assert.equal(margin(glass._message), UNDER_CHIPS);
+    charge(false);
+    assert.equal(margin(glass._message), UNDER_DATE);
+    ext.disable();
+    assert.deepEqual(logged, []);
 });
 
 test('after the PC wakes from sleep the big clock shows the new time at once, as GNOME\'s own clocks do', async () => {
@@ -985,4 +1080,713 @@ test('crash loops later than 2 s: two unclean ends in a row in one boot give saf
     fs.set('/proc/sys/kernel/random/boot_id', {text: '99999999-8888-7777-6666-555555555555\n'});
     const next = await run('clean');
     assert.equal(next.drawn, true);
+});
+
+// ---- the only user's row, the stand-in, the fades, the shadow and the Back button ----
+
+const named = name => ours().find(a => a.name === name) ?? null;
+const standIn = () => named('fedora-glass-login-stand-in');
+const rows = fake => fake.screenShield._dialog._userList._box.get_children();
+const dressed = row => [row.has_style_class_name('fedora-glass-only'), row._userWidget.orientation,
+    row._userWidget.has_style_class_name('vertical'), row._userWidget.has_style_class_name('horizontal'), row._userWidget.x_align];
+const DRESSED = [true, 1, true, false, 2];     // upright and centred, as in the prompt
+const PLAIN = [false, 0, false, true, 1];      // as GNOME made it
+
+/** A greeter with the glass up and everything looked at. */
+async function rested(opts) {
+    const g = await started(opts);
+    g.fake.laters.run();
+    const d = g.fake.screenShield._dialog;
+    const prompt = d._authPrompt;
+    const show = (opacity = 255) => {
+        prompt.opacity = opacity;
+        prompt.show();
+        prompt.emit('notify::opacity');
+        g.fake.laters.run();
+    };
+    const backToList = () => {
+        prompt.hide();
+        d._userSelectionBox.show();
+        g.fake.laters.run();
+    };
+    return {...g, d, prompt, show, backToList};
+}
+
+test('the only user is shown as the password view shows them, and as GNOME made the row once the add-on goes', async () => {
+    const {fake, ext, d, prompt} = await rested();
+    const [row] = rows(fake);
+    assert.deepEqual(dressed(row), DRESSED);
+    const at = a => [a.x, a.y, a.width, a.height];
+    assert.deepEqual(at(row._userWidget._avatar), at(prompt._userWell.get_child()._avatar), 'the picture where the prompt has it');
+    assert.equal(row._userWidget._avatar.height, PORTRAIT);
+    ext.disable();
+    assert.deepEqual(dressed(row), PLAIN);
+    assert.equal(d._userList._box.get_children()[0], row, 'GNOME\'s own row, never another');
+});
+
+test('a second user, high contrast or a failure turns the only user\'s row back', async () => {
+    const a = await rested();
+    const [first] = rows(a.fake);
+    a.fake.addUser('ada');
+    a.fake.laters.run();
+    assert.deepEqual(rows(a.fake).map(dressed), [PLAIN, PLAIN]);
+    assert.equal(standIn(), null, 'no stand-in for one of several before their prompt shows');
+    rows(a.fake)[1].destroy();
+    a.fake.screenShield._dialog._userList._items.delete('ada');
+    a.fake.screenShield._dialog._userList.emit('notify::allocation');
+    a.fake.laters.run();
+    assert.deepEqual(dressed(first), DRESSED, 'alone again');
+    a.fake.stSettings.high_contrast = true;
+    a.fake.stSettings.emit('notify::high-contrast');
+    a.fake.laters.run();
+    assert.deepEqual(dressed(first), PLAIN);
+    a.ext.disable();
+
+    const b = await rested();
+    b.fake.glassFails = true;
+    b.fake.layoutManager.emit('monitors-changed');
+    b.fake.laters.run();
+    assert.deepEqual(dressed(rows(b.fake)[0]), PLAIN);
+    assertPlain(b.fake, b.group, b.before);
+    b.ext.disable();
+});
+
+test('without the card the only user keeps GNOME\'s row', async () => {
+    const {fake, ext} = await rested({look: {...LOOK, card: false}});
+    assert.deepEqual(dressed(rows(fake)[0]), PLAIN);
+    assert.equal(standIn(), null);
+    ext.disable();
+});
+
+test('a picture of the only user waits ready while the login screen rests, too faint to see', async () => {
+    const {fake, ext, group, d} = await rested();
+    const stand = standIn(), [row] = rows(fake);
+    assert.ok(stand, 'made before anyone picks');
+    assert.equal(stand.opacity, 1);
+    assert.equal(stand.get_parent(), layer(group), 'ours, under all of GNOME\'s');
+    assert.ok(!stand.reactive);
+    const w = stand.get_first_child(), avatar = row._userWidget._avatar;
+    assert.equal(w._user, row.user);
+    assert.equal(w.orientation, 1);
+    // Centred on the row's picture, its top at the picture's.
+    assert.deepEqual([stand.x + w.get_preferred_width(-1)[1] / 2, stand.y], [avatar.x + avatar.width / 2, avatar.y]);
+    d._userList.emit('notify::allocation');
+    fake.laters.run();
+    assert.equal(standIn(), stand, 'made once');
+    ext.disable();
+});
+
+test('picking the only user: their picture stands in until GNOME\'s own is fully there, then fades', async () => {
+    const {fake, ext, show} = await rested();
+    const stand = standIn();
+    fake.animate = true;
+    fake.pickUser();
+    fake.laters.run();
+    assert.equal(stand.opacity, 255, 'at once');
+    for (const opacity of [0, 120]) {
+        show(opacity);
+        assert.deepEqual([stand.opacity, stand.get_transition('opacity')], [255, null], `prompt at ${opacity}: it stays`);
+    }
+    show(255);
+    assert.equal(stand.get_transition('opacity').get_duration(), 150);
+    stand.finishEases();
+    assert.equal(stand.opacity, 0);
+    ext.disable();
+});
+
+test('the stand-in goes when no prompt comes, and waits ready again when the list is back', async () => {
+    const {fake, ext, d} = await rested();
+    const stand = standIn();
+    fake.pickUser();
+    fake.laters.run();
+    fake.timeouts.run(2999);
+    fake.laters.run();
+    assert.equal(stand.opacity, 255, 'GDM may still be asking');
+    fake.timeouts.run(3000);
+    fake.laters.run();
+    assert.equal(stand.opacity, 0);
+    d._userSelectionBox.show();
+    fake.laters.run();
+    assert.equal(stand.opacity, 1);
+    ext.disable();
+});
+
+test('the same name at rest, in the stand-in and in the prompt: the one GNOME shows, also the login name', async () => {
+    const {fake, ext, d} = await rested();
+    const names = () => ['_realNameLabel', '_userNameLabel'].map(k => standIn().get_first_child()._label[k].text);
+    assert.deepEqual(names(), ['Dino', 'Dino']);
+    // A full name that has no room: GNOME shows the login name, and so does the stand-in.
+    const label = rows(fake)[0]._userWidget._label;
+    label._currentLabel = label._userNameLabel;
+    d._userList.emit('notify::allocation');
+    fake.laters.run();
+    assert.deepEqual(names(), ['dino', 'dino']);
+    ext.disable();
+});
+
+test('with several users the stand-in is made while the prompt shows, for the way back', async () => {
+    const {fake, ext, d, prompt, show} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    assert.equal(standIn(), null);
+    fake.pickUser();
+    show(128);
+    assert.equal(standIn(), null, 'not while GNOME still fades its picture in');
+    show(255);
+    const w = standIn().get_first_child(), shown = prompt._userWell.get_child();
+    assert.deepEqual([standIn().opacity, w._user, w._label._realNameLabel.text], [1, shown._user, shown._label._currentLabel.text]);
+    assert.deepEqual([standIn().x + w.get_preferred_width(-1)[1] / 2, standIn().y],
+        [shown._avatar.x + shown._avatar.width / 2, shown._avatar.y]);
+    assert.ok(d._userSelectionBox.visible === false);
+    ext.disable();
+});
+
+test('back to the list: the picture and the name of the prompt GNOME took away fade out, and the field\'s shape', async () => {
+    const {fake, ext, prompt, show, backToList} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    fake.pickUser();
+    show();
+    const stand = standIn(), entry = prompt._entry;
+    fake.animate = true;
+    backToList();
+    assert.equal(stand.opacity, 255, 'what stood there a moment ago');
+    assert.equal(stand.get_transition('opacity').get_duration(), 120);
+    const field = named('fedora-glass-login-field');
+    assert.deepEqual([field.x, field.y, field.get_first_child().width, field.get_first_child().height],
+        [entry.x, entry.y, entry.width, entry.height]);
+    assert.equal(field.get_transition('opacity').get_duration(), 120);
+    assert.ok(!field.reactive && !field.get_first_child().reactive);
+    stand.finishEases();
+    field.finishEases();
+    assert.ok(stand.destroyed && field.destroyed, 'nothing of it is left');
+    ext.disable();
+});
+
+test('back to the only user: only the field\'s shape fades; their picture stands where it stood', async () => {
+    const {fake, ext, show, backToList} = await rested();
+    fake.pickUser();
+    show();
+    const stand = standIn();
+    fake.animate = true;
+    backToList();
+    assert.equal(stand.opacity, 1);
+    assert.ok(named('fedora-glass-login-field'));
+    ext.disable();
+    assert.deepEqual(ours(), []);
+});
+
+test('back to the list: it comes in after a short wait, once the card has made room for it', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    assert.equal(d._userSelectionBox.eased, undefined, 'not when the login screen comes up');
+    fake.pickUser();
+    show();
+    fake.animate = true;
+    backToList();
+    const coming = d._userSelectionBox.get_transition('opacity');
+    assert.deepEqual([d._userSelectionBox.opacity, coming.delay, coming.get_duration()], [0, 90, 160]);
+    d._userSelectionBox.finishEases();
+    assert.equal(d._userSelectionBox.opacity, 255);
+    ext.disable();
+
+    // Of an only user just "Not listed?" comes in: their picture does not move.
+    const one = await rested();
+    one.fake.pickUser();
+    one.show();
+    one.fake.animate = true;
+    one.backToList();
+    assert.equal(one.d._userSelectionBox.opacity, 255);
+    assert.deepEqual([one.d._notListedButton.opacity, one.d._notListedButton.get_transition('opacity').delay], [0, 90]);
+    one.ext.disable();
+});
+
+test('taken down while the list comes in: everything of GNOME\'s is fully there', async () => {
+    for (const users of [1, 2]) {
+        const {fake, ext, d, group, before, show, backToList} = await rested();
+        fake.users(users);
+        fake.laters.run();
+        fake.pickUser();
+        show();
+        fake.animate = true;
+        backToList();
+        ext.disable();
+        for (const a of [d._userSelectionBox, d._notListedButton])
+            assert.deepEqual([a.opacity, a.get_transition('opacity')], [255, null], `${users}: ${a.name}`);
+        assertPlain(fake, group, before);
+    }
+});
+
+test('GNOME\'s fades of the password field and of its picture of the list run in half their time, once', async () => {
+    const {fake, ext, d, prompt, show} = await rested();
+    fake.animate = true;
+    const picture = fake.pickUser();
+    const above = fake.uiGroup.get_children();
+    assert.notEqual(above.at(-1), picture, 'GNOME\'s veils stay above it');
+    prompt._entryArea.opacity = 0;
+    prompt._entryArea.ease({opacity: 255, duration: 500});
+    show(0);
+    const times = () => [prompt._entryArea, picture].map(a => a.get_transition('opacity').get_duration());
+    assert.deepEqual(times(), [250, 125]);
+    d._userList.emit('notify::allocation');
+    prompt.emit('notify::allocation');
+    fake.laters.run();
+    assert.deepEqual(times(), [250, 125], 'never halved again');
+    ext.disable();
+});
+
+test('the picture\'s shadow is our own, between the card and GNOME\'s dialog', async () => {
+    const {fake, ext, group, d, prompt, show} = await rested();
+    const shade = named('fedora-glass-login-shade'), card = named('fedora-glass-login-card');
+    const kids = layer(group).get_children();
+    assert.ok(kids.indexOf(shade) > kids.indexOf(card), 'above the card');
+    assert.ok(group.get_children().indexOf(layer(group)) < group.get_children().indexOf(d), 'under GNOME\'s dialog');
+    const avatar = rows(fake)[0]._userWidget._avatar;
+    assert.deepEqual([shade.opacity, shade.x, shade.y], [255, avatar.x + SHADE_IN, avatar.y + SHADE_IN]);
+    // Standing in, it stays whole while GNOME's prompt fades in.
+    fake.animate = true;
+    fake.pickUser();
+    show(40);
+    assert.equal(shade.opacity, 255);
+    d.opacity = 128;
+    d.emit('notify::opacity');
+    assert.equal(shade.opacity, 128);
+    ext.disable();
+});
+
+test('the shadow goes with the prompt\'s picture, fades with the dialog, and is gone without a picture', async () => {
+    const {fake, ext, d, prompt, show} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    const shade = named('fedora-glass-login-shade');
+    assert.equal(shade.opacity, 0, 'no big picture over a list of small ones');
+    fake.pickUser();
+    show(100);
+    assert.equal(shade.opacity, 100);
+    d.opacity = 128;
+    d.emit('notify::opacity');
+    assert.equal(shade.opacity, Math.round(100 * 128 / 255));
+    d.opacity = 255;
+    // A login in the browser hides the picture.
+    prompt._userWell.get_child()._avatar.hide();
+    prompt.emit('notify::allocation');
+    fake.laters.run();
+    assert.equal(shade.opacity, 0);
+    ext.disable();
+});
+
+test('no answer from GDM to the user picked: the card stands ready for 3 s, then goes', async () => {
+    const {fake, ext} = await rested();
+    const card = named('fedora-glass-login-card');
+    fake.users(2);
+    fake.laters.run();
+    fake.pickUser();
+    fake.laters.run();
+    fake.timeouts.run(2999);
+    fake.laters.run();
+    assert.equal(card.visible, true);
+    fake.timeouts.run(3000);
+    fake.laters.run();
+    assert.equal(card.visible, false);
+    ext.disable();
+    assert.equal(fake.timeouts.list.size, 0);
+});
+
+test('GNOME\'s Back button stands in the card\'s corner, and where GNOME put it once the add-on goes', async () => {
+    const {fake, ext, prompt, show} = await rested();
+    const back = prompt.cancelButton;
+    fake.pickUser();
+    show();
+    const [x, y] = back.get_transformed_position();
+    // 18 px from the card's edges: its disc and the card's corner share a middle.
+    assert.deepEqual([x, y], [PROMPT_CARD[0] + 18, PROMPT_CARD[1] + 18]);
+    prompt.emit('notify::allocation');
+    fake.laters.run();
+    assert.deepEqual(back.get_transformed_position(), [x, y], 'moved once, not again and again');
+    ext.disable();
+    assert.deepEqual([back.translation_x, back.translation_y], [0, 0]);
+});
+
+test('around a list of several people the card keeps its room on all sides', async () => {
+    const {fake, ext, d} = await rested();
+    const card = named('fedora-glass-login-card');
+    const placed = [];
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
+    fake.users(3);
+    fake.laters.run();
+    fake.now = (fake.now ?? 0) + 300000;
+    fake.timeouts.run(16);
+    const list = d._userList, link = d._notListedButton;
+    assert.deepEqual(placed.at(-1), [list.x, list.y - CARD_PAD, list.width, link.y + link.height + CARD_PAD - list.y + CARD_PAD]);
+    ext.disable();
+});
+
+// ---- questions, the list on its card, the marks for the keyboard ----
+
+/** n frames of 16 ms go by, for what moves with the screen. */
+function frames(fake, n) {
+    for (let i = 0; i < n; i++) {
+        fake.now = (fake.now ?? 0) + 16000;
+        fake.timeouts.run(16);
+    }
+}
+
+test('GNOME\'s power off question stands on the sky alone: the clock, the card and GNOME\'s dialog make way', async () => {
+    const {fake, ext, group, d, before} = await rested();
+    const parts = ['fedora-glass-login-top', 'fedora-glass-login-card', 'fedora-glass-login-shade'].map(named);
+    const strengths = () => parts.map(a => a.opacity);
+    assert.deepEqual(strengths(), [255, 255, 255]);
+    const q = new fake.ModalDialog();
+    q.open();
+    frames(fake, 3);
+    assert.ok(strengths().every(o => o > 0 && o < 255), 'on their way');
+    frames(fake, 8);
+    assert.deepEqual([...strengths(), d.get_opacity_override(), d.opacity], [0, 0, 0, 0, 255],
+        'the dialog\'s own opacity is GNOME\'s: it reads it');
+    // GNOME fades its dialog meanwhile: that stays away too.
+    d.opacity = 100;
+    d.emit('notify::opacity');
+    assert.deepEqual([...strengths(), d.get_opacity_override()], [0, 0, 0, 0]);
+    d.opacity = 255;
+    d.emit('notify::opacity');
+    q.close();
+    frames(fake, 14);
+    assert.deepEqual([...strengths(), d.get_opacity_override()], [255, 255, 255, -1]);
+    // Switched off while one is open.
+    q.open();
+    frames(fake, 9);
+    ext.disable();
+    assert.deepEqual([d.get_opacity_override(), d.opacity], [-1, 255]);
+    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone'), false);
+    assertPlain(fake, group, before);
+});
+
+test('a list of several people stays on its card while that changes its shape, both ways', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.users(3);
+    fake.laters.run();
+    frames(fake, 20);
+    fake.animate = true;
+    const picture = fake.pickUser();
+    show();
+    const card = named('fedora-glass-login-card');
+    let shape = null;
+    card.place = (...a) => { shape = a[7]; };
+    frames(fake, 4);
+    assert.deepEqual(picture.get_clip(), shape.slice(0, 4), 'what stands beside the card is not drawn');
+    frames(fake, 20);
+    assert.equal(picture.has_clip, false, 'the card is there: whole again');
+    picture.destroy();
+    backToList();
+    frames(fake, 4);
+    assert.deepEqual(d._userSelectionBox.get_clip(), shape.slice(0, 4));
+    frames(fake, 20);
+    assert.equal(d._userSelectionBox.has_clip, false);
+    // Switched off on the way: GNOME's list is whole.
+    fake.pickUser();
+    show();
+    frames(fake, 20);
+    backToList();
+    frames(fake, 3);
+    assert.ok(d._userSelectionBox.has_clip);
+    ext.disable();
+    assert.equal(d._userSelectionBox.has_clip, false);
+});
+
+test('the only user\'s picture is never cut: it stands half out of the card', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.pickUser();
+    show();
+    fake.animate = true;
+    frames(fake, 20);
+    const card = named('fedora-glass-login-card');
+    let shape = null;
+    card.place = (...a) => { shape = a[7]; };
+    backToList();
+    frames(fake, 3);
+    const [x, y, w, h] = d._userSelectionBox.get_clip();
+    assert.deepEqual([x, y, w, h], [shape[0], shape[1] - PORTRAIT, shape[2], shape[3] + PORTRAIT]);
+    ext.disable();
+});
+
+test('the row that was picked stays lit while the list fades, and only then', async () => {
+    const {fake, ext, show, backToList} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    fake.pickUser();
+    const lit = () => rows(fake).map(r => r.has_style_class_name('fedora-glass-picked'));
+    assert.deepEqual(lit(), [true, false]);
+    show();
+    backToList();
+    assert.deepEqual(lit(), [false, false]);
+    fake.pickUser();
+    ext.disable();
+    assert.deepEqual(lit(), [false, false]);
+    // An only user has no row to light up.
+    const one = await rested();
+    one.fake.pickUser();
+    assert.deepEqual(rows(one.fake).map(r => r.has_style_class_name('fedora-glass-picked')), [false]);
+    one.ext.disable();
+});
+
+test('the edge around the only user\'s picture is whole screen pixels at every scale, or it is cut flat', async () => {
+    for (const k of [1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2]) {
+        const {ext} = await rested({monitorScale: k});
+        const glow = named('fedora-glass-login-glow'), out = -glow.x - SHADE_IN;
+        const px = v => Math.abs(v * k - Math.round(v * k));
+        assert.ok(px(out) < 1e-6 && px(glow.width - PORTRAIT) < 1e-6, `${k}: ${out * k} px out`);
+        assert.ok(out > 1.5 && out < 2.5 && Math.abs(glow.width - PORTRAIT - 2 * out) < 1e-6, `${k}: about 2 px, on every side`);
+        ext.disable();
+    }
+});
+
+test('the only user\'s picture has a wider edge and a light around it while it has the keyboard or the pointer', async () => {
+    const {fake, ext, d, show} = await rested();
+    const glow = named('fedora-glass-login-glow'), [row] = rows(fake);
+    assert.equal(glow.get_parent(), named('fedora-glass-login-shade'), 'where the picture is, and as strong as it is');
+    assert.deepEqual([glow.x, glow.y], [-4, -4], '2 px beyond the picture on every side: the shade is 2 px smaller than it');
+    assert.deepEqual([glow.width, glow.height], [PORTRAIT + 4, PORTRAIT + 4]);
+    assert.equal(glow.opacity, 0);
+    row.grab_key_focus();
+    assert.deepEqual([glow.opacity, glow.eased.duration], [255, 120]);
+    d._notListedButton.grab_key_focus();
+    assert.deepEqual([glow.opacity, glow.eased.duration], [0, 200]);
+    row.hover = true;
+    row.emit('notify::hover');
+    assert.equal(glow.opacity, 255);
+    fake.pickUser();
+    show();
+    assert.equal(glow.opacity, 0, 'the password field has the keyboard now');
+    ext.disable();
+    assert.equal(row.handlerCount(), 0);
+
+    // Several people: GNOME's own mark on the row, no light.
+    const two = await rested();
+    two.fake.users(2);
+    two.fake.laters.run();
+    rows(two.fake)[0].grab_key_focus();
+    two.fake.laters.run();
+    assert.equal(named('fedora-glass-login-glow').opacity, 0);
+    two.ext.disable();
+});
+
+test('back to the list: the hint, the eye, the arrow and Back go with the field, and a password is never read', async () => {
+    const {fake, ext, prompt, show, backToList} = await rested();
+    const put = (parent, p) => {
+        const a = new fake.Actor(p);
+        parent.add_child(a);
+        return a;
+    };
+    const {x, y} = prompt._entry;
+    prompt._entry.hint_text = 'Password';
+    prompt._entry.hint_actor = put(prompt._entry, {x: x + 20, y: y + 12, width: 100, height: 20});
+    prompt._entry.secondary_icon = put(prompt._entry, {x: x + 220, y: y + 4, width: 36, height: 36, icon_name: 'view-reveal-symbolic'});
+    prompt._nextButton = put(prompt._entryArea, {x: x + 260, y: y + 4, width: 36, height: 36, icon_name: 'go-next-symbolic'});
+    prompt.cancelButton.icon_name = 'go-previous-symbolic';
+    for (const k of ['text', 'clutter_text'])
+        Object.defineProperty(prompt._entry, k, {get: () => assert.fail('what was typed is nobody\'s business')});
+    fake.pickUser();
+    show();
+    const at = [prompt._entry.hint_actor, prompt._entry.secondary_icon, prompt._nextButton, prompt.cancelButton]
+        .map(a => a.get_transformed_position());
+    fake.animate = true;
+    backToList();
+    const field = named('fedora-glass-login-field');
+    const [entry, arrow, back] = field.get_children(), [hint, eye] = entry.get_children();
+    assert.deepEqual([hint, eye, arrow, back].map(a => [field.x + a.x, field.y + a.y]), at, 'each where it stood');
+    assert.deepEqual([hint.text, eye.icon_name, arrow.icon_name, back.icon_name],
+        ['Password', 'view-reveal-symbolic', 'go-next-symbolic', 'go-previous-symbolic']);
+    assert.ok(!field.all().some(a => a.reactive || a.can_focus), 'shapes only: nothing to click');
+    // Something typed: GNOME hides its hint, and nothing stands in for it.
+    field.finishEases();
+    prompt._entry.hint_actor.hide();
+    fake.pickUser();
+    show();
+    backToList();
+    assert.deepEqual(named('fedora-glass-login-field').get_first_child().get_children().map(a => a.style_class), ['peek-password']);
+    ext.disable();
+    assert.deepEqual(ours(), []);
+});
+
+// ---- found by the review of December 2026 ----
+
+test('an error while the glass makes way for a question: GNOME\'s dialog is there again, at full strength', async () => {
+    const {fake, ext, group, d, before} = await rested();
+    fake.stSettings.enable_animations = false;
+    new fake.ModalDialog().open();
+    assert.equal(d.get_opacity_override(), 0);
+    // A screen comes while the question is open, and building everything again fails half way.
+    const fade = LoginGlass.prototype._fadeWithDialog;
+    LoginGlass.prototype._fadeWithDialog = () => {
+        throw new Error('on purpose');
+    };
+    fake.layoutManager.emit('monitors-changed');
+    fake.laters.run();
+    LoginGlass.prototype._fadeWithDialog = fade;
+    assert.equal(d.get_opacity_override(), -1, 'or nobody could see where to log in');
+    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone'), false);
+    assertPlain(fake, group, before);
+    assert.equal(note().phase, 'error');
+    fake.stSettings.enable_animations = true;
+    ext.disable();
+});
+
+test('one part that cannot be taken away keeps nothing else', async () => {
+    const {fake, ext, group, d, prompt, before} = await rested();
+    prompt._entry.secondary_icon = new fake.Icon();
+    const [row] = rows(fake);
+    row._userWidget.remove_style_class_name = () => {
+        throw new Error('on purpose');
+    };
+    ext.disable();
+    assertPlain(fake, group, before);
+    assert.deepEqual([prompt.translation_y, prompt.cancelButton.translation_x, d.get_opacity_override()], [0, 0, -1]);
+    assert.ok(logged.some(l => l.includes('while taking the glass away')));
+    logged.length = 0;
+});
+
+test('logged in without a question: the only user\'s picture goes with GNOME\'s dialog', async () => {
+    const {fake, ext, d} = await rested();
+    fake.pickUser();
+    fake.laters.run();
+    const stand = standIn();
+    assert.equal(stand.opacity, 255);
+    for (const o of [128, 0]) {
+        d.opacity = o;
+        d.emit('notify::opacity');
+        assert.equal(stand.opacity, o, 'not alone on an empty sky');
+    }
+    ext.disable();
+});
+
+test('back to the list after GNOME faded all of it out: nothing flashes up', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.users(2);
+    fake.laters.run();
+    fake.pickUser();
+    show();
+    fake.animate = true;
+    // Logged in, but the session did not start: the same login screen comes back.
+    d.opacity = 0;
+    d.emit('notify::opacity');
+    backToList();
+    assert.deepEqual([standIn().opacity, named('fedora-glass-login-field').opacity], [0, 0]);
+    ext.disable();
+
+    // GNOME 51 fades the field's row out once the password was right.
+    const b = await rested();
+    b.fake.users(2);
+    b.fake.laters.run();
+    b.fake.pickUser();
+    b.show();
+    b.prompt._mainBox.opacity = 0;
+    b.prompt._mainBox.emit('notify::opacity');
+    b.fake.laters.run();
+    b.fake.animate = true;
+    b.backToList();
+    assert.equal(named('fedora-glass-login-field').opacity, 0);
+    assert.equal(standIn().opacity, 255, 'the picture was there');
+    b.ext.disable();
+});
+
+test('picked again and Escape before GDM asks: no field that was never there', async () => {
+    const {fake, ext, d, prompt, show, backToList} = await rested();
+    fake.pickUser();
+    show();
+    backToList();
+    fake.pickUser();
+    fake.laters.run();
+    assert.deepEqual([prompt.visible, d._userSelectionBox.visible], [false, false], 'GDM has yet to answer');
+    fake.animate = true;
+    backToList();
+    assert.equal(named('fedora-glass-login-field'), null);
+    ext.disable();
+});
+
+test('a picked row GNOME takes away with its user is not touched again', async () => {
+    const {fake, ext, d, show, backToList} = await rested();
+    fake.users(3);
+    fake.laters.run();
+    fake.pickUser();
+    show();
+    const [row] = rows(fake);
+    assert.ok(row.has_style_class_name('fedora-glass-picked'));
+    row.destroy();
+    row.remove_style_class_name = () => assert.fail('it is destroyed');
+    backToList();
+    assert.equal(d._userSelectionBox.visible, true);
+    ext.disable();
+    assert.deepEqual(logged, []);
+});
+
+test('GNOME\'s eye in the field is as GNOME made it once the add-on goes', async () => {
+    const fake = makeGreeter();
+    const eye = new fake.Icon({track_hover: false});
+    fake.screenShield._dialog._authPrompt._entry.secondary_icon = eye;
+    const ext = new FedoraGlassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
+    ext.enable();
+    await settle();
+    fake.laters.run();
+    assert.equal(eye.track_hover, true);
+    ext.disable();
+    assert.equal(eye.track_hover, false);
+});
+
+test('GNOME\'s menus over the clock, the list or the card are solid, for as long as the glass is there', async () => {
+    const {fake, ext} = await rested();
+    const [over, beside] = [new fake.PopupMenu({x: 1000, y: 40, width: 400, height: 300}), new fake.PopupMenu({x: 1500, y: 40, width: 400, height: 300})];
+    over.open();
+    beside.open();
+    fake.laters.run();
+    const solid = () => [over, beside].map(m => m.box.has_style_class_name('fedora-glass-solid'));
+    assert.deepEqual(solid(), [true, false]);
+    ext.disable();
+    assert.deepEqual(solid(), [false, false]);
+    assert.deepEqual(logged, []);
+});
+
+test('the password field goes up with GNOME\'s on-screen keyboard and down again, its card and the clock with it', async () => {
+    const {fake, ext, prompt, show, backToList} = await rested();
+    const box = fake.layoutManager.keyboardBox;
+    const keys = new fake.Actor({name: 'keyboard', height: 360});
+    box.add_child(keys);
+    fake.pickUser();
+    show();
+    frames(fake, 30);
+    fake.laters.run();
+    const card = named('fedora-glass-login-card'), top = named('fedora-glass-login-top');
+    const placed = [];
+    card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
+    const clockAt = top.y;
+    const rise = up => {
+        keys.translation_y = -up;
+        keys.emit('notify::translation-y');
+        fake.laters.run();
+    };
+    box.show();
+    rise(100);
+    const moved = () => prompt.translation_y + 0;      // -0 is 0
+    assert.deepEqual([moved(), placed.length], [0, 0], 'still clear of it');
+    for (const up of [240, 300, 360]) {
+        rise(up);
+        const [, y, , h] = placed.at(-1);
+        assert.equal(y, PROMPT_CARD[1] + prompt.translation_y, 'the card in the same step');
+        assert.ok(y + h <= 1080 - up, `${y} + ${h} above ${1080 - up}`);
+    }
+    assert.ok(prompt.translation_y < -100 && top.y < clockAt);
+    assert.equal(Math.abs(prompt.translation_y) % 4, 0, 'whole pixels at 125 % too');
+    rise(0);
+    box.hide();
+    fake.laters.run();
+    assert.deepEqual([moved(), placed.at(-1), top.y], [0, PROMPT_CARD, clockAt]);
+    // With it up and gone back to the list, and with the add-on switched off: GNOME's own place.
+    box.show();
+    rise(360);
+    backToList();
+    assert.equal(moved(), 0);
+    show();
+    assert.ok(moved() < 0);
+    ext.disable();
+    assert.equal(moved(), 0);
 });

@@ -24,7 +24,7 @@ Card {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("Needs your password once. Apply keeps it up to date.")
+                    text: Theme.tidy(qsTr("Needs your password once. Apply keeps it up to date."))
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
                 }
@@ -41,14 +41,14 @@ Card {
             width: parent.width
             wrapMode: Text.WordWrap
             color: Theme.textDim
-            font.pixelSize: Theme.fsSmall + 1
+            font.pixelSize: Theme.fsSmall
             textFormat: Text.PlainText
-            text: root.state_ === "on" && Backend.loginGlassStale
+            text: Theme.tidy(root.state_ === "on" && Backend.loginGlassStale
                   ? qsTr("The login screen still has an older look. Apply brings it up to date; it asks for your password.")
                 : root.state_ === "on" ? qsTr("Glass is on the login screen, in your tint and accent colours. Apply keeps it up to date.")
                 : root.state_ === "undone" ? qsTr("A GNOME update put the normal login screen back. Turn the glass on again to bring it back.")
                 : root.busy ? qsTr("Waiting for your password…")
-                : qsTr("The login screen you see after a restart is GNOME's own.")
+                : qsTr("The login screen you see after a restart is GNOME's own."))
         }
         Flow {
             width: parent.width
@@ -82,7 +82,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textFaint
             font.pixelSize: Theme.fsSmall
-            text: qsTr("The login screen gets the look you applied last. Apply first to bring your newest colours along.")
+            text: Theme.tidy(qsTr("The login screen gets the look you applied last. Apply first to bring your newest colours along."))
         }
         Text {
             objectName: "loginGlassNote"
@@ -92,7 +92,7 @@ Card {
             color: Theme.textFaint
             font.pixelSize: Theme.fsSmall
             textFormat: Text.PlainText
-            text: Backend.loginGlassNote
+            text: Theme.tidy(Backend.loginGlassNote)
         }
         Text {
             // Why the newer glass login screen isn't offered here, said once, quietly.
@@ -103,7 +103,7 @@ Card {
             color: Theme.textFaint
             font.pixelSize: Theme.fsSmall
             textFormat: Text.PlainText
-            text: Backend.glassLoginWhy
+            text: Theme.tidy(Backend.glassLoginWhy)
         }
     }
 }

@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import stat
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, fields, replace
@@ -22,21 +23,27 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QProcess, QThread, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QColor, QGuiApplication, QIcon
+from PySide6.QtGui import QColor, QFontDatabase, QFontInfo, QGuiApplication, QIcon, QImageReader
 
-from .. import APP_ID, cursors, distro, login_screen, palette
+from .. import APP_ID, cursors, distro, login_screen, openapps, palette
 from .. import looks as looks_mod
 from .. import weather as weather_mod
 from .. import settings as settings_mod
 from . import changes as changes_mod
 from . import loginlook, wallcolour
-from ..color import Color
+from ..color import WHITE, Color
+from ..render import buttons
 from ..env import Env
 from .. import i18n
 from ..i18n import _, N_, gettext as tr
 from ..settings import GNOME_ACCENTS, PRESETS, Settings
 
 GROUP_ORDER = (N_("Desktop"), N_("Panel"), N_("Apps"), N_("Terminal"), N_("My apps"))   # also the groups the targets are in
+
+# This window over real glass: the least its sidebar and its page may cover, dark and light, so
+# the small text stays readable with a white window behind a dark one, and the other way round.
+LEAST_SIDE = {True: 0.44, False: 0.88}
+LEAST_PAGE = {True: 0.72, False: 0.94}
 
 # A detection detail that holds one command that installs the missing part.
 _INSTALL_CMD = re.compile(r"\b(?:sudo \S+ install|flatpak install|pacman -S)\b")
@@ -47,6 +54,16 @@ def _join_names(names: list[str]) -> str:
     if len(names) == 1:
         return names[0]
     return _("{start} and {last}").format(start=", ".join(names[:-1]), last=names[-1])
+
+
+def _stale_apps_in_time(env: Env, proc: Path, seconds: float = 0.6) -> tuple | None:
+    """openapps.stale_apps, waited for only so long: an app that doesn't answer never holds up Apply.
+    (its answer,), or None when it was not in time."""
+    out: list = []
+    thread = threading.Thread(target=lambda: out.append(openapps.stale_apps(env, None, proc)), daemon=True)
+    thread.start()
+    thread.join(seconds)
+    return (out[0],) if out else None
 
 
 def _group_rank(group: str) -> tuple[int, str]:
@@ -78,6 +95,7 @@ DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
 EXTENSION_NAMES = {"dash-to-dock@micxgx.gmail.com": "Dash to Dock", "ubuntu-dock@ubuntu.com": "Ubuntu Dock",
                    "arcmenu@arcmenu.com": "ArcMenu", "spawn@djshiye.github.io": "Spawn"}
 FALLBACK_DOCK = ("org.gnome.Nautilus.desktop", "org.gnome.Ptyxis.desktop")
+USER_PICTURES = Path("/var/lib/AccountsService/icons")      # by login name; everyone may read them
 
 
 def _has_battery(root: Path) -> bool:
@@ -96,30 +114,30 @@ def _has_battery(root: Path) -> bool:
     return False
 
 
-def _average_luma(path: str) -> float:
-    """The wallpaper's mean linear luminance, decoded small so it costs a few milliseconds."""
-    from PySide6.QtCore import QSize
-    from PySide6.QtGui import QImageReader
-    r = QImageReader(path)
-    r.setScaledSize(QSize(24, 24))
-    img = r.read()
-    if img.isNull():
-        return 0.2
-
-    def lin(v: int) -> float:
-        c = v / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    total = n = 0
-    for y in range(img.height()):
-        for x in range(img.width()):
-            c = img.pixelColor(x, y)
-            total += 0.2126 * lin(c.red()) + 0.7152 * lin(c.green()) + 0.0722 * lin(c.blue())
-            n += 1
-    return round(total / n, 4) if n else 0.2
-
-
 def qcolor(c: Color) -> QColor:
     return QColor.fromRgbF(c.r, c.g, c.b, c.a)
+
+
+def _face_map(b: buttons.Buttons) -> dict[str, Any]:
+    """One style's table (render/buttons.py) for QML, with its colours as "#aarrggbb"."""
+    def css(c: Color) -> str:
+        return qcolor(c).name(QColor.NameFormat.HexArgb)
+
+    look: dict[str, Any] = {
+        name: {"top": css(face.top), "bottom": css(face.bottom), "light": css(face.light)}
+        for name in (on + state for on in ("", "on_") for state in ("rest", "hover", "press", "off"))
+        for face in (b.face(name),)}
+    look.update({key: css(getattr(b, key))
+                 for key in ("edge", "on_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light")})
+    look["light_at"] = list(b.light_at)
+    return look
+
+
+def _button_faces(t: palette.Tokens) -> dict:
+    """Every button style as this look draws it on the glass of GNOME's menus, for the preview and
+    the card that shows the styles."""
+    return {style: _face_map(buttons.of(replace(t, button_style=style), window=False))
+            for style in settings_mod.BUTTON_STYLES}
 
 
 def _qvalue(v: Any) -> Any:
@@ -131,11 +149,14 @@ def _qvalue(v: Any) -> Any:
 
 
 def tokens_map(t: palette.Tokens) -> dict[str, Any]:
-    """Tokens as QML sees them: colours become QColor, the rest stays as is. `looks` adds
-    each part's glass look as the extension gets it, for the preview (render/glass.py)."""
+    """Tokens as QML sees them: colours become QColor, the rest stays as is. For the preview,
+    `looks` adds each part's glass look as the extension gets it (render/glass.py), and
+    `menu_dim` the small print of GNOME's menus (render/shell.py)."""
     from ..render.glass import preview_looks
+    from ..render.shell import small_print
     out = {k: _qvalue(v) for k, v in t.__dict__.items()}
     out["looks"] = preview_looks(t)
+    out["menu_dim"] = _qvalue(small_print(t)[0])
     return out
 
 
@@ -320,6 +341,7 @@ class Backend(QObject):
     tokensChanged = Signal()
     previewChanged = Signal()
     uiChanged = Signal()
+    uiLookChanged = Signal()            # this window's own buttons, and how solid it is over real glass
     targetsChanged = Signal()
     # Only which parts are switched on: the Apps page keeps its rows (focus, open notes)
     # when one is flipped, instead of building every row again as targetsChanged does.
@@ -328,7 +350,6 @@ class Backend(QObject):
     weatherFrostChanged = Signal()      # what weather frost read last, or the preview's Try
     wallpaperChanged = Signal()
     damageNoteChanged = Signal()
-    wallpaperLumaChanged = Signal()
     busyChanged = Signal()
     progressChanged = Signal()
     savedChanged = Signal()
@@ -339,10 +360,14 @@ class Backend(QObject):
     undone = Signal()                   # Undo dropped changes: the window offers to put them back
     restorableChanged = Signal()
     headerNoteChanged = Signal()
+    staleAppsChanged = Signal()         # which open apps still show the old look
+    filesStateChanged = Signal()        # restarting Files: waiting, restarting, how it ended
+    newAppsChanged = Signal()           # parts installed since the last Apply
     loginGlassChanged = Signal()
     loginLookChanged = Signal()         # the login preview's values: an edit or GNOME's accent
     safeModeChanged = Signal()
     glassPausedChanged = Signal()
+    windowGlassChanged = Signal()
     speedChanged = Signal()
     removingChanged = Signal()
     removeFinished = Signal(bool)
@@ -354,6 +379,7 @@ class Backend(QObject):
     noGlassAppsChanged = Signal()       # the rows of apps without glass
     # Feature stream "looks": saved looks, the look before the last Apply, wallpaper colours.
     looksChanged = Signal()
+    otherStyleChanged = Signal()
     lookProblem = Signal(str)       # a look that couldn't be saved, read or written, in plain words
     previousChanged = Signal()
     wallpaperMatchChanged = Signal()
@@ -361,8 +387,9 @@ class Backend(QObject):
 
     def __init__(self, *, env: Env | None = None, engine_factory: Callable[[], Any] | None = None,
                  settings_path: Path | None = None, ui_dark: bool | None = None,
-                 start: bool = True, parent: QObject | None = None):
+                 text_scale: float = 1.0, start: bool = True, parent: QObject | None = None):
         super().__init__(parent)
+        self._text_scale = text_scale
         # Worked out once per change (see _memo_get).
         self._memo: dict[str, Any] = {}
         self._memo_inputs: tuple = ()
@@ -393,8 +420,13 @@ class Backend(QObject):
         self._applying: Settings | None = None     # the look an Apply in progress writes
         self._ui_override = ui_dark
         self._system_dark = self._env.prefers_dark() if ui_dark is None else ui_dark
+        self._ui_dark = self._system_dark       # the style this window wears (see _follow_style)
         self._system_accent = self._env.system_accent()
         self._preview_dark = self._effective_dark()
+        self._ui_of: tuple = ()             # what this window's own look was last worked out from
+        self._faces: tuple = (None, {})     # the preview's colours and the buttons in every style drawn with them
+        self._ui_buttons: dict = {}
+        self._window_veil: dict = {}
         self._targets: list[dict] = []
         self._targets_ready = False
         self._busy = ""
@@ -412,6 +444,31 @@ class Backend(QObject):
         # Set when the last Apply or Restore changed the header bars, so the card can
         # offer to restart Files (it keeps running with the old style sheet).
         self._header_note = ""
+        # Open apps that still show the look from before (openapps.py), looked up on a worker
+        # thread of its own, so Apply is never held up by it.
+        self._proc = Path("/proc")
+        self._stale: list = []
+        self._stale_known = False       # False: nothing could be asked, not "nothing is stale"
+        self._open_task: _Task | None = None
+        self._open_again = False
+        # Restarting Files: it waits while Files is copying (see restartFiles).
+        self._files_state = ""
+        self._files_doing = ""
+        self._files_wanted = False      # asked for, and neither ended nor called off
+        self._files_task: _Task | None = None
+        # The last Apply kept the look it replaced: the results sheet offers the way back.
+        self._apply_changed_look = False
+        self._apply_same_look = False       # it found that look on the desktop already
+        self._files_done: Callable[[Any], None] = lambda out: None
+        self._files_timer = QTimer(self)
+        self._files_timer.setSingleShot(True)
+        self._files_timer.setInterval(1000)
+        self._files_timer.timeout.connect(self._ask_files)
+        # Parts installed since the last Apply, and when the system was last looked at.
+        self._new_apps: list[str] = []
+        self._checked_at = 0.0
+        self._seen: str = ""            # what the last look found, to leave the pages alone when nothing changed
+        self._quiet_check = False
         # Glass on the login screen (opt in, needs the password): off, on, undone, busy
         # or unavailable, and a sentence about the last change.
         self._login_proc: QProcess | None = None
@@ -477,6 +534,10 @@ class Backend(QObject):
         self._safe = self._read_safe_mode()
         # Paused from the Glass tile in Quick Settings: for this session only (pausestate.js).
         self._paused = self._read_paused()
+        # Whether glass lies behind this window (the extension says, ownwindow.js).
+        self._window_glass = False
+        self._window_glass_seen: tuple | None = None
+        self._poll_window_glass()
         self._safe_timer = QTimer(self)
         self._safe_timer.setInterval(3000)
         self._safe_timer.timeout.connect(self._poll_safe_mode)
@@ -510,21 +571,28 @@ class Backend(QObject):
         self.installedAppsChanged.connect(self.noGlassAppsChanged)
         # GNOME's two wallpapers (picture-uri for light, picture-uri-dark for dark), as file URLs.
         self._wallpapers = self._read_wallpapers()
+        # The previews' copy of one Qt can't read, while it is made (its picture_key), and those
+        # nothing could read.
+        self._copying = ""
+        self._copy_task: _Task | None = None
+        self._cant_copy: set[str] = set()
         # How the desktop places it (picture-options): the login screen places its copy the same way.
         self._wall_fit = self._read_wall_fit()
         self._wall_monitor: QProcess | None = None
-        self._lumas: dict[str, float] = {}       # wallpaper URL -> how bright it is, worked out off the UI thread
-        self._luma_tasks: dict[str, _Task] = {}
         self._power_supply = Path("/sys/class/power_supply")
         self._dock = self._find_dock()
         self._init_looks()
+        self._ui_dark = self._style_worn()
         self._rebuild_tokens()
         self.targetsChanged.connect(self.targetStatesChanged)
         # The preview's Light/Dark pill and GNOME's own style pick the wallpaper.
         self.savedChanged.connect(self._refresh_damage)
+        self.savedChanged.connect(self._follow_style)
+        self.targetsChanged.connect(self._follow_style)     # Restore original takes the look off
+        self.savedChanged.connect(self._rebuild_ui_look)
+        self.uiChanged.connect(self._rebuild_ui_look)
         self.previewChanged.connect(self.wallpaperChanged)
         self.uiChanged.connect(self.wallpaperChanged)
-        self.wallpaperChanged.connect(self.wallpaperLumaChanged)
         if start:
             self.refreshTargets()
             self._watch_scheme()
@@ -580,6 +648,7 @@ class Backend(QObject):
         self._paused = paused
         if self.glassPaused != was:
             self.glassPausedChanged.emit()
+        self._poll_window_glass()
         self._check_speed_watch()
 
     @Property(bool, notify=safeModeChanged)
@@ -635,6 +704,10 @@ class Backend(QObject):
         other change is left alone: the app never loads a look under the user's hands."""
         if self._task is not None or self._applying is not None:
             return      # an Apply or Restore of its own writes the file now
+        # The watcher notes what it wrote only after saving the settings.
+        if (styles := self._file_styles_stamp()) != self._styles_stamp:
+            self._styles_stamp = styles
+            self._check_other_style()
         stamp = self._settings_stamp()
         if stamp is None or stamp == self._saved_stamp:
             return
@@ -696,6 +769,35 @@ class Backend(QObject):
         self.settingsChanged.emit()
         self.wallpaperMatchChanged.emit()
         return True
+
+    # ---- glass behind our own window -----------------------------------------------
+    def _poll_window_glass(self) -> None:
+        """Read ~/.cache/liquid-glass/own-window.json again if it changed: true only for a small,
+        well-formed file that says this very process has glass behind its window."""
+        path = self._env.cache / "liquid-glass/own-window.json"
+        try:
+            st = os.lstat(path)
+        except OSError:
+            st = None
+        seen = None if st is None else (st.st_mtime_ns, st.st_ino, st.st_size, st.st_mode)
+        if seen == self._window_glass_seen:
+            return
+        self._window_glass_seen = seen
+        data = None
+        if st is not None and stat.S_ISREG(st.st_mode) and st.st_size <= 1024:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        glass = isinstance(data, dict) and data.get("pid") == os.getpid() and data.get("glass") is True
+        if glass != self._window_glass:
+            self._window_glass = glass
+            self.windowGlassChanged.emit()
+
+    @Property(bool, notify=windowGlassChanged)
+    def windowGlass(self) -> bool:
+        """Glass really is behind this window, so it may be see-through."""
+        return self._window_glass
 
     # ---- paused from Quick Settings ----------------------------------------------
     def _read_paused(self) -> bool:
@@ -759,10 +861,66 @@ class Backend(QObject):
         except Exception:  # noqa: BLE001 (not known: GNOME's default)
             return "zoom"
 
-    def _wallpaper_for(self, dark: bool) -> str:
+    def _wallpaper_file(self, dark: bool) -> str:
         """GNOME shows picture-uri-dark in dark style; without one, picture-uri."""
         first, other = ("dark", "light") if dark else ("light", "dark")
-        return self._wallpapers.get(first) or self._wallpapers.get(other) or ""
+        return QUrl(self._wallpapers.get(first) or self._wallpapers.get(other) or "").toLocalFile()
+
+    # The previews' copy of a picture Qt can't read: room for one over two screens, sharp enough
+    # for the close-up. A few are kept: the light and the dark style's, and the ones before them.
+    COPY_MAX_SIDE = 5120
+    COPY_MAX_PIXELS = 3840 * 2160
+    COPIES_KEPT = 4
+
+    def _shown(self, path: str) -> str:
+        """The wallpaper at `path` as the previews load it, a file URL. Qt reads most pictures
+        itself. A slideshow is the picture it shows now. A picture only GNOME's own loaders
+        read (Fedora's wallpapers are .jxl) is a copy, made on a worker thread the first time;
+        until that is there, or when nothing can read it: "", and they show their own sky."""
+        if path.lower().endswith(".xml"):
+            path = wallcolour.slideshow_now(path, time.time())[0]
+        key = wallcolour.picture_key(path)
+        if not key:
+            return ""
+        if not QImageReader(path).canRead():
+            copy = self._copy_file(key)
+            if not copy.is_file():
+                self._copy_wallpaper(path, key, copy)
+                return ""
+            path = str(copy)
+        return QUrl.fromLocalFile(path).toString()
+
+    def _copy_file(self, key: str) -> Path:
+        import hashlib
+        return self._env.cache / "liquid-glass" / f"wallpaper-{hashlib.sha256(key.encode()).hexdigest()[:16]}.jpg"
+
+    def _copy_wallpaper(self, path: str, key: str, to: Path) -> None:
+        if self._copy_task is not None or key in self._cant_copy:
+            return      # one at a time: wallpaperChanged at its end asks for the next
+
+        def job(_report) -> bool:
+            from ..engine import atomic_write
+            img = loginlook.gnome_picture(path, self.COPY_MAX_SIDE, self.COPY_MAX_PIXELS)
+            data = loginlook.jpeg(img, 90)
+            if data:
+                atomic_write(to, data, 0o600)
+                for old in sorted(to.parent.glob("wallpaper-*.jpg"), key=os.path.getmtime)[:-self.COPIES_KEPT]:
+                    old.unlink(missing_ok=True)
+            return bool(data)
+        self._copying = key
+        self._copy_task = _Task(job, self)
+        self._copy_task.finishedWith.connect(self._copied)      # bound: arrives on the GUI thread
+        self._copy_task.start()
+
+    @Slot(object)
+    def _copied(self, made: Any) -> None:
+        task, self._copy_task = self._copy_task, None
+        if task is not None:
+            task.wait()
+            task.deleteLater()
+        if made is not True:
+            self._cant_copy.add(self._copying)
+        self.wallpaperChanged.emit()
 
     def _watch_wallpaper(self) -> None:
         """Follow a wallpaper change while the app is open."""
@@ -851,8 +1009,28 @@ class Backend(QObject):
         self._dark_t, self._light_t, self._auto = dark_t, light_t, auto_values
         self._maps = (tokens_map(dark_t), tokens_map(light_t))
         self.tokensChanged.emit()
+        self._rebuild_ui_look()
+
+    def _rebuild_ui_look(self) -> None:
+        """What this window draws itself with: the look on the desktop, as other apps' windows have it,
+        with the button style and the accent just picked. Not the other edits: the preview shows those,
+        and here a slider would redraw every button of the window on each tick."""
+        own = replace(self._saved, button_style=self._s.button_style, accent=self._s.accent)
+        if self._ui_of == (now := (own, self._ui_dark, self._system_accent)):
+            return
+        self._ui_of = now
+        self._ui_t = t = palette.build(own, dark=self._ui_dark, system_accent=self._system_accent)
+        self._ui_buttons = _face_map(buttons.of(t, window=True))
+        self._ui_buttons.update({"red" + k[2:]: v for k, v in _face_map(buttons.red(t, window=True)).items()
+                                 if k.startswith("on_")})
+        # Its own fills over real glass, as solid as the look makes the windows of other apps.
+        self._window_veil = {"side": max(t.window_chrome.a, LEAST_SIDE[self._ui_dark]),
+                             "page": max(t.window.a, LEAST_PAGE[self._ui_dark])}
+        self.uiLookChanged.emit()
 
     def _changed(self) -> None:
+        if not self._matching:
+            self._apply_step = ""       # edited since: no longer the look that "Go back" put here
         self._rebuild_tokens()
         self.settingsChanged.emit()
 
@@ -927,6 +1105,8 @@ class Backend(QObject):
                 self._preview_dark = self._effective_dark()
                 self.previewChanged.emit()
                 self._rebuild_tokens()
+            self._check_other_style()
+            self._ui_dark = self._style_worn()
             self.uiChanged.emit()
 
     def _watch_accent(self) -> None:
@@ -970,6 +1150,12 @@ class Backend(QObject):
         self._speed_watch.removePaths(self._speed_watch.files() + self._speed_watch.directories())
         if self._task is not None:
             self._task.wait(30000)    # let a running Apply or Restore finish first
+        self._files_wanted = False
+        self._files_timer.stop()        # closing while we wait for Files: nothing was touched
+        if self._files_task is not None:
+            self._files_task.wait(60000)        # a restart under way gives the folders back first
+        if self._open_task is not None:
+            self._open_task.wait(5000)
         for name in ("_monitor", "_accent_monitor", "_wall_monitor"):
             proc = getattr(self, name)
             if proc is not None:
@@ -979,10 +1165,15 @@ class Backend(QObject):
         if self._gl_status_proc is not None:
             self._gl_status_proc.kill()
             self._gl_status_proc.waitForFinished(500)
-        for t in [*self._luma_tasks.values(), *self._wall_tasks.values(), getattr(self, "_weather_task", None),
-              self._apps_task, self._gl_pic_task]:
+        until = time.monotonic() + 2        # for all of these together: the window is gone already
+        for t in [*self._wall_tasks.values(), getattr(self, "_weather_task", None),
+                  self._apps_task, self._gl_pic_task, self._copy_task]:
             if t is not None:
-                t.wait(2000)
+                t.wait(max(0, round((until - time.monotonic()) * 1000)))
+
+    def at_work(self) -> bool:
+        """Something still runs off the GUI thread, though shutdown() gave it time to end."""
+        return any(t.isRunning() for t in self.findChildren(QThread))
 
     # ---- settings properties ---------------------------------------------------
     def _p(name: str, typ: type, none: Any = None, notify=settingsChanged):  # noqa: N805
@@ -1033,6 +1224,7 @@ class Backend(QObject):
     terminalFollowsStyle = _p("terminal_follows_style", bool)
     qtGnomeTitlebars = _p("qt_gnome_titlebars", bool)
     windowButtons = _p("window_buttons", str)
+    buttonStyle = _p("button_style", str)
     lockGlass = _p("lock_glass", bool)
     lockBlur = _p("lock_blur", int)
     lockDim = _p("lock_dim", float)
@@ -1260,6 +1452,7 @@ class Backend(QObject):
 
     def _on_speed_file(self, _path: str = "") -> None:
         self._rewatch_speed()
+        self._poll_window_glass()    # its file is in the same folder
         self._speed_status = self._read_speed_status()
         self.speedChanged.emit()
         # Weather frost says what it read in the same folder (frost.js).
@@ -1607,6 +1800,14 @@ class Backend(QObject):
 
     tokens = Property("QVariantMap", _get_tokens, notify=tokensChanged)
 
+    @Property("QVariantMap", notify=tokensChanged)
+    def menuFaces(self) -> dict:
+        """Buttons on the glass of GNOME's menus, in every style and state, in the preview's scheme."""
+        t = self._dark_t if self._preview_dark else self._light_t
+        if self._faces[0] is not t:
+            self._faces = t, _button_faces(t)
+        return self._faces[1]
+
     def _get_terminal_palettes(self) -> dict:
         """The Ptyxis colours Fedora Glass writes (render/terminal.py), for the preview."""
         from ..render import terminal as rt
@@ -1634,17 +1835,69 @@ class Backend(QObject):
     previewDark = Property(bool, _get_preview_dark, _set_preview_dark, notify=previewChanged)
 
     # ---- the app's own look ------------------------------------------------------
+    @Property(float, constant=True)
+    def textScale(self) -> float:
+        """How much larger than usual the whole app is drawn, for GNOME's Large Text (textsize.py)."""
+        return self._text_scale
+
     @Property(bool, notify=uiChanged)
     def uiDark(self) -> bool:
-        return self._system_dark
+        return self._ui_dark
 
-    @Property(QColor, notify=tokensChanged)
+    def _style_worn(self) -> bool:
+        """Whether this window is dark. It wears what other apps wear: the style the applied look
+        fixes, and its glass is in that style too, else GNOME's own. GNOME's as well while no look is
+        applied, or after Restore original."""
+        fixed = self._saved.scheme
+        if self._ui_override is not None or fixed == "auto" or (fixed == "dark") == self._system_dark \
+                or self._saved_at <= 0:
+            return self._system_dark
+        from ..engine import restored_path      # only in this mix: the engine takes a while to load
+        return self._system_dark if restored_path(self._env).exists() else fixed == "dark"
+
+    def _follow_style(self) -> None:
+        dark = self._style_worn()
+        if dark != self._ui_dark:
+            self._ui_dark = dark
+            self.uiChanged.emit()
+
+    @Property(QColor, notify=uiLookChanged)
     def uiAccent(self) -> QColor:
-        return qcolor(palette.resolve_accent(self._s, self._system_accent))
+        return qcolor(self._ui_t.accent)        # the window's accent has text on it
 
-    @Property(QColor, notify=tokensChanged)
+    @Property(QColor, notify=uiLookChanged)
+    def uiAccentLine(self) -> QColor:
+        """The accent as picked: for thin lines and dots, which carry no text."""
+        return qcolor(self._ui_t.accent_picked)
+
+    @Property(QColor, notify=uiLookChanged)
+    def uiAccentText(self) -> QColor:
+        """Text in the accent's colour, as links in other apps have it. In dark a little lighter:
+        a white window behind this one's glass lifts the ground under it."""
+        return qcolor(self._ui_t.accent_text.mix(WHITE, 0.14) if self._ui_dark else self._ui_t.accent_text)
+
+    @Property(QColor, notify=uiLookChanged)
     def uiAccentFg(self) -> QColor:
-        return qcolor(self._dark_t.accent_fg)
+        return qcolor(self._ui_t.accent_fg)
+
+    @Property("QVariantMap", notify=uiLookChanged)
+    def uiButtons(self) -> dict:
+        """The buttons of this window, in the style picked: the table of render/buttons.py, and
+        red_... for the ones that take something away."""
+        return self._ui_buttons
+
+    @Property(str, constant=True)
+    def monoFont(self) -> str:
+        """The font for file names and settings: GNOME's own, or this system's fixed-width one
+        (asked for a font that isn't there, Qt takes the plain one)."""
+        if "Adwaita Mono" in QFontDatabase.families():
+            return "Adwaita Mono"
+        return QFontInfo(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)).family()
+
+    @Property("QVariantMap", notify=uiLookChanged)
+    def windowVeil(self) -> dict:
+        """How solid this window's sidebar and page are (0..1) when real glass lies behind it."""
+        return self._window_veil
 
     @Slot(str, result=str)
     def iconUrl(self, name: str) -> str:
@@ -1653,41 +1906,12 @@ class Backend(QObject):
     @Property(str, notify=wallpaperChanged)
     def wallpaper(self) -> str:
         """The wallpaper the preview shows: the dark one when the preview is dark."""
-        return self._wallpaper_for(self._preview_dark)
+        return self._shown(self._wallpaper_file(self._preview_dark))
 
     @Property(str, notify=wallpaperChanged)
     def appWallpaper(self) -> str:
         """The wallpaper behind this window's own glass: the one GNOME shows now."""
-        return self._wallpaper_for(self._system_dark)
-
-    @Property(float, notify=wallpaperLumaChanged)
-    def wallpaperLuma(self) -> float:
-        """How bright the wallpaper is on average (0..1, linear), for the lock screen preview,
-        which darkens a bright picture the way the lock glass's brightness ceiling does.
-        Decoded on a worker thread: until it is known, an average dark wallpaper."""
-        url = self.wallpaper
-        if not url:
-            return 0.2
-        if url not in self._lumas and url not in self._luma_tasks:
-            task = _Task(lambda _report: _average_luma(QUrl(url).toLocalFile()), self)
-            # A bound slot of this object, so the result arrives queued on the GUI thread.
-            task.finishedWith.connect(self._luma_done)
-            self._luma_tasks[url] = task
-            task.start()
-        return self._lumas.get(url, 0.2)
-
-    @Slot(object)
-    def _luma_done(self, out: Any) -> None:
-        task = self.sender()
-        url = next((u for u, t in self._luma_tasks.items() if t is task), None)
-        if url is None:
-            return
-        del self._luma_tasks[url]
-        task.wait()
-        task.deleteLater()
-        self._lumas[url] = out if isinstance(out, float) else 0.2
-        if url == self.wallpaper:
-            self.wallpaperLumaChanged.emit()
+        return self._shown(self._wallpaper_file(self._system_dark))
 
     @Property(bool, constant=True)
     def hasBattery(self) -> bool:
@@ -1871,6 +2095,25 @@ class Backend(QObject):
             return getpass.getuser()
         except Exception:  # no passwd entry in some sandboxes
             return "user"
+
+    @Property(str, constant=True)
+    def fullName(self) -> str:
+        """The name GNOME shows under the user's picture on the lock and login screens: the
+        account's full name, else the login name."""
+        import pwd
+        try:
+            return pwd.getpwuid(os.getuid()).pw_gecos.partition(",")[0].strip() or self.userName
+        except KeyError:
+            return self.userName
+
+    @Property(str, constant=True)
+    def userPicture(self) -> str:
+        """The user's picture as a file URL, for the lock and login previews: the one chosen in
+        GNOME's Settings, else ~/.face as GNOME takes it. Empty for none."""
+        for p in (USER_PICTURES / self.userName.replace("/", "_"), self._env.home / ".face"):
+            if p.is_file():
+                return QUrl.fromLocalFile(str(p)).toString()
+        return ""
 
     @Property(str, constant=True)
     def version(self) -> str:
@@ -2113,8 +2356,15 @@ class Backend(QObject):
 
     @Slot()
     def refreshTargets(self) -> None:
+        self._refresh_targets()
+
+    def _refresh_targets(self, quiet: bool = False) -> None:
+        """`quiet`: nobody asked (the window became active), so the pages are only rebuilt when
+        something changed: a rebuilt row loses the keyboard and folds its notes."""
         s = self._s.normalized()
+        saved = self._saved.normalized()
         glass_wanted = self._saved.target_enabled("glass")
+        failed_now = {r["id"] for r in self._partial if r["status"] == "failed"}
 
         def job(report):
             engine = self._engine_obj()
@@ -2140,6 +2390,9 @@ class Backend(QObject):
                             "hideWhenMissing": bool(getattr(t, "hide_when_missing", False)),
                             # Off until the user turns it on: off is its normal state, not a warning.
                             "optIn": t.id in settings_mod.OPT_IN_TARGETS})
+            new = self._parts_without_look(engine, saved, out, failed_now)
+            for row in out:
+                row["isNew"] = row["id"] in new
             names = {t["id"]: t["name"] for t in out}
             lost = [names.get(tid, tid) for tid in self._overwritten(engine)]
             package = self._remove_package
@@ -2152,7 +2405,41 @@ class Backend(QObject):
                     self._terminal_palette(engine), lost, self._motion_env(engine), self._extension_names(engine),
                     self._extensions_on(engine)[2], self._glass_problem(engine, s), self._find_leftovers(engine),
                     package, self._old_alt_tab_on(engine))
-        self._run("detect", job, self._targets_done, show_busy=False)
+        if self._run("detect", job, self._targets_done, show_busy=False):
+            self._quiet_check = quiet
+
+    @staticmethod
+    def _parts_without_look(engine: Any, saved: Settings, rows: list[dict], failed: set[str]) -> set[str]:
+        """Parts that are installed, switched on and never got the look: not in the backup, and
+        an Apply of the saved settings would write a file that isn't there. Only while a look
+        is applied. Not the ones Apply can't help with: they wait for a log out, failed last
+        time, or sit behind a link it leaves alone."""
+        try:
+            from ..engine import Backup, read_pending, restored_path
+            from ..targets.base import WriteFile
+            backup = Backup(engine.env)
+            have = backup.targets_with_changes()
+            if not have or restored_path(engine.env).exists():
+                return set()
+            have |= read_pending() | failed
+            found = {r["id"] for r in rows if r["available"]}
+            todo = [t for t in engine.targets
+                    if t.id in found and t.id not in have and saved.target_enabled(t.id)]
+            if not todo:
+                return set()
+            ctx = engine.context(saved)
+        except Exception:
+            return set()
+        new = set()
+        for t in todo:
+            try:
+                actions = t.plan(ctx)
+                if (any(isinstance(a, WriteFile) and not a.path.exists() for a in actions)
+                        and not engine._unsafe_links(actions, backup) and not engine._links_inside(actions, backup)):
+                    new.add(t.id)
+            except Exception:
+                pass        # a part that can't be planned is not offered
+        return new
 
     @staticmethod
     def _extensions_on(engine: Any) -> tuple[bool, bool, bool]:
@@ -2351,6 +2638,13 @@ class Backend(QObject):
             return ""
 
     def _targets_done(self, out: Any) -> None:
+        self._checked_at = time.monotonic()
+        quiet, self._quiet_check = self._quiet_check, False
+        seen = "" if isinstance(out, Exception) else repr(out)
+        if quiet and (seen == self._seen or isinstance(out, Exception)):
+            return
+        self._seen = seen
+        self._set_new_apps([] if isinstance(out, Exception) else [r["name"] for r in out[0] if r["isNew"]])
         dtp_before = self.hasDashToPanel
         if isinstance(out, Exception):
             self._targets, self._has_backup = [], False
@@ -2507,11 +2801,15 @@ class Backend(QObject):
         glass_wanted = s.target_enabled("glass")
 
         def job(report):
+            from .. import __version__
+            from ..engine import read_applied_version
             engine = self._engine_obj()
             ts = list(engine.targets)
             if not ts:
                 report(0.5, _("Writing tokens"))
-                return [], self._backup_exists(engine), self._restart_state(engine, glass_wanted)
+                return [], self._backup_exists(engine), self._restart_state(engine, glass_wanted), None, False
+            # The files on the desktop now are this version's (none after Restore).
+            ours = self._backup_exists(engine) and read_applied_version(self._env) == __version__
             # One Apply of every part (one lock, one read of the extensions' schemas), which
             # also says the look is this version's. It tells each part as it starts, for
             # the progress line. Switching the glass on can finish parts that waited for it
@@ -2519,8 +2817,11 @@ class Backend(QObject):
             results = {}
             for r in engine.apply(s, progress=lambda i, n, name: report(i / n, name)):
                 results[r.target] = r
+            state = self._backup_exists(engine), self._restart_state(engine, glass_wanted)
+            # Looked up here, so the results sheet and "Apply and close" know at once.
+            open_apps = _stale_apps_in_time(self._env, self._proc)
             report(1.0, _("Done"))
-            return list(results.values()), self._backup_exists(engine), self._restart_state(engine, glass_wanted)
+            return (list(results.values()), *state, open_apps, ours)
 
         def done(out):
             # "Remove only" (undoOnRemove) and the day and night looks may have been switched
@@ -2555,7 +2856,7 @@ class Backend(QObject):
                 self._refresh_damage()
                 self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=self._plain(out)))
                 return
-            results, self._has_backup, (self._glass_live, restart) = out
+            results, self._has_backup, (self._glass_live, restart), open_apps, ours = out
             self._saved = replace(s, **uor)
             self._usable = True         # settings.json is the look the user applied now
             self._apply_step = ""
@@ -2563,6 +2864,11 @@ class Backend(QObject):
             from ..engine import WAITING
             rows = [{"id": r.target, "name": r.name, "status": r.status, "message": r.message,
                      "restart": r.status == "info" and r.message == tr(WAITING)} for r in results]
+            applied = {r["name"] for r in rows if r["status"] == "applied"}
+            # Nothing on the desktop was different: every part had this look, from this version.
+            self._set_apply_same_look(ours and was_at > 0 and not self._lost and not self._partial
+                                      and not applied.intersection(self._new_apps)
+                                      and _effective(was_applied) == _effective(self._saved))
             # Some parts failed: the rest is applied, and settings.json is that look (the
             # watcher keeps it), but Undo goes back to the last look that applied fully.
             if any(r["status"] == "failed" for r in rows):
@@ -2574,6 +2880,8 @@ class Backend(QObject):
             self.savedChanged.emit()
             self.partialChanged.emit()
             self._set_restart_needed(restart)    # before applyFinished: the results sheet reads it
+            self._reset_files_state()
+            self._set_new_apps([n for n in self._new_apps if n not in applied])
             self.targetsChanged.emit()
             self.refreshTargets()          # the glass may be live now, and notes change
             if header_changed:
@@ -2585,6 +2893,11 @@ class Backend(QObject):
             self._login_state = self._read_login_state()
             self._login_refresh(self._saved)
             self._check_speed_watch()       # the first Apply is what makes the extension's folder
+            if open_apps is None:
+                self._look_up_open_apps()   # an app was slow to answer: the sheet learns it later
+            else:
+                self._open_again = self._open_task is not None
+                self._set_open_apps(open_apps[0])
             self.applyFinished.emit(rows)
             self._lock_if_asked(results)
         self._run("apply", job, done)
@@ -2624,9 +2937,14 @@ class Backend(QObject):
             self._set_partial([])
             self.targetsChanged.emit()
             self._set_restart_needed(False)
+            self._reset_files_state()
+            self._set_new_apps([])
+            self._set_apply_changed_look(False)
+            self._set_apply_same_look(False)
             if header_changed:
                 self._set_header_note("pending")
-            self.revertFinished.emit(problems)
+            self.revertFinished.emit(problems)      # at once: "Close when done" reads it
+            self._look_up_open_apps()
             # What keeps the glass from running, the old copy and the parts' notes change
             # with the files Restore took away: checked again, as after an Apply.
             self.refreshTargets()
@@ -2676,18 +2994,208 @@ class Backend(QObject):
     def canRestartFiles(self) -> bool:
         return bool(self._env.which("nautilus"))
 
+    # ---- open apps that still show the old look (openapps.py) ----------------------
+    def _look_up_open_apps(self) -> None:
+        """Ask on a worker thread which open apps still show what an earlier style sheet said."""
+        if self._open_task is not None:
+            self._open_again = True     # what it is finding may be out of date already
+            return
+        env, proc = self._env, self._proc
+        task = _Task(lambda _report: openapps.stale_apps(env, None, proc), self)
+        self._open_task = task
+        task.finishedWith.connect(self._open_apps_found)
+        task.start()
+
+    @Slot(object)
+    def _open_apps_found(self, out: Any) -> None:
+        task, self._open_task = self._open_task, None
+        if task is not None:
+            task.wait()
+            task.deleteLater()
+        if self._open_again:
+            self._open_again = False
+            self._look_up_open_apps()
+            return
+        self._set_open_apps(None if isinstance(out, Exception) else out)
+
+    def _set_open_apps(self, found: list | None) -> None:
+        """`found` None: it couldn't be told, which is not the same as "no app is old"."""
+        apps, known = list(found or []), found is not None
+        if apps != self._stale or known != self._stale_known:
+            self._stale, self._stale_known = apps, known
+            if self._files_state == "failed" and not self.filesStale:
+                self._set_files_state("")       # Files was closed by hand: nothing left to say
+            self.staleAppsChanged.emit()
+
+    @Property("QStringList", notify=staleAppsChanged)
+    def staleApps(self) -> list[str]:
+        """The open apps that still show the look from before, by name."""
+        return [a.name for a in self._stale]
+
+    @Property(bool, notify=staleAppsChanged)
+    def staleKnown(self) -> bool:
+        """The open apps could be asked at all."""
+        return self._stale_known
+
+    @Property(bool, notify=staleAppsChanged)
+    def filesStale(self) -> bool:
+        return any(a.id == openapps.FILES_ID for a in self._stale)
+
+    def _still_old(self, names: list[str], files: str = "") -> str:
+        """The line about the apps in `names`. `files`: Files' name when it is one of them and can be
+        restarted here; closing its window is not enough, as it keeps running."""
+        if not names:
+            return ""
+        if files:
+            others = [n for n in names if n != files]
+            if not others:
+                return _("{app} still shows the old look. Press Restart Files to see the new one.").format(
+                    app=files)
+            if len(others) == 1:
+                return _("{apps} still show the old look. For Files, press Restart Files. Close {app} and open "
+                         "it again to see the new one.").format(apps=_join_names(names), app=others[0])
+            return _("{apps} still show the old look. For Files, press Restart Files. Close the others and "
+                     "open them again to see the new one.").format(apps=_join_names(names))
+        if len(names) == 1:
+            return _("{app} still shows the old look. Close it and open it again to see the new one.").format(
+                app=names[0])
+        return _("{apps} still show the old look. Close them and open them again to see the new one.").format(
+            apps=_join_names(names))
+
+    @Property(str, notify=staleAppsChanged)
+    def staleAppsText(self) -> str:
+        files = next((a.name for a in self._stale if a.id == openapps.FILES_ID), "")
+        return self._still_old(self.staleApps, files if self.canRestartFiles else "")
+
+    @Property(str, notify=staleAppsChanged)
+    def staleOthersText(self) -> str:
+        """The same without Files, to follow the line about what happened to Files."""
+        return self._still_old([a.name for a in self._stale if a.id != openapps.FILES_ID])
+
+    @Slot()
+    def windowActivated(self) -> None:
+        """The window is in front again: the user may have reopened an app or installed one."""
+        if self._stale:
+            self._look_up_open_apps()
+        # The look takes some 0.04 s, so a few seconds between two of them are plenty: whoever
+        # installs an app and comes right back is told about it.
+        if self._targets_ready and time.monotonic() - self._checked_at > 3 and self._task is None \
+                and not self.busy:
+            self._refresh_targets(quiet=True)
+
+    # ---- apps installed since the last Apply ---------------------------------------
+    def _set_new_apps(self, names: list[str]) -> None:
+        if names != self._new_apps:
+            self._new_apps = names
+            self.newAppsChanged.emit()
+
+    @Property("QStringList", notify=newAppsChanged)
+    def newApps(self) -> list[str]:
+        """Parts installed and switched on that never got the look, by name."""
+        return list(self._new_apps)
+
+    @Property(str, notify=newAppsChanged)
+    def newAppsText(self) -> str:
+        names = self._new_apps
+        if not names:
+            return ""
+        if len(names) == 1:
+            return _("{app} can have your look too").format(app=names[0])
+        if len(names) == 2:
+            return _("{apps} can have your look too").format(apps=_join_names(names))
+        return _("{count} apps can have your look too").format(count=len(names))
+
+    # ---- restarting Files ----------------------------------------------------------
+    def _set_files_state(self, state: str, doing: str = "") -> None:
+        if (state, doing) != (self._files_state, self._files_doing):
+            self._files_state, self._files_doing = state, doing
+            self.filesStateChanged.emit()
+
+    def _reset_files_state(self) -> None:
+        """A new Apply or Restore: how the last restart ended is old news. One still waiting
+        or under way goes on."""
+        if self._files_state in ("done", "unknown", "failed"):
+            self._set_files_state("")
+
+    @Property(str, notify=filesStateChanged)
+    def filesState(self) -> str:
+        """"" (nothing going on), "waiting" (Files is busy), "restarting", "done", "unknown"
+        (can't tell whether it is busy: only its windows were closed) or "failed"."""
+        return self._files_state
+
+    @Property(str, notify=filesStateChanged)
+    def filesDoing(self) -> str:
+        """Files' own words for what it is doing while we wait, else ""."""
+        return self._files_doing
+
     @Slot(result=bool)
     def restartFiles(self) -> bool:
-        """Quit Files (`nautilus -q`) so it starts with the new header bars next time.
+        """Quit Files and open it again at the same folders, so it starts with the new look. While
+        Files is copying or deleting, wait until that is done.
 
-        Only ever on the user's click: open Files windows close. Terminal is never touched,
-        since quitting it would end running shells."""
-        path = self._env.which("nautilus")
-        if not path or not QProcess.startDetached(path, ["-q"]):
+        Only ever on the user's click. Terminal is never touched, since quitting it would end
+        running shells."""
+        if not self._env.which("nautilus"):
             self.failed.emit(_("Could not restart Files. Close all Files windows, or restart your PC instead."))
             return False
-        self._set_header_note("restarted")
+        if not self._files_wanted:
+            self._files_wanted = True
+            self._set_files_state("")
+            self._ask_files()
         return True
+
+    @Slot()
+    def cancelRestartFiles(self) -> None:
+        """Stop waiting for Files. A restart that already began goes on."""
+        if self._files_state == "waiting":
+            self._files_wanted = False
+            self._files_timer.stop()
+            self._set_files_state("")
+
+    def _run_files(self, fn: Callable[[Any], Any], done: Callable[[Any], None]) -> None:
+        def job(_report):
+            return fn(openapps.session_bus())
+        task = _Task(job, self)
+        self._files_task, self._files_done = task, done
+        task.finishedWith.connect(self._files_task_done)
+        task.start()
+
+    @Slot(object)
+    def _files_task_done(self, out: Any) -> None:
+        task, self._files_task = self._files_task, None
+        if task is not None:
+            task.wait()
+            task.deleteLater()
+        self._files_done(out)
+
+    @Slot()
+    def _ask_files(self) -> None:
+        if self._files_task is None:
+            self._run_files(lambda bus: openapps.files_busy(bus) if bus is not None else None, self._files_asked)
+
+    def _files_asked(self, doing: Any) -> None:
+        if not self._files_wanted:
+            return      # called off while the answer was on its way
+        if doing and not isinstance(doing, Exception):
+            self._set_files_state("waiting", doing)
+            self._files_timer.start()
+        else:
+            # Also when it can't be told: then only its windows are closed (see restart_files).
+            self._set_files_state("restarting")
+            env, proc = self._env, self._proc
+            self._run_files(lambda bus: openapps.restart_files(env, bus, env.sleep, proc), self._files_restarted)
+
+    def _files_restarted(self, result: Any) -> None:
+        if result == "busy" and self._files_wanted:
+            # A copy started just now. Its words come with the next question.
+            self._set_files_state("waiting", self._files_doing or _("working"))
+            self._files_timer.start()
+            return
+        self._files_wanted = False
+        if result == "done":
+            self._set_header_note("restarted")
+        self._set_files_state({"done": "done", "unknown": "unknown"}.get(result, "failed"))
+        self._look_up_open_apps()
 
     @Slot(result=bool)
     def waitIdle(self) -> bool:
@@ -2695,10 +3203,12 @@ class Backend(QObject):
         from PySide6.QtCore import QCoreApplication, QElapsedTimer
         timer = QElapsedTimer()
         timer.start()
-        while self._task is not None and timer.elapsed() < 30000:
+        def running() -> bool:
+            return any(t is not None for t in (self._task, self._open_task, self._files_task, self._copy_task))
+        while running() and timer.elapsed() < 30000:
             QCoreApplication.processEvents()
             QThread.msleep(5)
-        return self._task is None
+        return not running()
 
     # ---- glass on the login screen -------------------------------------------------
     # Two helpers, both run as root through pkexec, one step at a time (_login_proc):
@@ -2787,7 +3297,8 @@ class Backend(QObject):
         colours too (glass_login_values)."""
         s = self._normal(self._s if s is None else s)
         dark = self._dark_t if s == self._normal(self._s) else self._dark_of(s)
-        return [dark.accent.hex6, Color.hex(s.tint).hex6, f"{s.frost:.3f}"]
+        # The accent as picked: the login screen deepens it for its own buttons, by the same rule.
+        return [dark.accent_picked.hex6, Color.hex(s.tint).hex6, f"{s.frost:.3f}"]
 
     # The login card's bindings ask login_values for the editor's look and the applied one
     # on every slider step: each look is normalized, and the applied one's colours built,
@@ -3137,7 +3648,7 @@ class Backend(QObject):
     @Property(str, notify=wallpaperChanged)
     def loginWallpaper(self) -> str:
         """The wallpaper the login screen copies (and its preview shows): the dark style's."""
-        return self._wallpaper_for(True)
+        return self._shown(self._login_picture_path())
 
     @Property("QVariantMap", notify=loginLookChanged)
     def glassLoginLook(self) -> dict:
@@ -3165,8 +3676,7 @@ class Backend(QObject):
 
     # ---- the glass login screen: the copy of the wallpaper ------------------------------
     def _login_picture_path(self) -> str:
-        url = self._wallpaper_for(True)
-        return loginlook.picture_file(QUrl(url).toLocalFile() if url else "")
+        return loginlook.picture_file(self._wallpaper_file(True))
 
     def _cached_login_picture(self) -> tuple[bytes | None, str] | None:
         """(bytes or None when unreadable, their sha256) for the wallpaper as it is now, or
@@ -3763,6 +4273,12 @@ class Backend(QObject):
         # time: the "Remove only" switch and a day or night look save that file with no Apply.
         self._saved_at = settings_mod.applied_at(self._path)
         self._previous = settings_mod.load_previous(self._path)
+        # Day and night looks: the files hold another look for the other style (see
+        # _check_other_style). Looked at again when what it is worked out from changes.
+        self._other_stale = False
+        self._styles_stamp = self._file_styles_stamp()
+        for changed in (self.savedChanged, self.looksChanged, self.targetsChanged):
+            changed.connect(self._check_other_style)
         self._shut_down = False
         self._apply_step = ""          # "back" or "forward" while that Apply is on its way
         # Wallpaper colours: picture path -> {"key", "tint", "accent"}, worked out off the UI thread.
@@ -3943,6 +4459,34 @@ class Backend(QObject):
             self.noticed.emit(said.format(name=look["name"]))
         return True
 
+    def _file_styles_stamp(self) -> int | None:
+        from ..engine import file_styles_path
+        try:
+            return file_styles_path(self._env).lstat().st_mtime_ns
+        except OSError:
+            return None
+
+    def _check_other_style(self) -> None:
+        """A day or night look picked or updated is saved at once, but the files that hold
+        both styles only change at Apply (or GNOME's next switch): until then an open app
+        would switch to the old colours, so the footer says there is something to apply."""
+        from ..engine import read_file_styles
+        stale = False
+        if self._has_backup:
+            dark = not self._system_dark
+            other = looks_mod.settings_for_other_style(self._saved, dark, self._library)
+            # No note (written by an older version): the files hold the applied look for both.
+            written = read_file_styles(self._env).get("dark" if dark else "light") \
+                or looks_mod.fingerprint(self._saved)
+            stale = looks_mod.fingerprint(other) != written
+        if stale != self._other_stale:
+            self._other_stale = stale
+            self.otherStyleChanged.emit()
+
+    @Property(bool, notify=otherStyleChanged)
+    def otherStyleStale(self) -> bool:
+        return self._other_stale
+
     # ---- day and night looks ---------------------------------------------------------
     # A saved look for GNOME's light style and one for its dark style: the watcher puts the
     # matching one on the desktop when GNOME switches (see fedoraglass/looks.py day_night).
@@ -4084,6 +4628,7 @@ class Backend(QObject):
         now = time.time()
         applied_before = before_at > 0
         self._saved_at = now
+        self._set_apply_changed_look(False)
         if not applied_before or _effective(before) == _effective(self._saved):
             return
         try:
@@ -4091,7 +4636,28 @@ class Backend(QObject):
         except OSError:
             return      # the way back is a nicety: never a reason for Apply to fail
         self._previous = settings_mod.load_previous(self._path)
+        self._apply_changed_look = True
         self.previousChanged.emit()
+
+    def _set_apply_changed_look(self, changed: bool) -> None:
+        if changed != self._apply_changed_look:
+            self._apply_changed_look = changed
+            self.previousChanged.emit()
+
+    def _set_apply_same_look(self, same: bool) -> None:
+        if same != self._apply_same_look:
+            self._apply_same_look = same
+            self.previousChanged.emit()
+
+    @Property(bool, notify=previousChanged)
+    def applySameLook(self) -> bool:
+        """The last Apply had nothing to change: the desktop wore this look already."""
+        return self._apply_same_look
+
+    @Property(bool, notify=previousChanged)
+    def applyChangedLook(self) -> bool:
+        """The last Apply replaced a look and kept it: "Go back" means the look before that Apply."""
+        return self._apply_changed_look and self._previous is not None
 
     @Property(bool, notify=previousChanged)
     def hasPrevious(self) -> bool:
@@ -4126,8 +4692,8 @@ class Backend(QObject):
         if p is None or self._removing or self.busy:
             return      # (a background check still running is fine: Apply waits for it)
         s = replace(p.settings, targets=dict(p.settings.targets), **_at_once(self._saved))
-        self._apply_step = "forward" if p.forward else "back"
         self._replace_editor(s)
+        self._apply_step = "forward" if p.forward else "back"
         self.apply()
 
     # ---- colours from the wallpaper ----------------------------------------------------
@@ -4136,8 +4702,7 @@ class Backend(QObject):
         own style, also when the look's Style is a fixed Dark or Light."""
         if dark is None:
             dark = self._system_dark
-        url = self._wallpaper_for(dark)
-        return QUrl(url).toLocalFile() if url else ""
+        return self._wallpaper_file(dark)
 
     def _known_colours(self, path: str) -> dict | None:
         c = self._wall_colours.get(path)

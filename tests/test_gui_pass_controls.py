@@ -1,6 +1,7 @@
 """The settings app's shared controls: where a dropdown opens, the segmented switch's ring, slider keys."""
 from __future__ import annotations
 
+import contextlib
 import os
 
 import pytest
@@ -8,8 +9,13 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtQuick")
 
+from fedoraglass.settings import BUTTON_STYLES  # noqa: E402
 from test_gui_backend import app  # noqa: F401,E402
 from test_gui_ux_keys import _backend, _find, _goto, _key, _spin, _window  # noqa: E402
+
+
+def _theme(qml):
+    return qml.singletonInstance("FedoraGlass", "Theme")
 
 
 def _popup(dd):
@@ -445,8 +451,15 @@ def _tiles(win):
     return row, [k for k in row.childItems() if k.property("shownName") is not None]
 
 
-@pytest.mark.parametrize("lang", ["", "de", "es", "fr", "it", "pt_BR"])
-def test_home_look_names_are_not_cut_in_the_smallest_window(qml, lang):
+def _labels(item, text) -> list:
+    """The texts inside an item that say this."""
+    return [o for o in _walk(item.property("contentItem")) if o.property("truncated") is not None
+            and o.property("text") == text]
+
+
+@contextlib.contextmanager
+def _smallest_window(qml, lang):
+    """The app in its smallest size, in one of its languages."""
     from PySide6.QtGui import QGuiApplication
 
     from fedoraglass import i18n
@@ -455,40 +468,70 @@ def test_home_look_names_are_not_cut_in_the_smallest_window(qml, lang):
     i18n.install_qt(app)
     win = None
     try:
-        b = _backend(qml)
-        b.discardChanges()
+        _backend(qml).discardChanges()
         win = _window(qml)
         win.resize(1036, 636)
         _spin(600)
-        _goto(win, "home", 600)
-        row, tiles = _tiles(win)
-        assert len(tiles) == 5
-        for t in tiles:
-            labels = [o for o in _walk(t.property("contentItem")) if o.property("truncated") is not None
-                      and o.property("text") == t.property("shownName")]
-            assert len(labels) == 1, t.property("shownName")
-            assert not labels[0].property("truncated"), f"{lang or 'en'}: {t.property('shownName')} is cut"
+        yield win
     finally:
         if win is not None:
             _close(win)
         for tr in list(getattr(app, "_fg_translators", [])):
             app.removeTranslator(tr)
         i18n.reset("")
+
+
+LANGUAGES = ["", "de", "es", "fr", "it", "pt_BR"]
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_home_look_names_are_not_cut_in_the_smallest_window(qml, lang):
+    with _smallest_window(qml, lang) as win:
+        _goto(win, "home", 600)
+        row, tiles = _tiles(win)
+        assert len(tiles) == 5
+        for t in tiles:
+            (label,) = _labels(t, t.property("shownName"))
+            assert not label.property("truncated"), f"{lang or 'en'}: {t.property('shownName')} is cut"
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_first_home_tile_has_a_whole_name_in_the_smallest_window(qml, lang):
+    """"Verre des fenêtres" and three more were cut even in the smallest letters. There the tile says
+    "Fenêtres"; its whole name stays for a screen reader."""
+    from PySide6.QtQml import QQmlExpression, qmlContext
+    with _smallest_window(qml, lang) as win:
+        _goto(win, "home", 600)
+        tile = _find(win, "tileWindows")
+        (title,) = _labels(tile, tile.property("shownTitle"))
+        assert not title.property("truncated"), title.property("text")
+        assert tile.property("titleFit") * _theme(qml).property("fsBody") >= _theme(qml).property("fsSmall")
+        assert QQmlExpression(qmlContext(tile), tile, "Accessible.name").evaluate()[0] == tile.property("title")
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_button_styles_have_whole_words_and_one_height(qml, lang):
+    """"Desactivado" ran out of its small button and even out of the tile, "Cristal más suave" was cut,
+    and each tile ended where its own words did."""
+    from PySide6.QtCore import QPointF
+    with _smallest_window(qml, lang) as win:
+        _goto(win, "glass", 600)
+        tiles = [_find(win, "buttonStyle_" + s) for s in BUTTON_STYLES]
+        assert len({t.height() for t in tiles}) == 1
+        for tile in tiles:
+            (name,) = _labels(tile, tile.property("text"))
+            assert not name.property("truncated"), name.property("text")
+            pills = [o for o in _walk(tile.property("contentItem")) if o.property("ink") is not None and o.property("face")]
+            assert len(pills) == 2
+            for pill in pills:
+                (word,) = [o for o in _walk(pill) if o.property("truncated") is not None]
+                end = word.mapToItem(pill, QPointF(word.property("contentWidth"), 0)).x()
+                assert not word.property("truncated") and end <= pill.width() - 10, word.property("text")
+
+
 def test_arrow_keys_move_between_the_home_looks_in_order(qml):
     from PySide6.QtCore import Qt
-    from PySide6.QtGui import QGuiApplication
-
-    from fedoraglass import i18n
-    app = QGuiApplication.instance()
-    i18n.reset("de")
-    i18n.install_qt(app)
-    win = None
-    try:
-        b = _backend(qml)
-        b.discardChanges()
-        win = _window(qml)
-        win.resize(1036, 636)
-        _spin(600)
+    with _smallest_window(qml, "de") as win:
         _goto(win, "home", 600)
         row, tiles = _tiles(win)
         assert row.property("columns") == 3      # the long German names need the two rows
@@ -501,12 +544,6 @@ def test_arrow_keys_move_between_the_home_looks_in_order(qml):
         for i in range(3, -1, -1):
             _key(win, Qt.Key_Left)
             assert win.activeFocusItem() == tiles[i], i
-    finally:
-        if win is not None:
-            _close(win)
-        for tr in list(getattr(app, "_fg_translators", [])):
-            app.removeTranslator(tr)
-        i18n.reset("")
 
 
 def test_arrow_keys_move_along_the_saved_looks(qml):

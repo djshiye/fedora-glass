@@ -10,8 +10,9 @@
 // everything behind it kept changing (a video behind every pane), and scores the
 // frame rate. What the glass draws now, and the check's result, go to
 // ~/.cache/liquid-glass/speed.json (only this user can read it), for the app.
-// So does how smoothly the last window drag drew (see _dragEnd), the real thing on
-// this PC rather than the check's redraw-everything test.
+// So does how smoothly the last window drag drew (see _dragEnd) and the last glass menu
+// while it was open (see _menuEnd), the real thing on this PC rather than the check's
+// redraw-everything test.
 //
 // On battery or in Power Saver (power.js), and with the app's "use lighter glass" switch
 // on, the glass draws at most at the lighter level: never heavier than the setting or
@@ -30,6 +31,7 @@ import GLib from 'gi://GLib';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {menuWatch} from './common.js';
 import {collect} from './gcsweep.js';
 import {setQuality, setSmoothGlass, screenReadState, glassRenders, stirAllPanes, shownPanes, tellOfPaints, holdPaints} from './glass.js';
 import {GrabMove} from './grabmove.js';
@@ -49,6 +51,8 @@ const MIN_FRAMES = 10;
 const CHECK_LIMIT_MS = 30000;
 // A drag shorter than this many frames (a click on a title bar) is not worth keeping.
 const DRAG_MIN_FRAMES = 10;
+// A menu draws a few frames as it opens and may then stand still: two give one frame time.
+const MENU_MIN_FRAMES = 2;
 // Frame times kept per screen during a drag (a minute at 120 Hz); longer drags keep counting.
 const DRAG_KEEP = 7200;
 // A longer wait between two frames of a drag is the pointer held still (nothing to draw),
@@ -93,7 +97,8 @@ export class Speed {
         this._check = null;        // the running check
         this._askedMore = false;   // another check was asked for while it ran
         this._againId = 0;         // the idle that starts that one
-        this._drag = null;         // the window drag going on: {start, windows, views}
+        this._drag = null;         // the window drag going on: see _measure
+        this._menu = null;         // the glass menu open now: the same, with surface and part
         this._writeId = 0;         // the status write waiting for a quiet moment
         this._writeReason = undefined;
         this._level = this._wanted();
@@ -108,6 +113,7 @@ export class Speed {
         this._done = this._lastResult();
         this._result = this._done;
         this._lastDrag = this._lastDragOf(this._lastStatus);
+        this._lastMenu = this._lastMenuOf(this._lastStatus);
         this._lastStatus = null;
         // A PC the check found smooth never drops to the lightest glass (tuning.js).
         this._tuner.deepest = deepestFor(this._done);
@@ -129,6 +135,8 @@ export class Speed {
         // A window dragged or resized with the pointer or the keyboard (see surfaces.js),
         // from its first real move: a window only held (a press on the taskbar) is no drag.
         this._grabMove = new GrabMove(global.display, on => on ? this._dragBegin() : this._dragEnd());
+        this._onMenu = (surface, part, open) => this._menuChanged(surface, part, open);
+        menuWatch.current = this._onMenu;
         try {
             this._monitor = this._configDir.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
             this._monitorId = this._monitor.connect('changed', (_m, file, other) => {
@@ -223,9 +231,9 @@ export class Speed {
     }
 
     // ---- frames ------------------------------------------------------------------------
-    /** Every frame while a window is dragged or the check runs, else only those with glass. */
+    /** Every frame while a window is dragged, a menu is open or the check runs, else only those with glass. */
     _syncHold() {
-        const want = Boolean(this._drag || this._check);
+        const want = Boolean(this._drag || this._menu || this._check);
         if (want !== this._held)
             holdPaints(this._held = want);
     }
@@ -271,7 +279,11 @@ export class Speed {
         const drew = renders !== this._renders;
         this._renders = renders;
         if (this._drag)
-            this._dragFrame(v, gap);
+            this._note(this._drag, v, gap);
+        if (this._menu) {
+            this._menu.first ??= Math.round((t - this._menu.start) / 100) / 10;
+            this._note(this._menu, v, gap);
+        }
 
         if (this._check) {
             this._checkFrame(v, gap, t);
@@ -317,22 +329,20 @@ export class Speed {
         this._retry = 0;
     }
 
-    // ---- window drags ---------------------------------------------------------------------
-    _dragBegin() {
+    // ---- window drags and open menus ------------------------------------------------------
+    _measure() {
         let windows = 0;
         try {
             windows = global.get_window_actors().filter(a => a.visible && a.meta_window && !a.meta_window.minimized).length;
         } catch {}
-        this._drag = {start: now(), windows, views: new Map(), check: !!this._check};
-        this._syncHold();
+        return {start: now(), windows, views: new Map(), check: !!this._check};
     }
 
     // What counts is the time from one frame to the next, as the eye sees it, not the
     // time the CPU took to ask for the frame: a drag held up by the GPU asks quickly and
-    // still shows few frames. A screen's first frame of the drag is left out: its gap
-    // reaches back to a frame from before the drag.
-    _dragFrame(v, gap) {
-        const d = this._drag;
+    // still shows few frames. A screen's first frame is left out: its gap reaches back
+    // to a frame from before.
+    _note(d, v, gap) {
         if (this._check)
             d.check = true;    // the check's frames redraw everything: not a real drag
         let e = d.views.get(v);
@@ -344,33 +354,81 @@ export class Speed {
     }
 
     /**
-     * The drag ended: the time between its frames on the screen that drew most of them
-     * (median and 95th percentile), once per drag, to the status file (read by the app):
-     * {at, frames, median_ms, p95_ms, refresh, windows}.
+     * The time between the frames on the screen that drew most of them (median and 95th
+     * percentile): {at, frames, median_ms, p95_ms, refresh, windows}, or null when there
+     * were fewer than `min` or the speed check drew them.
      */
-    _dragEnd() {
-        const d = this._drag;
-        this._drag = null;
-        this._syncHold();
+    _timings(d, min) {
         if (!d || d.check)
-            return;
+            return null;
         let best = null;
         for (const [v, e] of d.views) {
             if (!best || e.n > best[1].n)
                 best = [v, e];
         }
-        if (!best || best[1].n < DRAG_MIN_FRAMES || !best[1].ms.length)
-            return;
+        if (!best || best[1].n < min || !best[1].ms.length)
+            return null;
         const [v, e] = best;
         const ms = e.ms.sort((a, b) => a - b);
         const at = q => Math.round(ms[Math.min(ms.length - 1, Math.floor(ms.length * q))] * 10) / 10;
-        this._lastDrag = {at: Math.floor(Date.now() / 1000), frames: e.n, median_ms: at(0.5), p95_ms: at(0.95),
+        return {at: Math.floor(Date.now() / 1000), frames: e.n, median_ms: at(0.5), p95_ms: at(0.95),
             refresh: Math.round(1e7 / (v.interval || 1e6 / 60)) / 10, windows: d.windows};
+    }
+
+    _dragBegin() {
+        this._drag = this._measure();
+        this._syncHold();
+    }
+
+    /** The drag ended: its frame times, once per drag, to the status file (read by the app). */
+    _dragEnd() {
+        const t = this._timings(this._drag, DRAG_MIN_FRAMES);
+        this._drag = null;
+        this._syncHold();
+        if (!t)
+            return;
+        this._lastDrag = t;
+        this._writeStatus();
+    }
+
+    _menuChanged(surface, part, open) {
+        if (open) {
+            this._menuEnd();    // another one opened over it
+            this._menu = {...this._measure(), surface, part, first: null};
+            this._syncHold();
+        } else if (this._menu?.surface === surface) {
+            this._menuEnd();
+        }
+    }
+
+    /**
+     * The menu closed: like a drag's frame times, with its part (our own name for it, never
+     * an app's or a title) and how long it took from the open to the first frame.
+     */
+    _menuEnd() {
+        const m = this._menu;
+        this._menu = null;
+        this._syncHold();
+        const t = this._timings(m, MENU_MIN_FRAMES);
+        if (!t)
+            return;
+        this._lastMenu = {...t, part: m.part, first_ms: m.first};
         this._writeStatus();
     }
 
     _lastDragOf(status) {
-        const d = status?.drag;
+        return this._timingsOf(status?.drag);
+    }
+
+    _lastMenuOf(status) {
+        const d = this._timingsOf(status?.menu);
+        const {part, first_ms} = status?.menu ?? {};
+        if (!d || typeof part !== 'string' || !/^[a-z]{1,20}$/.test(part))
+            return null;
+        return {...d, part, first_ms: Number.isFinite(first_ms) && first_ms >= 0 ? first_ms : 0};
+    }
+
+    _timingsOf(d) {
         if (!d || typeof d !== 'object')
             return null;
         const num = x => (Number.isFinite(x) && x >= 0 ? x : 0);
@@ -591,6 +649,7 @@ export class Speed {
             check: this._result,
             lastDone: this._done,
             drag: this._lastDrag,
+            menu: this._lastMenu,
             smooth: this._smooth,
             screenRead: screenReadState(),
         };
@@ -632,6 +691,9 @@ export class Speed {
         }
         kept = {quality: this._quality, tuner: this._tuner, power: this._power};
         this._drag = null;
+        this._menu = null;
+        if (menuWatch.current === this._onMenu)
+            menuWatch.current = null;
         this._grabMove?.destroy();
         this._grabMove = null;
         this._stopRetry();

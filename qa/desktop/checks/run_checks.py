@@ -1024,16 +1024,23 @@ def lock_mask(ctx: Ctx, shape) -> np.ndarray:
     return lgqa.rect_mask(shape, [ctx.px(b) for b in boxes], grow=8) | clock_mask(ctx, shape)
 
 
-# True when the lock screen's glass card sits right behind the password prompt, CARD_PAD px (locklook.js)
-# around it. A prompt GNOME has not laid out yet does not count: it says the size it would like.
+# True when the lock screen's glass card goes around the password prompt (cardAround in promptcard.js): from the
+# middle of the user's picture, as wide as the prompt, down to 36 px under the field or 24 px under the words of a
+# message, and never shorter than with the field (247 px under the picture's top), which GNOME 51 brings later.
+# A prompt GNOME has not laid out yet does not count: it says the size it would like.
 LOCK_CARD_JS = """
  const d = Main.screenShield._dialog; const p = d._promptBox.get_first_child();
  const card = d.get_children().find(k => k.constructor.name === 'FedoraGlassPane' && k.name !== 'fedora-glass-lock-sheet');
  const round = v => v.map(n => Math.round(n));
- if (!p?.visible || !p.has_allocation())
+ const box = a => { const [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size(); return [x, y, w, h]; };
+ const picture = p?.visible && p.has_allocation() ? p._userWell?.get_child()?._avatar : null;
+ if (!picture?.mapped || !picture.has_allocation())
      return {fits: false, why: 'the password prompt is not laid out'};
- const [x, y] = p.get_transformed_position(), [w, h] = p.get_transformed_size();
- const want = [x - 28, y - 28, w + 56, h + 56];
+ const [x, , w] = box(p), [, top, , tall] = box(picture), ends = [top + 247 + 36], m = p._message;
+ if (p._entry.mapped) { const [, y, , h] = box(p._entry); ends.push(y + h + 36); }
+ if (m.mapped && m.opacity && m.text) { const t = m.clutter_text, [, y] = t.get_transformed_position();
+     const r = t.get_layout().get_pixel_extents()[1], k = t.get_resource_scale(); ends.push(y + (r.y + r.height) / k + 24); }
+ const want = [x, top + tall / 2, w, Math.max(...ends) - top - tall / 2];
  if (!card?.visible || card.opacity === 0)
      return {fits: false, why: `no card shows behind the prompt (it should be at ${round(want)})`};
  const P = card._pad, [cx, cy] = card.get_transformed_position();
@@ -1056,6 +1063,10 @@ LOCK_ASK_JS = """(() => { const a = Main.screenShield._dialog._authPrompt;
  a._pendingCallback = null;
  a._onAskQuestion({serviceName: 'gdm-password', question: 'Password:', secret: true, answerHandler: () => {}});
  return 1; })()"""
+# The prompt without the message that the failed password check brings ("Authentication error"). It comes and goes
+# at its own time, and the card has a line more while it shows: a picture needs the same prompt every time.
+LOCK_QUIET_JS = """(() => { const a = Main.screenShield._dialog._authPrompt;
+ if (a) { a.setMessage('', 0); a.setMessage = () => {}; } return 1; })()"""
 
 
 def lock_prompt_shown(c: Check, sh) -> None:
@@ -1075,8 +1086,8 @@ def lock_card_follows(c: Check, sh) -> None:
     """At the password screen: the card follows the prompt whenever GNOME lays it out or makes a new one."""
     lock_prompt_shown(c, sh)
     why = lock_card_behind_prompt(sh)
-    c.add(not why, "The glass card sits right behind the password prompt." if not why else
-          f"The glass card is not behind the password prompt: {why}.")
+    c.add(not why, "The glass card goes around the password prompt, from the middle of the user's picture." if not why else
+          f"The glass card does not go around the password prompt: {why}.")
     # The card looks just before a frame and GNOME lays the screen out after that: with a layout due, the
     # prompt says the size it would like. 1.7.1 took that and kept it (a card 18 px too tall on GNOME 51).
     lock_prompt_shown(c, sh)
@@ -1138,6 +1149,7 @@ def check_lock(ctx: Ctx) -> Check:
             # keeps the field shown after that; GNOME 51 hides it until it asks again. Ask once more, the
             # way GNOME does when PAM wants the password, so the field shows on both.
             sh.eval(LOCK_ASK_JS)
+            sh.eval(LOCK_QUIET_JS)
             settle(1.5)
             now = lgqa.load(sh.shot("lock-prompt"))
             against_reference(ctx, c, "lock-prompt", "Password screen", now, lock_mask(ctx, now.shape), LIMITS["lock"])
@@ -2439,12 +2451,30 @@ def _snap(ctx: Ctx, c: Check, wid: int, to: tuple[float, float], label: str, sho
         settle(1.2)
 
 
+def _snapped_edge(ctx: Ctx, c: Check, wid: int) -> None:
+    """The glass of a window snapped to the left, along the edge of the screen. The blur thins there,
+    and up to 1.7.20 the wallpaper showed through it, sharp."""
+    x, y, w, h = ctx.sh.window_by_id(wid)["frame"]
+    a = _glass_only(ctx, wid, "snap-edge")
+
+    def sharp(left: float) -> float:
+        return _edge_energy(lgqa.crop(a, [v * ctx.s for v in (left, y + 0.25 * h, 10, 0.5 * h)]))
+    edge, inner = sharp(x), sharp(x + 0.4 * w)
+    img = lgqa.save(lgqa.crop(a, [v * ctx.s for v in (x, y, 400, 300)]), REPORT / "snap-edge.png")
+    ok = edge < inner + LIMITS["snap"]["max_sharper_at_the_edge"]
+    c.add(ok, f"Snapped to the left, the window's glass is as blurred along the edge of the screen as inside "
+          f"(sharpness {edge:.1f} against {inner:.1f})." if ok else
+          f"Snapped to the left, the wallpaper shows sharp through the window's glass along the edge of the screen "
+          f"(sharpness {edge:.1f} against {inner:.1f} inside).", img.name)
+
+
 def check_snap(ctx: Ctx) -> Check:
     c = Check("snap", "Glass behind the snap preview",
               "Drags a terminal by its title bar to the left edge of the first screen and to the top edge of the "
               "second, over a sharp checkerboard wallpaper. GNOME's snap preview (where the window will go) must "
               "have glass behind it, the checkerboard blurred under it, and the glass must be gone once the "
-              "window is let go.")
+              "window is let go. The glass of the snapped window itself must be as blurred along the edge of "
+              "the screen as inside.")
     sh = ctx.sh
     sh.close_all()
     lgqa.kill_apps()
@@ -2462,6 +2492,7 @@ def check_snap(ctx: Ctx) -> Check:
                            " return !kids.some(k => k.constructor.name === 'FedoraGlassPane' && k.visible);", 6)
         c.add(gone, "Let go, the snap preview's glass is gone with it." if gone else
               "Let go, the snap preview's glass is still showing.")
+        _snapped_edge(ctx, c, term["id"])
         m1 = mons[1] if len(mons) > 1 else mons[0]
         sh.put(term["id"], m1[0] + 300, m1[1] + 260, 640, 380, focus=True)
         settle(1.5)

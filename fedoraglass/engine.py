@@ -28,13 +28,13 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import __version__, palette
+from . import __version__, looks, openapps, palette, wallcolour
 from .env import Env, RunResult
 from .i18n import _, N_, gettext as tr
 from .settings import Settings, config_dir
 from .targets import all_targets
 from .render.glass import UUID as GLASS_UUID
-from .targets.shell import USER_THEME, GlassEffects, extension_info, park_arcmenu, unpark_arcmenu
+from .targets.shell import USER_THEME, GlassEffects, extension_info, glass_state, park_arcmenu, unpark_arcmenu
 from .targets.base import Action, Command, Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 from .render.apps import ini_set
 from .safefs import Box, LinkInside, box_root
@@ -198,6 +198,35 @@ def read_applied_style(env: Env) -> bool | None:
         return {"dark": True, "light": False}.get(p.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         return None
+
+
+def file_styles_path(env: Env) -> Path:
+    """The look each style has in the files that hold both (see looks.fingerprint), as they
+    were written last: the app says there is something to apply when a day or night look
+    picked or updated since would give the other style another one."""
+    return env.state / "liquid-glass/file-styles.json"
+
+
+def note_file_styles(env: Env, settings: Settings) -> None:
+    """Never stops an Apply: without the note the app compares with the applied look."""
+    use_dark = env.prefers_dark()
+    other = looks.settings_for_other_style(settings, not use_dark)
+    data = {"dark" if dark else "light": looks.fingerprint(settings if dark == use_dark else other)
+            for dark in (True, False)}
+    with contextlib.suppress(OSError):
+        write_if_changed(file_styles_path(env), json.dumps(data).encode(), 0o600)
+
+
+def read_file_styles(env: Env) -> dict:
+    """{"dark": fingerprint, "light": fingerprint}, or {} when there is no note (of ours)."""
+    p = file_styles_path(env)
+    try:
+        if p.is_symlink() or p.stat().st_size > 65536:
+            return {}
+        data = json.loads(p.read_bytes())
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def read_applied_version(env: Env) -> str | None:
@@ -1676,11 +1705,18 @@ class Engine:
             self.env.forget_cache()     # extensions may have come or gone since last time
             self.env._keep_appimages = True
             try:
+                self._remember_styles()     # what open apps have read so far
                 yield
+                self._remember_styles()     # and what they read from now on (openapps.py)
             finally:
                 self.env._keep_appimages = False
                 self.env._appimages = None
                 fcntl.flock(f, fcntl.LOCK_UN)
+
+    def _remember_styles(self) -> None:
+        if not self.env.dry_run:
+            with contextlib.suppress(Exception):    # only a nicety: never a reason for Apply to fail
+                openapps.remember_styles(self.env)
 
     def glass_running(self, settings: Settings) -> bool:
         """False only when our glass is wanted but GNOME Shell isn't running it yet."""
@@ -1689,21 +1725,50 @@ class Engine:
             return True
         return GlassEffects.running(self.env)
 
-    def context(self, settings: Settings, check_glass: bool = False, auto: bool = False) -> Context:
+    def _windows_without_glass(self, settings: Settings, auto: bool) -> Callable[[str], bool]:
+        """Which see-through parts (Target.see_through) this Apply writes solid, by their id: all
+        of them while our glass is wanted but nothing of it is drawn behind the windows. An Apply
+        by itself (the watcher at login, while the Shell still loads its extensions) turns no
+        window solid that has glass, unless GNOME won't start the glass at all: it only leaves
+        solid what the user's own Apply made so."""
+        glass = next((t for t in self.targets if isinstance(t, GlassEffects)), None)
+        if glass is None or not settings.target_enabled(glass.id) or not glass.detect(self.env).available:
+            return lambda _id: False
+        st = glass_state(self.env)
+        if st.drawn:
+            return lambda _id: False
+        pending = read_pending()
+        return lambda part: not auto or st.blocked or part in pending
+
+    def context(self, settings: Settings, check_glass: bool = False, auto: bool = False, solid: bool = False) -> Context:
+        """`solid`: the same look with nothing see-through (as "Reduce transparency" draws it)."""
         high_contrast = self.env.high_contrast()
-        if high_contrast and not settings.reduce_transparency:
-            # High Contrast asks for solid surfaces: no see-through glass anywhere, for
-            # as long as it is on. The user's own setting is left as it is.
-            settings = dataclasses.replace(settings, reduce_transparency=True)
+        plain: dict = {"reduce_transparency": True} if solid else {}
+        # High Contrast asks for solid surfaces and clear outlines (palette.build draws those): no
+        # see-through glass and no shades for as long as it is on. The user's own settings stay.
+        if high_contrast:
+            plain = {"reduce_transparency": True, "button_style": "flat"}
+        if plain:
+            settings = dataclasses.replace(settings, **plain)
         accent = self.env.system_accent()
-        dark = palette.build(settings, dark=True, system_accent=accent)
-        light = palette.build(settings, dark=False, system_accent=accent)
         if settings.scheme == "auto":
             use_dark = self.env.prefers_dark()
         else:
             use_dark = settings.scheme == "dark"
+        by_style = {True: settings, False: settings}
+        if settings.scheme == "auto":
+            # Day and night looks: the other style gets the look picked for it.
+            other = looks.settings_for_other_style(settings, not use_dark)
+            if other is not settings:
+                other = wallcolour.switched_in(self.env, other, not use_dark)
+            if plain:
+                other = dataclasses.replace(other, **plain)     # a look has its own say on both
+            by_style[not use_dark] = other
+        dark = palette.build(by_style[True], dark=True, system_accent=accent, high_contrast=high_contrast)
+        light = palette.build(by_style[False], dark=False, system_accent=accent, high_contrast=high_contrast)
         return Context(settings=settings, tokens=dark if use_dark else light,
                        dark=dark, light=light, env=self.env,
+                       dark_settings=by_style[True], light_settings=by_style[False],
                        glass_running=self.glass_running(settings) if check_glass else True,
                        high_contrast=high_contrast, auto=auto)
 
@@ -1798,6 +1863,7 @@ class Engine:
             # it would end the watcher, and its user service would start it again and again.
             return [Result("apply", _("Apply"), "failed", _("Couldn't start: {error}").format(
                 error=plain_error(e, self.env.home)))]
+        no_glass, solid = self._windows_without_glass(settings, auto), None
         results: list[Result] = []
         pending, asked = read_pending(), read_pending_asked()
         waiting, held = set(pending), set()
@@ -1835,12 +1901,18 @@ class Engine:
                 results.append(Result(t.id, tr(t.name), "info", tr(WAITING)))
                 continue
             waiting.discard(t.id)
+            part = ctx
+            # The windows of apps are see-through over the glass. Until it is there (a first
+            # Apply, before the log out) they are solid, and wait like the Shell parts do: the
+            # watcher makes them see-through as soon as the glass runs.
+            if t.see_through and no_glass(t.id):
+                part = solid = solid or self.context(settings, auto=auto, solid=True)
             actions: list[Action] = []
             self._notes = []        # what _run_actions has to say about this part
             self._settings_missing = False
             try:
                 backup.give_back(t.id, t.gives_back(self.env))
-                actions = t.plan(ctx)
+                actions = t.plan(part)
                 left = self._unsafe_links(actions, backup)
                 inside = self._links_inside(actions, backup)
                 if left or inside:
@@ -1852,6 +1924,8 @@ class Engine:
                 errs = self._run(t.id, actions, backup, auto and t.id not in asked)
                 if not errs:
                     backup.retire(t.id, {str(a.path) for a in actions if isinstance(a, WriteFile)})
+                    if part is solid and actions:
+                        waiting.add(t.id)
             except LinkInside as e:
                 # The app put a link in its own folder after the plan: nothing went through it.
                 errs = [str(e)]
@@ -1897,9 +1971,12 @@ class Engine:
                 memo.clear()    # the Shell runs the glass now: ask it again
             # The glass part too: what it hands over once the glass runs (Blur my Shell's blur
             # off, the old Alt+Tab extension off) was left out when it was planned without it.
-            later = self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)
-            done = {r.target for r in later}
-            results = [r for r in results if r.target not in done] + later
+            later = {r.target: r for r in self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)}
+            results = [later.pop(r.target, r) for r in results] + list(later.values())
+        # GTK 4's style sheet is the file with both styles that every look has. A full Apply counts
+        # with that part switched off, too: the app compares its looks with this note.
+        if (full or not only or "gtk4" in only) and not self.env.dry_run:
+            note_file_styles(self.env, settings)
         if full and not self.env.dry_run:
             self._stamp(results)
         return results

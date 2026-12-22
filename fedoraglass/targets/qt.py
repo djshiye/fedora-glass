@@ -47,6 +47,7 @@ class QtKvantum(Target):
                 N_("If you set QT_QPA_PLATFORMTHEME to qt6ct, pick 'kvantum' there too; "
                 "QT_STYLE_OVERRIDE alone already wins for the widget style."),
             ],
+            see_through=True,
         )
 
     def detect(self, env: Env) -> Detection:

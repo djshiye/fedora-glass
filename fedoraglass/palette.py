@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
-from .color import BLACK, WHITE, Color, ensure_contrast, lerp
+from .color import BLACK, WHITE, Color, ensure_contrast, from_hsl, hsl, lerp
 from .radius import scale
 from .settings import GNOME_ACCENTS, PARTS, Settings
 
@@ -42,14 +42,17 @@ class Tokens:
     # Lines and light
     highlight: Color     # specular rim along the top edge
     edge: Color          # 1px glass border
+    outline: Color       # High Contrast: the line round everything that can be pressed (else clear)
     divider: Color
     shadow: Color
     # Text
     fg: Color
     fg_dim: Color
-    fg_faint: Color
+    fg_hint: Color       # small print that is still to be read: a hint in a field, days of other months
+    fg_faint: Color      # what can't be used now
     # Accent
-    accent: Color        # accent background (buttons, switches, selection)
+    accent: Color        # accent background (buttons, switches, selection), deep enough for its text
+    accent_picked: Color    # the accent as it was picked, for thin things that hold no text (rings, washes)
     accent_fg: Color     # text on accent
     accent_text: Color   # accent used as text/icon colour on glass
     selection: Color     # text and row selection wash
@@ -87,6 +90,8 @@ class Tokens:
     # The glass extension draws these surfaces' edges itself, so the theme leaves them unbordered.
     glass_panel_edges: bool
     glass_menu_edges: bool
+    # How buttons catch the light: soft, shiny or flat (render/buttons.py has the numbers).
+    button_style: str
 
     def to_json(self) -> str:
         """Public token file for apps that read it (see docs/TOKENS.md)."""
@@ -106,6 +111,9 @@ def _jsonable(v: object) -> object:
 
 DARK_FG = Color.hex("#f4f5f9")       # text on dark glass
 MIN_TEXT_CONTRAST = 4.5              # WCAG AA for body text
+# An empty check box is nothing but its line: this much of the text's colour gives it the 3:1 it
+# needs to be seen, in GNOME's questions and in app windows, dark and light. GNOME's own has 1.5.
+CHECK_LINE, CHECK_LINE_HOVER = 0.55, 0.75
 
 # A menu, dropdown list, popover, sheet or tooltip that an app draws over its own content has
 # nothing blurred behind it: whatever it covers shows through sharp. Measured on the test
@@ -152,7 +160,9 @@ def _surfaces(s: Settings, dark: bool, tint: Color, strength: float, f: float) -
         a_chrome, a_window = o, min(1.0, o + 0.08)
         a_view, a_pop = min(1.0, o + 0.22), max(a_pop, min(1.0, o + 0.25))
     if s.reduce_transparency:
-        a_chrome = a_window = a_view = a_pop = 0.97
+        # Fully solid: nothing is blurred then, so at 97 % (up to 1.7.20) the words of the
+        # window behind showed as sharp ghosts.
+        a_chrome = a_window = a_view = a_pop = 1.0
 
     return {
         "window": surface.with_alpha(a_window),
@@ -219,7 +229,27 @@ def resolve_accent(settings: Settings, system_accent: str | None) -> Color:
         return Color.hex(GNOME_ACCENTS["blue"])
 
 
-def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -> Tokens:
+# White text on GNOME's own blue has 3.8:1, below the 4.5:1 that text needs. Buttons also get
+# lighter towards their top and under the pointer (render/buttons.py), so the accent they are
+# made of starts deeper than that, and every state of every style stays readable.
+FILL_CONTRAST = 5.2
+
+
+def accent_fill(accent: Color, fg: Color) -> Color:
+    """The accent as something that text in `fg` stands on: the same hue and saturation, darker
+    until white text reads on it (mixing in black instead gives a dull, greyed blue). An accent
+    with dark text on it (yellow) is light enough as it is."""
+    if fg != WHITE:
+        return accent
+    h, s, l = hsl(accent)
+    out = accent
+    while out.contrast(WHITE) < FILL_CONTRAST and l > 0.0:
+        l -= 0.005
+        out = from_hsl(h, s, l)
+    return out
+
+
+def build(settings: Settings, *, dark: bool, system_accent: str | None = None, high_contrast: bool = False) -> Tokens:
     s = settings.normalized()
     f = s.frost
     accent = resolve_accent(s, system_accent)
@@ -244,6 +274,15 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         shadow = BLACK.with_alpha(0.16)
         brightness = 1.0
         accent_text = accent.mix(BLACK, 0.18)
+
+    outline = WHITE.with_alpha(0.0)
+    if high_contrast:
+        # GNOME's own High Contrast draws 40 % of white all round every button, card and field, and
+        # that is what shows where one ends (3:1 and more). A light on the top edge and our
+        # faint borders are no stand-in for it. On light surfaces the line is the text's colour,
+        # and needs half of it for the same 3:1.
+        edge = outline = fg.with_alpha(0.40 if dark else 0.50)
+        divider, rim = fg.with_alpha(0.30), WHITE.with_alpha(0.0)
 
     parts = {p: _part_look(s, dark, p) for p in PARTS}
     panel, menus, wins = parts["panel"], parts["quicksettings"], parts["windows"]
@@ -279,12 +318,15 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         active=active,
         highlight=rim,
         edge=edge,
+        outline=outline,
         divider=divider,
         shadow=shadow,
         fg=fg,
         fg_dim=fg.with_alpha(0.70),
+        fg_hint=fg.with_alpha(0.60 if dark else 0.66),
         fg_faint=fg.with_alpha(0.46),
-        accent=accent,
+        accent=accent_fill(accent, accent_fg),
+        accent_picked=accent,
         accent_fg=accent_fg,
         accent_text=accent_text,
         selection=accent.with_alpha(0.32 if dark else 0.24),
@@ -314,4 +356,5 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         bleed=lens["bleed"],
         glass_panel_edges=s.glass_panel and s.target_enabled("glass") and not s.reduce_transparency,
         glass_menu_edges=s.glass_menus and s.target_enabled("glass") and not s.reduce_transparency,
+        button_style=s.button_style,
     )

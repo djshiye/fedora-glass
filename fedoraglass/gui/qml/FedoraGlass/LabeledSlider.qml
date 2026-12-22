@@ -53,7 +53,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: root.format(slider.value)
         color: Theme.textDim
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsSmall
         font.features: { "tnum": 1 }
     }
     HoverHandler { id: hover }

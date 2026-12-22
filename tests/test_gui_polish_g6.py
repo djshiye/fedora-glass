@@ -10,6 +10,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtQuick")
 
 from tests.test_gui_redesign import _find, _probe_backend, _spin, _window  # noqa: E402
+from tests.words import said
 
 
 def _page(win, pid):
@@ -53,7 +54,7 @@ def test_the_follows_the_main_setting_chip_has_one_name_and_the_slider_does_not_
     slider = (qml / "LgSlider.qml").read_text()
     assert "control.dimmed ? Theme.textFaint" not in slider      # automatic is the accent, paler, not grey
     assert "Theme.alpha(Theme.accent" in slider
-    assert 'qsTr("Keep mine")' in (qml / "HomePage.qml").read_text()
+    assert 'qsTr("Keep mine", ' in (qml / "HomePage.qml").read_text()     # shorter in the languages that need it
 
 
 def test_weather_try_buttons_run_in_the_same_order_as_the_scale(qml):
@@ -136,7 +137,7 @@ def test_glass_quality_card_is_named_and_keeps_its_explanation(qml):
         why = _find(win, "speedCheckWhy")
         assert why.property("visible") == (not check.property("enabled"))
         if not check.property("enabled"):
-            assert why.property("text") == check.property("tip") and why.property("text")
+            assert said(why) == check.property("tip") != ""
         _page(win, "motion")
         assert _find(win, "motionSpeed") is not None
     finally:
@@ -223,6 +224,24 @@ def test_apply_is_calm_only_when_everything_is_applied_and_stays_usable(qml):
         assert apply.property("enabled") is True
     finally:
         b.discardChanges()
+        win.close()
+
+
+def test_apply_is_calm_when_only_a_log_out_is_missing(qml, monkeypatch):
+    """Everything is on disk: the one thing left is the log out, so Apply doesn't ask for a click."""
+    b = _probe_backend(qml)
+    monkeypatch.setattr(b, "_has_backup", True)
+    monkeypatch.setattr(b, "_new_apps", [])
+    b.targetsChanged.emit()
+    b._set_restart_needed(True)
+    win = _window(qml)
+    try:
+        _page(win, "home")
+        assert _find(win, "statusText").property("text") == "Log out to finish"
+        assert _find(win, "logOutButton").property("visible")
+        assert _find(win, "applyButton").property("kind") == "secondary"
+    finally:
+        b._set_restart_needed(False)
         win.close()
 
 

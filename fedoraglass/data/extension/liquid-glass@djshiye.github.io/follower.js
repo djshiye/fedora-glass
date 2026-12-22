@@ -53,9 +53,11 @@ export class Follower {
      * plainParent: the anchor's parent is never moved, scaled or turned (the window group),
      * so a place in it is the stage place less its own. The window group cannot map stage
      * points into itself (transform_stage_point fails there), which left the glass hidden.
+     * still: it appears as it is, without the springs that open a menu.
      */
-    constructor(target, anchor, settings, onGone, {onlyBehind = false, sources = null, glow = null, plainParent = false} = {}) {
+    constructor(target, anchor, settings, onGone, {onlyBehind = false, sources = null, glow = null, plainParent = false, still = false} = {}) {
         this.target = target;
+        this._still = still;
         this._plainParent = plainParent;
         this._onlyBehind = onlyBehind;
         this._sources = sources;
@@ -80,6 +82,7 @@ export class Follower {
         this._opacity = 1;
         this._closing = false;
         this._faded = false;
+        this._small = false;      // whether a scale of ours is on the target (not its full size)
         followers.add(this);
         try {
             this._build(target, anchor, settings);
@@ -237,9 +240,11 @@ export class Follower {
                 pane.setSources([]);
                 top.setSources([]);
             }
-            // A menu that flowed back into its button is its own size again once gone.
-            if (this._shrunk) {
-                this._shrunk = false;
+            // A menu that flowed back into its button, or was still growing out of it, is its
+            // own size again: without glass nothing grows it.
+            this._shrunk = false;
+            if (this._small) {
+                this._small = false;
                 target.set_scale(1, 1);
             }
         };
@@ -270,10 +275,26 @@ export class Follower {
         if (pane.get_next_sibling() !== top)
             parent.set_child_below_sibling(pane, top);
 
+        // Opening, the glass is complete from its first frame and only the content
+        // fades in over it, so nothing sharp behind shows through. Closing, the
+        // glass fades with the content, so it is never left bare without its veil.
+        let opacity = 1;
+        for (let a = target; a && a !== parent; a = a.get_parent())
+            opacity *= (a === target && this._held !== null ? this._held : a.opacity) / 255;
+        // Fully faded (a menu about to fade in, or done fading out): no glass, and a
+        // held menu keeps waiting for it, since nothing of it could show anyway. Asked
+        // before the menu starts to grow: up to 1.7.20 one that had just closed was told to,
+        // and waited as small as its button. Opened next with its glass off (High Contrast,
+        // then Apply), Quick Settings stayed that small.
+        this._faded = opacity <= 0;
+        if (this._faded) {
+            hide();
+            return;
+        }
         // A menu that is appearing starts condensing now, so that its first frame
         // already has the starting size.
         const appearing = !pane.visible;
-        if (appearing)
+        if (appearing && !this._still)
             motion.current?.opened(this);
         const [sx, sy] = target.get_transformed_position();
         // Size from the allocation, which is what is painted: width/height (and so
@@ -289,19 +310,6 @@ export class Follower {
         }
         // A menu that has just opened is mapped a frame before it is allocated.
         if (!ok || ![sx, sy, w, h, lx, ly].every(Number.isFinite)) {
-            hide();
-            return;
-        }
-        // Opening, the glass is complete from its first frame and only the content
-        // fades in over it, so nothing sharp behind shows through. Closing, the
-        // glass fades with the content, so it is never left bare without its veil.
-        let opacity = 1;
-        for (let a = target; a && a !== parent; a = a.get_parent())
-            opacity *= (a === target && this._held !== null ? this._held : a.opacity) / 255;
-        // Fully faded (a menu about to fade in, or done fading out): no glass, and a
-        // held menu keeps waiting for it, since nothing of it could show anyway.
-        this._faded = opacity <= 0;
-        if (this._faded) {
             hide();
             return;
         }
@@ -469,11 +477,13 @@ export class Follower {
             if (m.open === 1) {
                 // Landed: exactly full size, and anything GNOME measured through our
                 // scale while the menu grew is measured again.
+                this._small = false;
                 this.target.set_scale(1, 1);
                 this.onFullSize?.();
             } else if (!this._applyGrow(m.open)) {
                 const sc = 0.96 + 0.04 * Math.min(m.open, 1.0) + 0.02 * Math.max(0, m.open - 1);
                 this._keepPivot();
+                this._small = true;
                 this.target.set_pivot_point(0.5, 0.5);
                 this.target.set_scale(sc, sc);
             }
@@ -616,6 +626,7 @@ export class Follower {
         const sx = g.fx + (1 - g.fx) * ex + 0.015 * Math.max(0, k - 1);
         const sy = g.fy + (1 - g.fy) * c + 0.03 * Math.max(0, k - 1);
         this._keepPivot();
+        this._small = sx !== 1 || sy !== 1;
         this.target.set_pivot_point(g.px, g.py);
         this.target.set_scale(sx, sy);
         return true;

@@ -26,28 +26,39 @@ import * as Gettext from 'gettext';
 
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as UserWidget from 'resource:///org/gnome/shell/ui/userWidget.js';
 import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {GlassPane} from './glass.js';
-import {CARD_PAD, CHIP, CHIP_TEXT, CLOCK_STYLES, MESSAGE, batteryIcon, cardLook, sheetLook} from './locklook.js';
-import {checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
+import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, GLOW_OUT, PORTRAIT,
+    PORTRAIT_GLOW, PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle,
+    clockTop, messagePane, promptSize, sheetLook} from './locklook.js';
+import {Aside, CardMove, boxOf, cardAround, frameOf, freeBack, keyboardTop, lightEye, placeBack, portraitOf,
+    promptContent, solidMenus, watchKeyboard, watchPrompt, whole} from './promptcard.js';
+import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
 
 const STYLE_DIR = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'fedora-glass-login']);
 const STYLE_FILE = Gio.File.new_for_path(GLib.build_filenamev([STYLE_DIR, 'login.css']));
 const WAIT_DIALOG_S = 30;     // GNOME makes its login dialog within moments of starting
-const TOP_GAP = 24;          // px kept free between the clock (with its message) and the card or the login dialog
 const TOP_MOVE_MS = 200;     // the clock making room, or taking it back
+const LIST_FADE_MS = 160;    // the user list coming back
+const LIST_WAIT_MS = 90;     // before that: the prompt is all but gone, and the card nearly there
+const PROMPT_FADE_MS = 120;  // the prompt going, on the way back to the list
+const STAND_FADE_MS = 150;   // the only user's stand-in going, once GNOME's own picture is there
+const LIT_MS = 120;          // the light around the only user's picture coming on
+const UNLIT_MS = 200;        // ... and going
+const STAND_READY = 1;       // the opacity (of 255) it waits with: too faint to see, but drawn, and so ready
 const PICTURE_WAIT_S = 4;     // the picture not loaded by then: the glow instead, for this start
 const MIRROR = 128;          // px of a screen's own picture mirrored over its seams (> any pane's padding)
 const FADE_MS = 400;         // the glass coming up once its picture is there
-const PROMPT_PAD = 40;       // px of card above the avatar and under the field (CARD_PAD on its sides, and around the user list)
 const PROMPT_SPARE = 8;      // px GNOME's prompt must stay clear of the screen's bottom, or it gets GNOME's own place back
-const CARD_EASE_MS = 160;    // the card growing or shrinking with what is in it
-const CARD_MOVE_MS = 250;    // the card going from the user list to the prompt and back (GNOME fades its prompt in as long)
 const CARD_HOLD_MS = 1000;   // the card staying where it is while GNOME asks GDM and brings the prompt
+const CARD_EXPECT_MS = 3000; // a user was picked: how long the card stands ready for the prompt GDM still has to ask for
 const CARD_JUMP_MS = 250;    // after the user list was given its place: the card goes with it in one step
 const LIST_GAP = 8;          // px kept free between the user list's card and GNOME's logo
 const LIST_TRIES = 8;        // times the user list is given a new place before a new row comes or goes
+const EARLY_TRIES = 5;       // frames in a row to look again while GNOME has yet to lay its dialog out
+const SETTLE_TRIES = 4;      // times in one frame the user list is laid out and looked at again, until it stands
 const PLACE_SLACK = 2;       // px GNOME's prompt may stand off where it should before its margin is set from what is seen
 const PLACE_TRIES = 4;       // times the prompt's margin is set from what is seen, for each build
 // GNOME's own clocks follow GnomeDesktop's wall clock, which also speaks up as soon as the
@@ -55,6 +66,9 @@ const PLACE_TRIES = 4;       // times the prompt's margin is set from what is se
 const WallClock = import('gi://GnomeDesktop').then(m => m.default?.WallClock ?? null).catch(() => null);
 const UPOWER = 'org.freedesktop.UPower';
 const DISPLAY_DEVICE = '/org/freedesktop/UPower/devices/DisplayDevice';
+// The owner's message, under the date or under the battery.
+const messageStyle = battery => `${CHIP_TEXT} font-size: 11.5pt; font-weight: 500; ${messagePane()} ` +
+    `margin-top: ${battery ? UNDER_CHIPS : UNDER_DATE}px; max-width: 520px; text-align: center;`;
 
 /**
  * Connections that run their handler through owner._safe and can all be let go at once.
@@ -68,13 +82,19 @@ class Signals {
     }
 
     on(obj, signal, fn) {
-        if (obj instanceof Clutter.Actor && !this._ids.some(([o]) => o === obj)) {
-            this._ids.push([obj, obj.connect('destroy', () => {
-                this._owner._gone.add(obj);
-                this._ids = this._ids.filter(([o]) => o !== obj);
-            })]);
-        }
+        if (obj instanceof Clutter.Actor)
+            this.watch(obj);
         this._ids.push([obj, obj.connect(signal, (...args) => this._owner._safe(() => fn(...args)))]);
+    }
+
+    /** Notes in owner._gone when someone else destroys this actor. */
+    watch(actor) {
+        if (this._ids.some(([o]) => o === actor))
+            return;
+        this._ids.push([actor, actor.connect('destroy', () => {
+            this._owner._gone.add(actor);
+            this._ids = this._ids.filter(([o]) => o !== actor);
+        })]);
     }
 
     clear() {
@@ -117,6 +137,12 @@ export function dialogProblem(shield) {
             return `no ${part}`;
     return '';
 }
+
+// Our own style class on the row that was picked, while GNOME's picture of the list fades.
+const PICKED = 'fedora-glass-picked';
+
+// The name GNOME shows for a user: the full one or, where that has no room, the login name.
+const nameOn = userWidget => userWidget._label?._currentLabel?.text ?? '';
 
 export class LoginGlass {
     /**
@@ -356,6 +382,21 @@ export class LoginGlass {
             this._card.setLook(cardLook(this._values));
             layer.add_child(this._card);
             this._card.setSources([this._picture]);
+            this._cardMove = new CardMove(this._card, {
+                local: (x, y) => {
+                    const [ok, lx, ly] = layer.transform_stage_point(x, y);
+                    return ok ? [lx, ly] : null;
+                },
+                safe: fn => this._safe(fn),
+                moved: (rect, onItsWay) => this._clipList(rect, onItsWay),
+            });
+            this._shade = new St.Widget({name: 'fedora-glass-login-shade', reactive: false, opacity: 0, style: PORTRAIT_SHADE});
+            layer.add_child(this._shade);
+            // In the shadow, so that it is where the picture is and fades with it.
+            this._glow = new St.Widget({name: 'fedora-glass-login-glow', reactive: false, opacity: 0, style: PORTRAIT_GLOW});
+            this._shade.add_child(this._glow);
+            this._glowOut = null;
+            this._lit = false;
         }
         this._makeTop(layer);
         this._place = this._promptPlace();
@@ -363,6 +404,9 @@ export class LoginGlass {
         this._placeBest = null;
         this._placeFirst = null;   // how far off the prompt stood at the first look, px
         this._placeChecked = false;
+        this._nudge = 0;           // px the prompt is moved to stand exactly there (_shiftPrompt)
+        this._lift = 0;            // ... and up for GNOME's on-screen keyboard (_liftPrompt)
+        this._lifted = false;
         this._listMargin = 0;      // until GNOME has laid its user list out with this style (_giveListPlace)
         this._listTries = 0;
         this._listRows = -1;
@@ -371,6 +415,12 @@ export class LoginGlass {
         this._writeStyle();
         this._loadStyle();
         this._followDialog();
+        this._aside = new Aside(this._dialog, {actor: layer, signals: this._drawn, safe: fn => this._safe(fn),
+            changed: () => this._fadeWithDialog()});
+        this._aside.start();
+        this._clearMenus = solidMenus({signals: this._drawn, safe: fn => this._safe(fn),
+            middle: () => [this._cardMove?.goal, ...[this._top, this._dialog._authPrompt, this._dialog._userSelectionBox,
+                this._dialog._bannerView].map(boxOf)]});
         // No glass before its picture is there: GNOME's plain background shows meanwhile.
         this._whenPictureReady(() => this._showGlass());
         this._queue();
@@ -383,7 +433,8 @@ export class LoginGlass {
             sheet.queueFull?.();
         }
         // Up softly, as GNOME brings its own dialog (at once where animations are off).
-        this._layer.ease({opacity: 255, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        this._layer.ease({opacity: 255, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => this._queue()});
         this._syncSmallClock();
         this._fadeWithDialog();
         this._queue();
@@ -391,9 +442,9 @@ export class LoginGlass {
     }
 
     /**
-     * How much room to keep above GNOME's prompt so that what it shows stands in the
-     * middle of the screen, or under the big clock where the screen is too short for
-     * both (see promptPlace in style.js). content: how tall what it shows was seen to be
+     * How much room to keep above GNOME's prompt so that what it shows stands a little
+     * under the middle of the screen, or under the big clock where the screen is too short
+     * for both (see promptPlace in style.js). content: how tall what it shows was seen to be
      * (px), when it was.
      */
     _promptPlace(own = false, content = null) {
@@ -402,7 +453,7 @@ export class LoginGlass {
         // What the clock needs from the screen's top to where the prompt begins (a few
         // px to spare: the prompt is placed by a rounded margin).
         const clockH = this._clockBox ? this._clockBox.get_preferred_height(-1)[1] : 0;
-        const above = clockH ? this._topLeast() + clockH + TOP_GAP + (this._card ? PROMPT_PAD : 0) + 4 : 0;
+        const above = clockH ? this._topLeast() + clockH + CLOCK_GAP + 4 : 0;
         const fixedTop = this._fixedTop = typeof this._dialog._getFixedTopActorAllocation === 'function';
         // GNOME 51.2 puts the bottom of the prompt's header (the avatar and the name) at the
         // middle, whatever height its theme gives the prompt.
@@ -632,7 +683,7 @@ export class LoginGlass {
     // ---- the clock, the message and the battery at the top ----
     _makeTop(layer) {
         const look = this.look;
-        const style = CLOCK_STYLES[look.clock];
+        const style = clockStyle(look.clock, Main.layoutManager.primaryMonitor?.height);
         const box = new St.BoxLayout({name: 'fedora-glass-login-top', orientation: Clutter.Orientation.VERTICAL,
             reactive: false, x_align: Clutter.ActorAlign.CENTER});
         this._top = box;
@@ -642,7 +693,7 @@ export class LoginGlass {
         if (style) {
             // GNOME's own lock screen clock classes, so it is the same clock as there.
             const clock = new St.BoxLayout({style_class: 'unlock-dialog-clock', orientation: Clutter.Orientation.VERTICAL,
-                style: 'margin-top: 0; color: #ffffff;', x_align: Clutter.ActorAlign.CENTER});
+                style: `margin-top: 0; ${CLOCK_BOX}`, x_align: Clutter.ActorAlign.CENTER});
             this._time = new St.Label({style_class: 'unlock-dialog-clock-time', style: style.time,
                 x_align: Clutter.ActorAlign.CENTER});
             this._date = new St.Label({style_class: 'unlock-dialog-clock-date', style: style.date,
@@ -653,7 +704,7 @@ export class LoginGlass {
             this._clockBox = clock;
         }
         if (look.battery) {
-            const row = new St.BoxLayout({style: 'spacing: 10px; margin-top: 22px;', x_align: Clutter.ActorAlign.CENTER});
+            const row = new St.BoxLayout({style: `spacing: 10px; margin-top: ${UNDER_DATE}px;`, x_align: Clutter.ActorAlign.CENTER});
             const chip = new St.BoxLayout({style: CHIP});
             chip.icon = new St.Icon({icon_size: 16, style: 'color: #ffffff;', y_align: Clutter.ActorAlign.CENTER});
             chip.label = new St.Label({style: `${CHIP_TEXT} font-size: 11.5pt;`, y_align: Clutter.ActorAlign.CENTER});
@@ -669,9 +720,7 @@ export class LoginGlass {
         if (look.message) {
             const msg = new St.Label({
                 name: 'fedora-glass-login-message',
-                // More air under the date than the lock screen's 12 px: here the pill stands alone.
-                style: `${CHIP_TEXT} font-size: 11.5pt; font-weight: 500; ${MESSAGE} margin-top: 20px; ` +
-                    'max-width: 520px; text-align: center;',
+                style: messageStyle(false),
                 x_align: Clutter.ActorAlign.CENTER,
             });
             // Plain text only: the owner's words are never read as markup.
@@ -795,6 +844,8 @@ export class LoginGlass {
         // Type 2 is a battery; a UPS (3) counts too. Nothing else is worth a chip.
         const present = get('IsPresent') === true && Number.isFinite(pct) && [2, 3].includes(get('Type'));
         this._batteryPresent = present;
+        if (this._message)
+            this._message.style = messageStyle(present);
         this._queue();
         if (!present)
             return;
@@ -805,7 +856,10 @@ export class LoginGlass {
     // ---- following GNOME's login dialog ----
     _followDialog() {
         const d = this._dialog, prompt = d._authPrompt;
-        this._drawn.on(d, 'notify::opacity', () => this._fadeWithDialog());
+        this._drawn.on(d, 'notify::opacity', () => {
+            this._aside?.paint();
+            this._fadeWithDialog();
+        });
         for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
             this._drawn.on(prompt, s, () => this._queue());
         // The user list too: its rows come a moment after the dialog (the card goes around
@@ -814,26 +868,28 @@ export class LoginGlass {
             .filter(x => x instanceof Clutter.Actor))
             for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
                 this._drawn.on(a, s, () => this._queue());
-        // What is in the prompt (the card hugs it): a message appearing, a list of
-        // ways to log in, a button showing.
-        const parts = [prompt._userWell, prompt._inputWell, prompt._mainBox, prompt._message, prompt._authList,
-            prompt._timedLoginIndicator, prompt._capsLockWarningLabel, prompt._webLoginDialog, prompt.cancelButton,
-            prompt._entryArea, prompt._defaultButtonWell].filter(a => a instanceof Clutter.Actor);
-        for (const a of parts) {
-            for (const s of ['notify::visible', 'notify::opacity', 'notify::allocation'])
-                this._drawn.on(a, s, () => this._queue());
-            if (a instanceof St.Label)
-                this._drawn.on(a, 'notify::text', () => this._queue());
-        }
+        // A row comes: it gets its place before it is drawn for the first time.
+        if (d._userList?._box)
+            this._drawn.on(d._userList._box, 'child-added', () => this._queue());
+        // A user is picked: the card sets off at once, while GDM still starts the password check.
+        this._drawn.on(d._userList, 'activate', (_list, item) => {
+            this._markPicked(item);
+            this._expectPrompt();
+            this._standIn();
+        });
+        watchPrompt(this._drawn, prompt, () => this._queue());
+        watchKeyboard(this._drawn, () => this._queue());
+        lightEye(prompt);
     }
 
     // GNOME fades its whole login dialog: in as the login screen comes up, out once
     // somebody has logged in (and in again should the session not start). The card and
     // the clock go with it, or an empty card and a clock would stand there alone. The
-    // frosted picture stays: the desktop's own picture comes next.
+    // frosted picture stays: the desktop's own picture comes next. They make way for one of
+    // GNOME's questions with it too (Aside).
     _dialogOpacity() {
         const o = this._dialog?.opacity;
-        return Number.isFinite(o) ? Math.min(255, Math.max(0, o)) : 255;
+        return (Number.isFinite(o) ? Math.min(255, Math.max(0, o)) : 255) * (this._aside?.k ?? 1);
     }
 
     _cardOpacity() {
@@ -845,9 +901,90 @@ export class LoginGlass {
         if (!this._layer)
             return;
         if (this._top)
-            this._top.opacity = this._dialogOpacity();
+            this._top.opacity = Math.round(this._dialogOpacity());
         if (this._card)
             this._card.opacity = this._cardOpacity();
+        // Logged in without a question: no prompt came to take the picture's place.
+        if (this._standing)
+            this._stand.opacity = Math.round(this._dialogOpacity());
+        this._placeShade();
+    }
+
+    /**
+     * The big picture's soft shadow on the card. It is our own and lies under all of GNOME's:
+     * as a part of GNOME's pictures it darkened the one that stands still below them, for as
+     * long as they fade (_standIn).
+     */
+    _placeShade() {
+        const d = this._dialog, prompt = d._authPrompt, shade = this._shade;
+        if (!shade)
+            return;
+        const list = Boolean(d._userSelectionBox?.visible);
+        const going = list && !this._only ? this._stand : null;
+        const at = going ? this._promptWas?.portrait : list ? boxOf(this._only?.w._avatar)
+            : this._standing ? this._only?.at : portraitOf(prompt);
+        if (at) {
+            const [ok, x, y] = this._layer.transform_stage_point(at[0], at[1]);
+            const inset = SHADE_IN * this._scale();
+            if (ok)
+                shade.set_position(x + inset, y + inset);
+            // Out by whole pixels of the screen: with half a one its round edge was cut flat.
+            const out = whole(GLOW_OUT * this._scale());
+            if (this._glowOut !== out) {
+                this._glowOut = out;
+                this._glow.set_position(-inset - out, -inset - out);
+                const size = PORTRAIT * this._scale() + 2 * out;
+                this._glow.set_size(size, size);
+            }
+        }
+        const own = !at || !this._card.visible ? 0 : going ? going.opacity : list || this._standing ? 255 : prompt.opacity;
+        shade.opacity = Math.round(own * this._dialogOpacity() / 255);
+        this._lightPortrait();
+    }
+
+    /**
+     * The only user's picture has a wider edge and a soft light around it while it has the keyboard
+     * or the pointer: GNOME's own mark is a row's, and there is no row around them. The wider edge
+     * is ours, under theirs: St cuts the whole picture round again when that changes, a good part
+     * of a frame.
+     */
+    _lightPortrait() {
+        const item = this._only?.item;
+        const lit = Boolean(item && this._dialog._userSelectionBox?.visible && (item.hover || item.has_key_focus()));
+        if (!this._glow || lit === this._lit)
+            return;
+        this._lit = lit;
+        this._glow.ease({opacity: lit ? 255 : 0, duration: lit ? LIT_MS : UNLIT_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    /**
+     * The list stays on its card while that changes its shape: what of it would stand beside the
+     * card is not drawn. GNOME's picture of the list, fading out (_hurryFades), and the list itself
+     * on its way back. An only user's picture stands half out of the card anyway.
+     */
+    _clipList(rect, onItsWay) {
+        for (const a of [this._leaving, this._dialog?._userSelectionBox]) {
+            if (!a || this._gone.has(a))
+                continue;
+            const [ok, x, y] = rect && onItsWay && a.visible ? a.transform_stage_point(rect[0], rect[1]) : [false];
+            const up = this._only ? PORTRAIT * this._scale() : 0;
+            if (ok)
+                a.set_clip(x, y - up, rect[2], rect[3] + up);
+            else if (a.has_clip)
+                a.remove_clip();
+        }
+    }
+
+    // The picked row stays lit while the list goes: GNOME takes its mark off in the same moment.
+    _markPicked(item) {
+        if (this._picked && !this._gone.has(this._picked))
+            this._picked.remove_style_class_name(PICKED);
+        this._picked = this._card && item instanceof St.Widget && !this._only ? item : null;
+        if (!this._picked)
+            return;
+        // GNOME takes the row away with its user, also while the prompt shows.
+        this._drawn.watch(this._picked);
+        this._picked.add_style_class_name(PICKED);
     }
 
     _queue() {
@@ -855,23 +992,31 @@ export class LoginGlass {
             return;
         this._later = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._later = 0;
-            this._safe(() => this._sync());
+            // GNOME lays out after this: what changed for this frame has its place only in the
+            // next one. Where everything then stands as it did before, no signal says so: look
+            // once more (a few times, while something in the dialog keeps growing).
+            this._safe(() => {
+                const d = this._dialog;
+                this._early = d.mapped && !d.has_allocation() ? (this._early ?? 0) + 1 : 0;
+                // The user list does not wait for that: it stood where GNOME puts it, and a frame or
+                // two later where we do, each time the login screen came up. A layout that is due is
+                // done here and now (asking for the box does that), and once more after a change of
+                // ours that moves something, until the list stands.
+                const list = d._userSelectionBox;
+                this._again = this._early > 0;
+                for (let i = 0; i < SETTLE_TRIES && this._layer; i++) {
+                    if (this._again && list?.visible)
+                        d.get_allocation_box();
+                    this._again = false;
+                    this._sync();
+                    if (!this._again || !list?.visible)
+                        break;
+                }
+            });
+            if (this._early > 0 && this._early <= EARLY_TRIES)
+                this._queue();
             return GLib.SOURCE_REMOVE;
         });
-    }
-
-    /** Stage rectangle [x, y, w, h] of an actor that has a place on screen (seen or not), or null. */
-    static frame(a) {
-        if (!a?.mapped)
-            return null;
-        const [x, y] = a.get_transformed_position();
-        const [w, h] = a.get_transformed_size();
-        return [x, y, w, h].every(Number.isFinite) && w > 1 && h > 1 ? [x, y, w, h] : null;
-    }
-
-    /** Stage rectangle [x, y, w, h] of a shown actor, or null. */
-    static box(a) {
-        return a && a.opacity !== 0 ? LoginGlass.frame(a) : null;
     }
 
     /** Where GNOME's login dialog starts showing something on screen (its top), or null. */
@@ -879,22 +1024,282 @@ export class LoginGlass {
         const d = this._dialog;
         const parts = [...(d._userList?._box?.get_children() ?? []), d._notListedButton, d._bannerView,
             ...(d._authPrompt?.get_children() ?? [])];
-        const tops = parts.map(a => LoginGlass.box(a)).filter(b => b).map(b => b[1]);
+        const tops = parts.map(a => boxOf(a)).filter(b => b).map(b => b[1]);
         return tops.length ? Math.min(...tops) : null;
+    }
+
+    /**
+     * One person uses this PC: at rest they are shown as the password view shows them, the
+     * big picture on the card's edge over the name, in the same place. Picking them then only brings the field,
+     * and the picture never moves. GNOME's row stays GNOME's row (it takes the click and the
+     * keyboard); only the way its picture and name stand is turned, and turned back with
+     * everything else (_undressOnlyUser).
+     */
+    _dressOnlyUser() {
+        const d = this._dialog;
+        const items = [...(d._userList?._items?.values?.() ?? [])];
+        const item = this._card && items.length === 1 ? items[0] : null;
+        if (item === (this._only?.item ?? null))
+            return;
+        this._undressOnlyUser();
+        const w = item?._userWidget;
+        if (!(w instanceof St.BoxLayout) || !w.has_style_class_name('horizontal'))
+            return;    // not as we know it: GNOME's row, as with several people
+        this._again = true;
+        this._only = {item, w, orientation: w.orientation, align: w.x_align};
+        this._drawn.on(item, 'destroy', () => {
+            this._only = null;
+            this._dropStandIn();
+        });
+        for (const s of ['notify::hover', 'key-focus-in', 'key-focus-out'])
+            this._drawn.on(item, s, () => this._lightPortrait());
+        w.orientation = Clutter.Orientation.VERTICAL;
+        w.x_align = Clutter.ActorAlign.CENTER;
+        w.remove_style_class_name('horizontal');
+        w.add_style_class_name('vertical');
+        item.add_style_class_name('fedora-glass-only');
+    }
+
+    _undressOnlyUser() {
+        const o = this._only;
+        this._only = null;
+        this._dropStandIn();
+        if (!o || this._gone.has(o.item))
+            return;
+        this._again = true;
+        o.w.orientation = o.orientation;
+        o.w.x_align = o.align;
+        o.w.remove_style_class_name('vertical');
+        o.w.add_style_class_name('horizontal');
+        o.item.remove_style_class_name('fedora-glass-only');
+    }
+
+    /**
+     * The only user is picked: GNOME fades its row out and brings the prompt, with the same
+     * picture in the same place, once GDM has answered. Until that one is fully there, a
+     * picture and a name of our own stand under both, so theirs never dim or blink.
+     *
+     * Cutting a picture round takes a good part of a frame, and the first frame after the key
+     * should be a light one: they are made while the login screen rests, and wait there too
+     * faint to see. With several people it is the other way round: made while the prompt shows,
+     * for the way back to the list (_letPromptGo).
+     */
+    _standIn() {
+        if (!this._only?.at || !this._layer)      // seen before: GNOME has hidden its list by now
+            return;
+        this._makeStandIn(this._only.item.user, this._only);
+        this._stand.remove_all_transitions();
+        this._stand.opacity = 255;
+        this._standing = true;
+    }
+
+    // at: where the picture is (stage px); name: the one GNOME shows under it, the full name or,
+    // where that has no room, the login name.
+    _makeStandIn(user, {at, name}) {
+        if (this._stand?.user !== user)
+            this._dropStandIn();
+        if (!this._stand) {
+            const box = new St.Widget({style_class: 'login-dialog fedora-glass-stand-in', reactive: false,
+                name: 'fedora-glass-login-stand-in', opacity: STAND_READY});
+            box.user = user;
+            box.add_child(new UserWidget.UserWidget(user, Clutter.Orientation.VERTICAL));
+            this._layer.add_child(box);
+            this._stand = box;
+        }
+        const w = this._stand.get_first_child();
+        for (const label of [w._label?._realNameLabel, w._label?._userNameLabel]) {
+            if (name && label && label.text !== name)
+                label.text = name;
+        }
+        const [, natW] = w.get_preferred_width(-1);
+        const [ok, x, y] = this._layer.transform_stage_point(at[0] + at[2] / 2 - natW / 2, at[1]);
+        if (ok)
+            this._stand.set_position(Math.round(x), Math.round(y));
+    }
+
+    // Made and kept in its place while the only user's row shows; and its end: the prompt is
+    // fully there, the list is back, or no prompt came.
+    _watchStandIn() {
+        const d = this._dialog, prompt = d._authPrompt;
+        const list = Boolean(d._userSelectionBox?.visible);
+        if (!this._only) {
+            const w = prompt._userWell?.get_child?.();
+            const at = this._card && w?._user && !list && prompt.opacity === 255 ? portraitOf(prompt) : null;
+            if (at)
+                this._makeStandIn(w._user, {at, name: nameOn(w)});
+            return;
+        }
+        if (this._standing && (list || (prompt.visible ? prompt.opacity === 255 : !this._cardExpect))) {
+            this._standing = false;
+            // Out of sight while GNOME's own stands over it, softly: two edges over each
+            // other are a little heavier than one, and that would be seen going.
+            this._stand.ease({opacity: 0, duration: list ? 0 : STAND_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        }
+        if (!list)
+            return;
+        this._only.at = frameOf(this._only.w._avatar) ?? this._only.at;
+        this._only.name = nameOn(this._only.w);
+        // Not while the login screen is still coming up.
+        if (!this._only.at || !this._pictureReady || this._layer.opacity !== 255)
+            return;
+        this._makeStandIn(this._only.item.user, this._only);
+        if (this._stand.opacity !== STAND_READY) {
+            this._stand.remove_all_transitions();
+            this._stand.opacity = STAND_READY;
+        }
+    }
+
+    _dropStandIn() {
+        this._standing = false;
+        this._stand?.destroy();
+        this._stand = null;
     }
 
     _sync() {
         if (!this._layer)
             return;
+        this._dressOnlyUser();
+        this._liftPrompt();
+        this._watchStandIn();
         this._givePromptRoom();
         this._checkPromptPlace();
         this._giveListPlace();
         this._placeTop();
         this._placeCard();
+        this._hurryFades();
+        this._bringList();
+        this._placeShade();
+        this._rememberPrompt();
+    }
+
+    /** What stands in GNOME's prompt and where, for the moment GNOME has taken it away (_letPromptGo). */
+    _rememberPrompt() {
+        const prompt = this._dialog._authPrompt;
+        if (!prompt.visible) {
+            // Neither of the two shows: the next prompt may never have a field.
+            if (!this._dialog._userSelectionBox.visible)
+                this._promptWas = null;
+            return;
+        }
+        const {_entry: entry, _nextButton: next, cancelButton: back} = prompt;
+        this._promptWas = {opacity: prompt.opacity, portrait: portraitOf(prompt), field: boxOf(entry),
+            rowOpacity: prompt._mainBox?.opacity ?? 255,
+            fieldOpacity: prompt._entryArea?.opacity ?? 255,
+            hint: {at: boxOf(entry?.hint_actor), text: entry?.hint_text},
+            icons: [back, next, entry?.secondary_icon].map(a => ({at: boxOf(a), name: a?.icon_name})),
+        };
+    }
+
+    /**
+     * Two of GNOME's fades take longer than the card takes to its place: the password field
+     * comes in within half a second, and the picked list (GNOME fades a picture of it out)
+     * would hang under the card that has left it. Both stay GNOME's own fades, started and
+     * ended by GNOME, and only run in half the time.
+     */
+    _hurryFades() {
+        const d = this._dialog, prompt = d._authPrompt, box = d._userSelectionBox;
+        // Near the top of everything: only GNOME's veils for a sleeping screen stay above it.
+        const list = box.visible ? null
+            : Main.uiGroup.get_children().findLast(a => a instanceof Clutter.Clone && a.source === box) ?? null;
+        if (list && list !== this._leaving) {
+            this._leaving = list;
+            this._drawn.on(list, 'destroy', () => {
+                if (this._leaving === list)
+                    this._leaving = null;
+            });
+        }
+        const fades = [prompt._entryArea ?? prompt._entry, list].map(a => a?.get_transition?.('opacity') ?? null);
+        for (const fade of fades) {
+            if (fade && !this._hurried?.includes(fade))
+                fade.set_duration(Math.max(1, Math.round(fade.get_duration() / 2)));
+        }
+        this._hurried = fades;
+    }
+
+    /**
+     * Back from the prompt GNOME swaps it for its list in one step. The list comes in once its
+     * card has made room for it instead (of an only user, whose picture stands where it stood,
+     * just "Not listed?" does), and the prompt goes softly meanwhile (_letPromptGo). Clutter
+     * runs these fades to their end by itself, and _takeDown ends them at once.
+     */
+    _bringList() {
+        const d = this._dialog, box = d._userSelectionBox;
+        const shown = Boolean(box.visible);
+        if (shown)
+            this._markPicked(null);
+        const back = shown && this._listShown === false && this._pictureReady;
+        this._listShown = shown;
+        const part = this._only ? d._notListedButton : box;
+        if (!back || !this._card || !(part instanceof Clutter.Actor))
+            return;
+        this._letPromptGo();
+        this._coming = part;
+        part.opacity = 0;
+        part.ease({opacity: 255, delay: LIST_WAIT_MS, duration: LIST_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    /**
+     * GNOME has hidden its prompt by now, and emptied it. What stood there goes softly: the
+     * picture and the name (several people; an only user's stay), and in shapes of our own the
+     * field with its hint, the eye and the arrow, and the Back button. What was typed is gone at
+     * once: a password is never read or drawn here.
+     */
+    _letPromptGo() {
+        const {opacity, portrait, field, fieldOpacity, rowOpacity, hint, icons} = this._promptWas ?? {};
+        // Never more of it than was seen: GNOME comes back to its list with all of its dialog faded out too.
+        const seen = this._dialogOpacity() / 255;
+        const away = {opacity: 0, duration: PROMPT_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD};
+        if (!this._only && this._stand) {
+            if (portrait) {
+                this._drawn.on(this._stand, 'notify::opacity', () => this._placeShade());
+                this._stand.opacity = Math.round(opacity * seen);
+                this._stand.ease({...away, onComplete: () => this._dropStandIn()});
+            } else {
+                this._dropStandIn();
+            }
+        }
+        const [ok, x, y] = field ? this._layer.transform_stage_point(field[0], field[1]) : [false];
+        if (!ok)
+            return;
+        const box = new St.Widget({name: 'fedora-glass-login-field', style_class: 'login-dialog fedora-glass-stand-in',
+            reactive: false, x, y, opacity: Math.round(opacity * seen * rowOpacity / 255)});
+        const entry = new St.Widget({style_class: 'login-dialog-prompt-entry', pseudo_class: 'focus',
+            width: field[2], height: field[3], opacity: fieldOpacity});
+        box.add_child(entry);
+        const put = (parent, at, a) => {
+            a.set({x: at[0] - field[0], y: at[1] - field[1], width: at[2], height: at[3], reactive: false});
+            a.remove_style_pseudo_class('insensitive');     // St's word for what takes no input
+            parent.add_child(a);
+        };
+        if (hint.at && hint.text)
+            put(entry, hint.at, new St.Label({style_class: 'hint-text', text: hint.text}));
+        const [back, next, eye] = icons;
+        if (eye.at && eye.name)
+            put(entry, eye.at, new St.Icon({style_class: 'peek-password', icon_name: eye.name}));
+        // Beside the field, not in it, as GNOME has it: what is in its field gets room at the end.
+        if (next.at && next.name) {
+            put(box, next.at, new St.Button({style_class: 'login-dialog-button next-button', icon_name: next.name,
+                opacity: fieldOpacity}));
+        }
+        if (back.at && back.name)
+            put(box, back.at, new St.Button({style_class: 'login-dialog-button cancel-button', icon_name: back.name}));
+        this._layer.add_child(box);
+        box.ease({...away, onComplete: () => box.destroy()});
+    }
+
+    _endBringList() {
+        const part = this._coming;
+        this._coming = null;
+        this._listShown = undefined;
+        if (!part || this._gone.has(part))
+            return;
+        part.remove_transition('opacity');
+        part.opacity = 255;
     }
 
     // The stylesheet again, with the places as they are now.
     _restyle() {
+        this._again = true;
         this._css = stylesheet(this.look, {margin: this._place.margin, list: this._listMargin});
         this._unloadStyle();
         this._writeStyle();
@@ -914,8 +1319,8 @@ export class LoginGlass {
         const prompt = this._dialog._authPrompt;
         // Only where GNOME has laid it out: until then it says how tall it would like to
         // be, the room above it included, and this is decided once.
-        const f = prompt.has_allocation() ? LoginGlass.frame(prompt) : null;
-        if (!m || !f || this._shownBottom(prompt, f) <= m.y + m.height - PROMPT_SPARE)
+        const f = prompt.has_allocation() ? frameOf(prompt) : null;
+        if (!m || !f || this._shownBottom(prompt, f) + this._lift <= m.y + m.height - PROMPT_SPARE)
             return;
         const margin = this._place.margin;
         this._place = this._promptPlace(true);
@@ -936,8 +1341,31 @@ export class LoginGlass {
     _shownBottom(prompt, f) {
         if (!this._boxHeight)
             return f[1] + f[3];
-        const ends = prompt.get_children().map(a => LoginGlass.frame(a)).filter(b => b).map(b => b[1] + b[3]);
+        const ends = prompt.get_children().map(a => frameOf(a)).filter(b => b).map(b => b[1] + b[3]);
         return ends.length ? Math.max(...ends) : f[1] + f[3];
+    }
+
+    /**
+     * GNOME's on-screen keyboard takes the lowest third of the screen, and GNOME leaves its prompt
+     * where it is. Where ours would be behind it, it goes up with the keyboard, as far as the field
+     * and the lines under it need (never under the panel), and down again.
+     */
+    _liftPrompt() {
+        const keys = this._dialog._authPrompt.visible ? keyboardTop() : null;
+        const {content, foot} = promptSize(this._textScale);
+        const need = keys === null ? 0 : this._place.top + (content + foot) * this._scale() - keys;
+        const most = Math.max(0, this._place.top - this._topLeast());
+        const lift = Math.max(0, Math.min(Math.ceil(need / 4) * 4, most));     // whole pixels at 125 % too
+        this._lifted = lift !== this._lift;
+        if (!this._lifted)
+            return;
+        this._lift = lift;
+        this._shiftPrompt();
+    }
+
+    // Moved, not laid out anew: GNOME does not use this on its prompt.
+    _shiftPrompt() {
+        this._dialog._authPrompt.translation_y = this._nudge - this._lift;
     }
 
     /**
@@ -959,21 +1387,18 @@ export class LoginGlass {
         if (!m || !prompt.has_allocation() || !(Math.abs(prompt.margin_top - this._place.margin * scale) < 1))
             return;
         // A user's prompt, with the avatar and the field: what promptPlace means, and what
-        // the card goes around (contentRect). Not GNOME's own boxes: on GNOME 51 the field's
-        // row is taller than the field (4em, the field in its middle), and a card set by
-        // the row stood a few px too high. And only once the field is there: GNOME shows
-        // its prompt first and the field when GDM asks its question; until then the row
-        // holds the back button alone, which is shorter than the field.
-        const box = LoginGlass.frame(prompt);
-        const user = LoginGlass.contentRect(prompt, [prompt._userWell]);
-        const field = LoginGlass.frame(prompt._entry);
+        // the card goes around (promptContent), not GNOME's own boxes. And only once the
+        // field is there: GNOME shows its prompt first and the field when GDM asks its question.
+        const box = frameOf(prompt);
+        const user = promptContent(prompt, [prompt._userWell])?.rect;
+        const field = frameOf(prompt._entry);
         if (!box || !user || !field)
             return;
         // The field counts while GNOME still fades it in; whatever else shows in its row too.
-        const row = LoginGlass.contentRect(prompt, [prompt._mainBox]);
+        const row = promptContent(prompt, [prompt._mainBox])?.rect;
         const begin = Math.min(user[1], field[1]);
         const end = Math.max(user[3], field[1] + field[3], row ? row[3] : begin);
-        const top = Math.round(begin - m.y);
+        const top = Math.round(begin - m.y) + this._lift;
         const want = this._promptPlace(false, (end - begin) / scale);
         const off = top - want.top;
         const tall = Math.round((end - begin) / scale);
@@ -983,8 +1408,11 @@ export class LoginGlass {
             this._placeBest = {margin: this._place.margin, top, off, tall};
         if (Math.abs(off) < PLACE_SLACK) {
             this._placeChecked = true;
-            if (this._placeTries)
-                this._place = {...this._place, top};
+            // The last px (its texts are a little taller here than we count): an only user's picture
+            // must not move as the prompt takes over from the list.
+            this._nudge = -off;
+            this._shiftPrompt();
+            this._place = {...this._place, top: want.top};
             this._notePlace(top, want.top, tall, true);
             return;
         }
@@ -992,7 +1420,7 @@ export class LoginGlass {
         // height GNOME cut to the screen's) or by half (centred).
         const cut = this._boxHeight && box[3] < this._boxHeight * scale - 1;
         const gain = this._fixedTop || this._aligned || cut ? scale : scale / 2;
-        const margin = Math.round(Math.max(0, Math.min(600, this._place.margin - off / gain)));
+        const margin = Math.round(Math.max(0, Math.min(MARGIN_MAX, this._place.margin - off / gain)));
         if (this._placeTries >= PLACE_TRIES || margin === this._place.margin) {
             // It does not follow: the closest place seen, and no more tries.
             const best = this._placeBest;
@@ -1033,8 +1461,8 @@ export class LoginGlass {
      * screen, so one taller than the prompt reached higher than the prompt's card, and
      * the clock had to make room for as long as it showed. A margin above the list (a
      * style again: nothing is moved by hand) lowers it until its card begins where the
-     * prompt's card begins, as far as it then still ends on the screen and above GNOME's
-     * logo. A short list stays in the middle, and so does a list beside a banner, which
+     * prompt begins, as far as it then still ends on the screen and above GNOME's
+     * logo. The only user's picture goes to exactly where the prompt shows it. A short list stays in the middle, and so does a list beside a banner, which
      * GNOME lays out together with it.
      */
     _giveListPlace() {
@@ -1063,7 +1491,7 @@ export class LoginGlass {
     /** The margin the user list should have now (listMargin in style.js), or null while that cannot be said. */
     _listMarginWanted(box) {
         const d = this._dialog, m = Main.layoutManager.primaryMonitor;
-        const frame = m && d.has_allocation() ? LoginGlass.frame(d) : null;
+        const frame = m && d.has_allocation() ? frameOf(d) : null;
         if (!frame)
             return null;
         if (d._bannerView?.visible)
@@ -1074,16 +1502,17 @@ export class LoginGlass {
         const bottom = frame[1] + frame[3] - edge(dn, St.Side.BOTTOM);
         // How tall the rows and "Not listed?" are: what the box asks for, without the room
         // around them (our margin is part of what an actor asks for).
-        const around = edge(bn, St.Side.TOP) + edge(bn, St.Side.BOTTOM) + box.margin_top + box.margin_bottom;
+        const around = edge(bn, St.Side.TOP) + edge(bn, St.Side.BOTTOM) + box.margin_top + box.margin_bottom +
+            d._userList.margin_top;
         const height = box.get_preferred_height(-1)[1] - around;
-        const pad = this._card ? CARD_PAD : 0;
+        const pad = this._card && !this._only ? CARD_PAD : 0;
         let end = bottom - edge(bn, St.Side.BOTTOM);
-        const logo = LoginGlass.box(d._logoBin);
+        const logo = boxOf(d._logoBin);
         if (logo)
             end = Math.min(end, logo[1] - pad - LIST_GAP);
         return listMargin({
             scale: this._context.scale_factor, middle: (top + bottom) / 2, height,
-            top: m.y + this._place.top - (this._card ? PROMPT_PAD : 0) + pad, bottom: end,
+            top: m.y + this._place.top + pad, bottom: end,
         });
     }
 
@@ -1101,19 +1530,21 @@ export class LoginGlass {
         const clockH = height(this._clockBox);
         const extras = [this._batteryRow, this._message].filter(a => a);
         const extrasH = extras.reduce((h, a) => h + (this._wantShown(a) ? height(a) : 0), 0);
-        // It stands in the middle of the room above the card. That room ends where the
-        // prompt's card begins, also while the (shorter) user list shows, so the clock
-        // stays where it is when one gives way to the other; a long user list ends it sooner.
+        // It stands in the middle of the room above the picture. That room ends where the
+        // prompt begins, also while the user list shows, so the clock stays where it is when
+        // one gives way to the other. Only a list that comes too close to it ends it sooner.
         const d = this._dialog;
-        const rest = m.y + this._place.top - (this._card ? PROMPT_PAD : 0);
+        const rest = this._place.top - this._lift;
         const content = this._contentTop();
-        const pad = !this._card ? 0 : d._userSelectionBox?.visible ? CARD_PAD : PROMPT_PAD;
-        const limit = Math.min(rest, content === null ? Infinity : content - pad);
-        const least = m.y + this._topLeast();
+        const pad = this._card && d._userSelectionBox?.visible && !this._only ? CARD_PAD : 0;
+        const limit = Math.min(rest, content === null ? Infinity : content - pad - m.y);
+        const least = this._topLeast();
         // Where a block h px tall goes, or null when there is no room for it.
         const fit = h => {
-            const y = Math.max(least, Math.round(m.y + (limit - m.y - h) / 2));
-            return y + h + TOP_GAP <= limit ? y : null;
+            let y = clockTop({limit: rest, h, least});
+            if (y !== null && y + h + CLOCK_GAP > limit)
+                y = clockTop({limit, h, least});
+            return y === null ? null : m.y + y;
         };
         // On a smaller screen, or over a long user list, the message and the battery give
         // way first, and then the clock (the panel's small clock shows again), never the
@@ -1132,7 +1563,7 @@ export class LoginGlass {
             this._clockBox.visible = showClock;
         this._syncSmallClock();
         const [, natW] = top.get_preferred_width(-1);     // of what shows now
-        this._moveTop(Math.round(m.x + (m.width - natW) / 2), all ?? clockOnly ?? least);
+        this._moveTop(m.x + Math.floor((m.width - natW) / 2), all ?? clockOnly ?? m.y + least);
     }
 
     // To its place at once while nothing of it is seen yet, softly once it is.
@@ -1154,88 +1585,80 @@ export class LoginGlass {
     }
 
     /**
-     * The stage rectangle of what the prompt shows ([x0, y0, x1, y1]): the avatar, the
-     * name, the entry and its buttons, a message only while it has text, and whatever
-     * else is visible in it. GNOME keeps room under the entry for messages that may
-     * come; the card does not cover that room while it is empty. parts: the boxes of the
-     * prompt to look into (all of them, unless given: the avatar's well, or the field's row).
+     * Where the card belongs now: {rect: [x, y, w, h] on the stage, list: around the user
+     * list}. The list is the rows that show with "Not listed?" under them, a prompt is what
+     * it shows (cardAround). Null while neither is there.
      */
-    static contentRect(prompt, parts = prompt.get_children()) {
-        let r = null;
-        const add = b => {
-            if (!b)
-                return;
-            const [x, y, w, h] = b;
-            r = r ? [Math.min(r[0], x), Math.min(r[1], y), Math.max(r[2], x + w), Math.max(r[3], y + h)]
-                : [x, y, x + w, y + h];
-        };
-        const paints = a => {
-            try {
-                const n = a.get_theme_node();
-                return n.get_background_color().alpha > 0 || Boolean(n.get_background_image());
-            } catch {
-                return false;
-            }
-        };
-        const walk = a => {
-            if (!a.visible || a.opacity === 0)
-                return;
-            if (a instanceof St.Label) {
-                if (a.text)
-                    add(LoginGlass.box(a));
-                return;
-            }
-            // A whole control counts as one, with its own frame.
-            if (a instanceof St.Entry || a instanceof St.Button || a instanceof St.Icon) {
-                add(LoginGlass.box(a));
-                return;
-            }
-            const kids = a.get_children();
-            if (kids.length) {
-                kids.forEach(walk);
-                if (a instanceof St.Widget && paints(a))
-                    add(LoginGlass.box(a));
-            } else if (a instanceof St.Widget && paints(a)) {
-                add(LoginGlass.box(a));   // a picture drawn as a background (a user's avatar)
-            }
-        };
-        parts.filter(a => a).forEach(walk);
-        return r;
-    }
-
-    /**
-     * What the card goes around now: {rect: [x0, y0, x1, y1] on the stage, mid: its
-     * middle sideways, list: it is the user list}. The user list is the rows that show
-     * with "Not listed?" under them; the prompt is what it shows (contentRect). Null
-     * while neither is there.
-     */
-    _cardContent() {
-        const d = this._dialog, prompt = d._authPrompt;
+    _cardPlace() {
+        const d = this._dialog, prompt = d._authPrompt, scale = this._scale();
         if (d._userSelectionBox?.visible) {
-            const list = LoginGlass.box(d._userList);
+            const list = boxOf(d._userList);
             if (!list)
                 return null;
-            const rect = [list[0], list[1], list[0] + list[2], list[1] + list[3]];
-            const link = LoginGlass.box(d._notListedButton);
-            if (link) {
-                rect[0] = Math.min(rect[0], link[0]);
-                rect[2] = Math.max(rect[2], link[0] + link[2]);
-                rect[3] = Math.max(rect[3], link[1] + link[3]);
-            }
-            return {rect, mid: list[0] + list[2] / 2, list: true};
+            const link = frameOf(d._notListedButton);     // also while it fades in (_bringList)
+            const portrait = this._only ? boxOf(this._only.w._avatar) : null;
+            const bottom = Math.max(list[1] + list[3], link ? link[1] + link[3] : 0);
+            const top = portrait ? portrait[1] + portrait[3] / 2 : list[1] - CARD_PAD * scale;
+            // The only user stands on the prompt's own card, less the field.
+            const foot = !portrait ? CARD_PAD : link ? CARD_FOOT_TEXT - 6 : CARD_FOOT_TEXT;
+            return {rect: [list[0], top, list[2], bottom + foot * scale - top], list: true};
         }
         // Only a prompt that is seen: one GNOME keeps at no opacity has no card (it waits
         // where it is for a moment, then goes: _placeCard).
-        const box = LoginGlass.box(prompt);
-        const rect = box ? LoginGlass.contentRect(prompt) : null;
-        return rect ? {rect, mid: box[0] + box[2] / 2, list: false} : null;
+        const box = boxOf(prompt);
+        const content = box ? promptContent(prompt) : null;
+        if (!content)
+            return null;
+        return {rect: cardAround({content, portrait: portraitOf(prompt), across: [box[0], box[2]], scale,
+            usual: this._place.content}), list: false};
+    }
+
+    _scale() {
+        return Math.min(4, Math.max(1, this._context.scale_factor || 1));
+    }
+
+    /**
+     * A user was picked in the list. GNOME shows its prompt only once GDM's password check
+     * has started and asked its question, and the field a moment after that. The card does not
+     * wait for either: it goes to where the prompt will stand (promptPlace), so the key press
+     * is answered in the next frame. Should no prompt come, it goes (_placeCard).
+     */
+    _expectPrompt() {
+        const from = this._cardMove?.rect;
+        if (!from || !this._card.visible || !this._pictureReady || this._place.margin === null)
+            return;
+        this._stopCardExpect();
+        const half = PORTRAIT / 2;
+        const y = Main.layoutManager.primaryMonitor.y + this._place.top + half * this._scale();
+        this._cardExpect = [from[0], y, from[2], (this._place.content - half + CARD_FOOT) * this._scale()];
+        this._cardExpectId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CARD_EXPECT_MS, () => {
+            this._cardExpectId = 0;
+            this._cardExpect = null;
+            this._cardHeld = true;      // it has waited long enough: gone, unless there is a prompt by now
+            this._safe(() => this._queue());
+            return GLib.SOURCE_REMOVE;
+        });
+        this._queue();
+    }
+
+    _stopCardExpect() {
+        if (this._cardExpectId)
+            GLib.source_remove(this._cardExpectId);
+        this._cardExpectId = 0;
+        this._cardExpect = null;
     }
 
     _placeCard() {
-        const card = this._card;
+        const card = this._card, move = this._cardMove;
         if (!card)
             return;
-        const now = this._pictureReady ? this._cardContent() : null;
+        const now = this._pictureReady ? this._cardPlace() : null;
+        // Picked, and the list is gone: on its way to where the prompt will be.
+        if (!now && this._cardExpect && card.visible && this._pictureReady) {
+            this._cardList = false;
+            move.go(this._cardExpect, true);
+            return;
+        }
         if (!now) {
             // Between the user list and the prompt GNOME shows neither for a moment (it
             // asks GDM first): the card stays where it is meanwhile, and goes when
@@ -1250,87 +1673,39 @@ export class LoginGlass {
                 return;
             }
             this._stopCardHold();
-            this._stopCardEase();
-            this._cardRect = null;
+            this._stopCardExpect();
+            move.forget();
             this._cardSolid = false;
             card.hide();
             return;
         }
         this._stopCardHold();
-        // CARD_PAD around the rows, as the lock screen's card around its prompt; a little
-        // more above the avatar and under the field, which stand alone in the card's
-        // width. Sideways it stays centred (on the rows; on the avatar and the name), as
-        // wide as the farther side needs: the back button sits on the left of the entry only.
-        const {rect: c, mid} = now;
-        const half = Math.max(mid - c[0], c[2] - mid) + CARD_PAD;
-        const pad = now.list ? CARD_PAD : PROMPT_PAD;
-        const target = [mid - half, c[1] - pad, 2 * half, c[3] - c[1] + 2 * pad];
+        this._stopCardExpect();
+        const target = now.rect;
+        const prompt = this._dialog._authPrompt;
+        if (!now.list)
+            placeBack(prompt, target, this._scale());
         // With the user list it is simply there. Around a prompt it comes up as GNOME
         // fades the prompt in, unless it stood already: then it only changes its shape.
-        const prompt = this._dialog._authPrompt;
         if (now.list || prompt.opacity === 255)
             this._cardSolid = true;
         card.opacity = this._cardOpacity();
-        const from = this._cardRect;
         const moved = this._cardList !== undefined && now.list !== this._cardList;
         this._cardList = now.list;
-        if (!from || !card.visible) {
-            this._stopCardEase();
-            this._setCard(target);
-            card.show();
-            return;
-        }
-        if (target.every((v, i) => Math.abs(v - (this._cardTo ?? from)[i]) < 0.5))
-            return;
         // The user list was just given its place (_giveListPlace): GNOME puts it there in
         // one step, and so does its card.
-        if (now.list && GLib.get_monotonic_time() < this._cardJumpUntil) {
-            this._stopCardEase();
-            this._setCard(target);
+        const jump = now.list && GLib.get_monotonic_time() < this._cardJumpUntil;
+        // The prompt goes up with GNOME's keyboard, and its card with it.
+        const along = this._lifted && !move.moving;
+        if (!card.visible || jump || along) {
+            move.stop();
+            move.set(target);
+            card.show();
             return;
         }
         // From the user list to the prompt and back, a message appearing or going: to
         // its new shape, not in one jump.
-        const long = moved || this._cardMoving;
-        this._stopCardEase();
-        // As GNOME's own animations: in one step where they are off, slower where they are slowed.
-        if (this._settings.enable_animations === false) {
-            this._setCard(target);
-            return;
-        }
-        const ms = (long ? CARD_MOVE_MS : CARD_EASE_MS) * (this._settings.slow_down_factor || 1);
-        this._cardMoving = long;
-        this._cardTo = target;
-        const start = GLib.get_monotonic_time();
-        const step = () => {
-            const t = Math.min(1, (GLib.get_monotonic_time() - start) / (ms * 1000));
-            const k = 1 - (1 - t) ** 3;
-            this._setCard(from.map((v, i) => v + (target[i] - v) * k));
-            if (t < 1)
-                return GLib.SOURCE_CONTINUE;
-            this._cardEase = 0;
-            this._cardTo = null;
-            this._cardMoving = false;
-            return GLib.SOURCE_REMOVE;
-        };
-        this._cardEase = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => this._safe(step) ?? GLib.SOURCE_REMOVE);
-    }
-
-    _setCard([x, y, w, h]) {
-        const [ok, lx, ly] = this._layer.transform_stage_point(x, y);
-        if (!ok)
-            return;
-        this._cardRect = [x, y, w, h];
-        const r = Math.min(32, h / 2);
-        this._card.place(lx, ly, w, h, [r, r, r, r], x, y);
-    }
-
-    _stopCardEase() {
-        if (this._cardEase)
-            GLib.source_remove(this._cardEase);
-        this._cardEase = 0;
-        this._cardTo = null;
-        this._cardMoving = false;
+        move.go(target, moved);
     }
 
     _stopCardHold() {
@@ -1382,9 +1757,18 @@ export class LoginGlass {
     }
 
     // ---- taking it all away ----
+    /** Everything of ours goes and GNOME's login dialog is as GNOME made it, whatever fails on the way. */
     _takeDown() {
+        const step = fn => {
+            try {
+                fn();
+            } catch (e) {
+                console.warn(`Fedora Glass login: while taking the glass away: ${e}`);
+            }
+        };
+        const laters = global.compositor.get_laters();
         if (this._later)
-            global.compositor.get_laters().remove(this._later);
+            laters.remove(this._later);
         this._later = 0;
         if (this._tickId)
             GLib.source_remove(this._tickId);
@@ -1393,32 +1777,45 @@ export class LoginGlass {
         this._cancel = null;
         this._stopPictureWait();
         this._pictureReady = false;
-        this._stopCardEase();
         this._stopCardHold();
-        this._cardRect = null;
+        this._stopCardExpect();
+        step(() => this._cardMove?.forget());
+        this._cardMove = null;
+        this._hurried = this._promptWas = null;
+        step(() => this._markPicked(null));
+        step(() => this._aside?.end(this._gone.has(this._dialog)));
+        this._aside = null;
+        step(() => this._clearMenus?.());
+        this._clearMenus = null;
+        step(() => this._endBringList());
+        step(() => this._undressOnlyUser());
+        const prompt = this._dialog?._authPrompt;
+        if (prompt && !this._gone.has(prompt)) {
+            step(() => {
+                freeBack(prompt);
+                prompt.translation_y = 0;
+                lightEye(prompt, false);
+            });
+        }
+        this._nudge = this._lift = 0;
         this._cardSolid = false;
         this._cardList = undefined;
         this._batterySignals?.clear();
         this._batterySignals = null;
         this._battery = null;
         this._drawn.clear();
-        try {
-            this._wallClock?.run_dispose();
-        } catch {}
+        step(() => this._wallClock?.run_dispose());
         this._wallClock = null;
         this._smallClockWatched = false;
-        this._showSmallClock();
-        this._unloadStyle();
-        for (const m of this._managers ?? []) {
-            try {
-                m.destroy();
-            } catch {}
-        }
+        step(() => this._showSmallClock());
+        step(() => this._unloadStyle());
+        for (const m of this._managers ?? [])
+            step(() => m.destroy());
         this._managers = [];
         const layer = this._layer;
         this._layer = null;
-        layer?.destroy();
-        this._layer = this._picture = this._card = this._top = null;
+        step(() => layer?.destroy());
+        this._layer = this._picture = this._card = this._shade = this._glow = this._leaving = this._top = null;
         this._time = this._date = this._message = this._batteryChip = this._batteryRow = this._clockBox = null;
         this._sheets = [];
     }

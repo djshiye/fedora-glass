@@ -41,7 +41,13 @@ CAPSULES = {
     "shell": {
         ".quick-slider .slider-bin",                     # quick settings volume/brightness
         ".icon-button, .quick-toggle, .quick-toggle-has-menu",   # GNOME's round icon buttons, pill toggles
+        # A toggle with a menu is one pill cut in two; without its arrow it is a whole one.
+        ".quick-toggle-has-menu .quick-toggle:ltr, .quick-toggle-has-menu .quick-toggle-menu-button:rtl",
+        ".quick-toggle-has-menu .quick-toggle:rtl, .quick-toggle-has-menu .quick-toggle-menu-button:ltr",
+        ".quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child",
         ".search-entry",                                 # overview search
+        ".screenshot-ui-show-pointer-button",            # screenshot panel: a round icon button
+        ".candidate-page-button-previous", ".candidate-page-button-next",   # typing list: two halves of one pill
         ".wg-chip", ".wg-pill",                          # Wheelguard chips and pills (labels)
     },
 }
@@ -138,7 +144,9 @@ def test_window_radius_is_one_value_everywhere():
         t = _toks(True, radius=base)
         large = radius.scale(base)["l"]
         assert f"--window-radius: {large}px" in gtk4.render(t, _toks(False, radius=base))
-        assert f"border-top-left-radius: {large}px" in gtk3.render(t)
+        css = gtk3.render(t)
+        assert f".background.csd {{ border-radius: {large}px; }}" in css
+        assert f".background.csd > .titlebar {{ border-radius: {large}px {large}px 0 0;" in css
         assert glass.config(Settings(radius=base), t)["windows"]["radius"] == large
 
 

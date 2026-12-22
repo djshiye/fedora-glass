@@ -11,7 +11,7 @@ headerbar, .titlebar { color: var(--headerbar-fg-color); }
 popover > contents { color: var(--popover-fg-color); }
 tooltip.background { background-color: var(--lg-tooltip); }
 entry, spinbutton, searchentry { color: var(--window-fg-color); }
-label.dim-label, .dim-label { opacity: 0.55; }
+label.dim-label, .dim-label { opacity: var(--dim-opacity); }
 treeview.view { background-color: var(--view-bg-color); }
 treeview.view header button { background-color: transparent; border-radius: 0; box-shadow: none; background-image: none; }
 
@@ -79,7 +79,7 @@ searchbar > revealer > box { box-shadow: inset 0 -1px 0 var(--lg-divider); }
 .navigation-sidebar > row:hover { background-color: var(--lg-hover); }
 .navigation-sidebar > row:selected, .navigation-sidebar > row:selected:hover {
   background-color: var(--lg-glass-hi);
-  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge);
+  box-shadow: var(--lg-tile-shadow);
 }
 placessidebar .navigation-sidebar > row { margin: 1px 6px; }
 placessidebar list { background: transparent; }
@@ -112,10 +112,7 @@ separator { background-color: var(--lg-divider); }
 .card, list.boxed-list, list.content, .boxed-list-separate > row, list.boxed-list-separate > row {
   border-radius: $r_m;
   background-color: var(--card-bg-color);
-  box-shadow:
-    inset 0 1px 0 var(--lg-rim),
-    inset 0 0 0 1px var(--lg-edge),
-    0 2px 10px 0 var(--lg-shadow);
+  box-shadow: var(--lg-card-shadow);
 }
 list.boxed-list > row, list.content > row { box-shadow: none; background-color: transparent; border-bottom-color: var(--lg-divider); }
 list.boxed-list > row:hover, list.content > row:hover { background-color: var(--lg-hover); }
@@ -126,6 +123,9 @@ row.expander row.header:hover { background-color: var(--lg-hover); }
 preferencespage > scrolledwindow > viewport > clamp > box > preferencesgroup > box > box > list.boxed-list { background: var(--card-bg-color); }
 
 /* ---- buttons: glass pills ---------------------------------------------- */
+/* Their fills (--lg-btn...), and those of buttons with a colour of their own (--lg-on...), come
+   from the table that GNOME's menus and the other toolkits use too (render/buttons.py), in the
+   button style picked in the app. */
 button { border-radius: $r_s; }
 button.flat, button.image-button.flat, headerbar button.flat, .toolbar button.flat {
   background-color: transparent;
@@ -135,23 +135,27 @@ button.flat, button.image-button.flat, headerbar button.flat, .toolbar button.fl
 button.flat:hover, button.flat:checked { background-color: var(--lg-hover); }
 button.flat:active { background-color: var(--lg-active); }
 $glass_btn {
-  background-color: var(--lg-glass);
-  background-image: linear-gradient(to bottom, var(--lg-sheen-top), var(--lg-sheen-bottom) 70%);
-  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge), 0 1px 3px 0 var(--lg-shadow);
+  background-color: transparent;
+  background-image: var(--lg-btn);
+  box-shadow: var(--lg-btn-shadow);
 }
-$glass_btn:hover { background-color: var(--lg-glass-hi); }
-$glass_btn:active, $glass_btn:checked {
-  background-color: var(--lg-glass-hi);
-  background-image: none;
-  box-shadow: inset 0 1px 3px 0 var(--lg-shadow), inset 0 0 0 1px var(--lg-edge);
-}
+$glass_btn:hover { background-image: var(--lg-btn-hover); box-shadow: var(--lg-btn-hover-shadow); }
+$glass_btn:active, $glass_btn:checked { background-image: var(--lg-btn-press); box-shadow: var(--lg-btn-press-shadow); }
+$glass_btn:disabled { background-image: var(--lg-btn-off); box-shadow: var(--lg-btn-off-shadow); }
 button.suggested-action, button.destructive-action, button.opaque {
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 8px 0 var(--lg-shadow);
+  background-image: var(--lg-on);
+  box-shadow: var(--lg-on-shadow);
 }
 button.suggested-action:hover, button.destructive-action:hover, button.opaque:hover {
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.04) 60%);
+  background-image: var(--lg-on-hover);
+  box-shadow: var(--lg-on-hover-shadow);
 }
+button.suggested-action:active, button.destructive-action:active, button.opaque:active {
+  background-image: var(--lg-on-press);
+  box-shadow: var(--lg-on-press-shadow);
+}
+*:focus:focus-visible { outline-color: var(--lg-ring); }
+button.destructive-action:not(.flat):focus:focus-visible { outline-color: rgba(255, 255, 255, 0.92); }
 button.pill { border-radius: $r_s; }
 button.card { border-radius: $r_m; }
 .linked > button:not(:first-child):not(:last-child) { border-radius: 0; }
@@ -175,9 +179,6 @@ button.destructive-action:not(.flat):active, button.destructive-action:not(.flat
   background-color: var(--destructive-bg-color);
   color: var(--destructive-fg-color);
 }
-button.destructive-action:not(.flat):active, button.destructive-action:not(.flat):checked {
-  background-image: linear-gradient(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.14));
-}
 button.destructive-action.flat { color: var(--destructive-color); }
 
 /* ---- header bar buttons: flat icons on one glass bar -------------------------
@@ -195,7 +196,7 @@ $hdr_btn {
 $hdr_btn_hover, $hdr_btn_checked {
   background-color: var(--lg-tile);
   background-image: none;
-  box-shadow: inset 0 1px 0 var(--lg-rim);
+  box-shadow: var(--lg-tile-shadow);
   color: var(--headerbar-fg-color);
   transition-duration: 120ms;
 }
@@ -224,7 +225,7 @@ windowcontrols > button > image, windowcontrols > button:hover > image, windowco
 }
 windowcontrols > button:hover {
   background-color: var(--lg-tile);
-  box-shadow: inset 0 1px 0 var(--lg-rim);
+  box-shadow: var(--lg-tile-shadow);
   color: var(--headerbar-fg-color);
   transition-duration: 120ms;
 }
@@ -256,10 +257,17 @@ entry, spinbutton, searchentry, row.entry, row.spin {
   background-color: var(--lg-glass);
   box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px var(--lg-edge), 0 1px 0 0 var(--lg-rim);
 }
+/* The field you type in has a ring inside its edge, like the ones in GNOME's menus and in the app. A light
+   around it was cut off wherever the box that holds the field clips: Files' search showed it only below. */
 entry:focus-within, spinbutton:focus-within {
   background-color: var(--lg-glass-hi);
-  box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px var(--lg-accent-text), 0 0 0 3px color-mix(in srgb, var(--lg-accent) 35%, transparent);
+  box-shadow: inset 0 0 0 2px var(--lg-ring);
   outline: none;
+}
+/* A header bar is the clearest glass of a window. A field on it is filled like Files' path bar, which it
+   takes the place of: over a bright green terminal the hint in Files' search had 2.3:1, now 4.5 and up. */
+headerbar entry, headerbar searchentry, headerbar entry:focus-within, headerbar searchentry:focus-within {
+  background-color: var(--window-bg-color);
 }
 row.entry, row.spin, row.entry:focus-within { border-radius: $r_s; box-shadow: none; background-color: transparent; }
 /* A spin row's number field is part of the row, not a field of its own: without this it
@@ -272,7 +280,7 @@ spinbutton > button { border-radius: $r_s; }
 treeview entry, treeview entry.flat { border-radius: 0; box-shadow: none; }
 searchentry { padding-left: 8px; }
 entry > text > selection, textview > text > selection, label > selection { background-color: var(--lg-selection); }
-entry.error, spinbutton.error { box-shadow: inset 0 0 0 1px var(--destructive-color), 0 0 0 3px color-mix(in srgb, var(--destructive-color) 30%, transparent); }
+entry.error, spinbutton.error { box-shadow: inset 0 0 0 2px var(--destructive-color); }
 
 /* ---- switches, check/radio, scale, progress -------------------------------- */
 switch {
@@ -282,8 +290,7 @@ switch {
 }
 switch:checked {
   background-color: var(--accent-bg-color);
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0) 70%);
-  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px var(--lg-on-edge);
 }
 switch > slider {
   border-radius: 999px;
@@ -295,12 +302,12 @@ switch > slider {
 check, radio {
   background-color: var(--lg-glass-hi);
   /* A clear 1 px ring, so an empty box reads on any backdrop. */
-  box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px alpha(currentColor, 0.34);
+  box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px alpha(currentColor, $check_line);
 }
 check:checked, radio:checked, check:indeterminate, radio:indeterminate {
   background-color: var(--accent-bg-color);
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px 0 var(--lg-shadow);
+  background-image: var(--lg-on);
+  box-shadow: var(--lg-on-shadow);
 }
 scale > trough, progressbar > trough {
   background-color: var(--lg-glass-hi);
@@ -308,8 +315,7 @@ scale > trough, progressbar > trough {
 }
 scale > trough > highlight, progressbar > trough > progress {
   background-color: var(--accent-bg-color);
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 80%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background-image: none;
 }
 scale > trough > slider {
   background-color: #ffffff;
@@ -364,7 +370,12 @@ dialog-host > dialog.alert sheet { border-radius: $r_l; }
 dialog-host > dialog.alert sheet button { min-height: 38px; }
 dialog-host > dialog sheet headerbar { background: transparent; }
 window.dialog-window headerbar, window.messagedialog headerbar { box-shadow: none; }
-bottom-sheet > dimming, dialog-host > dialog > dimming, dialog-host > dialog.floating > dimming { background-color: rgba(0, 0, 0, 0.28); }
+/* libadwaita 1.10 puts the dimming under the sheet itself (floating-sheet, bottom-sheet). Left to it, it
+   paints --shade-color there, which is light in dark glass, and the window behind turned milky. */
+floating-sheet > dimming, bottom-sheet > dimming, dialog-host > dialog > dimming,
+dialog-host > dialog.floating > dimming { background-color: rgba(0, 0, 0, 0.34); }
+/* The same colour lay over a page while the next one slides in, and beside a side bar that is pulled out. */
+overlay-split-view > dimming, navigation-view > dimming { background-color: rgba(0, 0, 0, 0.25); }
 
 /* ---- tooltips, toasts, banners, OSD ---------------------------------------- */
 tooltip.background {
@@ -396,7 +407,7 @@ progressbar.osd { background: transparent; box-shadow: none; }
 tabbar tabbox > tab, tabbar tabbox > tabboxchild { border-radius: $r_s; }
 tabbar tabbox > tabboxchild:selected, tabbar tabbox > tab:selected {
   background-color: var(--lg-glass-hi);
-  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge);
+  box-shadow: var(--lg-tile-shadow);
 }
 tabbar tabbox > tabboxchild:hover:not(:selected) { background-color: var(--lg-hover); }
 notebook > header { background-color: transparent; box-shadow: inset 0 -1px 0 var(--lg-divider); }
@@ -408,14 +419,14 @@ notebook > header.right > tabs > tab { border-radius: 0 $r_s $r_s 0; }
 notebook > header.bottom { box-shadow: inset 0 1px 0 var(--lg-divider); }
 notebook > header.left { box-shadow: inset -1px 0 0 var(--lg-divider); }
 notebook > header.right { box-shadow: inset 1px 0 0 var(--lg-divider); }
-notebook > header > tabs > tab:checked { background-color: var(--lg-glass-hi); box-shadow: inset 0 1px 0 var(--lg-rim); }
+notebook > header > tabs > tab:checked { background-color: var(--lg-glass-hi); box-shadow: var(--lg-tile-shadow); }
 notebook > stack { background-color: var(--view-bg-color); }
 viewswitcher button.toggle, inline-view-switcher button, toggle-group button {
   border-radius: $r_s;
 }
 viewswitcher button.toggle:checked, inline-view-switcher button:checked {
   background-color: var(--lg-glass-hi);
-  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge);
+  box-shadow: var(--lg-tile-shadow);
 }
 toggle-group, inline-view-switcher {
   border-radius: $r_s;
@@ -425,7 +436,7 @@ toggle-group, inline-view-switcher {
 toggle-group button:checked, toggle-group > toggle:checked {
   background-color: var(--active-toggle-bg-color);
   background-image: none;
-  box-shadow: inset 0 1px 0 var(--lg-rim), 0 1px 4px 0 var(--lg-shadow);
+  box-shadow: var(--lg-tile-shadow);
 }
 
 /* ---- Nautilus ---------------------------------------------------------------------- */
@@ -440,19 +451,26 @@ toggle-group button:checked, toggle-group > toggle:checked {
 .nautilus-pathbar > scrolledwindow:dir(ltr) undershoot.left { border-radius: $r_s 0 0 $r_s; }
 .nautilus-pathbar > scrolledwindow:dir(rtl) undershoot.right { border-radius: 0 $r_s $r_s 0; }
 .path-bar-box button, pathbar button { border-radius: $r_s; background: transparent; box-shadow: none; min-height: 28px; }
-.path-bar-box button.current-dir, pathbar button:checked, .path-bar-box button:checked { background-color: var(--lg-glass-hi); box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge); }
+.path-bar-box button.current-dir, pathbar button:checked, .path-bar-box button:checked { background-color: var(--lg-glass-hi); box-shadow: var(--lg-tile-shadow); }
 /* Folder segments sit flat inside the field (Files marks the current one in bold);
    hovering a parent folder lifts the same glass tile as header buttons. */
 $path_btn { background: none; box-shadow: none; border-radius: $r_s; }
-$path_btn_hover { background-color: var(--lg-tile); box-shadow: inset 0 1px 0 var(--lg-rim); }
+$path_btn_hover { background-color: var(--lg-tile); box-shadow: var(--lg-tile-shadow); }
 NautilusViewCell, .nautilus-grid-view > child { border-radius: $r_m; }
 .nautilus-window .view, window.nautilus .view { background-color: var(--view-bg-color); }
 /* Files nests views: an empty folder's "Folder is Empty" page is a view inside the view,
    and two layers of view fill read as solid black. Only the outer one is filled. */
 .nautilus-window .view .view, window.nautilus .view .view, .nautilus-window .view statuspage,
 window.nautilus .view statuspage, .nautilus-window statuspage.view, window.nautilus statuspage.view { background-color: transparent; }
+/* The lists inside a Preferences row and in the side bar's "Copying ..." pop-up are views too: the view
+   fill above put a dark box in them. */
+.nautilus-window row.combo listview.inline, .nautilus-window row.combo listview.inline.view { background: none; }
+.nautilus-window .nautilus-progress-indicator listview, window.nautilus .nautilus-progress-indicator listview { background: none; }
+/* Nor a second box under the pointer: the button around it answers to it. */
+.nautilus-window .nautilus-progress-indicator row:hover:not(:selected),
+window.nautilus .nautilus-progress-indicator row:hover:not(:selected) { background: none; }
 .floating-bar, .nautilus-floating-bar { border-radius: 999px; background-color: var(--popover-bg-color); box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge), 0 4px 14px 0 var(--lg-shadow); }
-.nautilus-grid-view > child:selected { background-color: var(--lg-selection); box-shadow: inset 0 1px 0 var(--lg-rim); }
+.nautilus-grid-view > child:selected { background-color: var(--lg-selection); box-shadow: var(--lg-tile-shadow); }
 
 /* ---- Ptyxis: chrome only, the terminal surface keeps its own colours/opacity ---- */
 /* The top edge's light is the Shell's real reflection; no painted line here. */
@@ -480,12 +498,12 @@ revealer.top-bar > windowhandle { box-shadow: inset 0 -1px 0 var(--lg-divider); 
   background-color: var(--card-bg-color);
   background-image: none;
   color: var(--window-fg-color);
-  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge), 0 2px 8px -1px color-mix(in srgb, var(--lg-shadow) 50%, transparent);
+  box-shadow: var(--lg-key-shadow);
 }
 /* Hover lays a faint shade over the glass: a little darker in light, a little brighter in dark. */
 .math-buttons $glass_btn:hover {
   background-image: linear-gradient(var(--lg-hover), var(--lg-hover));
-  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge), 0 3px 10px -1px color-mix(in srgb, var(--lg-shadow) 70%, transparent);
+  box-shadow: var(--lg-key-hover-shadow);
 }
 .math-buttons $glass_btn:active,
 .math-buttons $glass_btn:checked,

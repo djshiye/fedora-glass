@@ -12,9 +12,10 @@ from __future__ import annotations
 from pathlib import Path
 from string import Template
 
-from ..color import Color
-from ..palette import Tokens, floating
+from ..color import BLACK, Color
+from ..palette import CHECK_LINE, CHECK_LINE_HOVER, Tokens, floating
 from ..radius import scale, check
+from . import buttons
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk4.css.tpl"
 
@@ -77,7 +78,7 @@ def adwaita_colors(t: Tokens) -> dict[str, Color]:
         "thumbnail-bg-color": t.view, "thumbnail-fg-color": t.fg,
         "shade-color": t.divider, "scrollbar-outline-color": t.edge,
         "accent-bg-color": t.accent, "accent-fg-color": t.accent_fg, "accent-color": t.accent_text,
-        "destructive-bg-color": t.destructive, "destructive-fg-color": white if not t.dark else ink,
+        "destructive-bg-color": buttons.RED, "destructive-fg-color": white,
         "destructive-color": t.destructive,
         "success-bg-color": t.success, "success-fg-color": on_status, "success-color": t.success,
         "warning-bg-color": t.warning, "warning-fg-color": on_status, "warning-color": t.warning,
@@ -97,8 +98,6 @@ def glass_colors(t: Tokens) -> dict[str, Color]:
         "lg-chrome": t.window_chrome, "lg-bar": bar_color(t),
         "lg-glass": t.fg.with_alpha(0.10 if t.dark else 0.07),
         "lg-glass-hi": t.fg.with_alpha(0.16 if t.dark else 0.11),
-        "lg-sheen-top": Color(1, 1, 1, 0.16 if t.dark else 0.55),
-        "lg-sheen-bottom": Color(1, 1, 1, 0.0),
         "lg-popover-solid": text_popover_color(t),
         # Tooltips and toasts carry text over the window's own text: the floating surface.
         # Overlay controls (.osd) sit on pictures and video and stay a little clearer.
@@ -114,6 +113,60 @@ def glass_colors(t: Tokens) -> dict[str, Color]:
     }
 
 
+def _px(n: float) -> str:
+    return f"{n:g}px" if n else "0"
+
+
+def button_values(t: Tokens) -> dict[str, str]:
+    """The fills and shadows of buttons, as whole CSS values (see render/buttons.py)."""
+    b = buttons.of(t, window=True)
+    x, y, blur = b.light_at
+    out: dict[str, str] = {}
+
+    def light(c: Color, inside: int = 0) -> list[str]:
+        """The light on the edge, `inside` px further in when a solid edge covers the first."""
+        reach = " ".join((_px(x + inside if x else 0), _px(y + inside), _px(blur), "0"))
+        return [f"inset {reach} {c.css}"] if c.a > 0 else []
+
+    def edge(c: Color) -> list[str]:
+        return [f"inset 0 0 0 1px {c.css}"] if c.a > 0 else []
+
+    lift = [] if b.style == "flat" else [f"0 1px 3px 0 {t.shadow.with_alpha(t.shadow.a * 0.7).css}"]
+    fills = buttons.accent_washes(b.style)
+    for state in ("rest", "hover", "press", "off"):
+        name = "" if state == "rest" else "-" + state
+        face, on = b.face(state), b.face("on_" + state)
+        raised = lift if state in ("rest", "hover") else []
+        out[f"lg-btn{name}"] = f"linear-gradient(to bottom, {face.top.css}, {face.bottom.css})"
+        out[f"lg-btn{name}-shadow"] = ", ".join(light(face.light) + edge(b.edge) + raised) or "none"
+        if state == "off":
+            continue
+        # Over whatever colour the button has: the accent, an app's own, or the red of Delete.
+        top, bottom = fills[state]
+        out[f"lg-on{name}"] = f"linear-gradient(to bottom, {top.css}, {bottom.css})"
+        # On light glass its edge is a deeper shade of itself, which has to lie over the light.
+        rim = edge(BLACK.with_alpha(0.18)) if not t.dark and b.style != "flat" else []
+        shine = light(on.light, inside=1 if rim else 0)
+        out[f"lg-on{name}-shadow"] = ", ".join(rim + shine + ([] if rim else edge(b.on_edge)) + raised) or "none"
+
+    def shadow(k: float) -> str:
+        return t.shadow.with_alpha(t.shadow.a * k).css
+
+    # Cards and lists, and what lifts out of its surroundings when it is picked or pointed at: a
+    # tab, a folder, a header bar button, a key of the calculator.
+    out["lg-card-shadow"] = ", ".join(
+        ([f"inset 0 1px 0 {b.card_light.css}"] if b.card_light.a > 0 else []) + edge(b.card_edge) + [f"0 2px 10px 0 {shadow(1)}"])
+    out["lg-tile-shadow"] = ", ".join(light(b.hover.light) + edge(b.edge)) or "none"
+    out["lg-key-shadow"] = ", ".join(light(b.rest.light) + edge(b.edge) + [f"0 2px 8px -1px {shadow(0.5)}"])
+    out["lg-key-hover-shadow"] = ", ".join(light(b.hover.light) + edge(b.edge) + [f"0 3px 10px -1px {shadow(0.7)}"])
+    out["lg-ring"], out["lg-on-edge"] = b.ring.css, b.on_edge.css
+    # How strong libadwaita's small print is (55 %): text on see-through glass needs more to be read,
+    # in a window a little more than in a menu, which is less see-through. A percentage: libadwaita
+    # mixes colours with it, too.
+    out["dim-opacity"] = f"{(t.fg_hint.a + 0.04) * 100:g}%"
+    return out
+
+
 def scheme_vars(t: Tokens) -> str:
     """The colour variables of one scheme (inside :root)."""
     extra = {
@@ -124,7 +177,8 @@ def scheme_vars(t: Tokens) -> str:
         "active-toggle-fg-color": t.fg,
     }
     rows = {**adwaita_colors(t), **extra, **glass_colors(t)}
-    return "\n".join(f"  --{k}: {v.css};" for k, v in rows.items())
+    return "\n".join([*(f"  --{k}: {v.css};" for k, v in rows.items()),
+                      *(f"  --{k}: {v};" for k, v in button_values(t).items())])
 
 
 def named_colors(t: Tokens) -> str:
@@ -159,6 +213,7 @@ def _geometry(t: Tokens) -> dict[str, str]:
         "r_xs": f"{w['xs']}px", "r_s": f"{w['s']}px", "r_m": f"{w['m']}px", "r_l": f"{w['l']}px",
         "pop_xs": f"{m['xs']}px", "pop_m": f"{m['m']}px",
         "r_check": f"{check(t.window_radius)}px",
+        "check_line": f"{CHECK_LINE}", "check_line_hover": f"{CHECK_LINE_HOVER}", "check_line_off": f"{CHECK_LINE / 2:g}",
         "glass_btn": glass,
         # Files' folder segments: as strong as $glass_btn plus two classes, so they stay flat.
         "path_btn": f".nautilus-pathbar {glass}.nautilus-path-button",
@@ -176,9 +231,12 @@ def rules(t: Tokens) -> str:
     return Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(_geometry(t))
 
 
-def render(dark: Tokens, light: Tokens | None = None) -> str:
+def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = None) -> str:
     """Full gtk.css. With both schemes the file switches live with GNOME's
-    light/dark setting through prefers-color-scheme; with one it is fixed."""
+    light/dark setting through prefers-color-scheme; with one it is fixed.
+
+    Only the colours switch: the rules, with their corner radii, are in the file once, so
+    with day and night looks they take the radii of `shown`, the look on the desktop now."""
     parts = [HEADER]
     if light is not None:
         for name, t in (("light", light), ("dark", dark)):
@@ -187,5 +245,7 @@ def render(dark: Tokens, light: Tokens | None = None) -> str:
     else:
         parts.append(f":root {{\n{scheme_vars(dark)}\n}}\n"
                      f"{named_colors(dark).replace('  ', '')}\n")
-    parts.append(rules(dark))
+    # High Contrast: small print as strong as libadwaita makes it there.
+    parts.append("@media (prefers-contrast: more) {\n:root { --dim-opacity: 90%; }\n}\n")
+    parts.append(rules(shown or dark))
     return "\n".join(parts)

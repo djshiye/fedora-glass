@@ -9,7 +9,7 @@ from __future__ import annotations
 from .. import wallcolour as _core
 from ..wallcolour import (  # noqa: F401 - the app and its tests use them from here
     BUCKETS, SAMPLE, SLIDESHOW_MAX, as_accent, as_tint, dominant, follows, picture_key, picture_path,
-    slideshow_picture,
+    slideshow_now, slideshow_picture,
 )
 
 

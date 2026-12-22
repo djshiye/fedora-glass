@@ -23,7 +23,7 @@ import sys
 import threading
 import time
 import traceback
-from dataclasses import asdict, replace
+from dataclasses import asdict
 
 from . import __version__, settings as settings_mod, wallcolour
 
@@ -337,7 +337,7 @@ def _guarded(what: str, fn, *args, **kwargs):
         return None
 
 
-def finish_pending(eng, wait_s: float = 120.0, step_s: float = 2.0, sleep=time.sleep) -> bool:
+def finish_pending(eng, wait_s: float = 120.0, step_s: float = 0.5, sleep=time.sleep) -> bool:
     """At login, finish the Shell parts an Apply left waiting for the glass extension
     (see engine.WAITING). GNOME starts extensions a little after the session, so wait
     for ours to run. Returns True when there was nothing left to do or it finished."""
@@ -697,7 +697,7 @@ class Watcher:
             if looked is not None:
                 # A look just switched in has the colours of the picture it was saved with, even
                 # when that is the picture noted here: match them to the picture shown now.
-                was = replace(was, wallpaper_match="")
+                was = wallcolour.unmatched(was)
             taken = _guarded("taking the wallpaper's colours", self.rematch, was)
         if wall and taken is not None:
             if (taken.tint, taken.accent) != (was.tint, was.accent):

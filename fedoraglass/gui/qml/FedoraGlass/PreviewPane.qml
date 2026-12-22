@@ -39,7 +39,23 @@ Item {
     // How big the desktop is drawn: at least filling the pane ("whole screen" shows as
     // much as the pane's shape allows), and about half real size close up.
     // A short strip (a small window) zooms in less, so it still shows a whole menu.
-    readonly property real closeScale: Math.min(0.55, Math.max(0.36, viewH / 720))
+    readonly property real nearScale: Math.min(0.55, Math.max(0.36, viewH / 720))
+    // The panel's edge is in view, so the view's other edge lies where the scale puts it, and it cut
+    // "Videos  Public  Templates" in half. A scale a few percent off puts it where no name is cut:
+    // between two rows of the Files window's side bar (one every 40 px), or in the start menu that
+    // covers it further down: over or under the search box, or between two rows of its apps where the
+    // folders beside them and the terminal's lines have a gap too.
+    readonly property var gaps: {
+        const rows = preview.headPx + 109, menu = 422 - preview.margin
+        const files = [0, 1, 2, 3, 4, 5, 6].map(i => rows + 40 * i)
+        return preview.menuOpen ? files.concat([15, 59, 212, 262, 311, 360, 410, 468].map(y => menu + y))
+                                : files.concat([rows + 280, rows + 320])
+    }
+    readonly property real closeScale: {
+        const top = 1080 - viewH / nearScale
+        const at = gaps.reduce((a, b) => Math.abs(b - top) < Math.abs(a - top) ? b : a)
+        return preview.topBar || Math.abs(at - top) > (preview.menuOpen ? 76 : 27) ? nearScale : viewH / (1080 - at)
+    }
     readonly property real fitScale: Math.max(viewW / 1920, viewH / 1080, 0.01)
     readonly property bool canZoom: fitScale < closeScale * 0.9
     readonly property bool zoomed: closeUp && canZoom && preview.scene !== "overview"
@@ -76,6 +92,8 @@ Item {
     onCamYChanged: outline.later()
     // A short glide when the view moves to a new scene, not while resizing or dragging.
     Timer { id: glide; interval: 700 }
+    onViewWChanged: glide.stop()
+    onViewHChanged: glide.stop()
 
     RectangularShadow {
         width: pane.viewW; height: pane.viewH
@@ -270,7 +288,7 @@ Item {
         radius: Math.min(Theme.rS + 2, height / 2)
         color: "transparent"
         border.width: 2
-        border.color: Theme.accent
+        border.color: Theme.accentLine
         opacity: visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.normal } }
         Rectangle {     // a soft halo, so the line reads on any wallpaper
@@ -279,7 +297,7 @@ Item {
             radius: parent.radius + 3
             color: "transparent"
             border.width: 3
-            border.color: Theme.alpha(Theme.accent, 0.3)
+            border.color: Theme.alpha(Theme.accentLine, 0.3)
         }
     }
 }

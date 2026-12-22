@@ -24,24 +24,32 @@ const STUBS = {
             return true;
         },
     };`,
-    'gi/Cogl': "export default {SnippetHook: {FRAGMENT: 'fragment', VERTEX: 'vertex'}, Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace(c) { this.replace = c; }})}};",
+    'gi/Cogl': `export default {SnippetHook: {FRAGMENT: 'fragment', VERTEX: 'vertex'},
+        Snippet: {new: (hook, decls, post) => ({hook, decls, post, set_replace(c) { this.replace = c; }})},
+        // Textures (corners.js): a test hands in its own.
+        PixelFormat: {A_8: 'A8'}, get Texture2D() { return globalThis.fake.Texture2D; }, get SubTexture() { return globalThis.fake.SubTexture; }};`,
     'gi/Meta': `export default {LaterType: {BEFORE_REDRAW: 0},
         KeyBindingAction: {SWITCH_GROUP: 27, SWITCH_GROUP_BACKWARD: 28, SWITCH_APPLICATIONS: 25, SWITCH_APPLICATIONS_BACKWARD: 26},
-        WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4}};`,
+        WindowType: {NORMAL: 0, DIALOG: 1, MODAL_DIALOG: 2, UTILITY: 3, SPLASHSCREEN: 4,
+            DROPDOWN_MENU: 5, POPUP_MENU: 6, COMBO: 7, TOOLTIP: 8},
+        WindowClientType: {WAYLAND: 0, X11: 1}};`,
     'gi/Clutter': `export default {EVENT_PROPAGATE: false, ActorAlign: {START: 1, CENTER: 3}, Orientation: {HORIZONTAL: 0, VERTICAL: 1},
         EventType: {MOTION: 3, ENTER: 4, LEAVE: 5, BUTTON_PRESS: 6}, ScrollDirection: {UP: 0, DOWN: 1, LEFT: 2, RIGHT: 3, SMOOTH: 4},
         Event: {add_filter: (_stage, fn) => globalThis.fake.filters.add(fn),
             remove_filter: id => globalThis.fake.filters.remove(id)},
         ActorBox: class { constructor(b) { Object.assign(this, b); } },
-        Actor: globalThis.fake?.Actor ?? class {}, ShaderEffect: class {},
-        BindCoordinate: {X: 0, Y: 1, WIDTH: 2, HEIGHT: 3, ALL: 4}, RotateAxis: {Z_AXIS: 2},
+        Actor: globalThis.fake?.Actor ?? class {}, ShaderEffect: globalThis.fake?.ShaderEffect ?? class {},
+        BindCoordinate: {X: 0, Y: 1, WIDTH: 2, HEIGHT: 3, ALL: 4, SIZE: 5}, RotateAxis: {Z_AXIS: 2},
         Clone: globalThis.fake?.Clone ?? globalThis.fake?.Actor ?? class {}, Effect: class {},
         Timeline: globalThis.fake?.Timeline ?? class {}, PropertyTransition: globalThis.fake?.PropertyTransition ?? class {},
+        TextureContent: {new_from_texture: tex => ({tex})},
         BindConstraint: class { constructor(p = {}) { Object.assign(this, {offset: 0}, p); } }};`,
     'gi/Shell': `export default {
         AppSystem: {get_default: () => globalThis.fake.appSystem},
         AppState: {STOPPED: 0, STARTING: 1, RUNNING: 2},
         WindowTracker: {get_default: () => globalThis.fake.windowTracker},
+        BlurMode: {ACTOR: 0, BACKGROUND: 1},
+        BlurEffect: class { constructor(p) { Object.assign(this, p); } },
     };`,
     'gi/GObject': `export default {
         registerClass: (...a) => a[a.length - 1],
@@ -49,6 +57,8 @@ const STUBS = {
         Object: class { toString() {
             return this?.[Symbol.for('fake-disposed')] ? '[object (DISPOSED) instance wrapper]' : '[object instance wrapper]';
         } },
+        // GNOME 50's stage tells of lost pictures, GNOME 51's has no such signal: a test names what there is.
+        signal_lookup: name => (globalThis.fake.stageSignals?.includes(name) ? 1 : 0),
         signal_handler_find: (obj, m) => globalThis.fake.gobject.find(obj, m),
         signal_handler_block: (obj, id) => globalThis.fake.gobject.block(obj, id),
         signal_handler_unblock: (obj, id) => globalThis.fake.gobject.unblock(obj, id),
@@ -140,6 +150,11 @@ const STUBS = {
         export class Notification { constructor(p) { Object.assign(this, p); } }`,
     'resource/background.js': 'export const BackgroundManager = globalThis.fake.BackgroundManager ?? class {};',
     'resource/fileUtils.js': 'export const loadInterfaceXML = () => "";',
+    // GNOME's questions (power off, a password): their group is the layout manager's modalDialogGroup.
+    'resource/modalDialog.js': `export const State = {OPENED: 0, CLOSED: 1, OPENING: 2, CLOSING: 3, FADED_OUT: 4};
+        export const ModalDialog = globalThis.fake?.ModalDialog ?? class {};`,
+    // GNOME's menus: a test can hand in its own, {actor, box, connect}.
+    'resource/popupMenu.js': 'export const PopupMenu = globalThis.fake?.PopupMenu ?? class {};',
     'resource/overviewControls.js': 'export const ControlsState = {HIDDEN: 0, WINDOW_PICKER: 1, APP_GRID: 2};',
     'resource/boxpointer.js': 'export class BoxPointer extends globalThis.fake.Actor {}',
     'resource/switcherPopup.js': 'export class SwitcherPopup extends globalThis.fake.Actor {}',
@@ -148,9 +163,10 @@ const STUBS = {
         class AppSwitcherPopup { _select() {} _timeoutPopupThumbnails() {} };`,
     'resource/messageList.js': 'export const NotificationMessageGroup = globalThis.fake.NotificationMessageGroup ?? class {};',
     'glass': `export class GlassPane extends globalThis.fake.Actor {
-        constructor(name) { super(); this.name = name; this.pad = 0; }
-        setLook() { if (globalThis.fake.glassFails) throw new Error('forced test failure'); }
-        setSources() {} setEdges() {} place() {} setMotion() {} setKeep() {} setPart() {}
+        constructor(name) { super(); this.name = name; this.pad = globalThis.fake.pads?.[name] ?? 0; }
+        setLook(look) { if (globalThis.fake.glassFails) throw new Error('forced test failure'); this._look = look; }
+        setSources() {} setEdges(e, ends) { this.edges = e; this.ends = ends; } place() {} setMotion() {} setKeep() {} setPart(p) { this.part = p; }
+        setRimEnd(px) { this.rimEnd = px; }
         setOnIce(fn) { this.onIce = fn; fn(false); } setShadeShed(v) { this._shadeShed = v; }
         setOnPad(fn) { this.onPad = fn; } shareIce(pane) { this.iceWith = pane; }
     }
@@ -173,6 +189,9 @@ const STUBS = {
     export function enterPaint() {}
     export function hasRedrawArea(ctx) { return Boolean(ctx.get_redraw_clip()); }
     export function paintCount() { return globalThis.fake.paints ?? 0; }
+    export function wholePx(x, y, dir = 1) { return globalThis.fake.wholePx?.(x, y, dir) ?? y; }
+    export function pictureRect(frame, buffer) { return globalThis.fake.pictureRect?.(frame, buffer) ?? buffer; }
+    export function coglContext() { return 'cogl'; }
     // The real one tells of paints only while glass is drawn or someone holds them
     // (paint-leftovers.test.mjs); here every paint of the fake stage is told of.
     const told = new Map();

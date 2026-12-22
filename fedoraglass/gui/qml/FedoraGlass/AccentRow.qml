@@ -53,7 +53,7 @@ Row {
             y: parent.height + 8
             x: parent.width - width
             title: qsTr("Custom accent")
-            color: customAccent.isCustom ? Backend.accent : Theme.accent
+            color: customAccent.isCustom ? Backend.accent : Theme.accentLine
             onPicked: (hex) => Backend.accent = hex
         }
     }

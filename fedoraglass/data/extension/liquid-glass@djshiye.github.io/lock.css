@@ -1,17 +1,784 @@
-/* Fedora Glass lock screen. Loaded only while the screen is locked (the Shell theme
-   is GNOME's own then), and taken away again on unlock. Looks only. */
+/* Fedora Glass lock screen. Loaded only while GNOME's lock screen is there (the Shell
+   theme is GNOME's own then), and taken away again with it. Looks only. */
 
-/* The password field: a glass pill like the login screen's, with a bright rim, a
-   clear 2 px accent focus ring and a visible caret. It is never narrower than
-   14em, so the "Password" hint always shows in full, also on GNOME 51, whose eye
-   (show password) button takes about 50 px of the field. GNOME's own ring is
-   !important, so this one is too. */
-.unlock-dialog .login-dialog-prompt-entry {
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-top-color: rgba(255, 255, 255, 0.30);
+/* GNOME's password prompt on the glass card, as on the login screen: these rules are
+   promptRules in locklook.js for ".unlock-dialog" (a test compares the two). */
+.unlock-dialog {
+  font-size: 11pt; }
+.unlock-dialog .login-dialog-prompt-layout {
+  width: 27.272em;
+  min-width: 27.272em;
+  spacing: 0px; }
+.unlock-dialog .user-widget.vertical {
+  spacing: 14px;
+  padding-left: 28px;
+  padding-right: 28px; }
+.unlock-dialog .user-widget.vertical .user-icon {
+  icon-size: 144px;
+  border: 2px solid #e6e3ec;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.40); }
+.unlock-dialog .user-widget.vertical .user-icon StIcon {
+  padding: 30px; }
+.unlock-dialog .user-widget.vertical .user-widget-label {
+  font-size: 18pt;
+  font-weight: 500;
+  margin-bottom: 16px;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+.unlock-dialog .login-dialog-input-well {
+  margin: 0px;
+  spacing: 0px; }
+.unlock-dialog .login-dialog-button-box {
+  height: auto;
+  min-height: 3em;
+  spacing: 12px; }
+.unlock-dialog .login-dialog-prompt-entry-area {
+  margin: 0px; }
+.unlock-dialog .login-dialog-prompt-entry,
+.unlock-dialog .login-dialog-prompt-entry:hover,
+.unlock-dialog .login-dialog-prompt-entry:focus,
+.unlock-dialog .login-dialog-prompt-entry:insensitive {
+  background-color: rgba(0, 0, 0, 0.30);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(0, 0, 0, 0.38);
+  background-gradient-end: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  padding: 9px 14px;
+  padding: 0px 16px;
   min-width: 14em;
-  caret-color: #ffffff; }
+  color: #ffffff;
+  caret-color: #ffffff;
+  selection-background-color: -st-accent-color;
+  selected-color: #ffffff;
+  box-shadow: none !important; }
+.unlock-dialog .login-dialog-prompt-entry:hover {
+  border-color: rgba(255, 255, 255, 0.44); }
 .unlock-dialog .login-dialog-prompt-entry:focus {
-  box-shadow: inset 0 0 0 2px -st-accent-color !important; }
+  border-color: rgba(255, 255, 255, 0.7); }
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text {
+  color: rgba(255, 255, 255, 0.72); }
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text:ltr {
+  margin: 0px 0px 0px 8px; }
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text:rtl {
+  margin: 0px 8px 0px 0px; }
+.unlock-dialog StPasswordEntry.login-dialog-prompt-entry:ltr {
+  padding: 0px 0.205em 0px 16px; }
+.unlock-dialog StPasswordEntry.login-dialog-prompt-entry:rtl {
+  padding: 0px 16px 0px 0.205em; }
+.unlock-dialog .login-dialog-prompt-entry-area .login-dialog-prompt-entry:ltr {
+  padding: 0px 2.932em 0px 16px; }
+.unlock-dialog .login-dialog-prompt-entry-area .login-dialog-prompt-entry:rtl {
+  padding: 0px 16px 0px 2.932em; }
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password,
+.unlock-dialog .login-dialog-button.next-button {
+  color: rgba(255, 255, 255, 0.86);
+  background-color: transparent !important;
+  background-gradient-direction: none;
+  border: 0px;
+  border-radius: 999px;
+  box-shadow: none; }
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password {
+  padding: 0.682em; }
+.unlock-dialog .login-dialog-button.next-button {
+  width: 2.454em;
+  height: 2.454em;
+  padding: 0px; }
+.unlock-dialog .login-dialog-default-button-well :ltr {
+  margin: 0px 0.273em 0px 0px; }
+.unlock-dialog .login-dialog-default-button-well :rtl {
+  margin: 0px 0px 0px 0.273em; }
+.unlock-dialog .login-dialog-default-button-well StIcon:ltr,
+.unlock-dialog .login-dialog-default-button-well StIcon:rtl {
+  margin: 0px; }
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password:hover,
+.unlock-dialog .login-dialog-button.next-button:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.16) !important; }
+.unlock-dialog .login-dialog-button.next-button:active,
+.unlock-dialog .login-dialog-button.next-button:active:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.24) !important; }
+.unlock-dialog .login-dialog-button.next-button:insensitive {
+  color: rgba(255, 255, 255, 0.45); }
+.unlock-dialog .login-dialog-button.cancel-button,
+.unlock-dialog .login-dialog-button.a11y-button,
+.unlock-dialog .login-dialog-button.switch-user-button,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button,
+.unlock-dialog .login-dialog-auth-list-item,
+.unlock-dialog .login-button,
+.unlock-dialog .web-login-prompt-button,
+.unlock-dialog .parental-controls-shield-button {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.15);
+  background-gradient-end: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.unlock-dialog .login-dialog-button.cancel-button:hover,
+.unlock-dialog .login-dialog-button.a11y-button:hover,
+.unlock-dialog .login-dialog-button.switch-user-button:hover,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:hover,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button:hover,
+.unlock-dialog .login-dialog-auth-list-item:hover,
+.unlock-dialog .login-button:hover,
+.unlock-dialog .web-login-prompt-button:hover,
+.unlock-dialog .parental-controls-shield-button:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.23);
+  background-gradient-end: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.275); }
+.unlock-dialog .login-dialog-button.cancel-button:active,
+.unlock-dialog .login-dialog-button.a11y-button:active,
+.unlock-dialog .login-dialog-button.switch-user-button:active,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:active,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button:active,
+.unlock-dialog .login-dialog-auth-list-item:active,
+.unlock-dialog .login-button:active,
+.unlock-dialog .web-login-prompt-button:active,
+.unlock-dialog .parental-controls-shield-button:active,
+.unlock-dialog .login-dialog-button.cancel-button:active:hover,
+.unlock-dialog .login-dialog-button.a11y-button:active:hover,
+.unlock-dialog .login-dialog-button.switch-user-button:active:hover,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:active:hover,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button:active:hover,
+.unlock-dialog .login-dialog-auth-list-item:active:hover,
+.unlock-dialog .login-button:active:hover,
+.unlock-dialog .web-login-prompt-button:active:hover,
+.unlock-dialog .parental-controls-shield-button:active:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.07);
+  background-gradient-end: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.069); }
+.unlock-dialog .login-dialog-button.cancel-button:insensitive,
+.unlock-dialog .login-dialog-button.a11y-button:insensitive,
+.unlock-dialog .login-dialog-button.switch-user-button:insensitive,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:insensitive,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button:insensitive,
+.unlock-dialog .login-dialog-auth-list-item:insensitive,
+.unlock-dialog .login-button:insensitive,
+.unlock-dialog .web-login-prompt-button:insensitive,
+.unlock-dialog .parental-controls-shield-button:insensitive {
+  color: rgba(255, 255, 255, 0.45);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.06);
+  background-gradient-end: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.098); }
+.unlock-dialog .login-dialog-button.cancel-button:focus,
+.unlock-dialog .login-dialog-button.a11y-button:focus,
+.unlock-dialog .login-dialog-button.switch-user-button:focus,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:focus,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button:focus,
+.unlock-dialog .login-dialog-auth-list-item:focus,
+.unlock-dialog .login-button:focus,
+.unlock-dialog .web-login-prompt-button:focus,
+.unlock-dialog .parental-controls-shield-button:focus,
+.unlock-dialog .login-dialog-button.cancel-button:focus:hover,
+.unlock-dialog .login-dialog-button.a11y-button:focus:hover,
+.unlock-dialog .login-dialog-button.switch-user-button:focus:hover,
+.unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:focus:hover,
+.unlock-dialog .login-dialog-button.login-dialog-session-list-button:focus:hover,
+.unlock-dialog .login-dialog-auth-list-item:focus:hover,
+.unlock-dialog .login-button:focus:hover,
+.unlock-dialog .web-login-prompt-button:focus:hover,
+.unlock-dialog .parental-controls-shield-button:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.unlock-dialog .login-dialog-button.cancel-button {
+  width: 34px;
+  height: 34px;
+  margin: 0px;
+  padding: 0px;
+  border-radius: 999px; }
+.unlock-dialog .login-dialog-auth-list-item {
+  margin: 0px 0px 6px 0px;
+  border-radius: 20px; }
+.unlock-dialog .login-dialog-auth-list-item-subtitle {
+  color: rgba(255, 255, 255, 0.72); }
+.unlock-dialog .login-dialog-auth-list {
+  margin: 0px; }
+.unlock-dialog .login-dialog-auth-list-title {
+  margin: 0px 0px 6px 0px;
+  padding: 0px;
+  min-height: 0px;
+  text-align: center;
+  color: #ffffff !important;
+  background-color: transparent !important; }
+.unlock-dialog .login-dialog-auth-list-title-label {
+  padding: 0px; }
+.unlock-dialog .login-dialog-input-well > StLabel,
+.unlock-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout > StLabel {
+  font-size: 1px;
+  height: 0px;
+  padding: 0px; }
+.unlock-dialog .login-dialog-input-well > .caps-lock-warning-label,
+.unlock-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout > .caps-lock-warning-label {
+  height: auto;
+  font-size: 10pt;
+  font-weight: 500;
+  padding: 8px 0px 0px 0px;
+  color: rgba(255, 255, 255, 0.9); }
+.unlock-dialog .login-dialog-input-well > .login-dialog-message,
+.unlock-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-message {
+  height: auto;
+  font-size: 11pt;
+  margin: 0px;
+  padding: 10px 28px 0px 28px;
+  min-height: 4.1em;
+  color: rgba(255, 255, 255, 0.92); }
+.unlock-dialog .login-dialog-input-well > .login-dialog-message-warning,
+.unlock-dialog .login-dialog-prompt-layout .login-dialog-prompt-layout > .login-dialog-message-warning {
+  color: #ffd9a0; }
+
+/* The prompt stands where lock.js puts it: no room of GNOME's around it. */
+.unlock-dialog .login-dialog-prompt-layout {
+  margin: 0px;
+  padding: 0px; }
+
+/* The quietest line on the screen: GNOME writes it bold. */
+.unlock-dialog-clock .unlock-dialog-clock-hint {
+  font-weight: 500; }
+
+/* Someone without a picture: GNOME's person symbol on a disc in the accent colour. A
+   picture is the background of the same disc, and St draws a gradient or a picture. */
+.unlock-dialog .user-widget .user-icon {
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(-st-accent-color, #ffffff, 82%);
+  background-gradient-end: st-mix(-st-accent-color, #000000, 68%); }
+.unlock-dialog .user-widget .user-icon.user-avatar {
+  background-color: transparent;
+  background-gradient-direction: none; }
+.unlock-dialog .user-widget .user-icon StIcon {
+  color: #ffffff; }
+
+/* GNOME's menus and dialogs: menuRules in locklook.js. */
+.popup-menu {
+  color: rgba(244, 245, 249, 1); }
+.popup-menu-content {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(44, 42, 56, 0.42);
+  background-gradient-direction: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);
+  outline: 84px solid transparent; }
+.popup-menu-content.fedora-glass-solid {
+  background-color: #272532; }
+.popup-menu-item {
+  color: rgba(244, 245, 249, 1); }
+.popup-menu-item:hover,
+.popup-menu-item:focus,
+.popup-menu-item:selected,
+.popup-menu-item:checked {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.08); }
+.popup-menu-item:active,
+.popup-menu-item:active:hover {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.14); }
+.popup-menu-item:insensitive {
+  color: rgba(244, 245, 249, 0.46);
+  background-color: transparent; }
+.popup-sub-menu {
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.122); }
+.popup-separator-menu-item .popup-separator-menu-item-separator,
+.popup-sub-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: rgba(255, 255, 255, 0.09); }
+.device-subtitle {
+  color: rgba(244, 245, 249, 0.7); }
+.quick-settings .icon-button,
+.keyboard-brightness-level .icon-button,
+.quick-toggle,
+.quick-toggle-has-menu .quick-toggle-menu-button {
+  color: rgba(244, 245, 249, 1);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.15);
+  background-gradient-end: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.quick-settings .icon-button:hover,
+.keyboard-brightness-level .icon-button:hover,
+.quick-toggle:hover,
+.quick-toggle-has-menu .quick-toggle-menu-button:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.23);
+  background-gradient-end: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.275); }
+.quick-settings .icon-button:active,
+.keyboard-brightness-level .icon-button:active,
+.quick-toggle:active,
+.quick-toggle-has-menu .quick-toggle-menu-button:active,
+.quick-settings .icon-button:active:hover,
+.keyboard-brightness-level .icon-button:active:hover,
+.quick-toggle:active:hover,
+.quick-toggle-has-menu .quick-toggle-menu-button:active:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.07);
+  background-gradient-end: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.069); }
+.quick-settings .icon-button:insensitive,
+.keyboard-brightness-level .icon-button:insensitive,
+.quick-toggle:insensitive,
+.quick-toggle-has-menu .quick-toggle-menu-button:insensitive {
+  color: rgba(255, 255, 255, 0.45);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.06);
+  background-gradient-end: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.098); }
+.quick-settings .icon-button:focus,
+.keyboard-brightness-level .icon-button:focus,
+.quick-toggle:focus,
+.quick-toggle-has-menu .quick-toggle-menu-button:focus,
+.quick-settings .icon-button:focus:hover,
+.keyboard-brightness-level .icon-button:focus:hover,
+.quick-toggle:focus:hover,
+.quick-toggle-has-menu .quick-toggle-menu-button:focus:hover {
+  color: rgba(244, 245, 249, 1);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.keyboard-brightness-level .icon-button:checked,
+.quick-toggle:checked,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 94%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 90%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.283); }
+.keyboard-brightness-level .icon-button:checked:hover,
+.quick-toggle:checked:hover,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 93%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 97%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.383); }
+.keyboard-brightness-level .icon-button:checked:active,
+.quick-toggle:checked:active,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:active,
+.keyboard-brightness-level .icon-button:checked:active:hover,
+.quick-toggle:checked:active:hover,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:active:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #000000, 88%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 95%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.099); }
+.keyboard-brightness-level .icon-button:checked:insensitive,
+.quick-toggle:checked:insensitive,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:insensitive {
+  color: rgba(244, 245, 249, 0.7);
+  border-color: transparent;
+  background-color: st-transparentize(st-darken(-st-accent-color, 10%), 0.62);
+  background-gradient-direction: none;
+  box-shadow: none; }
+.keyboard-brightness-level .icon-button:checked:focus,
+.quick-toggle:checked:focus,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:focus,
+.keyboard-brightness-level .icon-button:checked:focus:hover,
+.quick-toggle:checked:focus:hover,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92) !important; }
+.quick-settings .icon-button.flat {
+  background-color: transparent;
+  background-gradient-direction: none;
+  border-color: transparent;
+  box-shadow: none; }
+.quick-settings .icon-button.flat:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none; }
+.quick-settings .icon-button.flat:active,
+.quick-settings .icon-button.flat:active:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  background-gradient-direction: none;
+  box-shadow: none; }
+.quick-toggle-has-menu .quick-toggle-separator,
+.quick-toggle-has-menu:checked .quick-toggle-separator {
+  background-color: rgba(255, 255, 255, 0.09); }
+.quick-settings-system-item .power-item:insensitive {
+  color: rgba(244, 245, 249, 1);
+  background-color: transparent;
+  background-gradient-direction: none;
+  border-color: transparent;
+  box-shadow: none; }
+.quick-toggle-menu,
+.quick-toggle-menu:insensitive {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.122);
+  box-shadow: none; }
+.quick-toggle-menu .header .icon {
+  background-color: rgba(255, 255, 255, 0.08); }
+.quick-toggle-menu .header .icon.active {
+  background-color: st-darken(-st-accent-color, 10%);
+  color: #ffffff; }
+.quick-toggle-menu .header .subtitle {
+  color: rgba(244, 245, 249, 0.7); }
+.quick-slider .slider-bin:focus {
+  background-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.slider,
+.osd-window .level {
+  color: rgba(244, 245, 249, 1);
+  -barlevel-height: 6px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.16);
+  -barlevel-active-background-color: rgba(244, 245, 249, 1);
+  -barlevel-overdrive-color: #ff6b6b; }
+.slider {
+  -barlevel-active-background-color: st-darken(-st-accent-color, 10%);
+  -slider-handle-radius: 0.6em; }
+.toggle-switch {
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  background-color: rgba(255, 255, 255, 0.2); }
+.toggle-switch:hover {
+  background-color: rgba(255, 255, 255, 0.28); }
+.toggle-switch:checked {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: st-darken(-st-accent-color, 10%); }
+.toggle-switch:checked:hover {
+  background-color: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 93%); }
+.toggle-switch .handle {
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.36); }
+.modal-dialog,
+.switcher-list,
+.osd-window {
+  color: rgba(244, 245, 249, 1);
+  background-color: #272532;
+  background-gradient-direction: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);
+  outline: 84px solid transparent; }
+.switcher-list .item-box {
+  border: 1px solid transparent; }
+.switcher-list .item-box:selected,
+.switcher-list .item-box:highlighted {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.fedora-glass-alone .modal-dialog {
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(74, 74, 74, 0.484);
+  background-gradient-end: rgba(46, 46, 46, 0.448);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.2); }
+.message-dialog-content .message-dialog-description,
+.dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description {
+  color: rgba(244, 245, 249, 0.7); }
+.end-session-dialog {
+  width: 34em; }
+.end-session-dialog .end-session-dialog-battery-warning,
+.end-session-dialog .dialog-list-title {
+  color: #f5c04f;
+  background-color: rgba(245, 192, 79, 0.14); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button {
+  color: rgba(244, 245, 249, 1);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.15);
+  background-gradient-end: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.23);
+  background-gradient-end: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.275); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.07);
+  background-gradient-end: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.069); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
+  color: rgba(255, 255, 255, 0.45);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.06);
+  background-gradient-end: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.098); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus:hover {
+  color: rgba(244, 245, 249, 1);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 94%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 90%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.283); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 93%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 97%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.383); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:active,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:active:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #000000, 88%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 95%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.099); }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:insensitive {
+  color: rgba(244, 245, 249, 0.7);
+  border-color: transparent;
+  background-color: st-transparentize(st-darken(-st-accent-color, 10%), 0.62);
+  background-gradient-direction: none;
+  box-shadow: none; }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:focus,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92) !important; }
+.check-box StIcon {
+  border-color: rgba(244, 245, 249, 0.55); }
+.check-box:hover StIcon {
+  border-color: rgba(244, 245, 249, 0.75); }
+.check-box:active StIcon {
+  border-color: rgba(244, 245, 249, 1); }
+.check-box:checked StIcon {
+  color: #ffffff;
+  background-color: st-darken(-st-accent-color, 10%);
+  border-color: transparent; }
+.check-box:checked:hover StIcon {
+  background-color: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 93%); }
+.check-box:checked:active StIcon {
+  background-color: st-mix(st-darken(-st-accent-color, 10%), #000000, 88%); }
+.check-box:focus StBin {
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.prompt-dialog .prompt-dialog-password-entry {
+  color: rgba(244, 245, 249, 0.7);
+  background-color: rgba(32, 33, 39, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.35); }
+.prompt-dialog .prompt-dialog-password-entry:hover,
+.prompt-dialog .prompt-dialog-password-entry:focus {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(32, 33, 39, 0.72); }
+.prompt-dialog .prompt-dialog-password-entry:focus {
+  border-color: st-transparentize(st-mix(-st-accent-color, #ffffff, 65%), 0.3);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.popup-menu-content,
+.popup-sub-menu,
+.quick-toggle-menu,
+.osd-window,
+.switcher-list,
+.screenshot-ui-type-button,
+.unlock-dialog-notifications-container .message,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source {
+  border-radius: 16px; }
+.popup-menu-item,
+.screenshot-ui-tooltip {
+  border-radius: 8px; }
+.popup-menu-item:checked {
+  border-radius: 8px !important; }
+.switcher-list .item-box,
+.prompt-dialog .prompt-dialog-password-entry,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button {
+  border-radius: 12px; }
+.modal-dialog,
+.screenshot-ui-panel {
+  border-radius: 24px; }
+
+/* The screenshot tool: shotRules in locklook.js. */
+.screenshot-ui-panel {
+  color: rgba(244, 245, 249, 1);
+  background-color: #272532;
+  background-gradient-direction: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.30);
+  outline: 84px solid transparent; }
+.screenshot-ui-type-button,
+.screenshot-ui-show-pointer-button {
+  color: rgba(244, 245, 249, 1);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.15);
+  background-gradient-end: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.screenshot-ui-type-button:hover,
+.screenshot-ui-show-pointer-button:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.23);
+  background-gradient-end: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.275); }
+.screenshot-ui-type-button:active,
+.screenshot-ui-show-pointer-button:active,
+.screenshot-ui-type-button:active:hover,
+.screenshot-ui-show-pointer-button:active:hover {
+  color: rgba(244, 245, 249, 1);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.07);
+  background-gradient-end: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.069); }
+.screenshot-ui-type-button:insensitive,
+.screenshot-ui-show-pointer-button:insensitive {
+  color: rgba(255, 255, 255, 0.45);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.06);
+  background-gradient-end: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.098); }
+.screenshot-ui-type-button:focus,
+.screenshot-ui-show-pointer-button:focus,
+.screenshot-ui-type-button:focus:hover,
+.screenshot-ui-show-pointer-button:focus:hover {
+  color: rgba(244, 245, 249, 1);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.screenshot-ui-type-button:checked,
+.screenshot-ui-show-pointer-button:checked {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 94%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 90%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.283); }
+.screenshot-ui-type-button:checked:hover,
+.screenshot-ui-show-pointer-button:checked:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 93%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #ffffff, 97%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.383); }
+.screenshot-ui-type-button:checked:active,
+.screenshot-ui-show-pointer-button:checked:active,
+.screenshot-ui-type-button:checked:active:hover,
+.screenshot-ui-show-pointer-button:checked:active:hover {
+  color: #ffffff;
+  background-gradient-direction: vertical;
+  background-gradient-start: st-mix(st-darken(-st-accent-color, 10%), #000000, 88%);
+  background-gradient-end: st-mix(st-darken(-st-accent-color, 10%), #000000, 95%);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.099); }
+.screenshot-ui-type-button:checked:insensitive,
+.screenshot-ui-show-pointer-button:checked:insensitive {
+  color: rgba(244, 245, 249, 0.7);
+  border-color: transparent;
+  background-color: st-transparentize(st-darken(-st-accent-color, 10%), 0.62);
+  background-gradient-direction: none;
+  box-shadow: none; }
+.screenshot-ui-type-button:checked:focus,
+.screenshot-ui-show-pointer-button:checked:focus,
+.screenshot-ui-type-button:checked:focus:hover,
+.screenshot-ui-show-pointer-button:checked:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92) !important; }
+.screenshot-ui-shot-cast-container {
+  background-color: rgba(32, 33, 39, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.085); }
+.screenshot-ui-shot-cast-button {
+  color: rgba(244, 245, 249, 0.7);
+  border: 1px solid transparent; }
+.screenshot-ui-shot-cast-button:hover,
+.screenshot-ui-shot-cast-button:focus {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.08); }
+.screenshot-ui-shot-cast-button:active {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.14); }
+.screenshot-ui-shot-cast-button:checked {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.197); }
+.screenshot-ui-shot-cast-button:focus {
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.screenshot-ui-shot-cast-button:insensitive {
+  color: rgba(244, 245, 249, 0.46); }
+.screenshot-ui-capture-button {
+  border-color: rgba(244, 245, 249, 1); }
+.screenshot-ui-capture-button:focus {
+  border-color: st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1); }
+.screenshot-ui-capture-button .screenshot-ui-capture-button-circle {
+  background-color: rgba(244, 245, 249, 1); }
+.screenshot-ui-capture-button:hover .screenshot-ui-capture-button-circle {
+  background-color: #cecfd3; }
+.screenshot-ui-capture-button:focus .screenshot-ui-capture-button-circle {
+  background-color: #cecfd3; }
+.screenshot-ui-capture-button:active .screenshot-ui-capture-button-circle {
+  background-color: #9d9ea3; }
+.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle {
+  background-color: #d8273b; }
+.screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle {
+  background-color: #d92a3d; }
+.screenshot-ui-capture-button:cast:focus .screenshot-ui-capture-button-circle {
+  background-color: #d92a3d; }
+.screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
+  background-color: #bc1629; }
+.screenshot-ui-close-button,
+.screenshot-ui-tooltip {
+  color: rgba(244, 245, 249, 1);
+  background-color: rgb(32, 33, 39);
+  border: 1px solid rgba(255, 255, 255, 0.17); }
+.screenshot-ui-close-button:hover,
+.screenshot-ui-close-button:focus {
+  background-color: #313338; }
+.screenshot-ui-close-button:active {
+  background-color: #43454a; }
+
+/* Messages and the music: noteRules in locklook.js. */
+.unlock-dialog-notifications-container {
+  spacing: 8px;
+  width: 29em; }
+.unlock-dialog-notifications-container .message,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source,
+.unlock-dialog-notifications-container .message:hover,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:hover,
+.unlock-dialog-notifications-container .message:active,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:active,
+.unlock-dialog-notifications-container .message:active:hover,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:active:hover {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(74, 74, 74, 0.484);
+  background-gradient-end: rgba(46, 46, 46, 0.448);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.2); }
+.unlock-dialog-notifications-container .message.critical,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source.critical {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(112, 112, 112, 0.544);
+  background-gradient-end: rgba(86, 86, 86, 0.502);
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.26); }
+.unlock-dialog-notifications-container .message:focus,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:focus,
+.unlock-dialog-notifications-container .message:focus:hover,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source:focus:hover {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 70%), 0.1) !important; }
+.unlock-dialog-notifications-container .message .message-media-control {
+  color: rgba(255, 255, 255, 0.86);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px;
+  margin: 0px 3px;
+  padding: 0px 1.023em; }
+.unlock-dialog-notifications-container .message .message-media-control:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14); }
+.unlock-dialog-notifications-container .message .message-media-control:active,
+.unlock-dialog-notifications-container .message .message-media-control:active:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.22); }
+.unlock-dialog-notifications-container .message .message-media-control:insensitive {
+  color: rgba(255, 255, 255, 0.45); }
+.unlock-dialog-notification-count-text {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14); }
+.fedora-glass-details .unlock-dialog-notification-label {
+  color: rgba(255, 255, 255, 0.76); }
+.fedora-glass-details .unlock-dialog-notification-count-text {
+  font-weight: 400;
+  background-color: transparent; }
+#unlockDialogNotifications StScrollBar > .vhandle {
+  background-color: rgba(255, 255, 255, 0.22); }
+#unlockDialogNotifications StScrollBar > .vhandle:hover,
+#unlockDialogNotifications StScrollBar > .vhandle:active {
+  background-color: rgba(255, 255, 255, 0.38); }

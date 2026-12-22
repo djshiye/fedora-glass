@@ -108,7 +108,7 @@ Card {
                     wrapMode: Text.WordWrap
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
-                    text: qsTr("Auto picks the best glass your PC can run smoothly")
+                    text: Theme.tidy(qsTr("Auto picks the best glass your PC can run smoothly"))
                 }
             }
             Row {
@@ -155,7 +155,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textFaint
             font.pixelSize: Theme.fsSmall
-            text: checkBtn.tip
+            text: Theme.tidy(checkBtn.tip)
         }
         SwitchRow {
             objectName: "lighterOnBattery"
@@ -185,7 +185,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textFaint
             font.pixelSize: Theme.fsSmall
-            text: root.smoothWhy
+            text: Theme.tidy(root.smoothWhy)
         }
         Text {
             objectName: "speedStatus"
@@ -194,7 +194,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.pixelSize: Theme.fsSmall
-            text: root.statusText
+            text: Theme.tidy(root.statusText)
         }
         Text {
             objectName: "speedDrag"
@@ -203,7 +203,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.pixelSize: Theme.fsSmall
-            text: Backend.speedDrag
+            text: Theme.tidy(Backend.speedDrag)
         }
         Text {
             visible: root.running
@@ -211,7 +211,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.pixelSize: Theme.fsSmall
-            text: qsTr("Checking… this takes about 20 seconds. The glass may look a little plainer for a moment.")
+            text: Theme.tidy(qsTr("Checking… this takes about 20 seconds. The glass may look a little plainer for a moment."))
         }
         Text {
             objectName: "speedFail"
@@ -220,7 +220,7 @@ Card {
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.pixelSize: Theme.fsSmall
-            text: root.failText
+            text: Theme.tidy(root.failText)
         }
         Column {
             objectName: "speedResult"
@@ -263,7 +263,7 @@ Card {
                 wrapMode: Text.WordWrap
                 color: Theme.text
                 font.pixelSize: Theme.fsBody
-                text: root.summaryText
+                text: Theme.tidy(root.summaryText)
             }
             LgButton {
                 objectName: "speedUse"
@@ -277,7 +277,7 @@ Card {
                 wrapMode: Text.WordWrap
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
-                text: qsTr("The check redraws all the glass every frame, harder than everyday use.")
+                text: Theme.tidy(qsTr("The check redraws all the glass every frame, harder than everyday use."))
             }
         }
     }

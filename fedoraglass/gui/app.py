@@ -40,7 +40,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     shot = ap.add_argument_group("screenshots")
     shot.add_argument("--screenshot", metavar="PATH", help="render the window to a PNG, then quit")
     shot.add_argument("--page", default="home", help="page to show: " + ", ".join(PAGE_IDS))
-    shot.add_argument("--lock-preview", choices=("rest", "prompt"), help="the moment the lock screen preview shows")
+    shot.add_argument("--lock-preview", choices=("rest", "prompt", "login"),
+                      help="what the lock screen page's preview shows: the clock, the password or the login screen")
     shot.add_argument("--frost", type=float, help="set the frost slider (0..1) without saving")
     shot.add_argument("--scheme", choices=("dark", "light"), help="force the app and preview style")
     shot.add_argument("--held", action="store_true", help="draw the frost knob as if it were being dragged")
@@ -131,15 +132,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"The Fedora Glass app needs PySide6: {distro.hint('pyside6', 'install PySide6')}", file=sys.stderr)
         return 1
 
+    from ..env import Env
     from .backend import Backend
     from .cursor_picker import CursorImages, CursorPicker
     from .icons import IconProvider
+    from .textsize import app_scale
 
     QGuiApplication.setApplicationName("Fedora Glass")
     QGuiApplication.setApplicationDisplayName("Fedora Glass")
     QGuiApplication.setOrganizationDomain("djshiye.github.io")
     QGuiApplication.setDesktopFileName(APP_ID)
-    app = QGuiApplication(sys.argv[:1])
+    env = Env()
+    scale = 1.0
+    if "QT_SCALE_FACTOR" not in os.environ and (scale := app_scale(env)) != 1:
+        os.environ["QT_SCALE_FACTOR"] = str(scale)
+        app = QGuiApplication(sys.argv[:1])
+        del os.environ["QT_SCALE_FACTOR"]       # for this app only, not for the programs it starts
+    else:
+        app = QGuiApplication(sys.argv[:1])
     from .. import i18n
     if args.lang:
         i18n.reset("" if args.lang.split("_")[0] == "en" else i18n.pick_language({"FEDORA_GLASS_LANG": args.lang}) or "")
@@ -157,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     forced = None if args.scheme is None else args.scheme == "dark"
     # Register the backend before the engine exists: types registered later
     # can leave already-loaded plugin types (QtQuick.Shapes) half-resolved.
-    backend = Backend(ui_dark=forced, parent=app)
+    backend = Backend(env=env, ui_dark=forced, text_scale=scale, parent=app)
     if forced is not None:
         backend.previewDark = forced
     if args.frost is not None:
@@ -178,39 +188,51 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     win = engine.rootObjects()[0]
 
-    margin = int(win.property("margin") or 0)
+    margin = float(win.property("margin") or 0)
     if args.size:
         w, h = (int(v) for v in args.size.lower().split("x"))
     else:
         w, h = fit_size(win.screen().availableGeometry() if win.screen() else None, margin)
-    win.setWidth(w + 2 * margin)
-    win.setHeight(h + 2 * margin)
+    win.setWidth(round(w + 2 * margin))
+    win.setHeight(round(h + 2 * margin))
     win.setProperty("page", page)
     if args.fine_tune:
         page = "advanced"
         win.setProperty("page", page)
         win.setProperty("fineTuneOpen", True)
+    unfollow = follow_scale(win)
     win.show()
     # First launch: a short welcome. Screenshots ask for it with --sheet welcome.
     if backend.firstRun and not args.screenshot:
         win.setProperty("startSheet", "welcome")
 
     signal.signal(signal.SIGINT, signal.SIG_DFL)
+    app.aboutToQuit.connect(unfollow)
     app.aboutToQuit.connect(backend.shutdown)
 
     if args.screenshot:
         out = args.screenshot
 
+        def find(name):
+            # Pages are loaded and rows are repeated: those are only visual children.
+            from PySide6.QtCore import QObject
+            hit = win.findChild(QObject, name)
+            todo = [win.contentItem()]
+            while hit is None and todo:
+                it = todo.pop()
+                if it.objectName() == name:
+                    hit = it
+                todo.extend(it.childItems())
+            return hit
+
         def stage() -> None:
             if args.held:
-                from PySide6.QtCore import QObject
-                home = win.findChild(QObject, "homePage")
+                home = find("homePage")
                 if home is not None:
                     home.setProperty("frostHeld", 1.0)
             if args.preview_set:
                 import json
-                from PySide6.QtCore import QObject
-                pv = win.findChild(QObject, "preview")
+                pv = find("preview")
                 for kv in args.preview_set:
                     k, _, v = kv.partition("=")
                     if pv is not None:
@@ -223,8 +245,7 @@ def main(argv: list[str] | None = None) -> int:
                 if args.after_change_ms is not None:
                     QTimer.singleShot(args.after_change_ms, grab)
             if args.preview_scene or args.preview_pointer:
-                from PySide6.QtCore import QObject
-                pv = win.findChild(QObject, "preview")
+                pv = find("preview")
                 if pv is not None and args.preview_scene:
                     pv.setProperty("scene", args.preview_scene)
                 if pv is not None and args.preview_pointer:
@@ -234,8 +255,7 @@ def main(argv: list[str] | None = None) -> int:
                     pv.setProperty("demoY", y)
                     pv.setProperty("pointerPinned", True)
             if args.scroll:
-                from PySide6.QtCore import QObject
-                side = win.findChild(QObject, {"apps": "appsList"}.get(page, page + "Scroller"))
+                side = find({"apps": "appsList"}.get(page, page + "Scroller"))
                 if side is not None:
                     side.setProperty("contentY", args.scroll)
             if args.reveal:
@@ -243,10 +263,10 @@ def main(argv: list[str] | None = None) -> int:
                 ok = QMetaObject.invokeMethod(win, "goTo", Q_ARG("QVariant", page), Q_ARG("QVariant", args.reveal))
                 print(f"reveal {args.reveal}: {ok}", flush=True)
             if args.lock_preview:
-                from PySide6.QtCore import QObject
-                lp = win.findChild(QObject, "lockPage")
+                lp = find("lockPage")
                 if lp is not None:
-                    lp.setProperty("previewMode", args.lock_preview)
+                    login = args.lock_preview == "login"
+                    lp.setProperty("previewScreen" if login else "previewMode", args.lock_preview)
             if args.sheet == "changes":
                 backend.requestPlan()
             elif args.sheet == "results":
@@ -258,21 +278,10 @@ def main(argv: list[str] | None = None) -> int:
             elif args.sheet == "leave":
                 win.close()     # with unapplied changes (--change) this asks first
             elif args.sheet == "about":
-                from PySide6.QtCore import QMetaObject, QObject
-                QMetaObject.invokeMethod(win.findChild(QObject, "aboutSheet"), "open")
+                from PySide6.QtCore import QMetaObject
+                QMetaObject.invokeMethod(find("aboutSheet"), "open")
             if args.dropdown or args.tip:
                 from PySide6.QtCore import QMetaObject, QObject
-
-                def find(name):
-                    # Repeater rows are only visual children: walk the item tree too.
-                    hit = win.findChild(QObject, name)
-                    todo = [win.contentItem()]
-                    while hit is None and todo:
-                        it = todo.pop()
-                        if it.objectName() == name:
-                            hit = it
-                        todo.extend(it.childItems())
-                    return hit
                 if args.dropdown:
                     dd = find(args.dropdown)
                     if dd is not None:
@@ -296,10 +305,38 @@ def main(argv: list[str] | None = None) -> int:
         if not (args.change and args.after_change_ms is not None):
             QTimer.singleShot(args.delay_ms, grab)
 
-    return app.exec()
+    rc = app.exec()
+    if backend.at_work():
+        # GNOME's loaders take seconds for a large wallpaper (Fedora's own have 5120 px), and nothing
+        # can stop them. Qt crashes when it is taken apart under a working thread, so it stays whole.
+        sys.stdout.flush()
+        os._exit(rc)
+    return rc
 
 
-def fit_size(avail, margin: int) -> tuple[int, int]:
+def follow_scale(win):
+    """Keep the window's `dpr` at its real number of screen dots per px, so thin lines can be whole
+    dots. QML's own Screen.devicePixelRatio says 2 at 125 % on Wayland. Returns what ends it."""
+    from PySide6.QtCore import QEvent, QObject
+    news = {QEvent.Type.Expose, getattr(QEvent.Type, "DevicePixelRatioChange", None)}     # the second since Qt 6.6
+
+    def tell() -> None:
+        if win.property("dpr") != win.devicePixelRatio():
+            win.setProperty("dpr", win.devicePixelRatio())
+
+    class Watch(QObject):
+        def eventFilter(self, _win, event) -> bool:
+            if event.type() in news:
+                tell()
+            return False
+
+    watch = Watch(win)
+    win.installEventFilter(watch)
+    tell()
+    return lambda: win.removeEventFilter(watch)
+
+
+def fit_size(avail, margin: float) -> tuple[int, int]:
     """The window's first size: 1280x820, or less so it fits the screen.
 
     On Wayland Qt can't see GNOME's top bar or Dash to Panel, so room is left for
@@ -307,8 +344,8 @@ def fit_size(avail, margin: int) -> tuple[int, int]:
     """
     w, h = 1280, 820
     if avail is not None and avail.width() > 0 and avail.height() > 0:
-        w = min(w, avail.width() - 2 * margin - 48)
-        h = min(h, avail.height() - 2 * margin - 112)
+        w = min(w, int(avail.width() - 2 * margin - 48))
+        h = min(h, int(avail.height() - 2 * margin - 112))
     return max(1000, w), max(600, h)
 
 

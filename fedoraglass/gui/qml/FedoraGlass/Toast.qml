@@ -6,11 +6,11 @@ import QtQuick.Controls.Basic as C
 // showError(): something went wrong. The reason can run to a few lines and stays until it is
 // closed (the close button or Esc), so it can be read to the end.
 // showAction(): a note with one button ("Put back"); it waits a little longer than a note.
-Rectangle {
+Item {
     id: toast
     property string text: ""
     property string iconName: "info"
-    property color iconColor: Theme.accent
+    property color iconColor: Theme.accentText
     property bool sticky: false           // an error: stays until dismissed, wraps
     property string actionText: ""
     signal actionTriggered()
@@ -23,7 +23,7 @@ Rectangle {
     function showAction(msg, icon, color, label) { _open(msg, icon, color, false, label, 9000) }
     function hide() { shown = false; timer.stop() }
     function _open(msg, icon, color, isSticky, label, ms) {
-        text = msg; iconName = icon || "info"; iconColor = color || Theme.accent
+        text = msg; iconName = icon || "info"; iconColor = color || Theme.accentText
         sticky = isSticky; actionText = label
         shown = true
         if (ms > 0) { timer.interval = ms; timer.restart() } else timer.stop()
@@ -31,8 +31,6 @@ Rectangle {
 
     width: Math.min(row.implicitWidth + 32, 640)
     height: Math.max(44, row.implicitHeight + (sticky ? 24 : 0))
-    radius: Theme.rM
-    color: Theme.sheet
     opacity: shown ? 1 : 0
     visible: opacity > 0
     scale: shown ? 1 : 0.96
@@ -42,6 +40,7 @@ Rectangle {
     Accessible.name: toast.text
     Accessible.description: toast.sticky ? qsTr("Press Esc to close") : ""
 
+    FloatSurface { anchors.fill: parent }
     Row {
         id: row
         anchors.centerIn: parent

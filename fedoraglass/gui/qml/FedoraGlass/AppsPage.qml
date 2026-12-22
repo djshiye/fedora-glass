@@ -46,10 +46,12 @@ Item {
         anchors.top: intro.bottom
         anchors.topMargin: 8
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: -under
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.rightMargin: -12
-        contentHeight: groups.height + 16
+        readonly property real under: 17    // on down to the footer's line, as SettingsPage's columns do
+        contentHeight: groups.height > height - under ? groups.height + 16 + under : height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         visible: Backend.targetsReady
@@ -135,10 +137,9 @@ Item {
                     Accessible.role: Accessible.Button
                     Accessible.name: page.missingOpen ? qsTr("Not installed here, %1, shown").arg(page.missing.length) : qsTr("Not installed here, %1, hidden").arg(page.missing.length)
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    background: Rectangle {
+                    background: SoftFill {
                         radius: Theme.rM
-                        color: head.hovered ? Theme.hover : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        fill: head.hovered ? Theme.hover : "transparent"
                         FocusRing { target: head; radius: Theme.rM + 2; gap: 0 }
                     }
                     contentItem: Item {
@@ -172,7 +173,7 @@ Item {
                                 elide: Text.ElideRight
                                 text: qsTr("Skipped on Apply. Install one, then choose Check again.")
                                 color: Theme.textFaint
-                                font.pixelSize: Theme.fsSmall + 1
+                                font.pixelSize: Theme.fsSmall
                             }
                         }
                     }
@@ -195,7 +196,7 @@ Item {
                             required property var modelData
                             width: rows.width
                             height: Math.max(nameText.height, why.height) + 22
-                            Rectangle { x: 20; width: parent.width - 40; height: 1; color: Theme.divider }
+                            HairLine { x: 20; width: parent.width - 40 }
                             Text {
                                 id: nameText
                                 x: 48; y: 11
@@ -205,7 +206,7 @@ Item {
                                 color: Theme.text
                                 opacity: 0.85
                                 elide: Text.ElideRight
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsSmall
                                 font.weight: Font.Medium
                             }
                             TextEdit {      // an install command stays selectable, to copy
@@ -221,7 +222,7 @@ Item {
                                 color: Theme.textDim
                                 selectionColor: Theme.alpha(Theme.accent, 0.4)
                                 selectedTextColor: Theme.text
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsSmall
                             }
                         }
                     }
@@ -245,22 +246,5 @@ Item {
     }
 
     // Soft edges where the list scrolls under, so it's clear there is more.
-    Rectangle {
-        x: list.x; width: groups.width
-        y: list.y; height: 24
-        visible: list.visible && list.contentY > 1
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.base, 0.9) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0) }
-        }
-    }
-    Rectangle {
-        x: list.x; width: groups.width
-        y: list.y + list.height - height; height: 32
-        visible: list.visible && list.contentY + list.height < list.contentHeight - 1
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.base, 0) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.base, 0.92) }
-        }
-    }
+    ScrollShade { view: list }
 }

@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/e523a812-8b07-4e61-8f05-ac63be60f7a3
   </tr>
   <tr>
     <td><img src="docs/screenshots/quick-settings.jpg" alt="Quick Settings as glass, with the Glass quick toggle"><br><sub><b>Quick Settings.</b> With a Glass toggle.</sub></td>
-    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen password card as glass over the starfield"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
+    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen over the starfield: a thin clock, and your picture on the edge of a glass card for the password"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
   </tr>
 </table>
 
@@ -70,8 +70,10 @@ upgrade. It may be large, and may want a reboot.
 Then:
 
 1. Open **Fedora Glass** from the app grid.
-2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Your apps change straight
-   away.
+2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Apps you open from now on
+   have it at once. The app names the open ones that still show the old look: close and reopen those.
+   For Files there is **Restart Files**, which brings it back at the same folders and waits while it
+   is still copying.
 3. Log out and back in once. That is enough: the glass on the panel and menus appears when GNOME
    starts again, so a full restart is not needed. The app's **Log out now** button opens GNOME's
    log out dialog for you, also on a PC whose system menu has no Log Out item.
@@ -86,7 +88,8 @@ to accept the key, check that it shows that fingerprint (dnf writes it without s
 
 You don't need to press **Apply** after an update. The next time you log in (or restart), Fedora
 Glass puts your look in again with the new version's fixes, using the settings of your last
-Apply. One log out and back in is enough, also when GNOME Software installs the update while you restart.
+Apply. If the glass itself changed, one log out and back in is enough, also when GNOME Software
+installs the update while you restart. If it didn't, you don't need one.
 If you used **Restore original**, an update leaves your desktop alone. Glass on the login
 screen is brought up to date by the update itself, without asking for your password.
 
@@ -100,6 +103,9 @@ A few things are on after your first Apply, so it helps to know about them:
   **Apply**.
 - **Mouse pointer styles.** The **Pointer and desktop** page has a picker for the pointer's look
   and size. Nothing changes on your desktop until you press **Apply**.
+- **Soft edge light on buttons.** In GNOME's menus and in your apps, buttons have a thin light on
+  their edge. **Buttons** on the **Glass** page also has **Shiny**, the brighter edge of earlier
+  versions, and **Flat**.
 - **Pause the glass from Quick Settings.** For a game or a screen share, switch the **Glass**
   toggle off in Quick Settings (top right) and the glass pauses at once. Switch it on again to
   bring it back.
@@ -135,8 +141,8 @@ menu. Nothing new is told about where you are, and it costs nothing while your d
 
 ## Glass login screen
 
-The login screen can get the same glass as the lock screen: your wallpaper, frosted, with the
-clock and one glass card for the list of users and the password. It is off until you ask for it.
+The login screen can get the same look as the lock screen: your wallpaper softly blurred, a thin
+clock, and your picture on the edge of one glass card for the password. It is off until you ask for it.
 
 To turn it on, open the app, go to **Lock and login** and press **Turn on glass login screen**.
 It asks for your password.
@@ -165,8 +171,9 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
   removes the app. `sudo dnf remove fedora-glass` (Ubuntu: `sudo apt remove fedora-glass`,
   Arch: `sudo pacman -R fedora-glass`) does the same, unless you switched off
   **Put my original look back** (also under About and restore): then your look stays as it is.
-- Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them, and
-  its speed and safe-mode notes in `~/.cache/liquid-glass`. For a clean slate after removing, delete both folders
+- Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them. Its
+  speed and safe-mode notes stay in `~/.cache/liquid-glass`, with a small copy of your wallpaper if it
+  is a `.jxl` picture (Fedora's own are): the app's previews show that copy. For a clean slate after removing, delete both folders
   (`rm -rf ~/.config/liquid-glass ~/.cache/liquid-glass`). If you installed with `./install.sh`,
   `./uninstall.sh` clears the notes and asks about the settings.
 - On Arch, the install also added a repository and a key. To take those out too, delete the

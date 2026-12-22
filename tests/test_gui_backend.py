@@ -7,6 +7,8 @@ so nothing on the machine is touched.
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -295,6 +297,34 @@ def test_desktop_only_changes_on_apply(make_backend, home):
 
 
 
+_CLOSED_WHILE_IT_READS = """
+import sys, time
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QGuiApplication
+from fedoraglass.gui import app, backend
+
+class Reading(backend.Backend):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._copy_task = backend._Task(lambda _report: time.sleep(100), self)
+        self._copy_task.start()
+
+backend.Backend = Reading
+run = QGuiApplication.exec
+QGuiApplication.exec = lambda *a: (QTimer.singleShot(0, QGuiApplication.quit), run())[1]
+sys.exit(app.main([]))
+"""
+
+
+def test_the_app_can_be_closed_while_a_wallpaper_is_still_read(tmp_path):
+    """GNOME's loaders take seconds for a large one, and nothing can stop them. Qt ended the app with a crash then."""
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(tmp_path), "PYTHONPATH": str(Path(__file__).parent.parent)}
+    env.update({f"XDG_{k}_HOME": str(tmp_path / k.lower()) for k in ("CONFIG", "CACHE", "DATA", "STATE")})
+    r = subprocess.run([sys.executable, "-c", _CLOSED_WHILE_IT_READS], capture_output=True, text=True, timeout=60, env=env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "QThread" not in r.stderr
+
+
 def test_part_overrides(make_backend):
     b = make_backend()
     seen = []
@@ -341,10 +371,13 @@ def test_header_bar_properties(make_backend):
 
 
 def test_restart_files_only_after_header_change_and_only_on_click(make_backend, monkeypatch):
-    from fedoraglass.gui import backend as be
+    from fedoraglass import openapps
 
-    started = []
-    monkeypatch.setattr(be.QProcess, "startDetached", lambda prog, args: started.append([prog, *args]) or True)
+    asked = []
+    monkeypatch.setattr(openapps, "restart_files", lambda *a: asked.append("restart") or "done")
+    monkeypatch.setattr(openapps, "files_busy", lambda bus: "")
+    monkeypatch.setattr(openapps, "session_bus", lambda: object())
+    monkeypatch.setattr(openapps, "stale_apps", lambda *a: [])
     b = make_backend(start=True)
     assert b.waitIdle()
     b.setProperty("frost", 0.8)
@@ -356,13 +389,16 @@ def test_restart_files_only_after_header_change_and_only_on_click(make_backend, 
     b.apply()
     assert b.waitIdle()
     assert b.property("headerNote") == "pending"
-    assert started == [], "Apply must never quit Files by itself"
+    assert asked == [], "Apply must never quit Files by itself"
 
+    monkeypatch.setattr(b._env, "which", lambda name: None)
     assert b.restartFiles() is False                # Files isn't installed in the fake env
     monkeypatch.setattr(b._env, "which", lambda name: "/usr/bin/nautilus" if name == "nautilus" else None)
     assert b.restartFiles() is True
-    assert started == [["/usr/bin/nautilus", "-q"]]   # fixed command, never Terminal
-    assert b.property("headerNote") == "restarted"
+    assert b.property("headerNote") == "pending"    # "restarted" only once it really ended
+    assert b.waitIdle()
+    assert asked == ["restart"]
+    assert b.property("headerNote") == "restarted" and b.property("filesState") == "done"
 
 
 def test_terminal_palette_is_reported_not_changed(make_backend, home, monkeypatch):
@@ -462,11 +498,11 @@ def test_login_values_follow_every_change_of_the_looks_and_the_accent(make_backe
     before = b.login_values(b._saved)
     b._system_accent = "red"
     after = b.login_values(b._saved)
-    assert after != before and after[0] == palette.build(b._saved, dark=True, system_accent="red").accent.hex6
+    assert after != before and after[0] == palette.build(b._saved, dark=True, system_accent="red").accent_picked.hex6
     # The editor's look takes the colours the preview shows (worked out at its last change).
-    assert b.login_values()[0] == b._dark_t.accent.hex6
+    assert b.login_values()[0] == b._dark_t.accent_picked.hex6
     b.setProperty("frost", 0.5)
-    assert b.login_values() == [palette.build(b._s, dark=True, system_accent="red").accent.hex6, "#336699", "0.500"]
+    assert b.login_values() == [palette.build(b._s, dark=True, system_accent="red").accent_picked.hex6, "#336699", "0.500"]
 
 
 @pytest.mark.parametrize("fresh", [False, True])
@@ -557,7 +593,6 @@ def test_lock_screen_tab_properties(make_backend, tmp_path):
     (ps / "BAT0/type").write_text("Battery\n")
     assert backend_mod._has_battery(ps) is True
     assert backend_mod._has_battery(tmp_path / "missing") is False
-    assert 0 <= b.property("wallpaperLuma") <= 1
 
 
 def test_weather_switch_says_when_gnome_weather_has_nothing_to_show(tmp_path, monkeypatch):

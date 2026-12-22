@@ -21,6 +21,7 @@ from fedoraglass import looks  # noqa: E402
 from fedoraglass import settings as settings_mod  # noqa: E402
 from fedoraglass.settings import Settings  # noqa: E402
 from tests.test_gui_features_looks import _apply, _backend, _cfg, _spin  # noqa: E402
+from tests.words import said
 
 
 def _bump(path: Path) -> None:
@@ -288,7 +289,7 @@ def test_day_and_night_card_hint_picks_and_forced_style(qml):
         card = _find(win, "dayNight")
         caption = _find(win, "dayNightCaption")
         assert card.property("visible")
-        assert caption.property("text") == "Save one look for the light style and one for the dark style. Then GNOME's style switch swaps them."
+        assert said(caption) == "Save one look for the light style and one for the dark style. Then GNOME's style switch swaps them."
         assert _find(win, "dayNightDark") is None or not _find(win, "dayNightDark").isVisible()
         made.append(b.saveLook("Night"))
         _spin(200)
@@ -298,14 +299,14 @@ def test_day_and_night_card_hint_picks_and_forced_style(qml):
         choices = choices.toVariant() if hasattr(choices, "toVariant") else choices
         assert [c["label"] for c in choices] == ["Same look", "Night"]
         assert dark.property("value") == ""
-        assert "without Apply" in caption.property("text"), "the one change without Apply says so"
+        assert "without Apply" in said(caption), "the one change without Apply says so"
         dark.activated.emit("night")
         _spin(100)
         assert b.property("lookForDark") == "night" and dark.property("value") == "night"
         b.setProperty("scheme", "dark")
         _spin(100)
         assert not dark.property("enabled") and not _find(win, "dayNightLight").property("enabled")
-        assert caption.property("text") == "Works only when the style is set to Auto (under Colour), so it follows GNOME."
+        assert said(caption) == "Works only when the style is set to Auto (under Colour), so it follows GNOME."
         b.setProperty("scheme", "auto")
         _spin(100)
         assert dark.property("enabled")

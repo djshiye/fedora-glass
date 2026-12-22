@@ -9,6 +9,7 @@ import pytest
 
 from fedoraglass import palette
 from fedoraglass.render import glass as rg
+from fedoraglass.render import shell
 from fedoraglass.settings import LOCK_CHOICES, Settings
 
 EXT = rg.SOURCE
@@ -34,8 +35,8 @@ def test_lock_config_stays_inside_what_the_extension_accepts():
     c = lock_cfg(lock_dim=0.65, lock_tint=1.0)
     # The extension clamps dim to 0.35..1 and tint alpha to 0.6: never black, never opaque colour.
     assert 0.35 <= c["dim"] <= 1 and c["tint"][3] <= 0.6
-    assert set(c) == {"enabled", "blur", "dim", "tint", "card", "clockStyle", "clockPosition", "slide", "slideMs",
-                      "bounce", "widgets"}
+    assert set(c) == {"enabled", "wanted", "blur", "dim", "tint", "card", "clockStyle", "clockPosition", "slide", "slideMs",
+                      "bounce", "corners", "widgets"}
     json.dumps(c)
 
 
@@ -43,12 +44,16 @@ def test_reduce_transparency_or_switching_it_off_turns_the_lock_glass_off():
     assert lock_cfg()["enabled"] is True
     assert lock_cfg(lock_glass=False)["enabled"] is False
     assert lock_cfg(reduce_transparency=True)["enabled"] is False
+    # The switch itself is told too: with High Contrast on (no glass then) the lock screen still gets
+    # its plain background, but only for someone who has our lock screen switched on.
+    assert lock_cfg(reduce_transparency=True)["wanted"] is True
+    assert lock_cfg(lock_glass=False)["wanted"] is False
 
 
 def test_every_lock_key_is_clamped_in_the_extension():
     js = (EXT / "config.js").read_text()
     body = js[js.index("function cleanLock("):js.index("export function parse(")]
-    for key in ("enabled", "card", "blur", "dim", "slideMs", "bounce", "tint"):
+    for key in ("enabled", "wanted", "card", "blur", "dim", "slideMs", "bounce", "tint", "corners"):
         assert re.search(rf"\b{key}\b", body), key
     for key in ("clockStyle", "clockPosition", "slide"):
         assert key in js[js.index("const CHOICES"):js.index("function cleanLock(")], key
@@ -101,11 +106,25 @@ def test_lock_glass_keeps_white_text_readable_on_any_wallpaper():
     assert "from './locklook.js'" in (EXT / "lock.js").read_text()
 
 
-def test_password_field_keeps_a_focus_ring_and_caret():
+def test_gnomes_question_is_as_wide_on_the_desktop_as_on_the_lock_and_login_screen():
+    # Narrower, and the last word of "... will automatically restart and install updates in 60
+    # seconds" stood alone on a line of its own (34em: its longest sentence in the app's languages).
+    s = Settings()
+    desktop = shell.render_css(palette.build(s, dark=True))
+    widths = [re.findall(r"\.end-session-dialog \{\s*width: ([^;]+);", css)
+              for css in (desktop, (EXT / "lock.css").read_text(), (EXT / "locklook.js").read_text())]
+    assert widths == [["34em"]] * 3
+
+
+def test_password_field_keeps_a_focus_edge_and_caret():
     # GNOME's own theme is in use while locked, so the lock brings its own small stylesheet.
     css = (EXT / "lock.css").read_text()
-    focus = css[css.index(".unlock-dialog .login-dialog-prompt-entry:focus"):]
-    assert "box-shadow: inset 0 0 0 2px -st-accent-color !important;" in focus
+
+    def edge(state):
+        rule = css[css.index(f"\n.unlock-dialog .login-dialog-prompt-entry{state} {{"):]
+        return float(re.search(r"border(?:-color)?: (?:1px solid )?rgba\(255, 255, 255, ([\d.]+)\)", rule[:rule.index("}")])[1])
+    # The keyboard shows as a bright edge (7 to 1 on the card), more than twice the one at rest.
+    assert edge(":focus") >= 0.7 and edge(":focus") > 2 * edge(":insensitive") and edge(":focus") > edge(":hover")
     assert "caret-color:" in css
     assert "lock.css" in rg.FILES
     js = (EXT / "lock.js").read_text()
@@ -130,12 +149,22 @@ def test_loading_the_lock_stylesheet_cannot_call_itself():
 def test_lock_stylesheet_never_stays_after_unlock():
     js = (EXT / "lock.js").read_text()
     body = js[js.index("    _loadStyle() {"):js.index("    _unloadStyle() {")]
-    assert "Main.sessionMode.isLocked" in body
-    # A copy GNOME made into the user's theme is taken out, and a copy is never loaded twice.
-    assert "theme.unload_stylesheet(STYLESHEET)" in body
-    assert "has || theme.load_stylesheet(STYLESHEET)" in body
+    # Wanted only as long as GNOME's lock screen is there, also while it slides away.
+    assert "const want = this._dialog && this.cfg.enabled" in body
+    # A copy GNOME made into the user's theme is never loaded a second time ...
+    copy = body.index("if (want && ours && theme.get_custom_stylesheets().some(f => f?.equal(ours))) {")
+    assert copy < body.index("this._unloadStyle();") < body.index("theme.load_stylesheet(this._sheetFile)")
+    assert "return;" in body[copy:body.index("this._unloadStyle();")]
+    # ... and is taken out with the rest, from the theme in use too.
+    unload = js[js.index("    _unloadStyle() {"):js.index("    // Anything that goes wrong")]
+    assert "new Set([this._theme, St.ThemeContext.get_for_stage(global.stage).get_theme()])" in unload
+    assert "for (const sheet of [STYLESHEET, OWN_SHEET])" in unload and "theme.unload_stylesheet(sheet)" in unload
+    # It goes with the lock screen, and a timer ends the unlock if GNOME's slide never does.
     unlocking = js[js.index("    unlocking() {"):js.index("    _shapeSlide() {")]
-    assert "this._unloadStyle()" in unlocking
+    assert "SLIDE_MAX_MS + HOLD_MAX_MS" in unlocking and "this.destroy();" in unlocking
+    detach = js[js.index("    _detach() {"):js.index("    destroy() {")]
+    assert "this._dialog = null;" in detach and "this._unloadStyle();" in detach
+    assert "this._detach();" in js[js.index("    destroy() {"):]
 
 
 def test_lock_card_waits_for_gnomes_layout_of_the_prompt():
@@ -146,11 +175,11 @@ def test_lock_card_waits_for_gnomes_layout_of_the_prompt():
     sync = js[js.index("    _sync() {"):js.index("    _followPrompt(prompt) {")]
     assert "const step = cardStep(box, prompt);" in sync
     assert "prompt.width" not in sync, "the prompt's size is only read once GNOME has laid it out"
-    wait = sync[sync.index("if (step === 'wait') {"):sync.index("if (step === 'hide') {")]
+    wait = sync[sync.index("if (step === 'wait') {"):sync.index("const frame = step === 'place' ? frameOf(prompt) : null;")]
     # Waiting leaves the card alone and looks again on the next frame, a limited number of times.
     assert "if (this._looks++ < CARD_LOOKS)" in wait and "this._queue(true);" in wait
     assert "card.hide()" not in wait and "card.place(" not in wait
-    assert sync.index("const step = cardStep(box, prompt);") < sync.index("prompt.get_transformed_size()")
+    assert "return;" in wait and sync.index("const step = cardStep(box, prompt);") < sync.index("promptContent(prompt)")
     queue = js[js.index("    _queue(again = false) {"):js.index("    _sync() {")]
     assert "if (!again)\n            this._looks = 0;" in queue, "a real change starts the count again"
     common = (EXT / "common.js").read_text()
@@ -164,7 +193,8 @@ def test_lock_card_follows_the_prompt_itself():
     sync = js[js.index("    _sync() {"):js.index("    _followPrompt(prompt) {")]
     assert sync.index("this._followPrompt(prompt);") < sync.index("const step = cardStep(box, prompt);")
     follow = js[js.index("    _followPrompt(prompt) {"):js.index("    _styleClock() {")]
-    assert "this._promptSignals.on(prompt, 'notify::allocation', () => this._queue());" in follow
+    allocation = follow[follow.index("this._promptSignals.on(prompt, 'notify::allocation', () => {"):follow.index("watchPrompt(")]
+    assert "this._queue();" in allocation and "watchPrompt(this._promptSignals, prompt, () => this._queue());" in follow
     # A prompt GNOME destroys is never touched again, and the hooks go with the glass.
     assert "this._promptSignals.on(prompt, 'destroy'" in follow and "this._promptSignals.forget(prompt);" in follow
     detach = js[js.index("    _detach() {"):js.index("    destroy() {")]

@@ -42,7 +42,7 @@ LOOK_KEYS = (
     "frost", "scheme", "accent", "tint", "tint_strength", "radius", "highlight", "opacity", "blur",
     "reduce_transparency", "panel_style", "panel_margin", "blur_app_windows", "terminal_opacity",
     "refraction", "dispersion", "vibrancy", "bleed", "pointer_light", "liquid_motion", "liquid_strength", "menu_grow", "press_light", "menu_melt",
-    "glass_panel", "glass_menus", "glass_overview", "glass_see_windows", "parts",
+    "glass_panel", "glass_menus", "glass_overview", "glass_see_windows", "parts", "button_style",
     "header_height", "header_opacity", "motion", "hover_glide",
     "lock_glass", "lock_blur", "lock_dim", "lock_tint", "lock_card", "lock_clock", "lock_clock_position",
     "lock_slide", "lock_slide_ms", "lock_bounce", "lock_widget_battery", "lock_widget_style",
@@ -124,6 +124,9 @@ def same_look(a: Settings, b: Settings) -> bool:
 
 def _apply_keys(current: Settings, look: dict, cursor_installed: Callable[[str], bool]) -> tuple[Settings, list[str]]:
     known = {f.name for f in fields(Settings)}
+    # A look saved before buttons had a style (up to 1.7.20) means the usual one, not whichever
+    # is picked now.
+    look = {"button_style": Settings.button_style, **look}
     s = replace(current.normalized(), targets=dict(current.targets))
     taken = []
     for k in LOOK_KEYS:
@@ -193,6 +196,31 @@ def day_night(current: Settings, dark: bool, library: "Library",
     return s
 
 
+def settings_for_other_style(current: Settings, dark: bool, library: "Library | None" = None) -> Settings:
+    """The settings the style GNOME does not show now (`dark` says which that is) will have
+    once GNOME switches to it: `current` with the look picked for that style, else `current`.
+    For the files that hold both styles: an open app switches by itself, before the watcher
+    can write them again, so both looks have to be in them already. Never raises: a look
+    that can't be read must not stop an Apply, which then uses the one look for both."""
+    try:
+        return day_night(current, dark, library or Library(looks_dir())) or current
+    except Exception:  # noqa: BLE001 (whatever is wrong with a look file)
+        return current
+
+
+def fingerprint(s: Settings) -> str:
+    """What the look in `s` gives a file that holds both styles, to tell whether that file
+    has to be written again. A colour that follows the wallpaper is left out: it changes
+    with the picture, not with the look picked."""
+    n = s.normalized()
+    d = _compared(n)
+    if n.tint_from_wallpaper:
+        d.pop("tint", None)
+    if n.accent_from_wallpaper:
+        d.pop("accent", None)
+    return json.dumps(d, sort_keys=True)
+
+
 def look_values(look: dict, cursor_installed: Callable[[str], bool] = lambda _id: True) -> dict:
     """The values a look sets, normalized once, to hold editor settings against with
     `holds` (worked out once per look, not on every slider tick). Keys the look leaves out,
@@ -223,8 +251,12 @@ def holds(values: dict, s: Settings | dict) -> bool:
     return all(_close(d[k], v) for k, v in values.items())
 
 
+def _file_data(name: str, values: dict) -> dict:
+    return {"format": FORMAT, "version": VERSION, "defaults": settings_mod.DEFAULTS_NOW, "name": name, "settings": values}
+
+
 def look_data(name: str, s: Settings) -> dict:
-    return {"format": FORMAT, "version": VERSION, "name": clean_name(name), "settings": pick(s)}
+    return _file_data(clean_name(name), pick(s))
 
 
 def parse(raw: bytes) -> tuple[str, dict]:
@@ -247,8 +279,9 @@ def parse(raw: bytes) -> tuple[str, dict]:
     values = data.get("settings")
     if not isinstance(values, dict):
         raise LookError(_("This look file holds no settings."))
-    # Only known keys; a newer version's extra settings are left out.
-    values = {k: values[k] for k in LOOK_KEYS if k in values}
+    # Only known keys; a newer version's extra settings are left out. A look saved while the
+    # clock was bold by default says nothing about the clock.
+    values = settings_mod.without_old_defaults({k: values[k] for k in LOOK_KEYS if k in values}, data.get("defaults"))
     if not values:
         raise LookError(_("This look file holds none of the settings this version knows."))
     name = clean_name(data.get("name")) or _("Imported look")
@@ -326,8 +359,7 @@ class Library:
     def _write(self, look_id: str, name: str, values: dict) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
         os.chmod(self.folder, 0o700)
-        data = {"format": FORMAT, "version": VERSION, "name": name, "settings": values}
-        settings_mod._write(self.folder / f"{look_id}.json", json.dumps(data, indent=2).encode("utf-8") + b"\n")
+        settings_mod._write(self.folder / f"{look_id}.json", json.dumps(_file_data(name, values), indent=2).encode("utf-8") + b"\n")
 
     def named(self, name: str) -> str:
         """The id of the saved look with this name (as it would be saved, any case), or ""."""
@@ -400,8 +432,7 @@ class Library:
         look = self.get(look_id)
         if look is None:
             raise LookError(_("That look isn't there any more."))
-        data = {"format": FORMAT, "version": VERSION, "name": look["name"], "settings": look["settings"]}
         try:
-            _write_shared(dest, json.dumps(data, indent=2).encode("utf-8") + b"\n")
+            _write_shared(dest, json.dumps(_file_data(look["name"], look["settings"]), indent=2).encode("utf-8") + b"\n")
         except OSError as e:
             raise LookError(_("The look couldn't be saved there ({reason}).").format(reason=e.strerror or e)) from None

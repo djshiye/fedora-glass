@@ -37,7 +37,7 @@ CHANGES: dict[str, dict] = {
     "accent": {"accent": "red"}, "tint": {"tint": "#ff2200"}, "tint_strength": {"tint_strength": 0.6},
     "radius": {"radius": 0}, "radius-max": {"radius": 32}, "highlight": {"highlight": 0.1},
     "opacity": {"opacity": 0.3}, "blur": {"blur": 5}, "reduce_transparency": {"reduce_transparency": True},
-    "glass_quality": {"glass_quality": "lightest"}, "smooth_glass": {"smooth_glass": True},
+    "button_style": {"button_style": "flat"}, "glass_quality": {"glass_quality": "lightest"}, "smooth_glass": {"smooth_glass": True},
     "panel_style": {"panel_style": "docked"},
     "weather_frost": {"weather_frost": True, "weather_cool": 22, "weather_cold": 12, "weather_freezing": 2},
     "panel_margin": {"panel_margin": 24}, "blur_app_windows": {"blur_app_windows": False},

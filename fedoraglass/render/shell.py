@@ -13,8 +13,9 @@ from pathlib import Path
 from string import Template
 
 from ..color import BLACK, WHITE, Color, lerp
-from ..palette import Tokens
+from ..palette import CHECK_LINE, CHECK_LINE_HOVER, Tokens
 from ..radius import FULL, scale
+from . import buttons
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/shell/glass.css.tpl"
 
@@ -68,6 +69,21 @@ def veil(t: Tokens, kind: str, frost: float | None = None, blur: float | None = 
     return v
 
 
+# How strong small print is on the menus' light glass, and with High Contrast on, as in GTK apps
+# (see small_print).
+LIGHT_PRINT = 0.80
+CONTRAST_PRINT = 0.90
+
+
+def small_print(t: Tokens) -> tuple[Color, Color]:
+    """Secondary text and hints on the glass of GNOME's menus. In the light style they are
+    stronger than in an app's window: a menu is clearer and takes the wallpaper's colour, and
+    over a blue or a grey one weekdays and the days of other months faded into it."""
+    if t.outline.a > 0 or not t.dark:
+        return (t.fg.with_alpha(CONTRAST_PRINT if t.outline.a > 0 else LIGHT_PRINT),) * 2
+    return t.fg_dim, t.fg_hint
+
+
 # Which parts the extension draws glass behind as menus; the panel is the other one.
 MENU_PARTS = ("arcmenu", "quicksettings", "calendar")
 
@@ -93,16 +109,111 @@ def surfaces(t: Tokens, part: str | None = None) -> dict[str, Color]:
     return out
 
 
+# Every button in GNOME's menus, dialogs and messages, by GNOME's own selector for it: a rule
+# of ours has to be at least as long as GNOME's to win.
+GLASS_BUTTONS = (
+    ".button", ".icon-button", ".quick-toggle", ".notification-button",
+    ".quick-toggle-has-menu .quick-toggle-menu-button",
+    ".message-notification-group .message-collapse-button",
+    ".message .message-header .message-expand-button",
+    ".message .message-header .message-close-button",
+    ".calendar .calendar-month-header .pager-button",
+    ".modal-dialog .modal-dialog-button-box .modal-dialog-button",
+    ".screenshot-ui-type-button", ".screenshot-ui-show-pointer-button",
+)
+# The ones filled with the accent: on, today, or the main button of a dialog.
+ACCENT_BUTTONS = (
+    ".button.default", ".icon-button.default", ".button:checked.default", ".quick-toggle:checked",
+    ".keyboard-brightness-level .button:checked", ".keyboard-brightness-level .icon-button:checked",
+    ".quick-toggle-has-menu .quick-toggle-menu-button:checked",
+    ".calendar .calendar-day.calendar-today",
+    ".modal-dialog .modal-dialog-button-box .modal-dialog-button:default",
+    ".screenshot-ui-type-button:checked", ".screenshot-ui-show-pointer-button:checked",
+)
+# What a button's state is called in GNOME's sheet, alone and together with the keyboard focus or
+# the pointer. St keeps one colour for "background-color" and "background-gradient-start", so
+# where GNOME has a longer rule for two states at once (a button that is pressed always has the
+# pointer on it too), its grey would become the top of ours: each pair needs a rule of its own.
+_STATES = (
+    ("rest", ("", ":selected", ":focus", ":selected:focus")),
+    ("hover", (":hover", ":selected:hover", ":focus:hover")),
+    ("press", (":active", ":active:hover", ":active:focus")),
+    ("off", (":insensitive",)),
+)
+
+
+def _light(look: buttons.Buttons, face: buttons.Face) -> str:
+    """The light on a button's edge as the one box-shadow St draws per element."""
+    if face.light.a <= 0:
+        return "none"
+    x, y, blur = look.light_at
+    return f"inset {x}px {y}px {blur}px 0 {face.light.css}"
+
+
+def _line(t: Tokens, edge: Color, light: Color) -> Color:
+    """A hairline and the light that falls on it as the one colour St can draw a border in
+    (see the top of glass.css.tpl): in the dark style, where both are white, a third of the way
+    from one to the other; in the light style the hairline, which is what shows the shape. High
+    Contrast's line stays as it is."""
+    return edge.with_alpha(edge.a + (light.a - edge.a) * 0.33) if t.dark and t.outline.a == 0 else edge
+
+
+def button_rules(t: Tokens) -> str:
+    """The rules for every button, in every state."""
+    look = buttons.of(t)
+
+    def rule(selectors: tuple[str, ...], states: tuple[str, ...], *lines: str) -> str:
+        names = ",\n".join(sel + state for sel in selectors for state in states)
+        return names + " {\n" + "".join(f"  {line};\n" for line in lines) + "}\n"
+
+    def fill(face: buttons.Face, fg: Color) -> tuple[str, ...]:
+        return (f"color: {fg.css}", f"box-shadow: {_light(look, face)}",
+                f"background-gradient-start: {face.top.css}", f"background-gradient-end: {face.bottom.css}")
+
+    def ring(color: Color) -> str:
+        return f"box-shadow: inset 0 0 0 2px {color.css} !important"   # GNOME's is !important too
+
+    checked = (":checked", ":checked:hover", ":checked:focus", ":checked:active")
+    out = [
+        rule(GLASS_BUTTONS, ("",), f"border: 1px solid {look.edge.css}", f"border-radius: {radii(t)['r_s']}px",
+             "background-gradient-direction: vertical"),
+        *(rule(GLASS_BUTTONS, states, *fill(look.face(name), t.fg_faint if name == "off" else t.fg))
+          for name, states in _STATES),
+        # On, for a button whose "on" is not the accent (GNOME has a few): held down.
+        rule(tuple(s for s in GLASS_BUTTONS if s + ":checked" not in ACCENT_BUTTONS),
+             checked, *fill(look.press, t.fg)),
+        rule(GLASS_BUTTONS, (":focus",), ring(look.ring)),
+        rule(ACCENT_BUTTONS, ("",), f"border: 1px solid {look.on_edge.css}", "background-gradient-direction: vertical"),
+        *(rule(ACCENT_BUTTONS, states, *fill(look.face("on_" + name), look.on_off_fg if name == "off" else t.accent_fg))
+          for name, states in _STATES),
+        rule(ACCENT_BUTTONS, (":insensitive",), f"border-color: {t.outline.css if t.outline.a > 0 else 'transparent'}"),
+        # The ring is inside the button. On light glass the accent goes round it once more, or a
+        # white ring would only make the button look smaller.
+        rule(ACCENT_BUTTONS, (":focus",), ring(look.on_ring), f"border-color: {(look.on_edge if t.dark else t.accent).css}"),
+    ]
+    return "".join(out)
+
+
+def contrast_rules(t: Tokens) -> str:
+    """High Contrast's line where GNOME draws one that this theme leaves alone everywhere else: the
+    menu row under the pointer, and the round picture at the top of an open tile. GNOME has one High
+    Contrast sheet, for dark surfaces, so its line is white and cannot be seen in the light style.
+    The tile it puts behind an app's icon on a window of the overview is black, too."""
+    if t.outline.a == 0:
+        return ""
+    rows = [f"{menu}.popup-menu-item:{state}" for menu in ("", ".popup-sub-menu ")
+            for state in ("hover", "focus", "selected", "checked", "active")]
+    return (",\n".join([*rows, ".quick-toggle-menu .header .icon"])
+            + f" {{\n  box-shadow: inset 0 0 0 1px {t.outline.css}; }}\n"
+            + f".window-icon {{\n  background-color: {t.floating.css};\n  border-color: {t.outline.css}; }}\n")
+
+
 def values(t: Tokens) -> dict[str, str]:
     """Every placeholder of the CSS template, derived from tokens only."""
     surf = surfaces(t)
     arc, cal, ovw = surfaces(t, "arcmenu"), surfaces(t, "calendar"), surfaces(t, "overview")
     ink = WHITE if t.dark else BLACK
     if t.dark:
-        # Translucent, so the glass shows through buttons instead of grey slabs.
-        ctrl = (ink.with_alpha(0.14), ink.with_alpha(0.10))
-        hov = (ink.with_alpha(0.20), ink.with_alpha(0.15))
-        press = (ink.with_alpha(0.08), ink.with_alpha(0.12))
         # Fields stay mostly opaque, so text behind the glass never shows through them.
         field, field_hover = t.popover.with_alpha(0.62), t.popover.with_alpha(0.72)
         field_shadow = BLACK.with_alpha(0.35)
@@ -111,9 +222,6 @@ def values(t: Tokens) -> dict[str, str]:
         scroll, scroll_hover = ink.with_alpha(0.30), ink.with_alpha(0.46)
         selected = ink.with_alpha(0.18)
     else:
-        ctrl = (WHITE.with_alpha(0.80), WHITE.with_alpha(0.42))
-        hov = (WHITE.with_alpha(0.92), WHITE.with_alpha(0.58))
-        press = (WHITE.with_alpha(0.40), WHITE.with_alpha(0.62))
         field, field_hover = WHITE.with_alpha(0.62), WHITE.with_alpha(0.75)
         field_shadow = BLACK.with_alpha(0.10)
         switch_off, switch_hover = ink.with_alpha(0.18), ink.with_alpha(0.26)
@@ -121,47 +229,59 @@ def values(t: Tokens) -> dict[str, str]:
         scroll, scroll_hover = ink.with_alpha(0.30), ink.with_alpha(0.45)
         selected = ink.with_alpha(0.14)
 
-    acc = t.accent
-    acc_top, acc_bot = acc.mix(WHITE, 0.16), acc.mix(BLACK, 0.12)
+    # `acc` is what text stands on (deep enough for it), `own` the accent as it was picked, for
+    # rims and washes, which hold no text.
+    acc, own, look, red = t.accent, t.accent_picked, buttons.of(t), buttons.red(t)
+    fg_dim, fg_hint = small_print(t)
     card_hover = t.card.mix(ink, 0.0).with_alpha(min(1.0, t.card.a + 0.05))
     card_active = t.card.with_alpha(min(1.0, t.card.a + 0.10))
+    # The card of an open tile lies over the rest of the menu, which GNOME dims meanwhile. With High
+    # Contrast on, nothing of that comes through it: a light card had turned grey as well.
+    open_card = surf["popover"].mix(t.card.with_alpha(1.0), t.card.a).with_alpha(1.0) if t.outline.a > 0 else t.card
 
     v: dict[str, str] = {
         "variant": "dark" if t.dark else "light",
         "chrome": surf["chrome"].css, "popover": surf["popover"].css,
         "dialog": surf["dialog"].css, "osd": surf["osd"].css,
         "card": t.card.css, "card_hover": card_hover.css, "card_active": card_active.css,
+        "open_card": open_card.css,
         "hover": t.hover.css, "active": t.active.css, "selected": selected.css,
         "rim": t.highlight.css, "edge": t.edge.css,
         # Dark glass gets its edge from the extension's optics, not a drawn line. Light
         # glass on a light wallpaper would have no edge at all, so it keeps a thin dark
         # hairline all round: a contact line, never a lit one.
-        "glass_edge": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else t.edge.css,
-        "glass_rim": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else t.highlight.css,
+        "glass_edge": (_NONE if t.dark else LIGHT_HAIRLINE.css) if t.glass_menu_edges else _line(t, t.edge, t.highlight).css,
         "divider": t.divider.css, "shadow": t.shadow.css,
-        "fg": t.fg.css, "fg_dim": t.fg_dim.css, "fg_faint": t.fg_faint.css,
+        "fg": t.fg.css, "fg_dim": fg_dim.css, "fg_hint": fg_hint.css, "fg_faint": t.fg_faint.css,
         "accent": acc.css, "accent_fg": t.accent_fg.css, "accent_text": t.accent_text.css,
-        "accent_edge": acc.mix(WHITE, 0.35).with_alpha(0.7).css,
+        "accent_edge": own.mix(WHITE, 0.35).with_alpha(0.7).css,
         # The snap preview (a window dragged to a screen edge): with the extension's glass
         # behind it (.fedora-glass-tile) nearly clear with a thin accent rim; without, a
         # tinted box that still shows where the window will go.
-        "tile_glass_fill": acc.with_alpha(0.10 if t.dark else 0.12).css,
-        "tile_glass_rim": (acc.mix(WHITE, 0.35).with_alpha(0.8) if t.dark else acc.mix(BLACK, 0.08).with_alpha(0.7)).css,
-        "tile_fill": acc.with_alpha(0.35).css,
-        "tile_rim": acc.with_alpha(0.9).css,
-        # Light glass is near white: a pale ring would vanish on it, so it takes the accent itself.
-        "focus_ring": (acc.mix(WHITE, 0.3).with_alpha(0.75) if t.dark else acc.mix(BLACK, 0.12)).css,
+        "tile_glass_fill": own.with_alpha(0.10 if t.dark else 0.12).css,
+        "tile_glass_rim": (own.mix(WHITE, 0.35).with_alpha(0.8) if t.dark else own.mix(BLACK, 0.08).with_alpha(0.7)).css,
+        "tile_fill": own.with_alpha(0.35).css,
+        "tile_rim": own.with_alpha(0.9).css,
+        "focus_ring": look.ring.css, "on_ring": look.on_ring.css,
         "selection": t.selection.css, "destructive": t.destructive.css, "success": t.success.css,
         "warning": t.warning.css, "warning_wash": t.warning.with_alpha(0.14).css,
-        "ctrl_top": ctrl[0].css, "ctrl_bot": ctrl[1].css,
-        "ctrl_hover_top": hov[0].css, "ctrl_hover_bot": hov[1].css,
-        "ctrl_press_top": press[0].css, "ctrl_press_bot": press[1].css,
-        "acc_top": acc_top.css, "acc_bot": acc_bot.css,
-        "acc_hover_top": acc_top.mix(WHITE, 0.12).css, "acc_hover_bot": acc_bot.mix(WHITE, 0.12).css,
-        "acc_press_top": acc_top.mix(BLACK, 0.12).css, "acc_press_bot": acc_bot.mix(BLACK, 0.12).css,
+        "button_rules": button_rules(t), "contrast_rules": contrast_rules(t),
+        "btn_edge": look.edge.css, "btn_light": _light(look, look.rest),
+        "on_edge": look.on_edge.css, "on_top": look.on_rest.top.css, "on_bot": look.on_rest.bottom.css,
+        "on_hover_top": look.on_hover.top.css, "on_hover_bot": look.on_hover.bottom.css, "on_press_top": look.on_press.top.css,
+        "card_edge": _line(t, look.card_edge, look.card_light).css,
         "field": field.css, "field_hover": field_hover.css, "field_shadow": field_shadow.css,
-        # App grid labels are white on the blurred wallpaper; on a light one they need a shade.
-        "tile_label_shadow": BLACK.with_alpha(0.4 if t.dark else 0.7).css,
+        # The screenshot tool: the picked half of its picture or video switch, the disc of its
+        # shutter under the pointer and pressed (and in red, while it records), its round X.
+        "segment": (ink.with_alpha(0.20) if t.dark else WHITE).css,
+        "shutter_hover": t.fg.mix(t.popover.with_alpha(1.0), 0.18).css, "shutter_press": t.fg.mix(t.popover.with_alpha(1.0), 0.42).css,
+        "rec": red.on_rest.top.css, "rec_hover": red.on_hover.top.css, "rec_press": red.on_press.top.css,
+        "solid": t.floating.css, "solid_hover": t.floating.mix(ink, 0.08).css, "solid_press": t.floating.mix(ink, 0.16).css,
+        # The overview without our blurred wallpaper (glass off or paused), and the soft shade that
+        # white names of apps have on it. Dark ones need none: the wallpaper is light under them.
+        "ov_base": t.floating.mix(BLACK, 0.2 if t.dark else 0.08).css,
+        "tile_label_shadow": f"0 1px 3px {BLACK.with_alpha(0.4).css}" if t.dark else "none",
+        "check_line": t.fg.with_alpha(CHECK_LINE).css, "check_line_hover": t.fg.with_alpha(CHECK_LINE_HOVER).css,
         "switch_off": switch_off.css, "switch_off_hover": switch_hover.css,
         "track": track.css, "scroll": scroll.css, "scroll_hover": scroll_hover.css,
     }
@@ -291,6 +411,8 @@ def dtp_values(t: Tokens) -> dict[str, str]:
         # same see-through tint as a menu, not Dash to Panel's 80 % panel colour on top of it.
         "preview-use-custom-opacity": "true",
         "preview-custom-opacity": f"{max(0, min(100, round(surfaces(t)['popover'].a * 100)))}",
+        # And its title the menus' text: Dash to Panel writes its own pale grey on it, light or dark.
+        "window-preview-title-font-color": f"'{t.fg.hex6}'",
         "trans-use-custom-gradient": "false",
         "trans-use-border": "false" if t.glass_panel_edges else "true",
         "trans-border-width": "1",

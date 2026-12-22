@@ -59,6 +59,11 @@ Item {
     property real lensShare: -1
     property real haze: 0
     property real ceiling: 0
+    // Light glass: how much its milk thickens over a dark backdrop, the milk's colour, and the
+    // darkest it may get (linear Y, 0 = off). A lift of 0: not light glass, or not told.
+    property real lift: 0
+    property color milk: Qt.rgba(0.96, 0.965, 0.98, 1)
+    property real floorY: 0
     // Desktop px: the size of the whole glass this item is a piece of (the edge close-up),
     // so the lens is as deep and wide as on that glass. 0 x 0: this item's own size.
     property size lensSize: Qt.size(0, 0)
@@ -117,21 +122,23 @@ Item {
         smooth: true
     }
 
-    // A blurred copy of the content: the light its icons and text cast.
+    // A blurred copy of the content: the light its app icons cast. Drawn at half the desktop's
+    // px, where Qt's blur at its full 32 has a sigma of 8 px: the desktop's is 15 of its px.
     readonly property bool _bleeds: bleed > 0.01
+    readonly property size _lightSize: Qt.size(width / (2 * Math.max(iceScale, 0.05)), height / (2 * Math.max(iceScale, 0.05)))
     ShaderEffectSource {
         id: contentGrab
         sourceItem: root._bleeds ? contentLayer : null
-        width: root.width
-        height: root.height
+        width: root._lightSize.width
+        height: root._lightSize.height
         live: root.live
         visible: false
         smooth: true
     }
     MultiEffect {
         id: contentBlur
-        width: root.width
-        height: root.height
+        width: root._lightSize.width
+        height: root._lightSize.height
         source: contentGrab
         visible: false
         autoPaddingEnabled: false
@@ -165,6 +172,9 @@ Item {
         property real rimK: root.rimStrength
         property real haze: root.haze
         property real ceil_y: root.ceiling
+        property real lift: root.lift
+        property color milk: root.milk
+        property real floor_y: root.floorY
         property size lensHalf: Qt.size(root.lensSize.width / 2, root.lensSize.height / 2)
         property real magnify: root.magnify
         property real fringe: root.fringe

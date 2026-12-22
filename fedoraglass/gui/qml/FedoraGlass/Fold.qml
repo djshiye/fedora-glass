@@ -15,17 +15,14 @@ Item {
     width: parent ? parent.width : 300
     implicitHeight: (card ? 0 : 0) + header.height + body.height + (divider ? 6 : 0)
 
-    Rectangle {
+    EdgeLight {
         visible: root.card
         anchors.fill: parent
         radius: Theme.rM
-        color: Theme.surface
+        high: Theme.surface
+        low: Theme.surface
     }
-    Rectangle {
-        visible: root.divider
-        width: parent.width; height: 1
-        color: Theme.divider
-    }
+    HairLine { visible: root.divider }
 
     C.AbstractButton {
         id: header
@@ -44,13 +41,12 @@ Item {
         Accessible.name: root.summary ? qsTr("%1: %2").arg(root.title).arg(root.summary) : root.title
         Accessible.role: Accessible.Button
         HoverHandler { cursorShape: Qt.PointingHandCursor }
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
             anchors.fill: parent
             anchors.topMargin: root.card ? 5 : 2
             anchors.bottomMargin: root.card ? 5 : 2
-            color: header.down ? Theme.pressed : header.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: header.down ? Theme.pressed : header.hovered ? Theme.hover : "transparent"
             FocusRing { target: header; radius: Theme.rS + 2; gap: 0 }
         }
         contentItem: Item {
@@ -86,11 +82,11 @@ Item {
                 width: parent.width - x - 14
                 horizontalAlignment: header.stacked ? Text.AlignLeft : Text.AlignRight
                 textFormat: Text.PlainText
-                text: root.summary
+                text: Theme.tidy(root.summary)
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 color: Theme.textFaint
-                font.pixelSize: Theme.fsSmall + 1
+                font.pixelSize: Theme.fsSmall
             }
         }
     }

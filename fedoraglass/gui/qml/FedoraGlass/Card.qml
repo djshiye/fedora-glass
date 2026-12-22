@@ -1,12 +1,19 @@
 import QtQuick
 
-// A glass card: translucent fill, faint edge, specular top rim.
-Rectangle {
+// A glass card: a translucent fill with the desktop's edge (a message in the calendar): a hairline,
+// and the light on it. One drawing for all of it, so the fill ends where the line does.
+Item {
     id: root
     property real padding: 20
+    property color color: Theme.surface
+    property real radius: Theme.rM
     default property alias content: body.data
-    radius: Theme.rM
-    color: Theme.surface
+    EdgeLight {
+        anchors.fill: parent
+        radius: root.radius
+        high: root.color
+        low: root.color
+    }
     implicitHeight: body.childrenRect.height + 2 * padding
 
     Item {

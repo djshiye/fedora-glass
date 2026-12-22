@@ -14,16 +14,16 @@ C.Switch {
     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     HoverHandler { cursorShape: control.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
 
-    indicator: Rectangle {
+    indicator: SoftFill {
         width: 50
         height: 30
         x: control.width - width
         anchors.verticalCenter: parent.verticalCenter
         radius: 15
-        color: control.checked ? Theme.accent : Theme.wellHi
+        fill: control.checked ? Theme.accent : Theme.wellHi
+        glide: Theme.normal
         border.width: control.checked ? 0 : 1
         border.color: Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.normal } }
 
         Rectangle {
             id: knob

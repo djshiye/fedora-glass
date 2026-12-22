@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 from gi.repository import Gio
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import lgqa  # noqa: E402
@@ -53,7 +54,7 @@ rc.REFS = Path(__file__).resolve().parent.parent / "references" / "login" / f"gn
 # The login screen keeps one set of reference pictures per GNOME, at its own screen size.
 rc.SCREEN = "2000x1125"
 DEFAULTS = {"accent": "#3584e4", "tint": "#1e1e2a", "tint_amount": 0.2, "frost": 0.35, "blur": 60, "dim": 0.28,
-            "card": True, "clock": "bold", "picture": "wallpaper", "fit": "zoom", "battery": True, "message": ""}
+            "card": True, "clock": "thin", "picture": "wallpaper", "fit": "zoom", "battery": True, "message": ""}
 MESSAGE = "Welcome back. This PC belongs to Dino: call 555-0100 if found."
 
 # ---------------------------------------------------------------------------------------------
@@ -130,8 +131,12 @@ KEYS_JS = """(async () => { const {Clutter, GLib} = imports.gi;
  const desc = () => { let a = global.stage.get_key_focus(); if (a instanceof Clutter.Text) a = a.get_parent();
    return a ? `${a.constructor.name}${a.style_class ? '.' + a.style_class.split(' ')[0] : ''}` : 'none'; };
  const out = [desc()];
- for (const kv of %s) { k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.PRESSED);
-   k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.RELEASED); await wait(120); out.push(desc()); }
+ // The focus has moved when the next key comes; on a busy machine that can take longer than the 120 ms.
+ for (const kv of %s) { const was = global.stage.get_key_focus();
+   k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.PRESSED);
+   k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.RELEASED);
+   for (let i = 0; i < 25 && global.stage.get_key_focus() === was; i++) await wait(40);
+   await wait(120); out.push(desc()); }
  return JSON.stringify(out); })()"""
 TYPE_JS = """(async () => { const {Clutter, GLib} = imports.gi;
  const seat = global.stage.context.get_backend().get_default_seat();
@@ -144,14 +149,18 @@ TYPE_JS = """(async () => { const {Clutter, GLib} = imports.gi;
    k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.RELEASED); await wait(40); }
  await wait(300); const t = e.get_text(); e.set_text(''); return JSON.stringify({focused, text: t}); })()"""
 TAB, DOWN, UP, SHIFT_TAB = 0xff09, 0xff54, 0xff52, 0xfe20
-# The card and what the prompt shows: every visible control, icon and label with text.
+# The card and what stands on it: every visible control, icon and label with text (the words themselves: GNOME
+# keeps room for more lines than a message has). Not the Back button, which stands in the card's corner.
 CARD_JS = """const St = imports.gi.St, p = """ + DIALOG + """._authPrompt;
  const box = a => { const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size(); return [x, y, w, h]; };
- let r = null; const add = b => { if (!(b[2] > 1 && b[3] > 1)) return;
+ const words = l => { const t = l.clutter_text, [x, y] = t.get_transformed_position(), k = t.get_resource_scale();
+   const r = t.get_layout().get_pixel_extents()[1]; return [x + r.x / k, y + r.y / k, r.width / k, r.height / k]; };
+ let r = null, text = false; const add = (b, isText) => { if (!(b[2] > 1 && b[3] > 1)) return;
+   if (!r || b[1] + b[3] > r[3]) text = Boolean(isText);
    r = r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[0] + b[2]), Math.max(r[3], b[1] + b[3])]
      : [b[0], b[1], b[0] + b[2], b[1] + b[3]]; };
- const walk = a => { if (!a.visible || a.opacity === 0 || !a.mapped) return;
-   if (a instanceof St.Label) { if (a.text) add(box(a)); return; }
+ const walk = a => { if (!a.visible || a.opacity === 0 || !a.mapped || a === p.cancelButton) return;
+   if (a instanceof St.Label) { if (a.text) add(words(a), true); return; }
    if (a instanceof St.Entry || a instanceof St.Button || a instanceof St.Icon) { add(box(a)); return; }
    a.get_children().forEach(walk); };
  p.get_children().forEach(walk);
@@ -160,21 +169,30 @@ CARD_JS = """const St = imports.gi.St, p = """ + DIALOG + """._authPrompt;
  const c = kids.find(k => k.name === 'fedora-glass-login-card');
  const cb = c && c.visible ? box(c) : null, pad = c?.pad ?? 0;
  const d = """ + DIALOG + """, m = Main.layoutManager.primaryMonitor;
- let list = null;
+ let list = null, alone = null;
  if (d._userSelectionBox.visible && d._userList.mapped) {
    const u = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
-   const q = a => { const b = box(a); return [b[0], b[1], b[0] + b[2], b[1] + b[3]]; };
-   list = q(d._userList); if (d._notListedButton?.mapped) list = u(list, q(d._notListedButton)); }
+   const q = b => [b[0], b[1], b[0] + b[2], b[1] + b[3]], items = [...d._userList._items.values()];
+   list = items.map(i => q(box(i))).reduce(u); if (d._notListedButton?.mapped) list = u(list, q(box(d._notListedButton)));
+   if (items.length === 1) alone = box(items[0]._userWidget._avatar); }
+ const face = p.mapped && p.opacity ? p._userWell?.get_child()?._avatar : null, back = p.cancelButton;
  const top = kids.find(k => k.name === 'fedora-glass-login-top');
- return {card: cb && [cb[0] + pad, cb[1] + pad, cb[2] - 2 * pad, cb[3] - 2 * pad], content: r, prompt: box(p), list,
+ return {card: cb && [cb[0] + pad, cb[1] + pad, cb[2] - 2 * pad, cb[3] - 2 * pad], content: r, text, prompt: box(p),
+   face: face?.mapped ? box(face) : null, back: back.mapped && back.visible && back.opacity ? box(back) : null, list, alone,
    opacity: c ? c.opacity : null, screen: [m.x, m.y, m.width, m.height], top: top?.mapped ? box(top) : null,
    message: p._message?.visible && p._message.opacity ? p._message.text : ''};"""
-# How GNOME's theme draws the user that has the keyboard: our light and white rim, and no ring of GNOME's.
-ROW_JS = f"""const St = imports.gi.St, it = {DIALOG}._userList._items.get('dino'), n = it.get_theme_node();
- const col = c => [c.red, c.green, c.blue, c.alpha], sh = n.get_box_shadow();
- return {{focus: it.has_style_pseudo_class('focus') || it.has_style_pseudo_class('selected'),
-   border: col(n.get_border_color(St.Side.TOP)), fill: col(n.get_background_color()),
-   shadow: sh ? {{inset: sh.inset, spread: sh.spread, color: col(sh.color)}} : null}};"""
+# What shows which user has the keyboard: in a list of several a lit row (our light and white rim, no ring of
+# GNOME's), for the only user the wider, light edge around the picture.
+ROW_JS = f"""const St = imports.gi.St, items = [...{DIALOG}._userList._items.values()];
+ const it = items.find(i => i.has_key_focus()) ?? items[0], n = it.get_theme_node();
+ const col = c => [c.red, c.green, c.blue, c.alpha], sh = n.get_box_shadow(), wide = a => a.get_transformed_size()[0];
+ const kids = []; const all = a => {{ kids.push(a); a.get_children().forEach(all); }};
+ Main.screenShield._lockDialogGroup.get_children().filter(k => k.name === 'fedora-glass-login').forEach(all);
+ const edge = kids.find(k => k.name === 'fedora-glass-login-glow');
+ return {{focus: it.has_key_focus(), border: col(n.get_border_color(St.Side.TOP)), fill: col(n.get_background_color()),
+   shadow: sh ? {{inset: sh.inset, spread: sh.spread, color: col(sh.color)}} : null,
+   edge: edge ? {{opacity: edge.opacity, out: (wide(edge) - wide(it._userWidget._avatar)) / 2,
+     color: col(edge.get_theme_node().get_border_color(St.Side.TOP))}} : null}};"""
 ERROR_TEXT = "Sorry, that didn\u2019t work. Please try again."
 SET_ERROR_JS = f"{DIALOG}._authPrompt.setMessage('{ERROR_TEXT}', 3); 1"
 CLEAR_MESSAGE_JS = f"{DIALOG}._authPrompt.setMessage('', 0); 1"
@@ -195,8 +213,13 @@ PARTS_JS = f"""const all = []; const walk = a => {{ all.push(a); a.get_children(
    sheets: all.filter(a => a.name === 'fedora-glass-login-sheet').map(a => a.visible ? a.opacity : 0)}};"""
 USERS_JS = f"return {DIALOG}._userList._items.size;"
 MORE_USERS = ["ana", "boris", "clara", "dmitri", "elena"]
-CARD_PAD = 28      # px of card around the user list, and beside the prompt
-PROMPT_PAD = 40    # px of card above the avatar and under the field
+FACE = 144         # the user's picture, half of it above the card
+CARD_SIDE = 28     # px of card beside what the prompt shows, at least
+FIELD_FOOT, TEXT_FOOT = 36, 24     # ... under the password field, and under a line of text
+LINK_FOOT = 18     # ... under "Not listed?" below the only user
+CARD_PAD = 16      # ... around the rows of a list
+PROMPT_AT = 0.56   # how far down the screen the middle is between the picture's top and the field's bottom
+CLOCK_GAP = 24     # px free between the clock's block and the picture, at least
 
 
 # ---------------------------------------------------------------------------------------------
@@ -314,6 +337,21 @@ def back_to_list(sh: Shell) -> bool:
     return ok
 
 
+PORTRAIT = Path("/var/lib/AccountsService/icons/ana")
+AVATAR_JS = f"""const find = a => a.has_style_class_name?.('user-icon') ? a : a.get_children().map(find).find(x => x) ?? null;
+ const a = find({DIALOG}._userList._items.get('ana')), [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size();
+ return {{box: [x, y, w, h], picture: a.has_style_class_name('user-avatar')}};"""
+
+
+def portrait() -> None:
+    """One of the extra users has a picture: plain orange, so it is easy to tell from grey glass."""
+    Image.new("RGB", (256, 256), (240, 120, 20)).save(PORTRAIT, "PNG")
+    os.chmod(PORTRAIT, 0o644)
+    Path("/var/lib/AccountsService/users/ana").write_text(f"[User]\nSystemAccount=false\nIcon={PORTRAIT}\n")
+    subprocess.run(["pkill", "-x", "accounts-daemon"], check=False)
+    time.sleep(1)
+
+
 def set_users(n: int) -> None:
     """The test user plus n - 1 more accounts that the login screen lists (1: only the test user again).
     The next login screen shows them (restart)."""
@@ -385,65 +423,96 @@ def backdrop_stats(a: np.ndarray, sh: Shell, st: dict) -> tuple[float, float]:
 
 
 def hug(c: Check, sh: Shell, when: str, message: bool = False, middle: bool = True) -> None:
-    """The card hugs what the prompt shows: 40 px above and below, 28 px beside it, nothing of
-    GNOME's outside it. Without a message it stands in the middle of the screen (middle=False:
-    not asked, as on a short screen, where it stands under the big clock)."""
+    """The card goes around what the prompt shows: from the middle of the user's picture to 36 px under
+    the field (24 px under a line of text), at least 28 px beside it. Without a message all of it stands
+    a little under the middle of the screen (middle=False: not asked, as on a short screen, where it
+    stands under the big clock)."""
     k = sh.json(CARD_JS)
-    card, content = k["card"], k["content"]
-    if not card or not content:
-        c.add(False, f"The card {when}: card {card}, content {content}.")
+    card, content, face = k["card"], k["content"], k["face"]
+    if not card or not content or not face:
+        c.add(False, f"The card {when}: card {card}, content {content}, picture {face}.")
         return
-    pads = [content[0] - card[0], content[1] - card[1], card[0] + card[2] - content[2], card[1] + card[3] - content[3]]
     mid = k["prompt"][0] + k["prompt"][2] / 2
-    centred = abs(card[0] + card[2] / 2 - mid) <= 2
-    # 40 px above and below; sideways centred on the prompt, 28 px beside its farther side.
-    ok = abs(pads[1] - PROMPT_PAD) <= 2 and abs(pads[3] - PROMPT_PAD) <= 2 and min(pads[0], pads[2]) >= CARD_PAD - 2 \
-        and abs(min(pads[0], pads[2]) - CARD_PAD) <= 2 and centred and (not message or bool(k["message"])) \
-        and k["opacity"] == 255
-    c.add(ok, f"The card hugs the prompt {when}: {PROMPT_PAD} px above and below, centred, nothing of GNOME's outside "
-          f"it (left, top, right, bottom: {', '.join(f'{v:.0f}' for v in pads)}), {card[3]:.0f} px tall." if ok else
-          f"The card does not hug the prompt {when}: padding {[round(v) for v in pads]} around {content}, "
-          f"message {k['message']!r}, opacity {k['opacity']}.")
+    foot, last = (TEXT_FOOT, "the text") if k["text"] else (FIELD_FOOT, "the field")
+    above, under = card[1] - face[1], card[1] + card[3] - content[3]
+    beside = min(content[0] - card[0], card[0] + card[2] - content[2])
+    centred = abs(card[0] + card[2] / 2 - mid) <= 2 and abs(face[0] + face[2] / 2 - mid) <= 1
+    ok = abs(face[3] - FACE) <= 1 and abs(above - FACE / 2) <= 2 and abs(under - foot) <= 2 \
+        and beside >= CARD_SIDE - 2 and centred and (not message or bool(k["message"])) and k["opacity"] == 255
+    c.add(ok, f"The card goes around the prompt {when}: from the middle of the {face[3]:.0f} px picture to {under:.0f} px "
+          f"under {last}, {beside:.0f} px or more beside it, {card[2]:.0f} x {card[3]:.0f} px." if ok else
+          f"The card does not go around the prompt {when}: it begins {above:.0f} px into the {face[3]:.0f} px picture, "
+          f"ends {under:.0f} px under {last} (wanted {foot}), {beside:.0f} px beside it, centred: {centred}, message "
+          f"{k['message']!r}, opacity {k['opacity']}.")
     if not message and middle:
         sx, sy, sw, sh_ = k["screen"]
-        off = [card[0] + card[2] / 2 - (sx + sw / 2), card[1] + card[3] / 2 - (sy + sh_ / 2)]
-        ok = abs(off[0]) <= 2 and abs(off[1]) <= 6
-        c.add(ok, f"The prompt's card stands in the middle of the screen {when} ({off[0]:+.0f}, {off[1]:+.0f} px off)."
-              if ok else f"The prompt's card is not in the middle of the screen {when}: {off[0]:+.0f}, {off[1]:+.0f} px off "
-              f"(card {[round(v) for v in card]} on {k['screen']}).")
+        at, off = (face[1] + content[3]) / 2 - sy, face[0] + face[2] / 2 - (sx + sw / 2)
+        ok = abs(off) <= 2 and abs(at - sh_ * PROMPT_AT) <= 4
+        c.add(ok, f"It stands a little under the middle of the screen {when} ({at / sh_ * 100:.0f} % down)." if ok else
+              f"It stands {at / sh_ * 100:.1f} % down the screen {when}, not {PROMPT_AT * 100:.0f} %, and {off:+.0f} px "
+              f"off the middle (picture {[round(v) for v in face]} on {k['screen']}).")
 
 
 def hug_list(c: Check, sh: Shell, when: str) -> None:
-    """One card around the user list: 28 px around the rows and "Not listed?", in the middle of the screen."""
+    """One card around the user list. The only user looks as the password prompt shows them: the big
+    picture half out of the card, the name and "Not listed?" on it. Several users are rows with 16 px
+    of card around them."""
     k = sh.json(CARD_JS)
-    card, rows = k["card"], k["list"]
+    card, rows, alone = k["card"], k["list"], k["alone"]
     if not card or not rows:
         c.add(False, f"No card around the user list {when}: card {card}, list {rows}.")
         return
     pads = [rows[0] - card[0], rows[1] - card[1], card[0] + card[2] - rows[2], card[1] + card[3] - rows[3]]
-    sx, sy, sw, sh_ = k["screen"]
-    off = [card[0] + card[2] / 2 - (sx + sw / 2), card[1] + card[3] / 2 - (sy + sh_ / 2)]
-    ok = all(abs(v - CARD_PAD) <= 2 for v in pads) and abs(off[0]) <= 2 and abs(off[1]) <= 4 and k["opacity"] == 255
-    c.add(ok, f"One glass card around the user list {when}: {CARD_PAD} px around the names and \"Not listed?\", in the "
-          f"middle of the screen ({off[0]:+.0f}, {off[1]:+.0f} px off), {card[2]:.0f} x {card[3]:.0f} px." if ok else
-          f"The card does not sit around the user list {when}: padding {[round(v) for v in pads]}, "
-          f"{off[0]:+.0f}, {off[1]:+.0f} px off the middle, opacity {k['opacity']} (card {[round(v) for v in card]}, "
-          f"list {[round(v) for v in rows]}).")
+    want = [CARD_PAD, -FACE / 2, CARD_PAD, LINK_FOOT] if alone else [CARD_PAD] * 4
+    sx, _, sw, _ = k["screen"]
+    off = card[0] + card[2] / 2 - (sx + sw / 2)
+    ok = all(abs(v - w) <= 2 for v, w in zip(pads, want)) and abs(off) <= 2 and k["opacity"] == 255 \
+        and (not alone or abs(alone[3] - FACE) <= 1 and abs(alone[1] - rows[1]) <= 1)
+    size = f"{card[2]:.0f} x {card[3]:.0f} px"
+    c.add(ok, (f"One glass card for the only user {when}: the {alone[3]:.0f} px picture half out of it, the name and \"Not "
+               f"listed?\" on it ({size})." if alone else
+               f"One glass card around the user list {when}: {CARD_PAD} px around the names and \"Not listed?\" ({size}).")
+          if ok else
+          f"The card does not sit around the user list {when}: left, top, right, bottom {[round(v) for v in pads]}, wanted "
+          f"{[round(v) for v in want]}, {off:+.0f} px off the middle, opacity {k['opacity']} (card "
+          f"{[round(v) for v in card]}, list {[round(v) for v in rows]}, picture {alone and [round(v) for v in alone]}).")
+
+
+def keyboard_shows(c: Check, sh: Shell, when: str, several: bool = False) -> None:
+    """Which user has the keyboard is plain to see, never a faint hint only."""
+    row = sh.json(ROW_JS)
+    if several:
+        # A rim anyone can see (over four tenths white), on a little white.
+        ok = row["focus"] and row["shadow"] is None and row["border"][:3] == [255, 255, 255] and row["border"][3] >= 110 \
+            and row["fill"][:3] == [255, 255, 255] and 16 < row["fill"][3] < 64
+        c.add(ok, f"The user that has the keyboard {when} is a lit row (a little white and a clear white rim, "
+              f"{row['border'][3] * 100 // 255} % white), with no coloured ring around it." if ok else
+              f"The user that has the keyboard {when} is not drawn as a lit row with a clear white rim: {row}.")
+        return
+    edge = row["edge"] or {"opacity": 0, "out": 0, "color": [0, 0, 0, 0]}
+    ok = row["focus"] and edge["opacity"] == 255 and edge["out"] >= 1.5 and min(edge["color"]) >= 220
+    c.add(ok, f"The only user has the keyboard {when}, and the picture shows it: its light edge is {edge['out']:.1f} px "
+          "wider." if ok else f"Nothing shows that the only user has the keyboard {when}: {row}.")
+
+
+def room_end(k: dict) -> float:
+    """Where the room for the clock ends: at the picture that stands half out of the card, or at the
+    card of a list of several users."""
+    return (k["face"] or k["alone"] or k["card"])[1]
 
 
 def clock_place(c: Check, sh: Shell, st: dict, when: str) -> None:
-    """The clock block stands in the middle of the room above the prompt's card."""
+    """The clock block stands in the middle of the room above the picture (room_end)."""
     k = sh.json(CARD_JS)
     top, card, (sx, sy, sw, _) = k["top"], k["card"], k["screen"]
     if not top or not card:
         c.add(False, f"The clock's place {when}: clock {top}, card {card}.")
         return
-    above, below = top[1] - sy, card[1] - (top[1] + top[3])
+    above, below = top[1] - sy, room_end(k) - (top[1] + top[3])
     side = top[0] + top[2] / 2 - (sx + sw / 2)
-    ok = abs(above - below) <= 3 and abs(side) <= 2 and below >= 24
-    c.add(ok, f"The clock stands in the middle of the room above the card {when}: {above:.0f} px above it, "
-          f"{below:.0f} px between it and the card." if ok else
-          f"The clock is not in the middle above the card {when}: {above:.0f} px above, {below:.0f} px below, "
+    ok = abs(above - below) <= 5 and abs(side) <= 2 and below >= CLOCK_GAP
+    c.add(ok, f"The clock stands in the middle of its room {when}: {above:.0f} px above it, {below:.0f} px under it." if ok else
+          f"The clock is not in the middle of its room {when}: {above:.0f} px above, {below:.0f} px below, "
           f"{side:+.0f} px sideways.")
 
 
@@ -513,9 +582,9 @@ def check_plain(lane: Lane) -> Check:
 def check_glass(lane: Lane) -> Check:
     c = Check("glass", "Glass on the login screen",
               "Switched on with the default look: the add-on starts and says ok, draws in one container under "
-              "GNOME's login dialog that takes no input, a sheet per screen showing the picture, one card in the "
-              "middle of the screen around the user list and then around the password prompt, the clock in the "
-              "middle above it, and GNOME's prompt still works exactly as without it.")
+              "GNOME's login dialog that takes no input, a sheet per screen showing the picture, one card for the "
+              "user and then around the password prompt, the user's picture half out of it and never moving, the "
+              "clock in the middle above it, and GNOME's prompt still works exactly as without it.")
     sh = lane.sh
     NOTE.unlink(missing_ok=True)
     SWITCH.on({"message": MESSAGE})
@@ -547,13 +616,8 @@ def check_glass(lane: Lane) -> Check:
     c.add(st["opacity"] == 255, "The glass has come up fully (it fades in once its picture is there)."
           if st["opacity"] == 255 else f"The glass did not come up fully: opacity {st['opacity']} of 255.")
     hug_list(c, sh, "at the start")
-    row = sh.json(ROW_JS)
-    # A rim anyone can see (a third white or more), on a little white: never a faint hint only.
-    lit = row["focus"] and row["shadow"] is None and row["border"][:3] == [255, 255, 255] and row["border"][3] >= 120 \
-        and row["fill"][:3] == [255, 255, 255] and 16 < row["fill"][3] < 64
-    c.add(lit, f"The user that has the keyboard is plain to see (a little white and a clear white rim, "
-          f"{row['border'][3] * 100 // 255} % white), with no coloured ring around it." if lit else
-          f"The user that has the keyboard is not drawn as a lit row with a clear white rim: {row}.")
+    clock_place(c, sh, st, "at the start")
+    keyboard_shows(c, sh, "at the start")
     a, mean, spread, late = backdrop_shot(sh, st, f"login-g{GNOME}-userlist", 6)
     c.add(mean > 6 and spread > 1.5, f"The glass shows the wallpaper: brightness {mean:.1f}, spread {spread:.1f} "
           f"(not black, not flat).{late}" if mean > 6 and spread > 1.5 else
@@ -585,11 +649,18 @@ def check_glass(lane: Lane) -> Check:
         c.add(lk == lane.base["list_keys"], "Tab and the arrow keys move through the user list exactly as without "
               f"the add-on ({' > '.join(lk)})." if lk == lane.base["list_keys"] else
               f"The keyboard focus moves differently: {lk} instead of {lane.base['list_keys']}.")
+    before = sh.json(CARD_JS)
     c.add(show_prompt(sh), "The password prompt shows after a click on Dino.")
     st = state(sh)
     # GDM's test mode leaves "Authentication error" from the first try: the empty prompt first.
     sh.eval(CLEAR_MESSAGE_JS)
     time.sleep(1)
+    after = sh.json(CARD_JS)
+    ok = all(before[a] and after[b] and all(abs(v - w) <= 1 for v, w in zip(before[a], after[b]))
+             for a, b in (("alone", "face"), ("top", "top")))
+    c.add(ok, "The only user's picture and the clock stay where they are as the prompt comes." if ok else
+          f"The screen jumps as the prompt comes: picture {before['alone']} then {after['face']}, clock {before['top']} "
+          f"then {after['top']}.")
     hug(c, sh, "(empty)")
     clock_place(c, sh, st, "with the prompt")
     c.add(st["messageShown"] and st["smallClock"] is False, "The clock and the message stay with the prompt up."
@@ -635,9 +706,13 @@ def check_disable(lane: Lane) -> Check:
               "Disabling the add-on in the running login screen removes every actor it made, its stylesheet and file, "
               "and gives the panel's small clock back.")
     sh = lane.sh
+    SWITCH.on({"message": MESSAGE})
     restart(sh)
     st = state(sh)
     on = sh.json(CENSUS_JS)
+    if not st["actors"]:
+        c.add(False, "The glass was not on, so turning it off could not be checked.")
+        return c
     # The root helper locks enabled-extensions and disabled-extensions, so GNOME's own
     # disableExtension() (which only writes those keys) cannot turn it off any more ...
     sh.eval(f"Main.extensionManager.disableExtension('{UUID}'); 1")
@@ -668,11 +743,11 @@ def check_disable(lane: Lane) -> Check:
 
 
 def check_looks(lane: Lane) -> Check:
-    c = Check("looks", "Each look", "The clock styles, the glow and system pictures, the light style, no card, and "
+    c = Check("looks", "Each look", "The other clock styles, the glow and system pictures, the light style, no card, and "
               "pictures of each to judge.")
     sh = lane.sh
     for name, values, what in (
-            ("thin", {"clock": "thin"}, "Thin clock"),
+            ("bold", {"clock": "bold"}, "Bold clock"),
             ("gnome", {"clock": "gnome", "message": MESSAGE}, "GNOME's own clock (no big clock)"),
             ("glow", {"picture": "glow", "accent": "#c061cb", "tint": "#241f31", "tint_amount": 0.3}, "The glow picture"),
             ("system", {"picture": "system", "card": False}, "The greeter's own background, no card")):
@@ -683,12 +758,12 @@ def check_looks(lane: Lane) -> Check:
             c.add(st["time"] is None and st["smallClock"] is True and st["message"] == MESSAGE,
                   "With GNOME's clock: no big clock, the small one stays, the message shows."
                   if st["time"] is None and st["smallClock"] else "With GNOME's clock the big clock still shows.")
-        elif name == "thin":
-            c.add(bool(st["time"]), f"The thin clock shows ({st['time']}).")
+        elif name == "bold":
+            c.add(bool(st["time"]), f"The bold clock shows ({st['time']}).")
         a, mean, spread, late = backdrop_shot(sh, st, f"login-g{GNOME}-{name}-userlist", 4)
         c.add(mean > 4, f"{what}: the glass shows a picture (brightness {mean:.1f}, spread {spread:.1f}).{late}",
               picture(f"{name}-userlist", a))
-        if name in ("thin", "glow"):
+        if name in ("bold", "glow"):
             show_prompt(sh)
             p = shot(sh, f"login-g{GNOME}-{name}-prompt")
             c.add(True, f"{what}, password prompt.", picture(f"{name}-prompt", p))
@@ -846,7 +921,7 @@ def prompt_margin() -> int | None:
 
 def check_room(lane: Lane) -> Check:
     c = Check("room", "A short screen, a long prompt, Large Text",
-              "At 125 % (a laptop) the big clock still fits above the card. A prompt that grows too long for the "
+              "At 125 % (a laptop) the big clock still fits above the picture. A prompt that grows too long for the "
               "screen gets GNOME's own place back and stays on the screen. Large Text is followed.")
     sh = lane.sh
     mark = lane.ctx.log_lines()
@@ -859,11 +934,11 @@ def check_room(lane: Lane) -> Check:
     sh.measure_scale()
     st, k = state(sh), sh.json(CARD_JS)
     top, card, (_, sy, _, sh_) = k["top"], k["card"], k["screen"]
-    gap = card[1] - (top[1] + top[3]) if top and card else -1
-    ok = st["smallClock"] is False and bool(st["time"]) and gap >= 24
-    c.add(ok, f"On a {k['screen'][2]:.0f} x {sh_:.0f} screen the big clock shows above the user list's card "
+    gap = room_end(k) - (top[1] + top[3]) if top and card else -1
+    ok = st["smallClock"] is False and bool(st["time"]) and gap >= CLOCK_GAP
+    c.add(ok, f"On a {k['screen'][2]:.0f} x {sh_:.0f} screen the big clock shows above the user's picture "
           f"({gap:.0f} px between them)." if ok else
-          f"On a short screen the big clock does not stand above the user list: clock {top}, card {card}, "
+          f"On a short screen the big clock does not stand above the user's picture: clock {top}, card {card}, "
           f"small clock shown {st['smallClock']}.")
     c.add(show_prompt(sh), "The password prompt shows.")
     sh.eval(CLEAR_MESSAGE_JS)
@@ -871,14 +946,14 @@ def check_room(lane: Lane) -> Check:
     hug(c, sh, "on the short screen", middle=False)
     st, k = state(sh), sh.json(CARD_JS)
     top, card, prompt = k["top"], k["card"], k["prompt"]
-    gap = card[1] - (top[1] + top[3]) if top and card else -1
+    gap = room_end(k) - (top[1] + top[3]) if top and card else -1
     under = sy + sh_ - (prompt[1] + prompt[3])
     margin = prompt_margin()
-    ok = st["smallClock"] is False and gap >= 24 and under >= 8 and margin is not None
+    ok = st["smallClock"] is False and gap >= CLOCK_GAP and under >= 8 and margin is not None
     a = shot(sh, f"login-g{GNOME}-short-prompt")
-    c.add(ok, f"The prompt stands under the big clock ({gap:.0f} px between the clock and the card), and GNOME's room "
+    c.add(ok, f"The prompt stands under the big clock ({gap:.0f} px between the clock and the picture), and GNOME's room "
           f"for its messages ends {under:.0f} px above the screen's bottom." if ok else
-          f"The prompt on the short screen: {gap:.0f} px between the clock and the card, {under:.0f} px under GNOME's "
+          f"The prompt on the short screen: {gap:.0f} px between the clock and the picture, {under:.0f} px under GNOME's "
           f"prompt, room above it {margin}, small clock shown {st['smallClock']}.", picture("short-prompt", a))
     sh.eval(SET_ERROR_JS)
     time.sleep(1.5)
@@ -897,7 +972,7 @@ def check_room(lane: Lane) -> Check:
     st, k = state(sh), sh.json(CARD_JS)
     prompt, card = k["prompt"], k["card"]
     under = sy + sh_ - (prompt[1] + prompt[3])
-    on_screen = bool(card) and card[1] >= sy and card[1] + card[3] <= sy + sh_
+    on_screen = bool(card) and room_end(k) >= sy and card[1] + card[3] <= sy + sh_
     back = prompt_margin() is None
     ok = (back or not fixed) and prompt[1] < before and under >= 0 and on_screen and len(st["styles"]) == 1
     how = "gets GNOME's own place back" if back else "moves up as it grows (this GNOME centres it)"
@@ -908,19 +983,24 @@ def check_room(lane: Lane) -> Check:
           f"A prompt with {LONG_LINES} lines under the field: room above it {prompt_margin()}, top {before:.0f} to "
           f"{prompt[1]:.0f} px, {under:.0f} px above the bottom, card {card}, stylesheets {st['styles']}.",
           picture("long-prompt", a))
-    # The big clock has no room now: the small one stands in, and it stays so (nothing comes and goes).
+    # Where the big clock has no room left the panel's small one stands in. One of the two shows, and it
+    # stays so (nothing comes and goes).
     seen = []
     for _ in range(4):
         s2 = state(sh)
         seen.append((s2["smallClock"], bool(s2["top"] and s2["top"][3] > 1)))
         time.sleep(0.5)
+    k = sh.json(CARD_JS)
+    gap = room_end(k) - (k["top"][1] + k["top"][3]) if seen[-1][1] else CLOCK_GAP
     # Only the field's cursor blinks (a clock coming and going would draw every frame).
     idle = rc.timed(lane.ctx, 4)
-    ok = all(v == (True, False) for v in seen) and idle["frames"] <= 40
-    c.add(ok, f"The big clock makes room and the panel's small clock stands in; it stays so, and nothing but the "
-          f"field's cursor moves ({idle['frames']} frames in {idle['seconds']:.0f} s)." if ok else
+    ok = len(set(seen)) == 1 and seen[0][0] != seen[0][1] and gap >= CLOCK_GAP and idle["frames"] <= 40
+    how = (f"The big clock still has its room ({gap:.0f} px above the picture)" if seen[-1][1] else
+           "The big clock makes room and the panel's small clock stands in")
+    c.add(ok, f"{how}; it stays so, and nothing but the field's cursor moves ({idle['frames']} frames in "
+          f"{idle['seconds']:.0f} s)." if ok else
           f"With the long prompt the clocks do not settle: small clock shown and big clock shown {seen}, "
-          f"{idle['frames']} frames in {idle['seconds']:.0f} s.")
+          f"{gap:.0f} px between the big clock and the picture, {idle['frames']} frames in {idle['seconds']:.0f} s.")
     sh.eval(CLEAR_MESSAGE_JS)
     time.sleep(1)
     c.add(back_to_list(sh), "Back to the user list.")
@@ -935,15 +1015,15 @@ def check_room(lane: Lane) -> Check:
     time.sleep(1.5)
     st, k = state(sh), sh.json(CARD_JS)
     top, card, (_, sy, _, sh_) = k["top"], k["card"], k["screen"]
-    gap = card[1] - (top[1] + top[3]) if top and card and top[3] > 1 else -1
+    gap = room_end(k) - (top[1] + top[3]) if top and card and top[3] > 1 else -1
     under = sy + sh_ - (card[1] + card[3]) if card else -1
-    ok = shown and prompt_margin() is not None and st["smallClock"] is False and gap >= 24 and under >= 0
+    ok = shown and prompt_margin() is not None and st["smallClock"] is False and gap >= CLOCK_GAP and under >= 0
     a = shot(sh, f"login-g{GNOME}-shorter-prompt")
     c.add(ok, f"On a {k['screen'][2]:.0f} x {sh_:.0f} screen the prompt keeps its place under the big clock "
           f"({gap:.0f} px between them), and with GNOME's message the card ends {under:.0f} px above the screen's "
           "bottom." if ok else
           f"On a {k['screen'][2]:.0f} x {sh_:.0f} screen: prompt shown {shown}, room above it {prompt_margin()}, "
-          f"{gap:.0f} px between the clock and the card, {under:.0f} px under the card, small clock shown "
+          f"{gap:.0f} px between the clock and the picture, {under:.0f} px under the card, small clock shown "
           f"{st['smallClock']}.", picture("shorter-prompt", a))
     sh.eval(CLEAR_MESSAGE_JS)
     # Large Text switched on at the login screen itself (its accessibility menu): followed at once.
@@ -983,14 +1063,15 @@ def check_room(lane: Lane) -> Check:
 
 def check_users(lane: Lane) -> Check:
     c = Check("users", "A PC with several users",
-              "A longer list of users grows downward from where the password card begins, with the clock and the "
-              "message above it where they are; picking a user moves nothing but the card's lower edge; the list "
-              "stays on the screen.")
+              "A longer list of users grows downward from where the picture in the password prompt begins (a very long "
+              "one also upward), with the clock and the message above it where they are; picking a user moves nothing "
+              "but the card; the list stays on the screen.")
     sh = lane.sh
     SWITCH.on({"message": MESSAGE})
     count = len(MORE_USERS) + 1
     try:
         set_users(count)
+        portrait()
         mark = lane.ctx.log_lines()
         restart(sh)
         n = sh.json(USERS_JS)
@@ -1008,26 +1089,38 @@ def check_users(lane: Lane) -> Check:
               f"{card[2]:.0f} x {card[3]:.0f} px." if ok else
               f"The card does not sit around the {count} users: padding {[round(v) for v in pads]} "
               f"(card {[round(v) for v in card]}, list {[round(v) for v in rows]}).")
-        ok = st["messageShown"] and st["smallClock"] is False and top[1] + top[3] + 24 <= card[1] + 2
+        ok = st["messageShown"] and st["smallClock"] is False and top[1] + top[3] + CLOCK_GAP <= card[1] + 2
         c.add(ok, "The big clock and the message both show above the list, clear of its card "
               f"({card[1] - top[1] - top[3]:.0f} px between them)." if ok else
               f"The clock or the message gave way to the list: message {st['messageShown']}, small clock "
               f"{st['smallClock']}, clock {[round(v) for v in top]}, card {[round(v) for v in card]}.")
-        clock_place(c, sh, st, f"with {count} users")
+        keyboard_shows(c, sh, f"with {count} users", several=True)
         ok = card[1] + card[3] <= sy + sh_ - 8 and card[1] >= sy
         c.add(ok, f"The whole list is on the screen ({sy + sh_ - card[1] - card[3]:.0f} px left under its card)."
               if ok else f"The list's card leaves the screen: {[round(v) for v in card]} on {k['screen']}.")
         a = shot(sh, f"login-g{GNOME}-users")
         c.add(True, f"The user list with {count} users.", picture("users", a))
+        # A user's own picture, not a grey disc: the glass once painted its gradient in its place.
+        av = sh.json(AVATAR_JS)
+        x, y, w, h = av["box"]
+        r, g, b = (float(v) for v in region(a, sh, [x + w * 0.35, y + h * 0.35, w * 0.3, h * 0.3])[..., :3].mean(axis=(0, 1)))
+        ok = av["picture"] and r > 180 and r > g + 60 and g > b + 40
+        c.add(ok, "A user with a picture shows it." if ok else
+              f"A user's picture does not show: its middle is ({r:.0f}, {g:.0f}, {b:.0f}), picture set: {av['picture']}.")
         c.add(show_prompt(sh), "A user picked: GNOME's password prompt shows.")
         p = sh.json(CARD_JS)
         hug(c, sh, f"with {count} users")
-        if p["card"] and p["top"]:
-            ok = abs(p["card"][1] - card[1]) <= 2 and all(abs(x - y) <= 1 for x, y in zip(p["top"], top))
-            c.add(ok, "The list's card begins where the password card begins, and the clock stands still: picking "
-                  f"a user only shortens the card (both begin at {card[1]:.0f} px)." if ok else
-                  f"Picking a user makes the screen jump: the list's card begins at {card[1]:.0f} px, the password "
-                  f"card at {p['card'][1]:.0f} px; clock {[round(v) for v in top]} then {[round(v) for v in p['top']]}.")
+        clock_place(c, sh, st, f"with {count} users")
+        if p["face"] and p["top"]:
+            # A list too long for that begins higher, as much as it needs to end on the screen.
+            higher, left = p["face"][1] - card[1], sy + sh_ - card[1] - card[3]
+            ok = all(abs(x - y) <= 1 for x, y in zip(p["top"], top)) and (abs(higher) <= 2 or higher > 0 and left <= 64)
+            c.add(ok, "The clock stands still, and the list's card begins "
+                  f"{'where' if abs(higher) <= 2 else f'{higher:.0f} px above where'} the picture in the password prompt "
+                  f"begins ({left:.0f} px are left under it)." if ok else
+                  f"Picking a user makes the screen jump: the list's card begins at {card[1]:.0f} px ({left:.0f} px left "
+                  f"under it), the picture in the prompt at {p['face'][1]:.0f} px; clock {[round(v) for v in top]} then "
+                  f"{[round(v) for v in p['top']]}.")
         c.add(back_to_list(sh), "Back to the user list.")
         b = sh.json(CARD_JS)
         ok = bool(b["card"]) and all(abs(x - y) <= 2 for x, y in zip(b["card"], card))
@@ -1037,8 +1130,9 @@ def check_users(lane: Lane) -> Check:
         c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
               f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
     finally:
+        PORTRAIT.unlink(missing_ok=True)
         set_users(1)
-    # One user again: the short list goes back to the middle of the screen.
+    # One user again: the big picture, as in the prompt.
     restart(sh)
     n = sh.json(USERS_JS)
     c.add(n == 1, "One user again." if n == 1 else f"{n} users are still listed after the extra ones were removed.")

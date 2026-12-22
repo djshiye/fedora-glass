@@ -57,13 +57,12 @@ SettingsPage {
                         Keys.onRightPressed: { const n = styleRow.children[index + 1]; if (n && n.objectName.startsWith("motionStyle_")) { n.forceActiveFocus(Qt.TabFocusReason); n.clicked() } }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         LgToolTip { shown: (tile.hovered || tile.visualFocus) && !tile.pressed; text: tile.modelData.tip }
-                        background: Rectangle {
+                        background: SoftFill {
                             radius: Theme.rM - 2
-                            color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
+                            fill: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.1)
                                    : tile.down ? Theme.wellHi : tile.hovered ? Theme.surfaceHi : Theme.surface
                             border.width: tile.selected ? 1.5 : 1
-                            border.color: tile.selected ? Theme.alpha(Theme.accent, 0.85) : Theme.border
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+                            border.color: tile.selected ? Theme.accentLine : Theme.border
                             FocusRing { target: tile; radius: Theme.rM }
                         }
                         contentItem: Column {
@@ -89,14 +88,14 @@ SettingsPage {
                                 textFormat: Text.PlainText
                                 text: tile.modelData.label
                                 color: tile.selected ? Theme.text : Theme.textDim
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsSmall
                                 font.weight: tile.selected ? Font.DemiBold : Font.Normal
                             }
                         }
                     }
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             Item {
                 id: speedRow
                 objectName: "motionSpeed"
@@ -131,7 +130,7 @@ SettingsPage {
                 width: parent.width
                 topPadding: -6
                 textFormat: Text.PlainText
-                text: qsTr("GNOME's own animations keep GNOME's speed")
+                text: Theme.tidy(qsTr("GNOME's own animations keep GNOME's speed"))
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -176,7 +175,7 @@ SettingsPage {
                 onMoved: (v) => Backend.liquidStrength = v
                 tip: qsTr("How much the glass gives when you press it, like on the taskbar. Right makes it softer: a deeper, wider dip that stretches after your pointer as you drag and wobbles as it settles. Press and drag the taskbar in the preview to try it.")
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             SwitchRow {
                 objectName: "menuGrow"
                 label: qsTr("Menus grow from their button")
@@ -188,7 +187,7 @@ SettingsPage {
                 checked: Backend.menuGrow
                 onToggled: (on) => { Backend.menuGrow = on; if (Theme.preview) Theme.preview.showPopup() }
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             SwitchRow {
                 objectName: "pressLight"
                 label: qsTr("Light where you press")
@@ -199,7 +198,7 @@ SettingsPage {
                 checked: Backend.pressLight
                 onToggled: (on) => Backend.pressLight = on
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             SwitchRow {
                 objectName: "menuMelt"
                 label: qsTr("Menus melt out of the panel")
@@ -211,7 +210,7 @@ SettingsPage {
                 checked: Backend.menuMelt
                 onToggled: (on) => Backend.menuMelt = on
             }
-            Rectangle { visible: glide.visible; width: parent.width; height: 1; color: Theme.divider }
+            HairLine { visible: glide.visible }
             SwitchRow {
                 id: glide
                 objectName: "motionGlide"
@@ -254,9 +253,9 @@ SettingsPage {
                 width: parent.width - playBtn.width - 10
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.WordWrap
-                text: qsTr("Pick a style to watch it play here.")
+                text: Theme.tidy(qsTr("Pick a style to watch it play here."))
                 color: Theme.textFaint
-                font.pixelSize: Theme.fsSmall + 1
+                font.pixelSize: Theme.fsSmall
             }
         }
     ]

@@ -240,7 +240,7 @@ Card {
                     font.pixelSize: Theme.fsSmall
                     lineHeight: 1.15
                     textFormat: Text.PlainText
-                    text: parent.parent.parent.message
+                    text: Theme.tidy(parent.parent.parent.message)
                 }
             }
             Column {
@@ -294,7 +294,7 @@ Card {
                 textFormat: Text.PlainText
                 text: root.pvEvent === "minimize" ? qsTr("Minimize and restore") : root.pvEvent === "launch" ? qsTr("App starting") : root.pvEvent === "hover" ? qsTr("Panel hover") : root.pvEvent === "close" ? qsTr("Close") : qsTr("Open", "motion event")
                 color: Theme.textFaint
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
                 font.weight: Font.Medium
             }
 
@@ -398,7 +398,7 @@ Card {
                                 visible: row.modelData.caption.length > 0
                                 width: parent.width
                                 textFormat: Text.PlainText
-                                text: row.modelData.caption
+                                text: Theme.tidy(row.modelData.caption)
                                 color: Theme.textFaint
                                 font.pixelSize: Theme.fsSmall
                                 wrapMode: Text.WordWrap
@@ -475,8 +475,8 @@ Card {
                                     color: Theme.textFaint
                                     font.pixelSize: Theme.fsSmall
                                     textFormat: Text.PlainText
-                                    text: row.cfg.preset === "off" ? qsTr("Nothing plays, so there is nothing to adjust.")
-                                                                   : qsTr("GNOME's own animation keeps its own timing.")
+                                    text: Theme.tidy(row.cfg.preset === "off" ? qsTr("Nothing plays, so there is nothing to adjust.")
+                                                                   : qsTr("GNOME's own animation keeps its own timing."))
                                 }
                                 LabeledSlider {
                                     objectName: "motionIntensity-" + row.ev
@@ -503,7 +503,7 @@ Card {
                                         from: -1; to: 1; stepSize: 0.01
                                         value: Math.log(Math.max(0.5, Math.min(2, row.cfg.speed))) / Math.LN2
                                         defaultValue: Math.log(Backend.motionDefaults[row.ev].speed) / Math.LN2
-                                        format: (p) => qsTr("%1×").arg(Math.pow(2, p).toFixed(1))
+                                        format: (p) => qsTr("%1×").arg(Math.pow(2, p).toLocaleString(Qt.locale(Qt.uiLanguage), "f", 1))
                                         onMoved: (p) => {
                                             // snap to exactly 1.0x near the centre, store the real speed
                                             const sp = Math.abs(p) < 0.04 ? 1 : Math.max(0.5, Math.min(2, Math.pow(2, p)))
@@ -530,12 +530,7 @@ Card {
                         }
                     }
 
-                    Rectangle {
-                        visible: row.index < root.events.length - 1
-                        width: parent.width
-                        height: 1
-                        color: Theme.divider
-                    }
+                    HairLine { visible: row.index < root.events.length - 1 }
                 }
             }
         }

@@ -8,11 +8,13 @@ from the tokens, and follows changes to that file live.
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import json
 import re
 from pathlib import Path
 
-from ..color import Color, lerp
+from ..color import WHITE, Color, lerp
 from ..palette import Tokens
 from ..radius import scale
 from ..settings import MOTION_EVENTS, Settings
@@ -20,11 +22,11 @@ from . import shell
 
 UUID = "liquid-glass@djshiye.github.io"
 SOURCE = Path(__file__).resolve().parent.parent / "data/extension" / UUID
-FILES = ("metadata.json", "extension.js", "glass.js", "config.js", "surfaces.js", "common.js", "follower.js",
-         "lock.js", "lock.css", "locklook.js", "lockwidgets.js", "frost.js", "frostmath.js", "optics.js", "motion.js", "panels.js", "popups.js", "wallpaper.js", "windows.js", "desktop.js",
+FILES = ("metadata.json", "extension.js", "glass.js", "config.js", "surfaces.js", "backdrop.js", "common.js", "follower.js",
+         "lock.js", "lock.css", "locklook.js", "promptcard.js", "lockwidgets.js", "frost.js", "frostmath.js", "optics.js", "motion.js", "panels.js", "popups.js", "wallpaper.js", "windows.js", "corners.js", "desktop.js",
          "animations.js", "curves.js", "glide.js", "grabhover.js", "grabmove.js", "dtpquiet.js", "hold.js", "holdstate.js", "glsl.js", "arcrescue.js", "themetidy.js", "gcsweep.js", "safety.js",
          "speed.js", "tuning.js", "popupstyle.js", "paused.js", "pausestate.js", "stackclip.js", "weatherhold.js", "prefs.js", "power.js",
-         "quicktoggle.js", "strings.js", "alttab.js", "tile.js", "updatenote.js", "glass-symbolic.svg")
+         "quicktoggle.js", "ownwindow.js", "strings.js", "alttab.js", "tile.js", "updatenote.js", "glass-symbolic.svg")
 
 # Apps that paint opaque windows (Electron, games, launchers): glass behind
 # them costs GPU time and shows nothing.
@@ -65,8 +67,47 @@ def solid_window_color(t: Tokens) -> str:
     return t.window.with_alpha(1).hex6
 
 
-def extension_files() -> dict[str, str]:
+# metadata.json keys that change with every release, or are the fingerprint itself: they say
+# nothing about what the glass does, so glass_id leaves them out.
+_NOT_THE_GLASS = ("version", "version-name", "glass-id")
+
+
+def glass_id(files: dict[str, str]) -> str:
+    """A fingerprint of the glass extension's own files, the same for two releases that ship
+    the same glass. GNOME Shell loads the extension's code at login and hands back the
+    metadata.json it loaded then, so the fingerprint written there says which glass runs,
+    where the version number alone asked for a log out after every update, also one that
+    didn't touch the glass."""
+    own: dict = dict(files)
+    meta = json.loads(own["metadata.json"])
+    own["metadata.json"] = {k: v for k, v in meta.items() if k not in _NOT_THE_GLASS}
+    return hashlib.sha256(json.dumps(own, sort_keys=True).encode()).hexdigest()[:16]
+
+
+# Kept by the files' content: worked out once per process, and never stale when they change.
+@functools.lru_cache(maxsize=1)
+def _glass_id_of(items: tuple[tuple[str, str], ...]) -> str:
+    return glass_id(dict(items))
+
+
+def _source_files() -> dict[str, str]:
     return {name: (SOURCE / name).read_text(encoding="utf-8") for name in FILES}
+
+
+def own_glass_id() -> str:
+    """The fingerprint of the glass this app ships."""
+    return _glass_id_of(tuple(_source_files().items()))
+
+
+def extension_files() -> dict[str, str]:
+    """The files Apply writes: the ones shipped, with the fingerprint added to metadata.json."""
+    files = _source_files()
+    mark = _glass_id_of(tuple(files.items()))
+    # Added as a last line by hand: written anew by json.dumps, the file's lists would spread
+    # over many lines, and every diff against the shipped one would be noise.
+    body, brace, end = files["metadata.json"].rpartition("\n}")
+    files["metadata.json"] = f'{body},\n  "glass-id": "{mark}"{brace}{end}'
+    return files
 
 
 def liquid_factor(strength: float) -> float:
@@ -138,30 +179,71 @@ def _veil(t: Tokens, name: str) -> list[float] | None:
     return [round(c.r, 4), round(c.g, 4), round(c.b, 4), round(c.a, 3)]
 
 
-# Dark text on light glass keeps at least this contrast (WCAG AA 4.5:1, with room).
-LIGHT_TEXT_CONTRAST = 5.0
+# The small print on light glass (the days of other months, a hint) keeps at least this contrast.
+# WCAG AA asks for 4.5:1, and digits this thin lose about a fifth of theirs in their soft edges.
+SMALL_PRINT_CONTRAST = 5.5
 
 
-def light_floor(t: Tokens, veil: list[float]) -> float:
-    """Light glass: the darkest its glass may get (linear Y) so dark text on it, under
-    the theme's veil, keeps LIGHT_TEXT_CONTRAST. Over a vivid purple wallpaper the
-    clear light panel showed its clock at 3.3:1. The veil and the glass blend in
-    display values (gamma 2.2), so the sum is done there."""
-    g = 1 / 2.2
-    need = LIGHT_TEXT_CONTRAST * (t.fg.luminance() + 0.05) - 0.05     # Y behind the text
+def light_floor(t: Tokens, veil: list[float], shade: float = 0.0) -> float:
+    """Light glass: the darkest it may get (linear Y), so that the small print on it keeps
+    SMALL_PRINT_CONTRAST over any wallpaper. What lies over the glass counts: the theme's veil and,
+    under it, a menu's own soft shadow (`shade`, black). Up to 1.7.20 this asked for the plain text
+    only, and without the shadow: over a mid grey or blue wallpaper the days of other months had
+    2.7:1. The layers blend in display values (gamma 2.2), so the sum is done there."""
     vr, vg_, vb, a = veil
-    v_veil = (0.2126 * vr ** 2.2 + 0.7152 * vg_ ** 2.2 + 0.0722 * vb ** 2.2) ** g
     if a >= 1:
         return 0.0
-    v_glass = (need ** g - a * v_veil) / (1 - a)
+    ink = shell.small_print(t)[1].a
+    dark, light = 0.0, 1.0      # how light it is right behind the print, which lets some of it through
+    for _ in range(20):
+        v = (dark + light) / 2
+        paper = Color(v, v, v)
+        if paper.mix(t.fg, ink).contrast(paper) < SMALL_PRINT_CONTRAST:
+            dark = v
+        else:
+            light = v
+    v_veil = (0.2126 * vr ** 2.2 + 0.7152 * vg_ ** 2.2 + 0.0722 * vb ** 2.2) ** (1 / 2.2)
+    v_glass = (light - a * v_veil) / (1 - a) / (1 - shade)
     return round(min(0.9, max(0.0, v_glass) ** 2.2), 3)
+
+
+# The names of apps in GNOME's overview stand right on the blurred wallpaper, and on a wash of their
+# own while they are pointed at or picked. The wallpaper keeps this far from them. (With High
+# Contrast on there is no wallpaper behind them, only the plain ground: `ov_base` in shell.py.)
+NAME_CONTRAST = 5.0
+
+
+def overview_tone(t: Tokens, ours: bool = True) -> dict[str, float]:
+    """How far the overview's wallpaper gives way to the words on it (linear Y, see backdrop.js):
+    the darkest it may get under the light style's dark names (`floor`), the brightest under the dark
+    style's white ones (`ceiling`). `ours`: whether our Shell theme colours those names. GNOME's own
+    are white in both styles, and lie on a card of its dark grey when picked."""
+    white = t.dark or not ours
+    ink, wash = (t.fg, t.active) if ours else (WHITE, WHITE.with_alpha(0.0))
+    dark, light = 0.0, 1.0
+    for _ in range(20):
+        v = (dark + light) / 2
+        paper = Color(v, v, v).mix(wash.with_alpha(1.0), wash.a)
+        if (ink.contrast(paper) < NAME_CONTRAST) == white:
+            light = v
+        else:
+            dark = v
+    y = round((dark if white else light) ** 2.2, 3)
+    return {"floor": 0.0, "ceiling": y} if white else {"floor": y, "ceiling": 0.0}
+
+
+# Where the colours of the content light up the glass around it (Colour bleed), and how strongly:
+# the places where app icons live. A thin bar holds its icons close to both edges, so the same
+# light reads stronger there. All other glass has none: a lit tile, a slider or today's date is
+# paint, not a lamp, and left a blue stain in the glass beside it. Alt+Tab has the menus' glass, but
+# app icons: popups.js gives it this light back (SWITCHER_GLOW).
+ICON_PARTS = {"panel": 0.7, "arcmenu": 1.0}
 
 
 def _part_config(t: Tokens, name: str, veiled: bool) -> dict:
     p = t.parts[name]
     look = {"blur": round(p["blur"] * FROST_SCALE.get(name, 1.0)), "refraction": p["lens_width"], "bend": p["lens_bend"],
-            # A thin bar holds its icons close to both edges, so the same glow reads stronger there.
-            "bleed": round(p["bleed"] * (0.7 if name == "panel" else 1.0), 3), "highlight": p["glare"],
+            "bleed": round(p["bleed"] * ICON_PARTS.get(name, 0.0), 3), "highlight": p["glare"],
             # A soft contact shadow, cast away from the light (it follows the pointer light).
             "shadow": _shadow(t, name), "rim": _rim(t, p["glare"]), **_milk(t, name)}
     if veiled and name != "overview":
@@ -181,9 +263,9 @@ def _part_config(t: Tokens, name: str, veiled: bool) -> dict:
             # reads as a pane, with what is behind showing through it.
             look["haze"] = DARK_HAZE
         elif "milk" in look:
-            # Light glass keeps dark text at 5:1 or better over any backdrop: over
+            # Light glass keeps the small print on it readable over any backdrop: over
             # dark or vivid things it lightens itself towards its milk, up to this floor.
-            look["floor"] = light_floor(t, look["veil"])
+            look["floor"] = light_floor(t, look["veil"], look.get("shade", 0.0))
     if veiled:
         # Dark glass is smoked instead of darkened (DARK_HAZE); the ceiling keeps
         # white text readable over bright backdrops.
@@ -199,6 +281,10 @@ def _part_config(t: Tokens, name: str, veiled: bool) -> dict:
 # there, so header and window text keeps 4.5:1 or better. Dark backdrops pass unchanged.
 # Measured on Orchis-Dark GTK 3 apps: 0.28 gives 4.8:1 or more on a white wallpaper.
 WINDOW_CEILING = 0.28
+# Light glass behind app windows: the darkest it may get (linear Y), so dark header text keeps
+# 4.5:1 with nothing painted over the glass. With part of the window over something dark the
+# extension lifts it further (glass.js LIGHT_FLOOR).
+WINDOW_FLOOR = 0.25
 # Clear dark glass on the panel and menus: almost no veil, so the glass itself must
 # stay dark enough for white text (1.05 / (0.15 + 0.05) is 5.2:1 before the veil).
 CLEAR_CEILING = 0.15
@@ -217,6 +303,8 @@ def _window_look(t: Tokens, name: str) -> dict:
             "depth": 0.1, "highlight": p["glare"], "bleed": 0, "shadow": 0, **_milk(t, name)}
     if t.dark and t.blur_radius > 0:
         look["ceiling"] = WINDOW_CEILING
+    elif look.get("lift", 0) > 0:
+        look["floor"] = WINDOW_FLOOR
     return look
 
 
@@ -281,14 +369,18 @@ def app_glass(s: Settings) -> dict[str, str]:
     return out
 
 
-def _lock_config(s: Settings, off: bool) -> dict:
+def _lock_config(s: Settings, t: Tokens, off: bool) -> dict:
     """The glass lock screen: one frosted sheet over the wallpaper, a glass card behind
     the password, and how the sheet slides up on unlock."""
     c = Color.hex(s.tint)
-    return {"enabled": s.lock_glass and not off, "blur": s.lock_blur, "dim": round(1 - s.lock_dim, 3),
+    # `wanted` is the switch itself: with High Contrast on there is no glass, but the lock screen
+    # still gets a plain dark background, which GNOME's white words need (lock.js).
+    return {"enabled": s.lock_glass and not off, "wanted": s.lock_glass, "blur": s.lock_blur, "dim": round(1 - s.lock_dim, 3),
             "tint": [round(c.r, 4), round(c.g, 4), round(c.b, 4), round(s.lock_tint * 0.4, 3)],
             "card": s.lock_card, "clockStyle": s.lock_clock, "clockPosition": s.lock_clock_position,
             "slide": s.lock_slide, "slideMs": s.lock_slide_ms, "bounce": s.lock_bounce,
+            # The corners of its menus, questions and messages: the desktop's.
+            "corners": {step: px for step, px in scale(t.menu_radius).items() if step != "full"},
             # The widgets show with or without the glass, and with Reduce transparency too.
             "widgets": {"battery": s.lock_widget_battery, "weather": s.lock_widget_weather,
                         "weatherPlace": s.lock_weather_place, "greeting": s.lock_greeting,
@@ -367,9 +459,9 @@ def config(s: Settings, t: Tokens) -> dict:
                     # than that terminal's normal look, whatever the windows' look is.
                     "terminalAppLooks": window_variants(t, terminal_look)},
         "overview": {"enabled": s.glass_overview and not off, "blur": max(30, t.parts["overview"]["blur"]),
-                     "brightness": 0.62 if t.dark else 0.85},
+                     "brightness": 0.62 if t.dark else 0.85, **overview_tone(t, s.target_enabled("shell"))},
         "parts": parts,
-        "lock": _lock_config(s, off),
+        "lock": _lock_config(s, t, off),
         "grow": {"enabled": s.menu_grow,
                  "melt": bool(s.menu_melt and s.menu_grow and s.liquid_motion and not off)},
         "speed": {"quality": s.glass_quality, "lighterOnBattery": s.lighter_on_battery,

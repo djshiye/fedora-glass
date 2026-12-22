@@ -37,13 +37,13 @@ SettingsPage {
                     height: 28
                     width: valueRow.width + 22
                     radius: height / 2
-                    color: Theme.alpha(Theme.accent, Theme.dark ? 0.18 : 0.12)
+                    color: Theme.well
                     Row {
                         id: valueRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text { text: page.lookChip(Backend.frost); color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.accentText; opacity: 0.75; font.pixelSize: 13; font.features: { "tnum": 1 } }
+                        Text { text: page.lookChip(Backend.frost); color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
+                        Text { text: Math.round(Backend.frost * 100) + "%"; color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.features: { "tnum": 1 } }
                     }
                 }
             }
@@ -75,14 +75,14 @@ SettingsPage {
                             color: Theme.textFaint
                             font.pixelSize: Theme.fsSmall
                             textFormat: Text.PlainText
-                            text: Backend.reduceTransparency
+                            text: Theme.tidy(Backend.reduceTransparency
                                   ? qsTr("Reduce transparency is on, so no glass is drawn. Turn it off under Advanced to see these.")
                                   : Backend.glassLive && Backend.glassPaused
                                   ? qsTr("The preview shows these as you change them. Your desktop shows them once you resume the glass.")
                                   : Backend.glassLive
                                   ? qsTr("The preview shows these as you change them.")
                                   : Backend.glassProblemNote !== "" ? Backend.glassProblemNote
-                                  : qsTr("Drawn by Fedora Glass's own Shell extension. Apply, then log out and back in once to start it.")
+                                  : qsTr("Drawn by Fedora Glass's own Shell extension. Apply, then log out and back in once to start it."))
                         }
                         ResetButton {
                             id: reset
@@ -138,7 +138,7 @@ SettingsPage {
                         value: Backend.bleed
                         defaultValue: Backend.defaults.bleed
                         onMoved: (v) => Backend.bleed = v
-                        tip: qsTr("How much the colours of icons and text light up the glass around them, like light spreading inside real glass. Left keeps the glass neutral; right gives them a coloured glow.")
+                        tip: qsTr("How much the colours of app icons light up the glass around them, like light spreading inside real glass. Left keeps the glass neutral; right gives them a coloured glow.")
                     }
                     LabeledSlider {
                         objectName: "lightFollowsPointer"
@@ -153,6 +153,8 @@ SettingsPage {
             }
         }
     }
+
+    ButtonStyleCard { width: parent.width }
 
     WeatherFrostCard { width: parent.width }
 
@@ -175,7 +177,7 @@ SettingsPage {
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
                 textFormat: Text.PlainText
-                text: qsTr("Reduce transparency is on, so no glass is drawn. Turn it off under Advanced to see these.")
+                text: Theme.tidy(qsTr("Reduce transparency is on, so no glass is drawn. Turn it off under Advanced to see these."))
             }
             Flow {
                 width: parent.width
@@ -218,25 +220,25 @@ SettingsPage {
                     onSwitched: (v) => Backend.glassSeeWindows = v
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
+            HairLine {}
             // The Glass tile in GNOME's Quick Settings, drawn as GNOME draws it (an accent pill
             // when on), next to the switch that puts it there. Clicking it works the switch too.
             Item {
                 width: parent.width
                 height: Math.max(tile.height, qsRow.implicitHeight)
-                Rectangle {
+                Face {
                     id: tile
                     objectName: "quickTogglePreview"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 132; height: 44
                     radius: height / 2
-                    color: Theme.accent
+                    face: tileTap.pressed ? "on_press" : tileHover.hovered ? "on_hover" : "on_rest"
                     opacity: Backend.quickToggle ? 1 : 0.35
                     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     Accessible.ignored: true
                     // It looks like a button, so it acts as one for the switch beside it.
-                    TapHandler { onTapped: Backend.quickToggle = !Backend.quickToggle }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { id: tileTap; onTapped: Backend.quickToggle = !Backend.quickToggle }
+                    HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
                     Row {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter

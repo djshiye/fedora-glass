@@ -72,13 +72,12 @@ Sheet {
                         onClicked: Backend.applyPreset(modelData.name)
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
 
-                        background: Rectangle {
+                        background: SoftFill {
                             radius: Theme.rM
-                            color: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
+                            fill: tile.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
                                  : tile.hovered ? Theme.surfaceHi : Theme.well
                             border.width: tile.selected ? 2 : 1
-                            border.color: tile.selected ? Theme.accent : Theme.border
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+                            border.color: tile.selected ? Theme.accentLine : Theme.border
                             FocusRing { target: tile; radius: Theme.rM + 3 }
                         }
                         contentItem: Item {
@@ -169,7 +168,7 @@ Sheet {
                                 Text {
                                     textFormat: Text.PlainText
                                     text: Theme.presetLabel(tile.modelData.name)
-                                    color: tile.selected ? Theme.accentText : Theme.text
+                                    color: Theme.text
                                     font.pixelSize: Theme.fsBody
                                     font.weight: Font.DemiBold
                                 }
@@ -201,7 +200,7 @@ Sheet {
                 visible: text.length > 0
                 width: parent.width
                 textFormat: Text.PlainText
-                text: Backend.foundSummary
+                text: Theme.tidy(Backend.foundSummary)
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -223,7 +222,7 @@ Sheet {
                 Repeater {
                     model: [
                         { icon: "eye", title: qsTr("Try it here"), text: qsTr("The preview shows every change straight away.") },
-                        { icon: "check", title: qsTr("Press Apply"), text: qsTr("Your apps change at once. Log out and back in once for the glass.") },
+                        { icon: "check", title: qsTr("Press Apply"), text: qsTr("Apps take the look when you open them, the glass after one log out.") },
                         { icon: "undo", title: qsTr("Undo any time"), text: qsTr("Restore original puts everything back.") }
                     ]
                     delegate: Row {
@@ -238,11 +237,11 @@ Sheet {
                         Column {
                             width: parent.width - 40
                             spacing: 2
-                            Text { textFormat: Text.PlainText; text: modelData.title; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; text: modelData.title; color: Theme.text; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
                             Text {
                                 width: parent.width
                                 textFormat: Text.PlainText
-                                text: modelData.text
+                                text: Theme.tidy(modelData.text)
                                 wrapMode: Text.WordWrap
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fsSmall

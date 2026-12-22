@@ -90,7 +90,7 @@ def test_a_newer_versions_settings_survive_a_save(tmp_path):
                              "motion": {"open": {"preset": "wobble", "speed": 1.5}, "drag": {"preset": "x"}}}))
     s = sm.load(p)
     # This version reads them as its own defaults ...
-    assert (s.lock_clock, s.scheme, s.accent) == ("bold", "auto", "system")
+    assert (s.lock_clock, s.scheme, s.accent) == ("thin", "auto", "system")
     assert s.parts == {"panel": {"radius": 4}} and s.motion_for("open")["preset"] == "spring"
     sm.save(s, p)
     d = json.loads(p.read_text())
@@ -106,11 +106,11 @@ def test_a_choice_made_in_this_version_wins(tmp_path):
     p.parent.mkdir(parents=True)
     p.write_text(json.dumps({"lock_clock": "huge", "motion": {"open": {"preset": "wobble"}}}))
     s = sm.load(p)
-    s.lock_clock = "thin"
+    s.lock_clock = "bold"
     s.motion = {"open": {"preset": "bounce"}}
     sm.save(s, p)
     d = json.loads(p.read_text())
-    assert d["lock_clock"] == "thin" and d["motion"]["open"]["preset"] == "bounce"
+    assert d["lock_clock"] == "bold" and d["motion"]["open"]["preset"] == "bounce"
 
 
 # ---- cursor size ------------------------------------------------------------------------

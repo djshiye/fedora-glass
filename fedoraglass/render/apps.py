@@ -17,6 +17,9 @@ from ..color import BLACK, WHITE, Color
 from ..palette import Tokens
 from ..radius import scale
 from ..safefs import box_root, read_app_text
+from . import buttons
+from .gtk4 import button_values
+from .kvantum import over
 from .terminal import derive
 
 # ---- small text editors that keep the user's own lines ----------------------
@@ -109,6 +112,19 @@ def _o(c: Color) -> Color:
     return c.with_alpha(1.0)
 
 
+def _button_vars(t: Tokens) -> str:
+    """The fills and shadows of buttons (render/buttons.py) as --lg-* properties."""
+    values = button_values(t)
+    names = [f"lg-{kind}{state}{part}" for kind in ("btn", "on") for state in ("", "-hover", "-press")
+             for part in ("", "-shadow")] + ["lg-tile-shadow"]
+    return "\n".join(f"  --{k}: {values[k]};" for k in names)
+
+
+def _button_hover(t: Tokens) -> Color:
+    face = buttons.of(t).on_hover
+    return face.top.mix(face.bottom, 0.5)
+
+
 # ---- VS Code -------------------------------------------------------------------
 VSCODE_PUBLISHER = "djshiye"
 VSCODE_NAME = "liquid-glass-theme"
@@ -196,7 +212,8 @@ def vscode_theme(t: Tokens) -> dict:
         "panelTitle.activeForeground": ink.hex6, "panelTitle.inactiveForeground": dim.hex6,
         "panelTitle.activeBorder": acc.hex6,
         "button.background": t.accent.with_alpha(1).hex6, "button.foreground": t.accent_fg.hex6,
-        "button.hoverBackground": _o(t.accent.mix(WHITE, 0.12)).hex6,
+        # One flat colour: halfway down the table's hover, which its text can still be read on.
+        "button.hoverBackground": _button_hover(t).hex6,
         "button.secondaryBackground": _o(t.window_chrome.mix(ink, 0.10)).hex6,
         "button.secondaryForeground": ink.hex6,
         "input.background": chrome.hex6, "input.foreground": ink.hex6, "input.border": edge,
@@ -341,11 +358,13 @@ def _discord_vars(t: Tokens) -> str:
         "--lg-danger": t.destructive.css, "--lg-success": t.success.css, "--lg-warning": t.warning.css,
         "--lg-shadow": t.shadow.css,
     }
-    return "\n".join(f"  {k}: {v};" for k, v in rows.items())
+    return "\n".join([*(f"  {k}: {v};" for k, v in rows.items()), _button_vars(t)])
 
 
-def discord_css(dark: Tokens, light: Tokens) -> str:
-    sc = scale(dark.radius)
+def discord_css(dark: Tokens, light: Tokens, shown: Tokens | None = None) -> str:
+    """Both styles' colours. The corner radii are there once: those of `shown`, the look on
+    the desktop now (day and night looks can differ in them)."""
+    sc = scale((shown or dark).radius)
     return f"""/**
  * @name Fedora Glass
  * @description Translucent glass surfaces that follow the Fedora Glass settings.
@@ -445,6 +464,16 @@ html, body, #app-mount, .appAsidePanelWrapper_a3002d, .app_a3002d {{
 }}
 [class*="button_"][class*="colorBrand"], [class*="lookFilled_"][class*="colorBrand"] {{
   border-radius: var(--lg-r-s);
+  background-image: var(--lg-on);
+  box-shadow: var(--lg-on-shadow);
+}}
+[class*="button_"][class*="colorBrand"]:hover, [class*="lookFilled_"][class*="colorBrand"]:hover {{
+  background-image: var(--lg-on-hover);
+  box-shadow: var(--lg-on-hover-shadow);
+}}
+[class*="button_"][class*="colorBrand"]:active, [class*="lookFilled_"][class*="colorBrand"]:active {{
+  background-image: var(--lg-on-press);
+  box-shadow: var(--lg-on-press-shadow);
 }}
 [class*="layer_"] [class*="menu_"], [class*="popout_"] {{
   border-radius: var(--lg-r-m);
@@ -487,8 +516,14 @@ def _obsidian_vars(t: Tokens) -> str:
     return "\n".join(f"  {k}: {v};" for k, v in rows.items())
 
 
-def obsidian_css(dark: Tokens, light: Tokens) -> str:
-    sc = scale(dark.radius)
+def obsidian_css(dark: Tokens, light: Tokens, shown: Tokens | None = None) -> str:
+    """Both styles' colours. The corner radii are there once: those of `shown`, the look on
+    the desktop now (day and night looks can differ in them)."""
+    shown = shown or dark
+    sc = scale(shown.radius)
+    # One accent hue for the body, and, when the day and night looks differ in it, each style's own.
+    hues = [_hsl_h(dark.accent), _hsl_h(light.accent)]
+    dark_hue, light_hue = [f"  --accent-h: {h};\n" if hues[0] != hues[1] else "" for h in hues]
     return f"""/* Fedora Glass for Obsidian. Colours come from the Fedora Glass tokens. */
 body {{
   --radius-s: {sc["xs"]}px;
@@ -497,16 +532,18 @@ body {{
   --radius-xl: {sc["l"]}px;
   --input-radius: {sc["s"]}px;
   --button-radius: {sc["s"]}px;
-  --accent-h: {_hsl_h(dark.accent)};
+  --accent-h: {_hsl_h(shown.accent)};
 }}
 .theme-dark {{
 {_obsidian_vars(dark)}
   --lg-rim: {dark.highlight.css};
-}}
+{_button_vars(dark)}
+{dark_hue}}}
 .theme-light {{
 {_obsidian_vars(light)}
   --lg-rim: {light.highlight.css};
-}}
+{_button_vars(light)}
+{light_hue}}}
 .workspace-tab-header-container, .workspace-ribbon, .nav-header, .mod-left-split .workspace-tabs,
 .mod-right-split .workspace-tabs {{
   box-shadow: inset 0 1px 0 var(--lg-rim);
@@ -521,11 +558,35 @@ body {{
 button, input[type="text"], .dropdown, select {{
   border-radius: var(--button-radius);
 }}
+button:not(.clickable-icon) {{
+  background-image: var(--lg-btn);
+  box-shadow: var(--lg-btn-shadow);
+}}
+button:not(.clickable-icon):hover {{
+  background-image: var(--lg-btn-hover);
+  box-shadow: var(--lg-btn-hover-shadow);
+}}
+button:not(.clickable-icon):active {{
+  background-image: var(--lg-btn-press);
+  box-shadow: var(--lg-btn-press-shadow);
+}}
+button.mod-cta:not(.clickable-icon) {{
+  background-image: var(--lg-on);
+  box-shadow: var(--lg-on-shadow);
+}}
+button.mod-cta:not(.clickable-icon):hover {{
+  background-image: var(--lg-on-hover);
+  box-shadow: var(--lg-on-hover-shadow);
+}}
+button.mod-cta:not(.clickable-icon):active {{
+  background-image: var(--lg-on-press);
+  box-shadow: var(--lg-on-press-shadow);
+}}
 input[type="search"] {{
   border-radius: 999px;
 }}
 .workspace-tab-header.is-active {{
-  box-shadow: inset 0 1px 0 var(--lg-rim);
+  box-shadow: var(--lg-tile-shadow);
 }}
 """
 
@@ -550,6 +611,40 @@ def _palette_colors(t: Tokens) -> dict[str, str]:
     }
 
 
+def _qss_buttons(t: Tokens, win: Color, radius: int, dim: Color) -> str:
+    """Push and tool buttons from the shared table (render/buttons.py), made opaque over the
+    window. The light on the edge is the top and left side of the border."""
+    b = buttons.of(t, window=True)
+
+    def look(face: buttons.Face, edge: Color) -> str:
+        top, bottom = over(face.top, win), over(face.bottom, win)
+        line = over(edge, top)
+        lit = over(face.light, line)
+        return (f"background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {top.hex6}, stop:1 {bottom.hex6}); "
+                f"border: 1px solid {line.hex6}; border-top-color: {lit.hex6}; border-left-color: {lit.hex6};")
+
+    def rule(state: str, face: buttons.Face, edge: Color, fg: Color | None = None, default: bool = False) -> str:
+        kinds = ("QPushButton:default",) if default else ("QPushButton", "QToolButton")
+        text = f" color: {fg.hex6};" if fg else ""
+        return f"{', '.join(k + state for k in kinds)} {{ {look(face, edge)}{text} }}"
+
+    # An accent button that can't be used: its see-through blue, and text to match.
+    off_fg = over(b.on_off_fg, over(b.on_off.top, win))
+    return "\n".join([
+        f"QPushButton, QToolButton {{ border-radius: {radius}px; padding: 5px 14px; }}",
+        "QToolButton { padding: 4px 8px; }",
+        rule("", b.rest, b.edge),
+        rule(":hover", b.hover, b.edge),
+        rule(":pressed", b.press, b.edge),
+        rule(":checked", b.press, b.edge),
+        rule(":disabled", b.off, b.edge, dim),
+        rule("", b.on_rest, b.on_edge, t.accent_fg, default=True),
+        rule(":hover", b.on_hover, b.on_edge, t.accent_fg, default=True),
+        rule(":pressed", b.on_press, b.on_edge, t.accent_fg, default=True),
+        rule(":disabled", b.on_off, b.on_edge, off_fg, default=True),
+    ])
+
+
 def qt_qss(t: Tokens) -> str:
     """Widget style sheet shared by the Qt apps we theme through QSS. Opaque colours only:
     Qt's rgba() takes 0..255 alphas, and these windows cannot be translucent anyway."""
@@ -572,11 +667,7 @@ QMenu::item {{ padding: 5px 20px; border-radius: {xs}px; }}
 QMenu::item:selected {{ background: {t.accent.hex6}; color: {t.accent_fg.hex6}; }}
 QMenu::separator {{ height: 1px; background: {edge.hex6}; margin: 4px 8px; }}
 QToolBar, QStatusBar {{ background: {chrome.hex6}; border: none; }}
-QPushButton, QToolButton {{ background: {btn.hex6}; border: 1px solid {edge.hex6}; border-radius: {rs}px; padding: 5px 14px; }}
-QToolButton {{ padding: 4px 8px; }}
-QPushButton:hover, QToolButton:hover {{ background: {btn_h.hex6}; }}
-QPushButton:pressed, QToolButton:pressed, QPushButton:default {{ background: {t.accent.hex6}; color: {t.accent_fg.hex6}; }}
-QPushButton:disabled, QToolButton:disabled {{ color: {dim.hex6}; }}
+{_qss_buttons(t, win, rs, dim)}
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{
   background: {base.hex6}; border: 1px solid {edge.hex6}; border-radius: {rs}px; padding: 4px 8px;
   selection-background-color: {t.accent.hex6}; selection-color: {t.accent_fg.hex6}; }}

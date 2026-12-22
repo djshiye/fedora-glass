@@ -99,6 +99,7 @@ Item {
     readonly property real rS: lad(r, "s")
     readonly property color fg: t.fg || "white"
     readonly property color fgDim: t.fg_dim || "white"
+    readonly property color menuDim: t.menu_dim || fgDim
     readonly property color fgFaint: t.fg_faint || "white"
     readonly property color folderBlue: dark ? "#62a0ea" : "#438de6"
     readonly property string clock: dateText(now, false, false, true) + "  " + hm(now, true)
@@ -151,9 +152,9 @@ Item {
     // bar shows the lens best with a light blur, menus hold text and want more.
     readonly property var frostScale: ({ panel: 0.35, arcmenu: 1.2, quicksettings: 1.2, calendar: 1.2, overview: 1.0 })
     function partBlur(name) { return Math.round(part(name, "blur", t.blur_radius || 0) * (frostScale[name] ?? 1)) }
-    readonly property real bleedGlobal: t.bleed !== undefined ? t.bleed : 0.6
     // Window header bars: their height (47 px is GNOME's) and, when set, their own see-through glass.
-    readonly property real headH: u((gtkThemed ? (Backend.headerHeight || 47) : 47) + 3)
+    readonly property real headPx: (gtkThemed ? (Backend.headerHeight || 47) : 47) + 3      // on the 1080 px desktop
+    readonly property real headH: u(headPx)
     readonly property bool headCustom: Backend.headerOpacity >= 0 && !reduceTransparency && gtkThemed
     function headerColor(c) { return headCustom ? withAlpha(c, Backend.headerOpacity) : c }
 
@@ -169,14 +170,14 @@ Item {
         const l = t.looks && name ? t.looks[name] : undefined
         return l && l[key] !== undefined && l[key] !== null ? l[key] : fallback
     }
-    // The theme's veil over a part's dark glass, as the Shell theme paints it on the desktop:
+    // A colour the desktop's numbers give as [r, g, b].
+    function rgb(v) { return Qt.rgba(v[0], v[1], v[2], 1) }
+    // The theme's veil over a part's glass, as the Shell theme paints it on the desktop:
     // a thin coat of the surface colour (and on a menu its own soft shadow under that, which
-    // St spreads over the whole box), over the glass's own smoke (haze). Where the theme
-    // paints no veil, `fallback`; and on light glass too, whose milk the preview does not
-    // draw (it thickens over dark backdrops on the desktop): there the fuller surface colour
-    // stands in for it.
+    // St spreads over the whole box), over the glass's own smoke (haze) or milk (lift). Where
+    // the theme paints no veil, `fallback`.
     function veilTint(name, on, fallback) {
-        const v = on && look(name, "haze", 0) > 0 ? look(name, "veil", null) : null
+        const v = on && (look(name, "haze", 0) > 0 || look(name, "lift", 0) > 0) ? look(name, "veil", null) : null
         if (!v || v.length !== 4) return fallback
         const a = 1 - (1 - v[3]) * (1 - look(name, "shade", 0))
         return a > 0.001 ? Qt.rgba(v[0] * v[3] / a, v[1] * v[3] / a, v[2] * v[3] / a, a) : fallback
@@ -354,7 +355,7 @@ Item {
         refraction: !glass || root.reduceTransparency ? 0 : (part ? root.part(part, "lens_bend", 0) * root.s : root.refraction)
         bezel: part ? Math.max(4, root.part(part, "lens_width", 0) * root.s) : root.bezel
         fringe: glass ? root.fringe : 0
-        bleed: !glass ? 0 : part ? root.part(part, "bleed", root.bleedGlobal) : root.bleedGlobal
+        bleed: glass ? root.look(part, "bleed", 0) : 0      // only the parts with app icons have any
         sheen: part && t.glare > 0 ? Math.min(1, root.sheen * root.part(part, "glare", t.glare) / t.glare) : root.sheen
         rim: glass ? root.rimFor(part) : "transparent"
         // The desktop's numbers: reflections as strong as the part's glare, the lens of the
@@ -364,6 +365,9 @@ Item {
         lensShare: glass ? 1 : 0
         haze: glass ? root.look(part, "haze", 0) : 0
         ceiling: glass ? root.look(part, "ceiling", 0) : 0
+        lift: glass ? root.look(part, "lift", 0) : 0
+        milk: root.rgb(root.look(part, "milk", [0.96, 0.965, 0.98]))
+        floorY: glass ? root.look(part, "floor", 0) : 0
         edge: root.t.edge || "transparent"
         rimWidth: Math.max(0.8, root.u(1.6))
         shadowColor: root.t.shadow || "transparent"
@@ -376,7 +380,7 @@ Item {
         pointer: pointerK > 0 ? Qt.point(root.pointerAt.x - x, root.pointerAt.y - y) : Qt.point(0, 0)
         pointerK: glass ? root.pointerK(x, y, width, height) : 0
         pointerReach: root.u(180)
-        Behavior on pointerK { NumberAnimation { duration: 120 } }
+        Behavior on pointerK { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
         Rectangle {     // the theme's 1 px edge, drawn when the glass doesn't draw its own
             anchors.fill: parent
             z: 10
@@ -414,6 +418,36 @@ Item {
         strokeWidth: Math.max(0.9, root.u(1.7))
         color: root.fg
     }
+    // The style picked, read once for all of them: the whole table comes over from Python each time.
+    readonly property var menuButtons: Backend.menuFaces[Backend.buttonStyle]
+    // A button on the glass of GNOME's menus, in the style picked (render/buttons.py); without the
+    // Shell part GNOME's own flat one.
+    component ShellButton: Item {
+        id: sb
+        property bool on: false
+        property real radius: height / 2
+        property color plain: root.withAlpha(root.adw.fg, 0.1)
+        property bool raised: true          // false: a card's edge and fill (a message), not a button's
+        Face {
+            anchors.fill: parent
+            visible: root.shellThemed
+            animated: false
+            radius: sb.radius
+            buttons: root.menuButtons
+            k: Math.max(0.6, root.s)
+            face: sb.on ? "on_rest" : "rest"
+            high: sb.raised ? look.top : root.t.card
+            low: sb.raised ? look.bottom : root.t.card
+            light: sb.raised ? look.light : buttons.card_light
+            edge: sb.on ? buttons.on_edge : sb.raised ? buttons.edge : buttons.card_edge
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: !root.shellThemed
+            radius: sb.radius
+            color: sb.on ? (root.t.accent || "#3584e4") : sb.plain
+        }
+    }
     component Circle: Rectangle {
         property real d: root.u(28)
         width: d
@@ -433,6 +467,23 @@ Item {
             Item {
                 id: wall
                 anchors.fill: parent
+                // The wallpaper once more, as far past the screen's edges as the glass by them reads
+                // (GlassSurface pad). There was nothing there: the glass turned see-through, and a
+                // light menu got a dark strip along the screen's edge.
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -24
+                    color: "#1b1838"
+                    Image {
+                        anchors.fill: parent
+                        source: root.wallpaper
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: root.width > 1200 ? 2560 : 1280
+                        asynchronous: true
+                        smooth: true
+                        visible: status === Image.Ready
+                    }
+                }
                 Rectangle {     // bundled night-sky gradient when no wallpaper is readable
                     anchors.fill: parent
                     gradient: Gradient {
@@ -596,7 +647,8 @@ Item {
                     }
                 }
 
-                // folder grid
+                // folder grid: the names of its second row sit level with a row of the side bar, so the
+                // close-up's top edge can run between them all (PreviewPane.closeScale)
                 Grid {
                     x: files.side + root.u(28); y: files.head + root.u(24)
                     columns: 6
@@ -608,23 +660,23 @@ Item {
                             required property string modelData
                             required property int index
                             width: root.u(118)
-                            spacing: root.u(8)
+                            spacing: root.u(4)
                             Item {
-                                width: parent.width; height: root.u(76)
+                                width: parent.width; height: root.u(72)
                                 // Adwaita-style folder: back flap and front body
                                 Rectangle {
                                     visible: index !== 11
-                                    x: root.u(22); y: root.u(8); width: root.u(30); height: root.u(14); radius: root.u(4)
+                                    x: root.u(22); y: root.u(6); width: root.u(30); height: root.u(14); radius: root.u(4)
                                     color: Qt.darker(root.folderBlue, 1.25)
                                 }
                                 Rectangle {
                                     visible: index !== 11
-                                    x: root.u(22); y: root.u(13); width: root.u(74); height: root.u(56); radius: root.u(6)
+                                    x: root.u(22); y: root.u(11); width: root.u(74); height: root.u(56); radius: root.u(6)
                                     color: Qt.darker(root.folderBlue, 1.12)
                                 }
                                 Rectangle {
                                     visible: index !== 11
-                                    x: root.u(22); y: root.u(20); width: root.u(74); height: root.u(49); radius: root.u(6)
+                                    x: root.u(22); y: root.u(18); width: root.u(74); height: root.u(49); radius: root.u(6)
                                     gradient: Gradient {
                                         GradientStop { position: 0; color: Qt.lighter(root.folderBlue, 1.12) }
                                         GradientStop { position: 1; color: root.folderBlue }
@@ -632,7 +684,7 @@ Item {
                                 }
                                 Rectangle {
                                     visible: index === 11
-                                    x: root.u(36); y: root.u(6); width: root.u(46); height: root.u(62); radius: root.u(5)
+                                    x: root.u(36); y: root.u(4); width: root.u(46); height: root.u(62); radius: root.u(5)
                                     color: root.dark ? "#e8e9ee" : "#ffffff"
                                     border.width: root.dark ? 0 : 1
                                     border.color: "#d0d2da"
@@ -663,7 +715,7 @@ Item {
             glass: root.windowsBlur && root.ptyxisThemed
             radius: root.rWin
             backdrop: root.seeWindows ? belowTerminal : wall
-            x: root.u(900); y: root.u(330)
+            x: root.u(900); y: root.u(318)
             width: root.u(880); height: root.u(540)
             tint: "transparent"
             rim: glass ? root.withAlpha(root.tt.highlight || "transparent", root.rimFor("terminal").a) : "transparent"
@@ -715,8 +767,9 @@ Item {
             Column {
                 id: lines
                 x: root.u(20); y: term.head + root.u(18)
-                spacing: root.u(5)
                 component Line: Text {
+                    height: root.u(22)          // one step per line, whatever the font: PreviewPane puts its edge between two
+                    verticalAlignment: Text.AlignVCenter
                     font.family: Theme.mono
                     font.pixelSize: root.u(16)
                     color: term.ink
@@ -729,7 +782,7 @@ Item {
                 readonly property string yellow: String(root.termPal.yellow)
                 readonly property string prompt: "<font color='" + green + "'><b>" + Backend.userName + "@" + Backend.hostName + "</b></font>:<font color='" + blue + "'><b>~</b></font>$ "
                 function row(mark, sign, name, status) {     // the CLI's own output, English like the real thing
-                    return "<font color='" + mark + "'>" + sign + "</font> " + name + "<font color='" + dim + "'>" + status + "</font>"
+                    return "<font color='" + mark + "'>" + sign + "</font> " + name.replace(/ /g, "&nbsp;") + "<font color='" + dim + "'>" + status + "</font>"
                 }
                 Line { text: lines.prompt + "fedora-glass apply" }
                 Line { text: lines.row(lines.green, "✓", "GNOME Shell           ", "applied") }
@@ -737,11 +790,10 @@ Item {
                 Line { text: lines.row(lines.green, "✓", (root.topBar ? "Glass effects  " : "Dash to Panel  ") + "       ", "applied") }
                 Line { text: lines.row(lines.green, "✓", "Ptyxis                ", "applied") }
                 Line { text: lines.row(lines.yellow, "–", "Steam                 ", "skipped") }
-                Line { text: " " }
-                Line { text: lines.prompt }
+                Line { id: waiting; text: lines.prompt }
             }
-            Rectangle {     // cursor
-                x: root.u(20) + root.u(16) * 0.6 * 14; y: term.head + root.u(18) + 7 * root.u(16 * 1.18 + 5)
+            Rectangle {     // cursor, one space after the prompt it waits at, however long the names in it are
+                x: lines.x + waiting.advance.width; y: lines.y + waiting.y + (waiting.height - height) / 2
                 width: root.u(9.5); height: root.u(19)
                 color: root.glassTermColors && root.termPal.cursor ? root.termPal.cursor : term.ink
                 opacity: 0.85
@@ -769,19 +821,20 @@ Item {
         part: "panel"
         glass: root.panelGlass && (root.dtpThemed || root.topBar)
         z: 5
-        x: root.u(root.margin)
-        width: root.width - 2 * root.u(root.margin)
+        // Only the gap round it moves by itself (Floating panel, its Margin). The place in the window
+        // follows at once: it stayed behind, or stood too high, while the window was being resized.
+        property real gap: root.margin
+        Behavior on gap { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+        x: root.u(gap)
+        width: root.width - 2 * root.u(gap)
         height: root.u(root.panelH)
-        y: root.topBar ? 0 : root.height - height - root.u(root.margin)
+        y: root.topBar ? 0 : root.height - height - root.u(gap)
         radius: root.floating ? Math.min(height / 2, root.u(root.lad(root.rPanel, "l"))) : 0
         tint: root.topBar ? (root.shellThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 1))
             : root.dtpThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 0.86)
         shadowColor: root.floating ? (root.t.shadow || "transparent") : "transparent"
         shadowBlur: root.u(30)
         shadowY: root.u(6)
-        Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
         pressAt: Qt.point(root.pressSX, root.pressSY)
         press: root.liquidOn ? Math.max(0, Math.min(1, root.pressAmt)) : 0
         liquid: root.liquid
@@ -850,9 +903,9 @@ Item {
             color: root.t.hover || "transparent"
             visible: Backend.hoverGlide && !root.topBar
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.moves ? 160 : 0 } }
             Behavior on x {
-                enabled: glide.opacity > 0.05
+                enabled: Theme.moves && glide.opacity > 0.05
                 NumberAnimation { duration: root.springy ? 380 : 220; easing.type: root.springy ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.4 }
             }
         }
@@ -899,8 +952,8 @@ Item {
                         anchors.verticalCenterOffset: -(dockItem.mf ? root.u(2 * dockItem.mf.iconLift) : (dockItem.hovered ? root.u(5 * root.hoverLift) : 0))
                         size: root.u(30)
                         scale: dockItem.mf ? dockItem.mf.iconS : (dockItem.hovered ? 1 + 0.16 * root.hoverLift : 1)
-                        Behavior on scale { enabled: !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-                        Behavior on anchors.verticalCenterOffset { enabled: !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                        Behavior on scale { enabled: Theme.moves && !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                        Behavior on anchors.verticalCenterOffset { enabled: Theme.moves && !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         source: modelData.icon
                         label: modelData.name
                         tileColor: root.t.accent || "#3584e4"
@@ -1039,14 +1092,14 @@ Item {
             Row {
                 x: root.u(14); anchors.verticalCenter: parent.verticalCenter
                 spacing: root.u(10)
-                Sym { name: "search"; color: root.fgDim; anchors.verticalCenter: parent.verticalCenter }
+                Sym { name: "search"; color: root.menuDim; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: qsTr("Search…"); color: root.fgFaint; anchors.verticalCenter: parent.verticalCenter }
             }
         }
 
         Label {
             x: menu.pad + root.u(8); y: root.u(76)
-            text: qsTr("Pinned"); color: root.fgDim; font.weight: Font.DemiBold; font.pixelSize: root.u(14)
+            text: qsTr("Pinned"); color: root.menuDim; font.weight: Font.DemiBold; font.pixelSize: root.u(14)
         }
         Column {
             x: menu.pad; y: root.u(104)
@@ -1108,7 +1161,7 @@ Item {
                     Row {
                         x: root.u(8); anchors.verticalCenter: parent.verticalCenter
                         spacing: root.u(12)
-                        Sym { name: modelData[0]; color: root.fgDim; anchors.verticalCenter: parent.verticalCenter }
+                        Sym { name: modelData[0]; color: root.menuDim; anchors.verticalCenter: parent.verticalCenter }
                         Label { text: modelData[1]; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
@@ -1120,10 +1173,10 @@ Item {
             spacing: root.u(10)
             Repeater {
                 model: ["lock", "refresh", "power"]
-                delegate: Circle {
+                delegate: ShellButton {
                     required property string modelData
-                    d: root.u(40)
-                    color: root.t.card || "transparent"
+                    width: root.u(40); height: width
+                    plain: root.t.card || "transparent"
                     Sym { anchors.centerIn: parent; name: modelData }
                 }
             }
@@ -1151,15 +1204,13 @@ Item {
 
         readonly property real pad: root.u(22)
         readonly property color fgQ: root.shellThemed ? root.fg : root.adw.fg
-        readonly property color pill: root.shellThemed ? (root.t.card || "transparent") : root.withAlpha(root.adw.fg, 0.1)
 
         Row {       // battery, screenshot, settings, lock, power
             x: qs.pad; y: qs.pad
             width: qs.width - 2 * qs.pad
             spacing: root.u(10)
-            Rectangle {
-                width: root.u(92); height: root.u(40); radius: height / 2
-                color: qs.pill
+            ShellButton {
+                width: root.u(92); height: root.u(40)
                 Row {
                     anchors.centerIn: parent; spacing: root.u(6)
                     Sym { name: "battery"; color: qs.fgQ; anchors.verticalCenter: parent.verticalCenter }
@@ -1169,10 +1220,9 @@ Item {
             Item { width: parent.width - root.u(92) - 4 * root.u(40) - 4 * root.u(10); height: 1 }
             Repeater {
                 model: ["picture", "gear", "lock", "power"]
-                delegate: Circle {
+                delegate: ShellButton {
                     required property string modelData
-                    d: root.u(40)
-                    color: qs.pill
+                    width: root.u(40); height: width
                     Sym { anchors.centerIn: parent; name: modelData; color: qs.fgQ }
                 }
             }
@@ -1208,11 +1258,10 @@ Item {
                 model: [["wifi", qsTr("Wi-Fi"), qsTr("Home", "wifi network"), true], ["bluetooth", qsTr("Bluetooth"), qsTr("Off"), false],
                         ["sparkle", qsTr("Power Mode"), qsTr("Balanced", "power mode"), false], ["moon", qsTr("Night Light"), "", true],
                         ["auto", qsTr("Dark Style"), "", root.dark], ["bell", qsTr("Do Not Disturb"), "", false]]
-                delegate: Rectangle {
+                delegate: ShellButton {
                     required property var modelData
                     width: (qs.width - 2 * qs.pad - root.u(12)) / 2; height: root.u(58)
-                    radius: height / 2
-                    color: modelData[3] ? (root.t.accent || "#3584e4") : qs.pill
+                    on: modelData[3]
                     readonly property color ink: modelData[3] ? (root.t.accent_fg || "white") : qs.fgQ
                     Row {
                         x: root.u(18); anchors.verticalCenter: parent.verticalCenter
@@ -1251,7 +1300,6 @@ Item {
         readonly property real pad: root.u(22)
         readonly property real split: root.u(400)
         readonly property color fgC: root.shellThemed ? root.fg : root.adw.fg
-        readonly property color card: root.shellThemed ? (root.t.card || "transparent") : root.withAlpha(root.adw.fg, 0.08)
         readonly property var today: root.now
 
         Column {    // notifications
@@ -1261,11 +1309,12 @@ Item {
             Repeater {
                 model: [[qsTr("Files"), "org.gnome.Nautilus", qsTr("Copied 12 photos to Pictures"), qsTr("2 min")],
                         [qsTr("Software"), "org.gnome.Software", qsTr("3 updates are ready to install"), qsTr("1 h")]]
-                delegate: Rectangle {
+                delegate: ShellButton {
                     required property var modelData
                     width: parent.width; height: root.u(86)
                     radius: root.rS
-                    color: cal.card
+                    raised: false
+                    plain: root.withAlpha(root.adw.fg, 0.08)
                     Row {
                         x: root.u(14); y: root.u(14)
                         spacing: root.u(12)
@@ -1287,9 +1336,8 @@ Item {
         Row {
             x: cal.pad; anchors.bottom: parent.bottom; anchors.bottomMargin: cal.pad
             spacing: root.u(10)
-            Rectangle {
-                width: root.u(150); height: root.u(36); radius: height / 2
-                color: cal.card
+            ShellButton {
+                width: root.u(150); height: root.u(36)
                 Label { anchors.centerIn: parent; text: qsTr("Do Not Disturb"); color: cal.fgC; font.pixelSize: root.u(13) }
             }
         }
@@ -1315,10 +1363,11 @@ Item {
                         readonly property int day: index - parent.lead + 1
                         readonly property bool isToday: day === cal.today.getDate()
                         width: parent.cell; height: root.u(36)
-                        Circle {
-                            anchors.centerIn: parent; d: root.u(32)
+                        ShellButton {
+                            anchors.centerIn: parent
+                            width: root.u(32); height: width
                             visible: parent.isToday
-                            color: root.t.accent || "#3584e4"
+                            on: true
                         }
                         Label {
                             anchors.centerIn: parent
@@ -1428,6 +1477,7 @@ Item {
             part: "overview"
             visible: !root.showDock      // Dash to Dock takes the dash's place
             glass: root.panelGlass && root.overviewGlass   // real glass behind GNOME's dash, as on the desktop
+            bleed: glass ? root.look("panel", "bleed", 0) : 0       // its icons light it as the taskbar's do (panels.js)
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.topBar ? root.height - height - root.u(16) : panel.y - height - root.u(28)
             width: dashRow.width + root.u(24); height: root.u(72)
@@ -1635,6 +1685,9 @@ Item {
                 lensSize: whole ? Qt.size(whole.width / root.s, whole.height / root.s) : Qt.size(0, 0)
                 haze: root.glassOn ? root.look(pn, "haze", 0) : 0
                 ceiling: root.glassOn ? root.look(pn, "ceiling", 0) : 0
+                lift: root.glassOn ? root.look(pn, "lift", 0) : 0
+                milk: root.rgb(root.look(pn, "milk", [0.96, 0.965, 0.98]))
+                floorY: root.glassOn ? root.look(pn, "floor", 0) : 0
                 edge: root.t.edge || "transparent"
                 tint: root.shellThemed ? root.veilTint(pn, root.glassOn, root.part(pn, pn === "panel" ? "chrome" : "popover", "transparent")) : root.adw.popup
                 shadowColor: root.t.shadow || "transparent"

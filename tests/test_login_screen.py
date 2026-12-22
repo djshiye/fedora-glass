@@ -343,6 +343,14 @@ def test_every_screen_gets_the_glass_backdrop_not_only_the_main_one():
         assert "background-gradient-direction: none" in dialog
 
 
+def test_a_users_picture_has_no_gradient_on_it():
+    # GNOME Shell draws either a gradient or a picture as a background, never both: with
+    # the glass gradient on it, a user's picture was a plain grey disc.
+    block = ls.css("#1e1e2a", "#3584e4", 0.35)
+    rule = block.split(".login-dialog .user-widget .user-icon.user-avatar {", 1)[1].split("}", 1)[0]
+    assert "background-gradient-direction: none;" in rule
+
+
 def test_password_prompt_is_compact_with_no_box_behind_it():
     """1.5.6 drew one big flat card around the picture, the name and the password field."""
     import re

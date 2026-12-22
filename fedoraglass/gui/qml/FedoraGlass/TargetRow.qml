@@ -15,15 +15,13 @@ Item {
     // A part that is off until the user turns it on (the Firefox theme): off is how it
     // starts, so it gets a calm "Optional" pill, not the amber "Off" of a part switched off.
     readonly property bool optionalOff: available && !on && item.optIn === true
+    // Installed after the last Apply, so it never got the look.
+    readonly property bool isNew: available && on && item.isNew === true
     property bool notesOpen: false
 
     implicitHeight: body.height + 32
 
-    Rectangle {
-        visible: !row.first
-        x: 20; width: parent.width - 40; height: 1
-        color: Theme.divider
-    }
+    HairLine { visible: !row.first; x: 20; width: parent.width - 40 }
 
     Item {
         id: body
@@ -35,7 +33,8 @@ Item {
             id: dot
             y: 6
             width: 10; height: 10; radius: 5
-            color: !row.available || row.optionalOff ? Theme.textFaint : row.on ? Theme.good : Theme.warn
+            objectName: "statusMark"
+            color: !row.available || row.optionalOff ? Theme.textFaint : row.isNew ? Theme.accentLine : row.on ? Theme.good : Theme.warn
             opacity: row.available ? 1 : 0.6
         }
 
@@ -56,49 +55,69 @@ Item {
                 Rectangle {
                     visible: !row.available
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: naLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.well
-                    Text { id: naLabel; anchors.centerIn: parent; text: qsTr("Not available"); color: Theme.textDim; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: naLabel; anchors.centerIn: parent; text: qsTr("Not available"); color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
+                }
+                Rectangle {
+                    objectName: "newPill"
+                    visible: row.isNew
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    width: newLabel.implicitWidth + 16
+                    radius: height / 2
+                    color: Theme.alpha(Theme.accent, 0.16)
+                    Text { id: newLabel; anchors.centerIn: parent; text: qsTr("New"); color: Theme.accentText; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
                 Rectangle {
                     objectName: "optionalPill"
                     visible: row.optionalOff
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: optLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.well
-                    Text { id: optLabel; anchors.centerIn: parent; text: qsTr("Optional"); color: Theme.textDim; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: optLabel; anchors.centerIn: parent; text: qsTr("Optional"); color: Theme.textDim; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
                 Rectangle {
                     objectName: "offPill"
                     visible: row.available && !row.on && !row.optionalOff
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
+                    height: 22
                     width: offLabel.implicitWidth + 16
                     radius: height / 2
                     color: Theme.alpha(Theme.warn, 0.16)
-                    Text { id: offLabel; anchors.centerIn: parent; text: qsTr("Off"); color: Theme.warn; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { id: offLabel; anchors.centerIn: parent; text: qsTr("Off"); color: Theme.warn; font.pixelSize: Theme.fsSmall; font.weight: Font.Medium }
                 }
             }
             Text {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: row.item.summary || ""
+                text: Theme.tidy(row.item.summary || "")
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
                 lineHeight: 1.1
+            }
+            Text {
+                objectName: "newHint"
+                visible: row.isNew
+                width: parent.width
+                textFormat: Text.PlainText
+                text: Theme.tidy(qsTr("Installed since your last Apply. Press Apply to give it your look."))
+                color: Theme.textDim
+                font.pixelSize: Theme.fsSmall
+                wrapMode: Text.WordWrap
             }
             Text {
                 objectName: "optionalHint"
                 visible: row.optionalOff
                 width: parent.width
-                text: qsTr("Off until you turn it on.")
+                text: Theme.tidy(qsTr("Off until you turn it on."))
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
             TextEdit {      // often an install command: selectable
@@ -109,7 +128,7 @@ Item {
                 selectByMouse: true
                 color: Theme.textDim     // not installed is not a problem: no warning colour
                 selectionColor: Theme.alpha(Theme.accent, 0.4)
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: TextEdit.Wrap
             }
             C.AbstractButton {
@@ -137,7 +156,7 @@ Item {
                         text: row.notesOpen ? (row.notes.length === 1 ? qsTr("Hide 1 note") : qsTr("Hide %1 notes").arg(row.notes.length))
                                             : (row.notes.length === 1 ? qsTr("1 note") : qsTr("%1 notes").arg(row.notes.length))
                         color: Theme.accentText
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         font.weight: Font.Medium
                     }
                 }
@@ -171,7 +190,7 @@ Item {
                             color: Theme.text
                             selectionColor: Theme.alpha(Theme.accent, 0.4)
                             selectedTextColor: Theme.text
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsSmall
                         }
                     }
                 }

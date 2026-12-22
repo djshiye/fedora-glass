@@ -29,7 +29,7 @@ Column {
     Text {
         text: qsTr("Your looks")
         color: Theme.textDim
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsSmall
         font.weight: Font.DemiBold
         font.letterSpacing: 0.2
     }
@@ -213,7 +213,7 @@ Column {
                     radius: Theme.rS
                     color: Theme.well
                     border.width: nameField.activeFocus ? 2 : 1
-                    border.color: nameField.activeFocus ? Theme.alpha(Theme.accent, 0.85) : Theme.border
+                    border.color: nameField.activeFocus ? Theme.ring : Theme.border
                 }
             }
         }

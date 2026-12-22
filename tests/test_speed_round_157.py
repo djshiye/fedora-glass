@@ -33,7 +33,8 @@ def test_window_rim_is_four_strip_panes_not_clones_of_a_window_sized_pane():
     w = code(src("windows.js"))
     assert "Clutter.Clone" not in w
     assert "new GlassPane('rim')" in w and "setPart(parts[i])" in w
-    assert len(re.findall(r"\[\s*0, 0, W \+ 2 \* rp|\[0, rp \+ H - t|\[0, rp \+ t|\[rp \+ W - 4", w)) == 4
+    strips = re.search(r"const parts = \[(.*?)\];", w, re.S)[1]
+    assert len(re.findall(r"\[x0, y0, x1 - x0, rp \+ top|\[x0, rp \+ H - low, x1 - x0|\[x0, rp \+ top, rp \+ 4|\[rp \+ W - 4, rp \+ top", strips)) == 4
 
 
 def test_part_shape_is_laid_out_over_the_whole_glass():
@@ -59,13 +60,15 @@ def test_ceiling_reads_the_area_only_above_its_knee():
     assert block.index("if (WORTH(Yp > knee))") < block.index("at(px + vec2(6.0, 0.0))")
 
 
-def test_content_light_skips_the_paint_search_where_there_is_no_colour():
-    s = shader()
-    i = s.index("bool nearRim = inside < bevel + 4.0;")
-    loop = s.index("for (int i = 0; i < 8; i++)", i)
-    cond = s[i:loop]
-    assert "max(mc.r, max(mc.g, mc.b)) > 0.0005" in cond and "nearRim ? 0.0005 : 0.004" in cond
-    assert "inside < bevel + 8.0" not in s
+def test_content_light_reads_the_copy_once_and_once_more_at_the_edge():
+    # No search for buttons any more: the place decides what shines (render/glass.py ICON_PARTS).
+    # Glass without app icons skips the light whole, and what is mirrored at the edge is only
+    # read in the edge's outer px.
+    s = " ".join(shader().split())
+    light = s[s.index("vec3 glow = vec3(0.0); if (WORTH(bleed > OFF)) { glow = lightOf(g) * 2.6;"):s.index("float hair = ")]
+    assert light.count(" at(") + light.count("(at(") == 1
+    assert light.index("if (WORTH(inside < outer)) {") < light.index("lightOf(at(px - n * (2.0 * inside + 6.0)))")
+    assert "paintNear" not in s and "colourAt" not in s
 
 
 def test_moving_window_keeps_no_copy_of_its_glass_until_it_settles():

@@ -16,6 +16,7 @@ from fedoraglass.settings import Settings
 from fedoraglass.targets import shell as ts
 from test_update_after_upgrade import _age
 from test_wait_for_glass import ARC, DTP, desktop, statuses
+from tests.words import said
 
 SHELL_PARTS = {"shell", "dash-to-panel", "arcmenu", "spawn"}
 
@@ -149,7 +150,7 @@ def test_the_app_shows_restart_to_finish_the_update(qml, tmp_path):
         b._problem = ("old", ts.UPDATE_WAITS, "")
         b.targetsChanged.emit()
         assert banner.property("shown") is True
-        assert win.findChild(QObject, "glassNote").property("text") == ts.UPDATE_WAITS
+        assert said(win.findChild(QObject, "glassNote")) == ts.UPDATE_WAITS
     finally:
         b._problem = ("", "", "")
         b.targetsChanged.emit()

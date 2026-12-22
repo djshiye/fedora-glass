@@ -26,9 +26,12 @@ Item {
 
     Rectangle {     // the sidebar's own faint glass, a shade apart from the page
         anchors.fill: parent
+        topLeftRadius: Theme.windowRadius
+        bottomLeftRadius: Theme.windowRadius
+        visible: !Theme.glass
         color: Theme.dark ? Qt.rgba(1, 1, 1, 0.025) : Qt.rgba(1, 1, 1, 0.35)
     }
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }
+    HairLine { upright: true; anchors.right: parent.right }
 
     // ---- the app name: drags the window, and goes Home on a click ------------------
     C.AbstractButton {
@@ -42,10 +45,9 @@ Item {
         Accessible.name: qsTr("Fedora Glass: home")
         onClicked: root.homeClicked()
         HoverHandler { cursorShape: Qt.PointingHandCursor }
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
-            color: brand.down ? Theme.pressed : brand.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: brand.down ? Theme.pressed : brand.hovered ? Theme.hover : "transparent"
             FocusRing { target: brand; radius: Theme.rS + 3 }
         }
         contentItem: Item {
@@ -64,7 +66,7 @@ Item {
                 Text {
                     text: "Fedora Glass"
                     color: Theme.text
-                    font.pixelSize: Theme.fsTitle + 1
+                    font.pixelSize: Theme.fsTitle
                     font.weight: Font.Bold
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -100,23 +102,22 @@ Item {
         root.found(e.page, e.name)
     }
 
-    Rectangle {
+    SoftFill {
         id: searchBox
         x: 12; y: 70
         width: parent.width - 24
         height: 38
-        radius: Theme.rS
-        color: field.activeFocus ? Theme.wellHi : Theme.well
+        radius: height / 2          // search fields are capsules, as in other apps
+        fill: Theme.field
         border.width: field.activeFocus ? 2 : 1
-        border.color: field.activeFocus ? Theme.accent : Theme.border
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        border.color: field.activeFocus ? Theme.ring : Theme.border
         Icon {
             x: 11
             anchors.verticalCenter: parent.verticalCenter
             name: "search"
             size: 16
             strokeWidth: 2
-            color: Theme.textFaint
+            color: Theme.textDim
         }
         C.TextField {
             id: field
@@ -127,11 +128,11 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             leftPadding: 4; rightPadding: 4
             placeholderText: qsTr("Search settings")
-            placeholderTextColor: Theme.textFaint
+            placeholderTextColor: Theme.textDim
             color: Theme.text
             selectionColor: Theme.alpha(Theme.accent, 0.4)
             selectedTextColor: Theme.text
-            font.pixelSize: 14
+            font.pixelSize: Theme.fsBody
             background: Item {}
             Accessible.name: qsTr("Search settings")
             Keys.onDownPressed: root.hit = Math.min(root.results.length - 1, root.hit + 1)
@@ -175,10 +176,9 @@ Item {
         readonly property string fullTip: navLabel.truncated ? nav.modelData.label + (nav.modelData.tip ? "\n" + nav.modelData.tip : "")
                                                               : (nav.modelData.tip || "")
         LgToolTip { shown: nav.hovered && nav.fullTip.length > 0 && !nav.pressed; text: nav.fullTip }
-        background: Rectangle {
+        background: SoftFill {
             radius: Theme.rS
-            color: nav.selected ? Theme.wellHi : nav.down ? Theme.pressed : nav.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            fill: nav.selected ? Theme.wellHi : nav.down ? Theme.pressed : nav.hovered ? Theme.hover : "transparent"
             FocusRing { target: nav; radius: Theme.rS + 3 }
         }
         contentItem: Item {
@@ -189,7 +189,7 @@ Item {
                 name: nav.modelData.icon
                 size: 18
                 strokeWidth: 1.8
-                color: nav.selected ? Theme.text : Theme.textDim
+                color: Theme.text
             }
             Text {
                 id: navLabel
@@ -201,7 +201,7 @@ Item {
                 textFormat: Text.PlainText
                 text: nav.modelData.label
                 elide: Text.ElideRight
-                color: nav.selected ? Theme.text : Theme.textDim
+                color: Theme.text
                 font.pixelSize: Theme.fsBody
                 font.weight: nav.selected ? Font.DemiBold : Font.Normal
             }
@@ -214,7 +214,7 @@ Item {
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: 7; height: 7; radius: 3.5
-                color: Theme.accent
+                color: Theme.accentLine
             }
         }
     }
@@ -240,7 +240,7 @@ Item {
     }
 
     // ---- results, floating over the page ------------------------------------------------
-    Rectangle {
+    Item {
         id: resultsBox
         objectName: "searchResults"
         visible: field.activeFocus && field.text.trim().length > 0
@@ -249,18 +249,7 @@ Item {
         z: 100
         width: 420
         height: list.height + 16
-        radius: Theme.rM
-        color: Theme.sheet
-        border.width: 1
-        border.color: Theme.borderHi
-        Rectangle {     // soft drop shadow, without a shader
-            z: -1
-            anchors.fill: parent
-            anchors.margins: -1
-            anchors.topMargin: 4
-            radius: parent.radius + 1
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.35 : 0.12)
-        }
+        FloatSurface { anchors.fill: parent }
         Column {
             id: list
             x: 8; y: 8
@@ -272,9 +261,9 @@ Item {
                 width: parent.width
                 padding: 12
                 textFormat: Text.PlainText
-                text: qsTr("No setting matches \"%1\"").arg(field.text.trim())
+                text: Theme.tidy(qsTr("No setting matches \"%1\"").arg(field.text.trim()))
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
             Repeater {
@@ -295,8 +284,8 @@ Item {
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
-                        Text { textFormat: Text.PlainText; text: res.modelData.title; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                        Text { textFormat: Text.PlainText; text: root.pageLabels[res.modelData.page] || ""; color: Theme.textFaint; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: res.modelData.title; color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; text: root.pageLabels[res.modelData.page] || ""; color: Theme.textFaint; font.pixelSize: Theme.fsSmall }
                     }
                     MouseArea {
                         id: resMouse
@@ -316,9 +305,9 @@ Item {
                 width: parent.width
                 leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                 textFormat: Text.PlainText
-                text: (more === 1 ? qsTr("1 more setting matches. Type more to narrow it down.") : qsTr("%1 more settings match. Type more to narrow it down.").arg(more))
+                text: Theme.tidy((more === 1 ? qsTr("1 more setting matches. Type more to narrow it down.") : qsTr("%1 more settings match. Type more to narrow it down.").arg(more)))
                 color: Theme.textFaint
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
             }
         }

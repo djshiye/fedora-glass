@@ -62,7 +62,7 @@ test('the built-in games and video players stay without glass with an empty list
     for (const ids of [['steam_app_1145360'], ['mpv'], ['org.gnome.Showtime'], ['com.github.rafostar.Clapper'], ['vlc']])
         assert.equal(withoutGlass(ids, []), true, ids[0]);
     assert.equal(withoutGlass(CODE, []), false, 'Code is in the app\'s built-in list, which comes in skip');
-    assert.equal(withoutGlass(['io.github.djshiye.LiquidGlass'], []), true, 'Fedora Glass draws its own');
+    assert.equal(withoutGlass(['io.github.djshiye.LiquidGlass'], []), false, 'Fedora Glass gets glass too');
 });
 
 test('config.js keeps at most 200 ids, each under 200 characters, strings only', () => {

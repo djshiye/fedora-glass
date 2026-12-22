@@ -35,6 +35,9 @@ SCHEMES = ("auto", "dark", "light")
 # hover (as GNOME draws them), a rounded square tile ("square"), a square tile with sharp
 # corners ("sharp"), or coloured dots.
 WINDOW_BUTTONS = ("round", "square", "sharp", "dots")
+# How buttons catch the light, everywhere: a thin, soft light ("soft"), the bright line of every
+# version up to 1.7.20 ("shiny"), or none ("flat"). The numbers are in render/buttons.py.
+BUTTON_STYLES = ("soft", "shiny", "flat")
 # How much the shell extension draws: auto steps down by itself when frames drop.
 GLASS_QUALITIES = ("auto", "full", "lighter", "lightest")
 PANEL_STYLES = ("floating", "docked")
@@ -103,10 +106,11 @@ class Settings:
     tint_strength: float = 0.06     # 0..1
     radius: int = 18                # base corner radius in px
     highlight: float = 0.7          # specular rim light strength, 0..1
+    button_style: str = "soft"      # how buttons catch the light: soft, shiny or flat (BUTTON_STYLES)
     # Fine-tune overrides; None means "follow the frost slider".
     opacity: float | None = None    # 0..1, how solid chrome surfaces are
     blur: int | None = None         # blur radius in px
-    reduce_transparency: bool = False  # accessibility: near-opaque everything
+    reduce_transparency: bool = False  # accessibility: everything solid, no blur
 
     glass_quality: str = "auto"     # see GLASS_QUALITIES
     panel_style: str = "floating"   # Dash to Panel: floating pill or edge-docked
@@ -118,7 +122,7 @@ class Settings:
     refraction: float = 0.6         # 0..1, how strongly the rim bends what's behind
     dispersion: float = 0.3         # 0..1, rainbow split along the rim
     vibrancy: float = 0.85          # 0..1, how much colour shows through
-    bleed: float = 0.6              # 0..1, how much icon and text colours light up the glass around them
+    bleed: float = 0.6              # 0..1, how much the colours of app icons light up the glass around them
     pointer_light: float = 0.5      # 0..1, how far the light on the glass turns towards the pointer
     liquid_motion: bool = True      # glass springs a little when pressed and when a menu opens
     liquid_strength: float = 0.4    # 0..1, how far the glass gives under a press (0.4: the original feel)
@@ -186,7 +190,7 @@ class Settings:
     lock_dim: float = 0.28              # 0..0.65, how much darker the sheet is than the wallpaper
     lock_tint: float = 0.2              # 0..1, how much of the glass tint colours the sheet
     lock_card: bool = True              # a glass card behind the password prompt
-    lock_clock: str = "bold"            # gnome, bold or thin
+    lock_clock: str = "thin"            # gnome, bold or thin (a new default: OLD_DEFAULTS)
     lock_clock_position: str = "gnome"  # gnome (upper third), top or middle
     lock_slide: str = "spring"          # how the sheet leaves on unlock: gnome, smooth or spring
     lock_slide_ms: int = 450            # 250..1200
@@ -211,7 +215,7 @@ class Settings:
     login_dim: float = 0.28
     login_tint: float = 0.2
     login_card: bool = True
-    login_clock: str = "bold"           # gnome (GNOME's small clock only), bold or thin
+    login_clock: str = "thin"           # gnome (GNOME's small clock only), bold or thin
     login_picture: str = "wallpaper"    # wallpaper (a copy of yours), system or glow
     login_battery: bool = True
     login_message: str = ""
@@ -314,6 +318,8 @@ class Settings:
             s.scheme = "auto"
         if s.window_buttons not in WINDOW_BUTTONS:
             s.window_buttons = "round"
+        if s.button_style not in BUTTON_STYLES:
+            s.button_style = "soft"
         if s.glass_quality not in GLASS_QUALITIES:
             s.glass_quality = "auto"
         if s.panel_style not in PANEL_STYLES:
@@ -832,7 +838,35 @@ def damage_notice(path: Path | None = None) -> str | None:
              "defaults. The damaged file is kept as {path}.").format(path=damaged)
 
 
+# ---- defaults that changed ---------------------------------------------------------
+# A file holds every setting, so it can't say which ones the user picked and which were only
+# the default when it was written. When a default changes, the old one goes in here, and a
+# file from before reads it as no choice: the setting takes its default of today. Anything
+# else in the file is a choice and stays. A file says which defaults it was written with
+# ("defaults", next to the settings), so picking the old value again is a choice from then on.
+DEFAULTS_NOW = 2
+OLD_DEFAULTS: dict[int, dict] = {
+    # The lock and login screens have their own look since 1.8.0: a thin clock over the date.
+    2: {"lock_clock": "bold", "login_clock": "bold"},
+}
+
+
+def without_old_defaults(raw: dict, written_with: object) -> dict:
+    """`raw` (settings by name, from a file) without what was only a default of its time."""
+    since = written_with if isinstance(written_with, int) and not isinstance(written_with, bool) else 1
+    old = {k: v for n, changed in OLD_DEFAULTS.items() if n > since for k, v in changed.items()}
+    return {k: v for k, v in raw.items() if k not in old or v != old[k]}
+
+
+def _defaults_mark(before: dict) -> int:
+    """What a file is marked with as it is written: today's defaults, or a newer version's
+    when the file it replaces had those (its own settings are written back too)."""
+    was = before.get("defaults")
+    return max(DEFAULTS_NOW, was) if isinstance(was, int) and not isinstance(was, bool) else DEFAULTS_NOW
+
+
 def _from_dict(raw: dict) -> Settings:
+    raw = without_old_defaults(raw, raw.get("defaults"))
     known = {f.name for f in fields(Settings)}
     data = {k: v for k, v in raw.items() if k in known}
     try:
@@ -855,7 +889,7 @@ def _from_dict(raw: dict) -> Settings:
 # setting's default (see normalized), and while the user leaves it at that default, save()
 # writes the newer version's value back, so going back to an older version and forward
 # again doesn't lose it.
-CHOICE_KEYS = ("scheme", "window_buttons", "glass_quality", "panel_style", "accent", "cursor_theme", "cursor_size", *LOCK_CHOICES)
+CHOICE_KEYS = ("scheme", "button_style", "window_buttons", "glass_quality", "panel_style", "accent", "cursor_theme", "cursor_size", *LOCK_CHOICES)
 
 
 def _keep_newer(out: dict, before: dict) -> dict:
@@ -950,7 +984,7 @@ def save(s: Settings, path: Path | None = None, *, backup: bool = True, applied_
             old = _parse(before)
         except (OSError, ValueError):
             before, old = None, {}
-        out = _keep_newer(asdict(s.normalized()), old)
+        out = {**_keep_newer(asdict(s.normalized()), old), "defaults": _defaults_mark(old)}
         if before is not None and backup:
             # The file as it was, good, kept for the day settings.json itself is found damaged.
             _write(_sibling(path, ".bak"), before)
@@ -1046,7 +1080,7 @@ def save_previous(s: Settings, applied_at: float, forward: bool = False, path: P
     out = previous_path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     data = {"version": 1, "applied_at": float(applied_at) if math.isfinite(applied_at) else 0.0,
-            "forward": bool(forward), "settings": asdict(s.normalized())}
+            "forward": bool(forward), "settings": {**asdict(s.normalized()), "defaults": DEFAULTS_NOW}}
     _write(out, json.dumps(data, indent=2).encode("utf-8") + b"\n")
     return out
 

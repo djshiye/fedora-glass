@@ -104,11 +104,11 @@ def test_every_setting_can_be_put_back(make_backend):
             changed = (not v if isinstance(v, bool) else
                        "light" if f.name == "scheme" else "red" if f.name == "accent" else
                        "#ff0000" if f.name == "tint" else "hello" if f.name in ("lock_message", "login_message") else
-                       "thin" if f.name == "login_clock" else "glow" if f.name == "login_picture" else
+                       "bold" if f.name == "login_clock" else "glow" if f.name == "login_picture" else
                        "lightest" if f.name == "glass_quality" else "docked" if f.name == "panel_style" else
-                       "thin" if f.name == "lock_clock" else "top" if f.name == "lock_clock_position" else
+                       "bold" if f.name == "lock_clock" else "top" if f.name == "lock_clock_position" else
                        "smooth" if f.name == "lock_slide" else "plain" if f.name == "lock_widget_style" else
-                       "dots" if f.name == "window_buttons" else
+                       "dots" if f.name == "window_buttons" else "flat" if f.name == "button_style" else
                        "fedora-glass-dark" if f.name == "cursor_theme" else 48 if f.name == "cursor_size" else
                        False if f.name == "start_on_desktop" else 0.5 if v is None else
                        (v + 7 if isinstance(v, int) else round(1 - v, 2) if v != 0.5 else 0.9))

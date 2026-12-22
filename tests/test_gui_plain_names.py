@@ -73,7 +73,8 @@ def test_a_sheet_shows_its_title_and_subtitle_as_typed(qml):
 
 def _block(src, expr):
     """The source of the item that holds `text: <expr>`: from its opening brace to the matching one."""
-    at = src.index("text: " + expr)
+    at = max(src.find("text: " + expr), src.find("text: Theme.tidy(" + expr))
+    assert at >= 0, expr
     depth, start = 0, at
     while start > 0:
         start -= 1

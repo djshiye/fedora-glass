@@ -131,6 +131,13 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.8.0" date="2026-12-22">
+      <description>
+        <p>New: a calm login and lock screen with your wallpaper softly blurred, a thin clock over the date and your picture half out of a card of real glass. The picture is no longer a grey disc, and the card glides when Space opens the password field.</p>
+        <p>New: buttons in three styles, Softer glass, Shiny and Flat, for GNOME's menus, your apps and the settings app, which is real glass now too.</p>
+        <p>Restart Files waits for a running copy, the app names open apps that still show the old look, words in Alt+Tab and in the overview can be read in the light style, older apps have round corners, solid dialogs and words you can read, and many smaller flaws are fixed.</p>
+      </description>
+    </release>
     <release version="1.7.20" date="2026-12-19"/>
     <release version="1.7.19" date="2026-12-19">
       <description>

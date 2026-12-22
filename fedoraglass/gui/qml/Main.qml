@@ -64,9 +64,15 @@ Window {
     function openRestore() { confirmSheet.open() }
     function openAbout() { aboutSheet.open() }
 
+    // 0: the window paints its own backdrop; 1: real glass lies behind it (see Theme.glass).
+    property real glassK: Theme.glass ? 1 : 0
+    Behavior on glassK { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
-    readonly property int margin: maximized ? 0 : 18
-    readonly property int cornerRadius: maximized ? 0 : Theme.rL
+    // The room for the shadow and the window's corners stay their size on the screen while Large Text
+    // makes the rest larger: the extension puts its glass at 18 px, with corners of 24 (windows.js).
+    readonly property real margin: maximized ? 0 : 18 / Backend.textScale
+    readonly property real cornerRadius: maximized ? 0 : Theme.rL / Backend.textScale
 
     width: 1280 + 2 * margin
     height: 820 + 2 * margin
@@ -168,7 +174,8 @@ Window {
             Backend.dismissWelcome()
     }
     // GNOME Weather may have been installed or a place chosen while the app was in the background.
-    onActiveChanged: if (active) Backend.refreshWeather()
+    // Apps may have been reopened or installed meanwhile, too.
+    onActiveChanged: if (active) { Backend.refreshWeather(); Backend.windowActivated() }
 
     // Tab and Shift+Tab scroll the focused control into view, so the keyboard never
     // lands on a switch hidden below the fold of a scrolling column.
@@ -199,17 +206,42 @@ Window {
 
     // Popups (tooltips, dropdowns, colour pickers) capture this for their glass.
     Binding { target: Theme; property: "backdrop"; value: frame }
+    Binding { target: Theme; property: "windowMargin"; value: win.margin }
+    Binding { target: Theme; property: "windowRadius"; value: win.cornerRadius }
+    property real dpr: 1                    // dots of the screen per px, told by app.py
+    Binding { target: Theme; property: "dpr"; value: win.dpr }
     Binding { target: Theme; property: "preview"; value: previewPane.preview }
 
     // ------------------------------------------------------------ shadow
-    RectangularShadow {
-        anchors.fill: frame
+    // Round the window only: over real glass the window is see-through, and a shadow that went on
+    // under it would lie on the glass like soot.
+    Item {
+        anchors.fill: parent
         visible: !win.maximized
-        radius: win.cornerRadius
-        blur: 18
-        offset.y: 4
-        spread: -2
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+        layer.enabled: visible && Theme.glass
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskInverted: true
+            maskSource: windowShape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+        RectangularShadow {
+            anchors.fill: parent
+            anchors.margins: win.margin
+            radius: win.cornerRadius
+            blur: 18
+            offset.y: 4
+            spread: -2
+            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+        }
+    }
+    Item {
+        id: windowShape
+        anchors.fill: parent
+        visible: false
+        layer.enabled: Theme.glass
+        Rectangle { anchors.fill: parent; anchors.margins: win.margin; radius: win.cornerRadius }
     }
 
     // ------------------------------------------------------------ frame
@@ -224,7 +256,9 @@ Window {
             id: backdrop
             objectName: "backdrop"
             anchors.fill: parent
-            layer.enabled: true
+            opacity: 1 - win.glassK
+            visible: opacity > 0
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: frameMask
@@ -260,19 +294,44 @@ Window {
             visible: false
             layer.enabled: true
         }
-        Rectangle {     // glass edge (a plain border: cheaper than a shader over the whole window)
+        // Over real glass: two veils, the sidebar's clearer than the page's. The glass, its bent
+        // edge and the light on it are the extension's, the same as round every other window.
+        Item {
+            objectName: "veils"
+            anchors.fill: parent
+            opacity: win.glassK
+            visible: opacity > 0
+            Rectangle {
+                width: sidebar.width
+                height: parent.height
+                topLeftRadius: win.cornerRadius
+                bottomLeftRadius: win.cornerRadius
+                color: Theme.veilSide
+            }
+            Rectangle {
+                x: sidebar.width
+                width: parent.width - x
+                height: parent.height
+                topRightRadius: win.cornerRadius
+                bottomRightRadius: win.cornerRadius
+                color: Theme.veilPage
+            }
+        }
+        Rectangle {     // the window's edge (a plain border: cheaper than a shader over the whole window)
             anchors.fill: parent
             radius: win.cornerRadius
             color: "transparent"
             border.width: 1
             border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.12)
-            visible: !win.maximized
+            opacity: 1 - win.glassK
+            visible: !win.maximized && opacity > 0
             z: 10
         }
         Rectangle {     // rim light along the top edge
             x: win.cornerRadius; width: parent.width - 2 * win.cornerRadius
             y: 1; height: 1
-            visible: !win.maximized
+            opacity: 1 - win.glassK
+            visible: !win.maximized && opacity > 0
             z: 10
             gradient: Gradient {
                 orientation: Gradient.Horizontal
@@ -352,7 +411,7 @@ Window {
                         text: win.pageSub
                         visible: text.length > 0
                         color: Theme.textFaint
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: 2
                     }
@@ -387,34 +446,35 @@ Window {
                             readonly property bool dots: look === "dots"
                             readonly property color dotColour: modelData.act === "close" ? "#ff5f57"
                                                              : modelData.act === "min" ? "#febc2e" : "#28c840"
-                            background: Rectangle {
+                            background: SoftFill {
                                 objectName: "windowButtonTile"
                                 radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs : height / 2
-                                color: wb.dots ? "transparent"
+                                fill: wb.dots ? "transparent"
                                      : wb.isClose && (wb.hovered || wb.down) ? Qt.rgba(1, 0.373, 0.341, 0.85)
                                      : wb.down ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(1, 1, 1, 0.32))
                                      : wb.hovered ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.5))
                                      : "transparent"
-                                Behavior on color { ColorAnimation { duration: wb.hovered ? 120 : 200; easing.type: Easing.OutQuad } }
+                                glide: wb.hovered ? 120 : 200
+                                curve: Easing.OutQuad
                                 FocusRing { target: wb; radius: wb.look === "sharp" ? 0 : wb.look === "square" ? Theme.rXs + 3 : wb.height / 2 + 3 }
                             }
                             contentItem: Item {
                                 // Coloured dots: a 16 px dot, grey while the window isn't focused, its
                                 // glyph showing while the pointer is on it.
-                                Rectangle {
+                                SoftFill {
                                     objectName: "windowButtonDot"
                                     visible: wb.dots
                                     anchors.centerIn: parent
                                     width: 16; height: 16; radius: 8
-                                    color: win.active || wb.hovered ? wb.dotColour : Theme.alpha(Theme.text, 0.25)
+                                    fill: win.active || wb.hovered ? wb.dotColour : Theme.alpha(Theme.text, 0.25)
+                                    glide: 120
                                     scale: wb.down ? 0.94 : 1
-                                    Behavior on color { ColorAnimation { duration: 120 } }
                                     Icon {
                                         anchors.centerIn: parent
                                         name: wb.modelData.icon; size: 12; strokeWidth: 2
                                         color: Qt.rgba(0, 0, 0, 0.6)
                                         opacity: wb.hovered || wb.down ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        Behavior on opacity { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
                                     }
                                 }
                                 Icon {
@@ -424,8 +484,8 @@ Window {
                                     color: wb.isClose && (wb.hovered || wb.down) ? "white" : Theme.text
                                     opacity: wb.hovered || wb.down ? 1 : win.active ? 0.9 : 0.65
                                     scale: wb.down ? 0.94 : 1
-                                    Behavior on opacity { NumberAnimation { duration: 120 } }
-                                    Behavior on scale { NumberAnimation { duration: wb.down ? 60 : 160; easing.type: Easing.OutBack } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
+                                    Behavior on scale { NumberAnimation { duration: !Theme.moves ? 0 : wb.down ? 60 : 160; easing.type: Easing.OutBack } }
                                 }
                             }
                             LgToolTip { shown: wb.hovered; text: wb.modelData.tip; y: parent.height + 8 }
@@ -528,7 +588,7 @@ Window {
                     x: 42
                     width: parent.width - x - cleanUp.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("An old hand-installed copy of Fedora Glass still runs at login with its older look.")
+                    text: Theme.tidy(qsTr("An old hand-installed copy of Fedora Glass still runs at login with its older look."))
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -589,7 +649,7 @@ Window {
                     x: 42
                     width: parent.width - x - glassActions.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.glassProblemNote
+                    text: Theme.tidy(Backend.glassProblemNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -660,7 +720,7 @@ Window {
                     x: 42
                     width: parent.width - x - resumeGlass.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.safeModeNote
+                    text: Theme.tidy(Backend.safeModeNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -716,7 +776,7 @@ Window {
                     x: 42
                     width: parent.width - x - resumePaused.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Glass is paused from Quick Settings until you resume it or log in again.")
+                    text: Theme.tidy(qsTr("Glass is paused from Quick Settings until you resume it or log in again."))
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -770,7 +830,7 @@ Window {
                     x: 42
                     width: parent.width - x - reapply.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.lostNote
+                    text: Theme.tidy(Backend.lostNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -826,7 +886,7 @@ Window {
                     x: 42
                     width: parent.width - x - 20
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.damageNote
+                    text: Theme.tidy(Backend.damageNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -844,7 +904,7 @@ Window {
                 width: parent.width
                 height: 72
 
-                Rectangle { x: 0; width: parent.width; height: 1; color: Theme.divider }
+                HairLine {}
 
                 // status
                 Row {
@@ -854,10 +914,10 @@ Window {
                     spacing: 10
                     // Applied, but the glass only starts at the next login: not "Up to date" yet.
                     // Some parts failed on the last Apply: said until the next Apply or Undo.
-                    readonly property string phase: Backend.dirty ? "dirty" : Backend.partlyApplied > 0 ? "partial"
+                    readonly property string phase: Backend.dirty || Backend.otherStyleStale ? "dirty" : Backend.partlyApplied > 0 ? "partial"
                         : Backend.lostNote !== "" ? "lost"
                         : Backend.loginGlassStale ? "login" : Backend.restartNeeded ? "restart"
-                        : Backend.hasBackup ? "done" : "none"
+                        : Backend.newApps.length > 0 ? "new" : Backend.hasBackup ? "done" : "none"
                     // The room left of the right-hand buttons: a long sentence (German, French)
                     // is cut with "…" instead of running under them.
                     readonly property real room: footer.width - footerButtons.width - x - 20 - 16
@@ -867,18 +927,25 @@ Window {
                     readonly property int buttonsN: (logOutButton.visible ? 1 : 0)
                         + (partialButton.visible ? 1 : 0) + (discardButton.visible ? 1 : 0)
                     // What is left for the sentence once the dot and the buttons have their room.
-                    readonly property real spare: room - 8 - buttonsW - (buttonsN + 1) * spacing
+                    readonly property real spare: room - (phase === "new" ? newMark.width : 8) - buttonsW - (buttonsN + 1) * spacing
                     // Too little for even a few words: the buttons keep the room, the dot goes too.
                     readonly property bool fits: spare >= 48
                     Rectangle {
                         id: statusDot
                         objectName: "statusDot"
-                        visible: !Backend.busy && footerStatus.fits
+                        visible: !Backend.busy && footerStatus.fits && footerStatus.phase !== "new"
                         width: 8; height: 8; radius: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        color: footerStatus.phase === "dirty" ? Theme.accent
+                        color: footerStatus.phase === "dirty" ? Theme.accentLine
                              : footerStatus.phase === "done" ? Theme.good
                              : footerStatus.phase === "none" ? Theme.textFaint : Theme.warn
+                    }
+                    Icon {
+                        id: newMark
+                        objectName: "newMark"
+                        visible: !Backend.busy && footerStatus.fits && footerStatus.phase === "new"
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "sparkle"; size: 16; color: Theme.accentText
                     }
                     Text {
                         id: statusText
@@ -897,11 +964,17 @@ Window {
                                  partial: Backend.partlyApplied === 1 ? qsTr("1 part didn't change.")
                                           : qsTr("%1 parts didn't change.").arg(Backend.partlyApplied),
                                  lost: qsTr("Needs re-apply"), login: qsTr("Login screen needs Apply"),
-                                 restart: qsTr("Log out to finish"), done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
+                                 restart: qsTr("Log out to finish"), "new": Backend.newAppsText, done: qsTr("Up to date"), none: qsTr("Not applied yet") })[footerStatus.phase]
                         color: Theme.textDim
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsBody
                         HoverHandler { id: statusHover }
-                        LgToolTip { shown: statusText.truncated && statusHover.hovered; text: statusText.text }
+                        LgToolTip {
+                            objectName: "statusTip"
+                            readonly property bool news: footerStatus.phase === "new"
+                            shown: (statusText.truncated || news) && statusHover.hovered
+                            text: !news ? statusText.text
+                                : (statusText.truncated ? statusText.text + ". " : "") + qsTr("Installed since your last Apply.")
+                        }
                     }
                     LgButton {
                         id: logOutButton
@@ -911,7 +984,7 @@ Window {
                         kind: "secondary"
                         implicitHeight: 30
                         leftPadding: 12; rightPadding: 12
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsSmall
                         text: qsTr("Log out…")
                         tip: qsTr("The glass on your panel and menus starts when you log in again. GNOME asks before it logs you out.")
                         onClicked: Backend.logOut()
@@ -924,7 +997,7 @@ Window {
                         kind: "flat"
                         implicitHeight: 30
                         leftPadding: 10; rightPadding: 12
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsBody
                         text: qsTr("See what happened")
                         tip: qsTr("What applied, and what went wrong with the rest")
                         onClicked: { resultsSheet.results = Backend.partialResults; resultsSheet.open() }
@@ -937,7 +1010,7 @@ Window {
                         kind: "flat"
                         implicitHeight: 30
                         leftPadding: 10; rightPadding: 12
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsBody
                         text: qsTr("Undo")
                         iconName: "undo"
                         tip: footerStatus.phase === "partial" ? qsTr("Go back to the last look that applied fully (Ctrl+Z)")
@@ -955,7 +1028,7 @@ Window {
                                 : Backend.busyKind === "cleanup" ? qsTr("Cleaning up the old copy…")
                                 : qsTr("Working out the changes…")
                             color: Theme.textDim
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsSmall
                             elide: Text.ElideRight
                             width: parent.width
                         }
@@ -992,8 +1065,9 @@ Window {
                         id: applyButton
                         objectName: "applyButton"
                         // While the Re-apply banner shows, it is the one call to action. When everything is
-                        // already applied it is calmer (but still works: re-applying is useful after an update).
-                        readonly property bool upToDate: footerStatus.phase === "done"
+                        // already applied it is calmer (but still works: re-applying is useful after an update),
+                        // also when only a log out is missing.
+                        readonly property bool upToDate: footerStatus.phase === "done" || footerStatus.phase === "restart"
                         kind: lostBanner.shown || upToDate ? "secondary" : "primary"
                         text: qsTr("Apply")
                         iconName: "check"
@@ -1001,7 +1075,9 @@ Window {
                         rightPadding: 22
                         enabled: !Backend.busy
                         busy: Backend.busyKind === "apply"
-                        tip: upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
+                        tip: footerStatus.phase === "new" ? (Backend.newApps.length === 1 ? qsTr("Gives it your look (Ctrl+Enter)")
+                                                                                        : qsTr("Gives them your look (Ctrl+Enter)"))
+                           : upToDate ? qsTr("Everything is applied. Apply again to put the same look back (Ctrl+Enter).")
                                       : qsTr("Save and apply the look everywhere (Ctrl+Enter)")
                         onClicked: Backend.apply()
                     }
@@ -1021,10 +1097,10 @@ Window {
             if (win.closeAfterApply) {
                 win.closeAfterApply = false
                 // "Apply and close": done quietly, unless something needs a look.
-                // A log out to finish, or Files still on the old header bars, is shown, not hidden.
+                // A log out to finish, or an open Files still on the old look, is shown, not hidden.
                 if (!results.some(r => r.status === "failed") && !Backend.dirty
                         && !resultsSheet.restartNeeded(results) && !Backend.glassBlocked
-                        && Backend.headerNote !== "pending") {
+                        && !Backend.filesStale) {
                     // The login screen step asks for the password: closing now would cut it off.
                     if (Backend.loginGlass === "busy") {
                         win.closeAfterLogin = true
@@ -1198,8 +1274,8 @@ Window {
                         text: modelData
                         color: Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 12
-                        wrapMode: Text.WrapAnywhere
+                        font.pixelSize: Theme.fsSmall
+                        wrapMode: Text.Wrap
                     }
                 }
             }
@@ -1213,7 +1289,7 @@ Window {
         hoverEnabled: true
         onPressed: win.startSystemResize(edges)
     }
-    readonly property int grip: win.margin + 4
+    readonly property real grip: win.margin + 4
     EdgeHandle { edges: Qt.TopEdge; x: win.grip; y: 0; width: win.width - 2 * win.grip; height: win.margin; cursorShape: Qt.SizeVerCursor }
     EdgeHandle { edges: Qt.BottomEdge; x: win.grip; y: win.height - height; width: win.width - 2 * win.grip; height: win.margin; cursorShape: Qt.SizeVerCursor }
     EdgeHandle { edges: Qt.LeftEdge; x: 0; y: win.grip; width: win.margin; height: win.height - 2 * win.grip; cursorShape: Qt.SizeHorCursor }
