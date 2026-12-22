@@ -515,9 +515,11 @@ export class LockGlass {
             put(text, {opacity: Math.round(255 * way.hint)});
         if (swapped && clock.visible !== way.clock.opacity > 0)
             clock.visible = way.clock.opacity > 0;
-        put(box, {opacity: Math.round(255 * way.prompt.opacity),
-            translation_x: aside(W, at.x1 + b.x1, box.get_first_child()?.allocation),
-            translation_y: top - at.y1 - b.y1 - this._pictureTop(box) + this._rise, scale_x: 1, scale_y: 1});
+        put(box, {opacity: Math.round(255 * way.prompt.opacity), scale_x: 1, scale_y: 1});
+        // GNOME's box, and what is in it, have no place (an endless one) before they are first shown.
+        const y = top - at.y1 - b.y1 - this._pictureTop(box) + this._rise;
+        if (Number.isFinite(y))
+            put(box, {translation_x: aside(W, at.x1 + b.x1, box.get_first_child()?.allocation), translation_y: y});
         if (this._card)
             put(this._card, {translation_y: this._rise});
         this._showCard();

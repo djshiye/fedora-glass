@@ -450,7 +450,9 @@
   color: rgba(255, 255, 255, 0.86);
   background-color: transparent;
   border-color: transparent;
-  border-radius: 999px; }
+  border-radius: 999px;
+  margin: 0px 6px;
+  padding: 0px 1.023em; }
 .unlock-dialog-notifications-container .message .message-media-control:hover {
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.14); }

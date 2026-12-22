@@ -1256,7 +1256,7 @@ test('back to the list: it comes in after a short wait, once the card has made r
     fake.animate = true;
     backToList();
     const coming = d._userSelectionBox.get_transition('opacity');
-    assert.deepEqual([d._userSelectionBox.opacity, coming.delay, coming.get_duration()], [0, 60, 180]);
+    assert.deepEqual([d._userSelectionBox.opacity, coming.delay, coming.get_duration()], [0, 90, 160]);
     d._userSelectionBox.finishEases();
     assert.equal(d._userSelectionBox.opacity, 255);
     ext.disable();
@@ -1268,7 +1268,7 @@ test('back to the list: it comes in after a short wait, once the card has made r
     one.fake.animate = true;
     one.backToList();
     assert.equal(one.d._userSelectionBox.opacity, 255);
-    assert.deepEqual([one.d._notListedButton.opacity, one.d._notListedButton.get_transition('opacity').delay], [0, 60]);
+    assert.deepEqual([one.d._notListedButton.opacity, one.d._notListedButton.get_transition('opacity').delay], [0, 90]);
     one.ext.disable();
 });
 

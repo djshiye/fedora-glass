@@ -41,8 +41,8 @@ const STYLE_DIR = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'fedora-gla
 const STYLE_FILE = Gio.File.new_for_path(GLib.build_filenamev([STYLE_DIR, 'login.css']));
 const WAIT_DIALOG_S = 30;     // GNOME makes its login dialog within moments of starting
 const TOP_MOVE_MS = 200;     // the clock making room, or taking it back
-const LIST_FADE_MS = 180;    // the user list coming back
-const LIST_WAIT_MS = 60;     // before that: its card gets most of the way there first
+const LIST_FADE_MS = 160;    // the user list coming back
+const LIST_WAIT_MS = 90;     // before that: the prompt is all but gone, and the card nearly there
 const PROMPT_FADE_MS = 120;  // the prompt going, on the way back to the list
 const STAND_FADE_MS = 150;   // the only user's stand-in going, once GNOME's own picture is there
 const LIT_MS = 120;          // the light around the only user's picture coming on
@@ -1211,8 +1211,11 @@ export class LoginGlass {
         const [back, next, eye] = icons;
         if (eye.at && eye.name)
             put(entry, eye.at, new St.Icon({style_class: 'peek-password', icon_name: eye.name}));
-        if (next.at && next.name)
-            put(entry, next.at, new St.Button({style_class: 'login-dialog-button next-button', icon_name: next.name}));
+        // Beside the field, not in it, as GNOME has it: what is in its field gets room at the end.
+        if (next.at && next.name) {
+            put(box, next.at, new St.Button({style_class: 'login-dialog-button next-button', icon_name: next.name,
+                opacity: fieldOpacity}));
+        }
         if (back.at && back.name)
             put(box, back.at, new St.Button({style_class: 'login-dialog-button cancel-button', icon_name: back.name}));
         this._layer.add_child(box);
@@ -1316,8 +1319,10 @@ export class LoginGlass {
             this._placeBest = {margin: this._place.margin, top, off, tall};
         if (Math.abs(off) < PLACE_SLACK) {
             this._placeChecked = true;
-            if (this._placeTries)
-                this._place = {...this._place, top};
+            // The last px (its texts are a little taller here than we count): an only user's picture
+            // must not move as the prompt takes over from the list.
+            prompt.translation_y = -off;
+            this._place = {...this._place, top: want.top};
             this._notePlace(top, want.top, tall, true);
             return;
         }
@@ -1681,8 +1686,11 @@ export class LoginGlass {
         this._aside = null;
         this._endBringList();
         this._undressOnlyUser();
-        if (this._dialog && !this._gone.has(this._dialog._authPrompt))
-            freeBack(this._dialog._authPrompt);
+        const prompt = this._dialog?._authPrompt;
+        if (prompt && !this._gone.has(prompt)) {
+            freeBack(prompt);
+            prompt.translation_y = 0;
+        }
         this._cardSolid = false;
         this._cardList = undefined;
         this._batterySignals?.clear();

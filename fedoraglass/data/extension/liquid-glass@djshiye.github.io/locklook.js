@@ -485,7 +485,8 @@ ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], a
 
 /**
  * The messages and the music card at the bottom of the lock screen: small panes of the same glass.
- * One that is urgent is a little brighter, as with GNOME.
+ * One that is urgent is a little brighter, as with GNOME. The music's buttons are discs, as those
+ * in the password field are: as tall as the picture beside them (48 px).
  */
 export function noteRules(accent) {
     const cards = ['.message', '.unlock-dialog-notification-source'].map(c => `.unlock-dialog-notifications-container ${c}`);
@@ -505,7 +506,9 @@ ${states(cards, ':focus', ':focus:hover')} {
   color: ${w(0.86)};
   background-color: transparent;
   border-color: transparent;
-  border-radius: 999px; }
+  border-radius: 999px;
+  margin: 0px 6px;
+  padding: 0px ${em(15)}; }
 .unlock-dialog-notifications-container .message .message-media-control:hover {
   color: #ffffff;
   background-color: ${w(0.14)}; }
