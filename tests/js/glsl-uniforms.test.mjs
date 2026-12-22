@@ -260,6 +260,38 @@ test('the backdrop brightness is read once per corner, not per pixel', () => {
         assert.ok(fragNames.has(n), `vertex uniform ${n} is declared by the glass shader too`);
 });
 
+// A light menu half over a white window was a dull grey on its other half: the milk goes by the
+// whole pane, which was bright enough. How much of the pane lies over something dark now lifts
+// the floor of light glass. The same sums as the shader's, in linear light.
+test('light glass over a window and a dark wallpaper has no grey half', () => {
+    const frag = shaderSource('glass.js', 'SHADER');
+    const v = adaptVertex();
+    for (const s of [frag, v.decls])
+        assert.match(s, /varying float fg_dark;/);
+    const [, lo, hi] = v.code.match(/fg_dark = min\(dot\(vec4\(1\.0\) - smoothstep\(vec4\(([\d.]+)\), vec4\(([\d.]+)\), four\), vec4\(0\.5\)\), 1\.0\);/).map(Number);
+    const LIGHT_FLOOR = Number(frag.match(/const float LIGHT_FLOOR = ([\d.]+);/)[1]);
+    assert.match(frag, /float least = mix\(floor_y, max\(floor_y, LIGHT_FLOOR\), fg_dark\);/);
+    const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+    const dark = four => Math.min(four.reduce((n, y) => n + (1 - smooth(lo, hi, y)) * 0.5, 0), 1);
+    const eased = (Y, floor, d) => {
+        const least = floor + (Math.max(floor, LIGHT_FLOOR) - floor) * d, knee = Math.min(1.5 * least, 0.95);
+        return Y < knee ? knee - (knee - least) * (1 - Math.exp(-(knee - Y) / (knee - least))) : Y;
+    };
+    // Two quarters over the starfield, two over a white window: the dark half is light glass too.
+    assert.equal(dark([0.04, 0.95, 0.06, 0.95]), 1);
+    assert.ok(eased(0.003, 0.104, dark([0.04, 0.95, 0.06, 0.95])) >= LIGHT_FLOOR);
+    // One quarter of the four: on the way there, so a window dragged behind it brings no jump.
+    assert.equal(dark([0.04, 0.95, 0.95, 0.95]), 0.5);
+    // A vivid wallpaper all over: the floor stays where the text needs it, the glass keeps its colour.
+    assert.equal(dark([0.5, 0.5, 0.5, 0.5]), 0);
+    assert.ok(eased(0.2, 0.104, 0) < 0.22);
+    // Darker behind is never lighter in front.
+    for (const d of [0, 0.5, 1]) {
+        for (let Y = 0; Y < 0.99; Y += 0.01)
+            assert.ok(eased(Y + 0.01, 0.104, d) > eased(Y, 0.104, d), `Y ${Y} dark ${d}`);
+    }
+});
+
 // Where the edge's bend is held back from (unfold) is the same for every pixel of a pane
 // at rest: found once per corner in the vertex stage, not by 18 refractions per pixel of
 // the edge. Both stages use the one lens profile, so they can never disagree.

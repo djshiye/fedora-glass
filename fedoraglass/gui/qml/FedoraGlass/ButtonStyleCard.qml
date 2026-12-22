@@ -110,9 +110,9 @@ Card {
                                 blur: 1
                                 autoPaddingEnabled: false
                             }
-                            Rectangle {     // the menus' own fill, a little clearer so the wallpaper shows
-                                anchors.fill: parent
-                                color: Theme.alpha(Backend.tokens.popover, Backend.previewDark ? 0.55 : 0.70)
+                            Rectangle {     // the menus' own fill: dark a little clearer, so the wallpaper
+                                anchors.fill: parent    // shows; light as milky as the real one
+                                color: Theme.alpha(Backend.tokens.popover, Backend.previewDark ? 0.55 : 0.86)
                             }
                             Column {
                                 anchors.centerIn: parent

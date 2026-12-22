@@ -59,6 +59,11 @@ Item {
     property real lensShare: -1
     property real haze: 0
     property real ceiling: 0
+    // Light glass: how much its milk thickens over a dark backdrop, the milk's colour, and the
+    // darkest it may get (linear Y, 0 = off). A lift of 0: not light glass, or not told.
+    property real lift: 0
+    property color milk: Qt.rgba(0.96, 0.965, 0.98, 1)
+    property real floorY: 0
     // Desktop px: the size of the whole glass this item is a piece of (the edge close-up),
     // so the lens is as deep and wide as on that glass. 0 x 0: this item's own size.
     property size lensSize: Qt.size(0, 0)
@@ -165,6 +170,9 @@ Item {
         property real rimK: root.rimStrength
         property real haze: root.haze
         property real ceil_y: root.ceiling
+        property real lift: root.lift
+        property color milk: root.milk
+        property real floor_y: root.floorY
         property size lensHalf: Qt.size(root.lensSize.width / 2, root.lensSize.height / 2)
         property real magnify: root.magnify
         property real fringe: root.fringe

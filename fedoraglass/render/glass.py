@@ -240,6 +240,10 @@ def _part_config(t: Tokens, name: str, veiled: bool) -> dict:
 # there, so header and window text keeps 4.5:1 or better. Dark backdrops pass unchanged.
 # Measured on Orchis-Dark GTK 3 apps: 0.28 gives 4.8:1 or more on a white wallpaper.
 WINDOW_CEILING = 0.28
+# Light glass behind app windows: the darkest it may get (linear Y), so dark header text keeps
+# 4.5:1 with nothing painted over the glass. With part of the window over something dark the
+# extension lifts it further (glass.js LIGHT_FLOOR).
+WINDOW_FLOOR = 0.25
 # Clear dark glass on the panel and menus: almost no veil, so the glass itself must
 # stay dark enough for white text (1.05 / (0.15 + 0.05) is 5.2:1 before the veil).
 CLEAR_CEILING = 0.15
@@ -258,6 +262,8 @@ def _window_look(t: Tokens, name: str) -> dict:
             "depth": 0.1, "highlight": p["glare"], "bleed": 0, "shadow": 0, **_milk(t, name)}
     if t.dark and t.blur_radius > 0:
         look["ceiling"] = WINDOW_CEILING
+    elif look.get("lift", 0) > 0:
+        look["floor"] = WINDOW_FLOOR
     return look
 
 

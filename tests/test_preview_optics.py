@@ -84,6 +84,32 @@ def test_the_preview_draws_the_shells_smoke_ceiling_and_clear_edge():
         assert _squash(preview) in frag, preview
 
 
+def test_the_preview_draws_the_shells_milk_and_its_floor():
+    """Light glass is as milky in the preview as on the desktop: the taskbar was grey there and white here."""
+    js, frag = _squash((EXT / "glass.js").read_text()), _squash(FRAG.read_text())
+    for shell, preview in (
+        ("const float LIGHT_FLOOR = 0.70;",) * 2,
+        ("float m = lift * (1.0 - smoothstep(0.06, 0.5, bl));",) * 2,
+        ("vec3 up = col.rgb + vec3(gap * m) * col.a;",) * 2,
+        ("col.rgb = min(mix(up, milk * col.a, 0.3 * m), vec3(col.a));",
+         "col.rgb = min(mix(up, milk.rgb * col.a, 0.3 * m), vec3(col.a));"),
+        ("min(dot(vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four), vec4(0.5)), 1.0);",) * 2,
+        ("float least = mix(floor_y, max(floor_y, LIGHT_FLOOR), fg_dark);",
+         "float least = mix(floor_y, max(floor_y, LIGHT_FLOOR), dark);"),
+        ("float knee = min(1.5 * least, 0.95);",) * 2,
+        ("float Yc = knee - room * (1.0 - exp(-(knee - Yp) / room));",) * 2,
+    ):
+        assert shell in js, shell
+        assert preview in frag, preview
+    looks = render_glass.preview_looks(build(Settings(), dark=False))
+    qml = (SHADERS.parent / "PreviewDesktop.qml").read_text()
+    for part in ("panel", "arcmenu", "quicksettings", "calendar", "windows"):
+        assert looks[part]["lift"] > 0 and looks[part]["floor"] > 0 and len(looks[part]["milk"]) == 3, part
+    assert qml.count('"lift", 0)') == 3 and qml.count('"milk", [') == 2 and qml.count('"floor", 0)') == 2
+    for part, look in render_glass.preview_looks(build(Settings(), dark=True)).items():
+        assert "lift" not in look and "floor" not in look, part
+
+
 def test_the_preview_light_rests_and_turns_as_the_shells():
     """The room's light comes from DEFAULT_LOOK.lightAngle, and turns towards the pointer once
     per pane (lightDir), not from each pixel: that drew a spot following the pointer."""

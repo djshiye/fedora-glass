@@ -157,7 +157,9 @@ uniform float px_size;           // px of the pane per px drawn into: 1/1.25 at 
 // 0 stays off too. The same goes for values computed from uniforms (bevel comes
 // from refr_h).
 const float OFF = 0.001;
+const float LIGHT_FLOOR = 0.70;  // linear Y: the least a light pane shows where part of it lies over dark
 varying float fg_bl;            // the backdrop's overall brightness (ADAPT_VERTEX)
+varying float fg_dark;          // 0..1, light glass: how much of the pane lies over something dark
 varying float fg_knee;          // where the edge's bend is held back from, at rest (see unfold)
 varying float fg_knee_bend;     // and the bend there
 const float IOR = 1.5;           // crown glass at 550 nm
@@ -878,16 +880,21 @@ void main() {
     // keeps 5:1 under the theme's veil. Lighter backdrops pass unchanged; darker
     // ones ease into the floor, keeping some of their colour. By the pixel, not
     // the area: light glass is blurred enough that a thin line is no text's backdrop.
+    // Half over a light window the milk above stays thin, and the half over a dark
+    // wallpaper was a dull grey beside it: the floor comes up there (LIGHT_FLOOR), as
+    // light as that glass is all over dark. Over a vivid wallpaper it stays down, so
+    // the glass keeps its colour.
     if (floor_y > OFF && light_glass > 0.5) {
         vec3 st = col.rgb / max(col.a, 1e-3);
         const vec3 Yf = vec3(0.2126, 0.7152, 0.0722);
-        float knee = min(1.5 * floor_y, 0.95);
+        float least = mix(floor_y, max(floor_y, LIGHT_FLOOR), fg_dark);
+        float knee = min(1.5 * least, 0.95);
         // A pixel under the knee in Y has a channel under it: the rest skip the pows.
         if (WORTH(min(st.r, min(st.g, st.b)) < pow(knee, 1.0 / 2.2))) {
             vec3 lin = pow(max(st, vec3(0.0)), vec3(2.2));
             float Yp = dot(lin, Yf);
             if (WORTH(Yp < knee)) {
-                float room = knee - floor_y;
+                float room = knee - least;
                 float Yc = knee - room * (1.0 - exp(-(knee - Yp) / room));
                 vec3 mk = pow(vec3(milk_r, milk_g, milk_b), vec3(2.2));
                 float Ym = dot(mk, Yf);
@@ -1051,6 +1058,7 @@ uniform float refr_h;
 uniform float refr_amt;
 uniform float lens_share;
 varying float fg_bl;
+varying float fg_dark;
 varying float fg_knee;
 varying float fg_knee_bend;
 const float IOR = 1.5;           // as in the pixel stage
@@ -1067,12 +1075,16 @@ vec3 fgAt(vec2 px) {
 `,
     code: `
     fg_bl = 0.0;
+    fg_dark = 0.0;
     if (adapt > 0.001 || lift > 0.001) {
         vec2 size = vec2(width, height);
         vec2 q = max(vec2(shape_w, shape_h) * 0.5 - vec2(pad), vec2(1.0)) * 0.5;
-        fg_bl = dot((fgAt(size * 0.5 + vec2(-q.x, -q.y)) + fgAt(size * 0.5 + vec2(q.x, -q.y))
-                   + fgAt(size * 0.5 + vec2(-q.x, q.y)) + fgAt(size * 0.5 + q)) * 0.25,
-                    vec3(0.213, 0.715, 0.072));
+        const vec3 Y = vec3(0.213, 0.715, 0.072);
+        vec4 four = vec4(dot(fgAt(size * 0.5 + vec2(-q.x, -q.y)), Y), dot(fgAt(size * 0.5 + vec2(q.x, -q.y)), Y),
+                         dot(fgAt(size * 0.5 + vec2(-q.x, q.y)), Y), dot(fgAt(size * 0.5 + q), Y));
+        fg_bl = dot(four, vec4(0.25));
+        // Two dark quarters of the four count in full, one of them half.
+        fg_dark = min(dot(vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four), vec4(0.5)), 1.0);
     }
     // Where the edge's bend is held back from, for the glass at rest (see unfold): the
     // same for every pixel, and 18 refractions to find.

@@ -169,14 +169,14 @@ Item {
         const l = t.looks && name ? t.looks[name] : undefined
         return l && l[key] !== undefined && l[key] !== null ? l[key] : fallback
     }
-    // The theme's veil over a part's dark glass, as the Shell theme paints it on the desktop:
+    // A colour the desktop's numbers give as [r, g, b].
+    function rgb(v) { return Qt.rgba(v[0], v[1], v[2], 1) }
+    // The theme's veil over a part's glass, as the Shell theme paints it on the desktop:
     // a thin coat of the surface colour (and on a menu its own soft shadow under that, which
-    // St spreads over the whole box), over the glass's own smoke (haze). Where the theme
-    // paints no veil, `fallback`; and on light glass too, whose milk the preview does not
-    // draw (it thickens over dark backdrops on the desktop): there the fuller surface colour
-    // stands in for it.
+    // St spreads over the whole box), over the glass's own smoke (haze) or milk (lift). Where
+    // the theme paints no veil, `fallback`.
     function veilTint(name, on, fallback) {
-        const v = on && look(name, "haze", 0) > 0 ? look(name, "veil", null) : null
+        const v = on && (look(name, "haze", 0) > 0 || look(name, "lift", 0) > 0) ? look(name, "veil", null) : null
         if (!v || v.length !== 4) return fallback
         const a = 1 - (1 - v[3]) * (1 - look(name, "shade", 0))
         return a > 0.001 ? Qt.rgba(v[0] * v[3] / a, v[1] * v[3] / a, v[2] * v[3] / a, a) : fallback
@@ -364,6 +364,9 @@ Item {
         lensShare: glass ? 1 : 0
         haze: glass ? root.look(part, "haze", 0) : 0
         ceiling: glass ? root.look(part, "ceiling", 0) : 0
+        lift: glass ? root.look(part, "lift", 0) : 0
+        milk: root.rgb(root.look(part, "milk", [0.96, 0.965, 0.98]))
+        floorY: glass ? root.look(part, "floor", 0) : 0
         edge: root.t.edge || "transparent"
         rimWidth: Math.max(0.8, root.u(1.6))
         shadowColor: root.t.shadow || "transparent"
@@ -1659,6 +1662,9 @@ Item {
                 lensSize: whole ? Qt.size(whole.width / root.s, whole.height / root.s) : Qt.size(0, 0)
                 haze: root.glassOn ? root.look(pn, "haze", 0) : 0
                 ceiling: root.glassOn ? root.look(pn, "ceiling", 0) : 0
+                lift: root.glassOn ? root.look(pn, "lift", 0) : 0
+                milk: root.rgb(root.look(pn, "milk", [0.96, 0.965, 0.98]))
+                floorY: root.glassOn ? root.look(pn, "floor", 0) : 0
                 edge: root.t.edge || "transparent"
                 tint: root.shellThemed ? root.veilTint(pn, root.glassOn, root.part(pn, pn === "panel" ? "chrome" : "popover", "transparent")) : root.adw.popup
                 shadowColor: root.t.shadow || "transparent"
