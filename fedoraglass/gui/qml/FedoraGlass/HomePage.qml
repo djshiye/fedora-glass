@@ -33,7 +33,10 @@ SettingsPage {
         // As big as the room under the title allows, keeping the Look card in view (a lower strip
         // when the looks sit in two rows).
         readonly property real maxH: Math.max(presetRow.narrow ? 170 : 220, page.height - lookCard.implicitHeight - 14 - 6)
-        height: Math.round(Math.min(width * 0.75, maxH))
+        readonly property real most: Math.min(width * 0.75, maxH)
+        // Where both columns end nearly level they end on one line: the preview gives or takes a few px.
+        readonly property real level: page.sideHeight - lookCard.implicitHeight - 14
+        height: level > most - 32 && level < most + 6 ? level : Math.round(most)
         Item {
             id: slot
             objectName: "homePreviewSlot"

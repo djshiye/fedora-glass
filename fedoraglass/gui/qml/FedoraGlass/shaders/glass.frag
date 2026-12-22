@@ -103,6 +103,19 @@ float brightAt(vec2 p) {
     return dot(s.rgb / max(s.a, 1e-3), vec3(0.213, 0.715, 0.072));
 }
 
+// Word for word as optics.js PANE_DARK (a test checks):
+// 0..1, how much of a pane lies over something dark, from how bright the backdrop is at
+// the middle of its four quarters, near its four corners (both: top left, top right, bottom
+// left, bottom right) and near the middle of its top, bottom, left and right edge. Two dark
+// quarters count in full, one of them half. A dark strip along one whole edge, beside a
+// light window, counts in full too: no quarter sees it.
+float paneDark(vec4 four, vec4 corner, vec4 side) {
+    vec4 edge = max(side, max(corner.xzxy, corner.ywzw));
+    vec4 d = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four);
+    vec4 e = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), edge);
+    return min(dot(d, vec4(0.5)) + dot(e, vec4(1.0)), 1.0);
+}
+
 // The glass's optics, word for word as optics.js OPTICS_GLSL and LENS_PROFILE (a test checks):
 // ---- optics (optics.js) ----
 
@@ -650,7 +663,11 @@ void main() {
             vec2 h = c * 0.5;
             vec4 four = vec4(brightAt(c - h), brightAt(c + vec2(h.x, -h.y)), brightAt(c + vec2(-h.x, h.y)), brightAt(c + h));
             float bl = dot(four, vec4(0.25));
-            dark = min(dot(vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four), vec4(0.5)), 1.0);
+            vec2 e = c * 0.93;
+            vec4 corner = vec4(brightAt(c - e), brightAt(c + vec2(e.x, -e.y)), brightAt(c + vec2(-e.x, e.y)), brightAt(c + e));
+            vec4 side = vec4(brightAt(c - vec2(0.0, e.y)), brightAt(c + vec2(0.0, e.y)),
+                             brightAt(c - vec2(e.x, 0.0)), brightAt(c + vec2(e.x, 0.0)));
+            dark = paneDark(four, corner, side);
             float m = lift * (1.0 - smoothstep(0.06, 0.5, bl));
             float gap = max(dot(milk.rgb, Yw) - dot(col.rgb / max(col.a, 1e-3), Yw), 0.0);
             vec3 up = col.rgb + vec3(gap * m) * col.a;
@@ -712,9 +729,9 @@ void main() {
         }
         // And a floor for light glass, the ceiling's mirror (glass.js): dark or vivid things
         // behind it ease into its milk, so dark text keeps its contrast.
-        if (floor_y > OFF && lift > OFF) {
+        float least = lift > OFF ? mix(floor_y, max(floor_y, LIGHT_FLOOR), dark) : 0.0;
+        if (least > OFF) {
             vec3 lin = pow(max(col.rgb / max(col.a, 1e-3), vec3(0.0)), vec3(2.2));
-            float least = mix(floor_y, max(floor_y, LIGHT_FLOOR), dark);
             float knee = min(1.5 * least, 0.95);
             float Yp = dot(lin, Yw);
             if (Yp < knee) {

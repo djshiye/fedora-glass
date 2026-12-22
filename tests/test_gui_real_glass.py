@@ -373,7 +373,7 @@ def _texts(item) -> list:
     out, todo = [], [item]
     while todo:
         it = todo.pop()
-        if it.metaObject().className().startswith("QQuickText") and it.property("text") and it.isVisible():
+        if it.inherits("QQuickText") and it.property("text") and it.isVisible():
             out.append(it)
         todo.extend(it.childItems())
     return out
@@ -440,3 +440,53 @@ def test_a_long_results_list_ends_in_the_middle_of_a_row(qml, backend):
             _spin(300)
     finally:
         win.close()
+
+
+@pytest.mark.parametrize("size", [(1316, 856), (1200, 780), (1000, 700), (1640, 1040)])
+def test_the_close_up_never_cuts_through_a_name(qml, backend, monkeypatch, size):
+    """The view starts wherever its height put it, and cut "Videos  Public  Templates" in half."""
+    from PySide6.QtCore import QPointF
+    monkeypatch.setattr(backend, "_has_dtp", True)
+    backend.targetsChanged.emit()
+    win = _window(qml)
+    try:
+        win.setWidth(size[0])
+        win.setHeight(size[1])
+        win.show()
+        for page in ("home", "glass"):
+            win.setProperty("page", page)
+            _spin(900)
+            view = _find(win, "previewViewport")
+            assert not _find(win, "preview").property("topBar")
+            checked = 0
+            for t in _texts(view):
+                if len(t.property("text")) < 3:
+                    continue        # the letter in an app's icon
+                top = t.mapToItem(view, QPointF(0, 0)).y()
+                high = t.mapToItem(view, QPointF(0, t.height())).y() - top
+                assert not top + 0.15 * high < 0 < top + 0.85 * high, f"{page}: {t.property('text')!r} at {top:.1f}"
+                checked += top < 0
+            if size == (1316, 856):
+                assert checked >= 5, page       # some lie above the view: it is a close-up
+    finally:
+        win.close()
+
+
+def test_both_columns_of_home_end_on_one_line(qml, backend):
+    """They ended a few px apart, which read as a mistake; where they differ by much, each keeps its own."""
+    from PySide6.QtCore import QPointF
+    apart = {}
+    for height in (820, 840, 856, 868, 880, 1100):
+        win = _window(qml)
+        try:
+            win.setWidth(1316)
+            win.setHeight(height)
+            win.show()
+            _spin(300)
+            page = _find(win, "homePage")
+            left = _find(win, "homeScroller").property("contentItem").childItems()[0]
+            apart[height] = left.mapToItem(page, QPointF(0, left.height())).y() - page.property("sideHeight")
+        finally:
+            win.close()
+    assert all(abs(d) <= 0.5 or d >= 32 or d <= -6 for d in apart.values()), apart
+    assert sum(abs(d) <= 0.5 for d in apart.values()) >= 2, apart

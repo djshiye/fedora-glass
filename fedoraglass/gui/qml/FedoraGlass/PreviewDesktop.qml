@@ -153,7 +153,8 @@ Item {
     function partBlur(name) { return Math.round(part(name, "blur", t.blur_radius || 0) * (frostScale[name] ?? 1)) }
     readonly property real bleedGlobal: t.bleed !== undefined ? t.bleed : 0.6
     // Window header bars: their height (47 px is GNOME's) and, when set, their own see-through glass.
-    readonly property real headH: u((gtkThemed ? (Backend.headerHeight || 47) : 47) + 3)
+    readonly property real headPx: (gtkThemed ? (Backend.headerHeight || 47) : 47) + 3      // on the 1080 px desktop
+    readonly property real headH: u(headPx)
     readonly property bool headCustom: Backend.headerOpacity >= 0 && !reduceTransparency && gtkThemed
     function headerColor(c) { return headCustom ? withAlpha(c, Backend.headerOpacity) : c }
 
@@ -627,7 +628,8 @@ Item {
                     }
                 }
 
-                // folder grid
+                // folder grid: the names of its second row sit level with a row of the side bar, so the
+                // close-up's top edge can run between them all (PreviewPane.closeScale)
                 Grid {
                     x: files.side + root.u(28); y: files.head + root.u(24)
                     columns: 6
@@ -639,23 +641,23 @@ Item {
                             required property string modelData
                             required property int index
                             width: root.u(118)
-                            spacing: root.u(8)
+                            spacing: root.u(4)
                             Item {
-                                width: parent.width; height: root.u(76)
+                                width: parent.width; height: root.u(72)
                                 // Adwaita-style folder: back flap and front body
                                 Rectangle {
                                     visible: index !== 11
-                                    x: root.u(22); y: root.u(8); width: root.u(30); height: root.u(14); radius: root.u(4)
+                                    x: root.u(22); y: root.u(6); width: root.u(30); height: root.u(14); radius: root.u(4)
                                     color: Qt.darker(root.folderBlue, 1.25)
                                 }
                                 Rectangle {
                                     visible: index !== 11
-                                    x: root.u(22); y: root.u(13); width: root.u(74); height: root.u(56); radius: root.u(6)
+                                    x: root.u(22); y: root.u(11); width: root.u(74); height: root.u(56); radius: root.u(6)
                                     color: Qt.darker(root.folderBlue, 1.12)
                                 }
                                 Rectangle {
                                     visible: index !== 11
-                                    x: root.u(22); y: root.u(20); width: root.u(74); height: root.u(49); radius: root.u(6)
+                                    x: root.u(22); y: root.u(18); width: root.u(74); height: root.u(49); radius: root.u(6)
                                     gradient: Gradient {
                                         GradientStop { position: 0; color: Qt.lighter(root.folderBlue, 1.12) }
                                         GradientStop { position: 1; color: root.folderBlue }
@@ -663,7 +665,7 @@ Item {
                                 }
                                 Rectangle {
                                     visible: index === 11
-                                    x: root.u(36); y: root.u(6); width: root.u(46); height: root.u(62); radius: root.u(5)
+                                    x: root.u(36); y: root.u(4); width: root.u(46); height: root.u(62); radius: root.u(5)
                                     color: root.dark ? "#e8e9ee" : "#ffffff"
                                     border.width: root.dark ? 0 : 1
                                     border.color: "#d0d2da"
@@ -694,7 +696,7 @@ Item {
             glass: root.windowsBlur && root.ptyxisThemed
             radius: root.rWin
             backdrop: root.seeWindows ? belowTerminal : wall
-            x: root.u(900); y: root.u(330)
+            x: root.u(900); y: root.u(318)
             width: root.u(880); height: root.u(540)
             tint: "transparent"
             rim: glass ? root.withAlpha(root.tt.highlight || "transparent", root.rimFor("terminal").a) : "transparent"
@@ -760,7 +762,7 @@ Item {
                 readonly property string yellow: String(root.termPal.yellow)
                 readonly property string prompt: "<font color='" + green + "'><b>" + Backend.userName + "@" + Backend.hostName + "</b></font>:<font color='" + blue + "'><b>~</b></font>$ "
                 function row(mark, sign, name, status) {     // the CLI's own output, English like the real thing
-                    return "<font color='" + mark + "'>" + sign + "</font> " + name + "<font color='" + dim + "'>" + status + "</font>"
+                    return "<font color='" + mark + "'>" + sign + "</font> " + name.replace(/ /g, "&nbsp;") + "<font color='" + dim + "'>" + status + "</font>"
                 }
                 Line { text: lines.prompt + "fedora-glass apply" }
                 Line { text: lines.row(lines.green, "✓", "GNOME Shell           ", "applied") }
@@ -768,11 +770,10 @@ Item {
                 Line { text: lines.row(lines.green, "✓", (root.topBar ? "Glass effects  " : "Dash to Panel  ") + "       ", "applied") }
                 Line { text: lines.row(lines.green, "✓", "Ptyxis                ", "applied") }
                 Line { text: lines.row(lines.yellow, "–", "Steam                 ", "skipped") }
-                Line { text: " " }
-                Line { text: lines.prompt }
+                Line { id: waiting; text: lines.prompt }
             }
-            Rectangle {     // cursor
-                x: root.u(20) + root.u(16) * 0.6 * 14; y: term.head + root.u(18) + 7 * root.u(16 * 1.18 + 5)
+            Rectangle {     // cursor, one space after the prompt it waits at, however long the names in it are
+                x: lines.x + waiting.advance.width; y: lines.y + waiting.y + (waiting.height - height) / 2
                 width: root.u(9.5); height: root.u(19)
                 color: root.glassTermColors && root.termPal.cursor ? root.termPal.cursor : term.ink
                 opacity: 0.85

@@ -39,7 +39,19 @@ Item {
     // How big the desktop is drawn: at least filling the pane ("whole screen" shows as
     // much as the pane's shape allows), and about half real size close up.
     // A short strip (a small window) zooms in less, so it still shows a whole menu.
-    readonly property real closeScale: Math.min(0.55, Math.max(0.36, viewH / 720))
+    readonly property real nearScale: Math.min(0.55, Math.max(0.36, viewH / 720))
+    // The panel's edge is in view, so the view's other edge lies where the scale puts it, and it cut
+    // "Videos  Public  Templates" in half. A scale a few percent off puts it between two rows of the
+    // Files window's side bar (one every 40 px, no name and no title bar button between them), or
+    // under the search box of the start menu that covers it further down: a low strip shows the
+    // menu's whole list, a little smaller.
+    readonly property real closeScale: {
+        const top = 1080 - viewH / nearScale, menu = 422 - preview.margin, rows = preview.headPx + 109
+        const inMenu = preview.menuOpen && top > menu + 38
+        const at = !inMenu ? rows + 40 * Math.max(0, Math.min(preview.menuOpen ? 7 : 8, Math.round((top - rows) / 40)))
+                 : menu + 67
+        return preview.topBar || !inMenu && Math.abs(at - top) > 27 ? nearScale : viewH / (1080 - at)
+    }
     readonly property real fitScale: Math.max(viewW / 1920, viewH / 1080, 0.01)
     readonly property bool canZoom: fitScale < closeScale * 0.9
     readonly property bool zoomed: closeUp && canZoom && preview.scene !== "overview"

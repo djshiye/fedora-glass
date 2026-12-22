@@ -60,6 +60,20 @@ float unfoldKnee(float K, float squircle) {
 `;
 
 // Light, colour and grain, shared by the Shell's glass and the app's preview.
+// Read by the vertex stage (ADAPT_VERTEX) on the desktop.
+export const PANE_DARK = `// 0..1, how much of a pane lies over something dark, from how bright the backdrop is at
+// the middle of its four quarters, near its four corners (both: top left, top right, bottom
+// left, bottom right) and near the middle of its top, bottom, left and right edge. Two dark
+// quarters count in full, one of them half. A dark strip along one whole edge, beside a
+// light window, counts in full too: no quarter sees it.
+float paneDark(vec4 four, vec4 corner, vec4 side) {
+    vec4 edge = max(side, max(corner.xzxy, corner.ywzw));
+    vec4 d = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four);
+    vec4 e = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), edge);
+    return min(dot(d, vec4(0.5)) + dot(e, vec4(1.0)), 1.0);
+}
+`;
+
 export const OPTICS_GLSL = `
 // Where a view ray, refracted into glass of index n at normal N, meets the
 // backdrop under a thickness th.

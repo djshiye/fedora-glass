@@ -28,7 +28,7 @@ def _optics() -> dict:
     if not shutil.which("node"):
         pytest.skip("needs node")
     script = (f"import('{(EXT / 'optics.js').as_uri()}').then(M => process.stdout.write(JSON.stringify("
-              "{lens: M.LENS_PROFILE, optics: M.OPTICS_GLSL})))")
+              "{lens: M.LENS_PROFILE, optics: M.OPTICS_GLSL, dark: M.PANE_DARK})))")
     out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
@@ -49,10 +49,11 @@ def test_the_preview_shares_the_shells_optics_word_for_word():
     frag = FRAG.read_text()
     assert o["optics"] in frag, "glass.frag's optics differ from optics.js OPTICS_GLSL: copy it over"
     assert o["lens"] in frag, "glass.frag's lens differs from optics.js LENS_PROFILE: copy it over"
+    assert o["dark"] in frag, "glass.frag's paneDark differs from optics.js PANE_DARK: copy it over"
     js = (EXT / "glass.js").read_text()
-    assert js.count("${LENS_PROFILE}") == 2 and "${OPTICS_GLSL}" in js
+    assert js.count("${LENS_PROFILE}") == 2 and js.count("${PANE_DARK}") == 1 and "${OPTICS_GLSL}" in js
     # No second copy of a shared function left behind in either shader.
-    for name in ("float rimLine(", "float glint(", "vec3 caustic(", "float squircleSlope(", "vec2 lightDir("):
+    for name in ("float rimLine(", "float glint(", "vec3 caustic(", "float squircleSlope(", "vec2 lightDir(", "float paneDark("):
         assert name not in js, name
         assert frag.count(name) == 1, name
 
@@ -93,9 +94,10 @@ def test_the_preview_draws_the_shells_milk_and_its_floor():
         ("vec3 up = col.rgb + vec3(gap * m) * col.a;",) * 2,
         ("col.rgb = min(mix(up, milk * col.a, 0.3 * m), vec3(col.a));",
          "col.rgb = min(mix(up, milk.rgb * col.a, 0.3 * m), vec3(col.a));"),
-        ("min(dot(vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four), vec4(0.5)), 1.0);",) * 2,
-        ("float least = mix(floor_y, max(floor_y, LIGHT_FLOOR), fg_dark);",
-         "float least = mix(floor_y, max(floor_y, LIGHT_FLOOR), dark);"),
+        ("vec2 e = q * 1.86;", "vec2 e = c * 0.93;"),       # q is half of c: the same points
+        ("fg_dark = paneDark(four, corner, side);", "dark = paneDark(four, corner, side);"),
+        ("float least = light_glass > 0.5 ? mix(floor_y, max(floor_y, LIGHT_FLOOR), fg_dark) : 0.0; if (least > OFF) {",
+         "float least = lift > OFF ? mix(floor_y, max(floor_y, LIGHT_FLOOR), dark) : 0.0; if (least > OFF) {"),
         ("float knee = min(1.5 * least, 0.95);",) * 2,
         ("float Yc = knee - room * (1.0 - exp(-(knee - Yp) / room));",) * 2,
     ):

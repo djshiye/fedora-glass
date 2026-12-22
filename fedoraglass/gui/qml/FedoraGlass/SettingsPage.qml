@@ -36,6 +36,7 @@ Item {
     property Item previewSlot: null
     readonly property alias scroller: flick
     readonly property alias column: col
+    readonly property alias sideHeight: sideCol.height      // what the side column's cards take
 
     Flickable {
         id: flick
