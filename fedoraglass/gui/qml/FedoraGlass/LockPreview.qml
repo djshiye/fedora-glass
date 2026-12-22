@@ -174,7 +174,7 @@ Item {
             visible: opacity > 0
             Words {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Click or press a key to unlock")
+                text: qsTr("Click or press a key")
                 font.weight: root.glass ? Font.Medium : Font.Bold
             }
         }

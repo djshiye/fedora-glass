@@ -2672,7 +2672,7 @@ msgid "14°  ·  Partly cloudy  ·  Your town"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:177
-msgid "Click or press a key to unlock"
+msgid "Click or press a key"
 msgstr ""
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:197

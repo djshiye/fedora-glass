@@ -2672,8 +2672,8 @@ msgid "14°  ·  Partly cloudy  ·  Your town"
 msgstr "14°  ·  Partiellement nuageux  ·  Votre ville"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:177
-msgid "Click or press a key to unlock"
-msgstr "Cliquez ou appuyez sur une touche pour déverrouiller"
+msgid "Click or press a key"
+msgstr "Cliquez ou appuyez sur une touche"
 
 #: fedoraglass/gui/qml/FedoraGlass/LockPreview.qml:197
 msgid "Messages"
