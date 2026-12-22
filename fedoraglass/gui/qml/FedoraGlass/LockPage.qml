@@ -354,7 +354,7 @@ SettingsPage {
                 from: 250; to: 1200; stepSize: 10
                 value: Backend.lockSlideMs
                 defaultValue: Backend.defaults.lock_slide_ms
-                format: (v) => qsTr("%1 s").arg((v / 1000).toFixed(2))
+                format: (v) => qsTr("%1 s").arg((v / 1000).toLocaleString(preview.loc, "f", 2))
                 onMoved: (v) => Backend.lockSlideMs = Math.round(v)
                 tip: qsTr("How long the glass takes to slide away when you unlock. Reduce animation in GNOME's settings makes it instant.")
             }
