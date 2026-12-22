@@ -1063,6 +1063,10 @@ LOCK_ASK_JS = """(() => { const a = Main.screenShield._dialog._authPrompt;
  a._pendingCallback = null;
  a._onAskQuestion({serviceName: 'gdm-password', question: 'Password:', secret: true, answerHandler: () => {}});
  return 1; })()"""
+# The prompt without the message that the failed password check brings ("Authentication error"). It comes and goes
+# at its own time, and the card has a line more while it shows: a picture needs the same prompt every time.
+LOCK_QUIET_JS = """(() => { const a = Main.screenShield._dialog._authPrompt;
+ if (a) { a.setMessage('', 0); a.setMessage = () => {}; } return 1; })()"""
 
 
 def lock_prompt_shown(c: Check, sh) -> None:
@@ -1145,6 +1149,7 @@ def check_lock(ctx: Ctx) -> Check:
             # keeps the field shown after that; GNOME 51 hides it until it asks again. Ask once more, the
             # way GNOME does when PAM wants the password, so the field shows on both.
             sh.eval(LOCK_ASK_JS)
+            sh.eval(LOCK_QUIET_JS)
             settle(1.5)
             now = lgqa.load(sh.shot("lock-prompt"))
             against_reference(ctx, c, "lock-prompt", "Password screen", now, lock_mask(ctx, now.shape), LIMITS["lock"])

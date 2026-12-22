@@ -131,8 +131,12 @@ KEYS_JS = """(async () => { const {Clutter, GLib} = imports.gi;
  const desc = () => { let a = global.stage.get_key_focus(); if (a instanceof Clutter.Text) a = a.get_parent();
    return a ? `${a.constructor.name}${a.style_class ? '.' + a.style_class.split(' ')[0] : ''}` : 'none'; };
  const out = [desc()];
- for (const kv of %s) { k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.PRESSED);
-   k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.RELEASED); await wait(120); out.push(desc()); }
+ // The focus has moved when the next key comes; on a busy machine that can take longer than the 120 ms.
+ for (const kv of %s) { const was = global.stage.get_key_focus();
+   k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.PRESSED);
+   k.notify_keyval(GLib.get_monotonic_time(), kv, Clutter.KeyState.RELEASED);
+   for (let i = 0; i < 25 && global.stage.get_key_focus() === was; i++) await wait(40);
+   await wait(120); out.push(desc()); }
  return JSON.stringify(out); })()"""
 TYPE_JS = """(async () => { const {Clutter, GLib} = imports.gi;
  const seat = global.stage.context.get_backend().get_default_seat();
