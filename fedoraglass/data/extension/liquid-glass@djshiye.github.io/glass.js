@@ -689,10 +689,14 @@ void main() {
         col = at(pxi);
     }
 
-    // A full-screen sheet has nothing behind it to show: where the blur thinned the
-    // copy at the screen's edge, take its colour at full strength.
-    if (solid > 0.5)
-        col = vec4(col.rgb / max(col.a, 1e-3), 1.0);
+    // At the edge of the screen the blur took in the nothing beyond it, which thins the
+    // copy. What is behind the glass showed through it there, sharp: up to 1.7.20 a maximized
+    // light window over a dark wallpaper had a grey shade along the screen's edges, a dark
+    // one had stars. The copy's colour is right, so take it at full strength. Where there is
+    // no copy (no wallpaper yet) the glass stays clear, but for a full-screen sheet, which
+    // has nothing behind it to show.
+    float copied = solid > 0.5 ? 1.0 : smoothstep(0.02, 0.2, col.a);
+    col = mix(col, vec4(col.rgb / max(col.a, 1e-3), 1.0), copied);
 
     // Vibrancy and brightness (premultiplied colour).
     // Light glass: colours that are already strong (an orange wallpaper) are only

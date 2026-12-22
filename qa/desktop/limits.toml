@@ -79,6 +79,9 @@ min_picker_fill = 0.4
 # board may look through it, as a share of the bare wallpaper's sharpness. GNOME's own flat
 # box (half see-through accent) keeps about half of it; the glass blurs it to a few %.
 max_sharpness_share = 0.25
+# The glass of the snapped window itself, over the same board: how much sharper its first 10 px along
+# the edge of the screen may be than its middle. Up to 1.7.20 the board showed through there (3 sharper).
+max_sharper_at_the_edge = 1.0
 
 [appglass]
 # The glass alone behind a "More solid" app (the terminal) against an app with normal glass
