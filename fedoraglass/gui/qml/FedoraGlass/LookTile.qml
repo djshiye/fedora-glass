@@ -19,6 +19,7 @@ C.AbstractButton {
     property string accentHex: ""        // and this is its accent
     property bool hasMenu: false
     property int thumbHeight: 60
+    property int nameSize: Theme.fsSmall     // a row of looks gives all its tiles one size
     signal menuRequested(Item from)
     readonly property bool _groupFocused: Window.activeFocusItem !== null && Window.activeFocusItem.rovingGroup === rovingGroup
     focusPolicy: activeFocus || (rovingStop && !_groupFocused) ? Qt.StrongFocus : Qt.ClickFocus
@@ -134,17 +135,17 @@ C.AbstractButton {
             }
         }
         Text {
-            x: tile.hasMenu ? 8 : 6
+            x: tile.hasMenu ? 8 : 4
             width: tile.width - 2 * x
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
             text: tile.shownName
             elide: Text.ElideRight
-            // Longer names (other languages) shrink a little before they are cut.
+            // A longer name of your own shrinks a little before it is cut.
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 10
             color: tile.selected ? Theme.text : Theme.textDim
-            font.pixelSize: Theme.fsSmall
+            font.pixelSize: tile.nameSize
             font.weight: tile.selected ? Font.DemiBold : Font.Normal
         }
     }

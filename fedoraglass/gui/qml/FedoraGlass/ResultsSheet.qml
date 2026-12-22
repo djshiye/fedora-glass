@@ -166,8 +166,19 @@ Sheet {
                 id: flick
                 objectName: "resultsList"
                 width: parent.width
-                height: Math.min(contentHeight, sheet.maxBodyHeight - 40)
+                height: cut(sheet.maxBodyHeight - 40)
                 contentHeight: list.height
+                // Where a long list ends: in the middle of a row, which says there is more. A sliver
+                // of the next row under its divider only looked like a slip.
+                function cut(most) {
+                    let end = Math.min(list.height, most)
+                    for (let i = 0; i < parts.count && list.height > most; i++) {
+                        const r = parts.itemAt(i)
+                        if (r && r.visible && r.y + r.height / 2 <= most)
+                            end = r.y + r.height / 2
+                    }
+                    return end
+                }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 C.ScrollBar.vertical: LgScrollBar {}
@@ -175,6 +186,7 @@ Sheet {
                     id: list
                     width: parent.width - 8
                     Repeater {
+                        id: parts
                         model: sheet.rows
                         delegate: Item {
                             id: row
@@ -186,6 +198,9 @@ Sheet {
                             visible: !underFold || sheet.skippedOpen
                             width: list.width
                             height: !visible ? 0 : isFold ? 40 : Math.max(40, txt.height + 18)
+                            // It fades as it goes under the list's upper or lower end.
+                            opacity: Math.max(0, Math.min(1, (y + height - flick.contentY) / height,
+                                                          (flick.contentY + flick.height - y) / height)) || 0
                             HairLine { visible: row.index > 0 }
 
                             // The folded "not installed here" row.

@@ -318,3 +318,77 @@ def test_nothing_in_a_card_moves_when_its_reset_pill_comes_up(qml, backend):
         assert tile.mapToScene(QPointF(0, 0)).y() == before
     finally:
         win.close()
+
+
+def _texts(item) -> list:
+    """Every text drawn inside an item."""
+    out, todo = [], [item]
+    while todo:
+        it = todo.pop()
+        if it.metaObject().className().startswith("QQuickText") and it.property("text") and it.isVisible():
+            out.append(it)
+        todo.extend(it.childItems())
+    return out
+
+
+def _drawn_size(text) -> float:
+    """The size a Text is drawn at, after it shrank to fit."""
+    from PySide6.QtQml import QQmlExpression, qmlContext
+    value = QQmlExpression(qmlContext(text), text, "fontInfo.pixelSize").evaluate()
+    return value[0] if isinstance(value, tuple) else value
+
+
+@pytest.mark.parametrize("width", [900, 1100, 1500])
+def test_the_names_in_a_row_of_tiles_are_all_one_size(qml, backend, width):
+    """In the smallest window "Balanced" and "Window glass" alone had shrunk to fit their tiles, next to
+    names in the full size."""
+    win = _window(qml)
+    try:
+        win.setProperty("width", max(width, int(win.property("minimumWidth"))))
+        win.show()
+        _spin(300)
+        looks = [t for t in _find(win, "presetRow").childItems() if t.property("shownName")]
+        assert len(looks) == len(backend.presets)
+        names = [t for tile in looks for t in _texts(tile) if t.property("text") == tile.property("shownName")]
+        assert len(names) == len(looks)
+        assert len({_drawn_size(t) for t in names}) == 1
+        assert not any(t.property("truncated") for t in names)
+        tiles = [_find(win, n) for n in ("tileWindows", "tileMotion", "tileLock", "tilePointer")]
+        titles = [t for tile in tiles for t in _texts(tile) if t.property("text") == tile.property("title")]
+        assert len(titles) == len(tiles)
+        assert len({_drawn_size(t) for t in titles}) == 1
+        assert not any(t.property("truncated") for t in titles)
+    finally:
+        win.close()
+
+
+def test_a_long_results_list_ends_in_the_middle_of_a_row(qml, backend):
+    """It ended wherever its height ran out: at worst with a sliver of the next row under a divider."""
+    win = _window(qml)
+    try:
+        win.show()
+        _spin(100)
+        sheet = _find(win, "resultsSheet")
+        few = [{"id": f"t{i}", "name": f"Part {i}", "status": "applied", "messages": []} for i in range(3)]
+        many = [{"id": f"t{i}", "name": f"Part {i}", "status": "applied", "messages": []} for i in range(30)]
+        for rows in (few, many):
+            sheet.setProperty("results", rows)
+            sheet.metaObject().invokeMethod(sheet, "open")
+            _spin(500)
+            flick = _find(win, "resultsList")
+            inside = [r for r in flick.property("contentItem").childItems()[0].childItems() if r.isVisible() and r.height() > 0]
+            assert len(inside) == len(rows)
+            end = flick.height()
+            if rows is few:
+                assert end == flick.property("contentHeight")
+                assert all(r.opacity() == 1 for r in inside)
+            else:
+                assert any(abs(end - (r.y() + r.height() / 2)) < 0.01 for r in inside)
+                whole = [r for r in inside if r.y() + r.height() <= end]
+                assert len(whole) >= 4 and all(r.opacity() == 1 for r in whole)
+                cut = next(r for r in inside if r.y() < end < r.y() + r.height())
+                assert abs(cut.opacity() - 0.5) < 0.01
+            sheet.metaObject().invokeMethod(sheet, "close")
+            _spin(300)
+    finally:
+        win.close()

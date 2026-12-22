@@ -329,7 +329,7 @@ class QBittorrent(AppTarget):
     id: str = "qbittorrent"
     plain: str = N_("Adds a Fedora Glass theme for qBittorrent and selects it in its settings.")
     name: str = "qBittorrent"
-    summary: str = N_("Folder-based custom UI theme (colours and a rounded style sheet).")
+    summary: str = N_("Fedora Glass colours and rounded buttons, as a qBittorrent theme.")
     # The style sheet can't switch by itself, so the colours follow the same scheme and
     # both are written again when GNOME switches dark and light.
     scheme_dependent: bool = True

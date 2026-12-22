@@ -126,20 +126,24 @@ SettingsPage {
                 id: presetRow
                 objectName: "presetRow"
                 width: parent.width
-                spacing: 10
-                // All the looks side by side while every name fits its tile (a tile's label shrinks to 10 px
-                // before it is cut); otherwise 3 and 2, so the longest names (Ausgewogen, Equilibrato) are whole.
+                // The tiles stand a little closer where that gives their names more room.
+                spacing: (width - 10 * (count - 1)) / count - 10 < widestName ? 6 : 10
+                // All the looks side by side while every name fits its tile (the names shrink to 10 px before
+                // one is cut); otherwise 3 and 2, so the longest names (Ausgewogen, Equilibrato) are whole.
                 readonly property int count: Math.max(1, Backend.presets.length)
                 readonly property real rowTileW: (width - spacing * (count - 1)) / count
-                FontMetrics { id: nameFont; font.pixelSize: 10; font.weight: Font.DemiBold }
+                FontMetrics { id: nameFont; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold }
                 readonly property real widestName: {
-                    let w = 0
+                    let w = 1
                     for (let i = 0; i < Backend.presets.length; i++)
                         w = Math.max(w, nameFont.advanceWidth(Theme.presetLabel(Backend.presets[i])))
                     return Math.ceil(w)
                 }
-                // 12 px of the tile is the label's side room (LookTile), 2 more are for safety.
-                readonly property bool narrow: rowTileW - 14 < widestName
+                // 8 px of the tile is the label's side room (LookTile), 2 more are for safety.
+                function nameSizeIn(w) { return Math.min(Theme.fsSmall, Math.floor(Theme.fsSmall * (w - 10) / widestName)) }
+                readonly property bool narrow: nameSizeIn(rowTileW) < 10
+                // All the names in one size: the longest one's, so none looks smaller than its neighbours.
+                readonly property int nameSize: Math.max(10, nameSizeIn(tileW))
                 columns: narrow ? Math.min(3, count) : count
                 readonly property real tileW: (width - spacing * (columns - 1)) / columns
                 Repeater {
@@ -149,6 +153,7 @@ SettingsPage {
                         required property int index
                         width: presetRow.tileW
                         thumbHeight: presetRow.narrow ? 40 : 60      // two rows then, so a little lower
+                        nameSize: presetRow.nameSize
                         name: modelData
                         frost: page.presetFrost[modelData] !== undefined ? page.presetFrost[modelData] : 0.45
                         selected: Backend.activePreset === modelData
@@ -239,6 +244,9 @@ SettingsPage {
                 columns: 2
                 spacing: 10
                 readonly property real tileW: (width - spacing) / 2
+                // The four titles in one size, too: the one at which the longest fits its tile.
+                readonly property int titleSize: Math.max(11, Math.floor(Theme.fsBody * Math.min(
+                    1, tileWindows.titleFit, tileMotion.titleFit, tileLock.titleFit, tilePointer.titleFit)))
                 // Reduce transparency draws no glass at all, so these two tiles lead to its switch.
                 readonly property string reduceTip: qsTr("Reduce transparency is on, so no glass is drawn. Click to go to that switch.")
                 function openReduce() { Window.window.goTo("advanced", "reduceTransparency") }
@@ -253,8 +261,10 @@ SettingsPage {
                     return s ? s.label : qsTr("Your own mix")
                 }
                 QuickTile {
+                    id: tileWindows
                     objectName: "tileWindows"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "window"
                     title: qsTr("Window glass")
                     isSwitch: true
@@ -266,8 +276,10 @@ SettingsPage {
                     onMore: Window.window.goTo("glass", "glassAppWindows")
                 }
                 QuickTile {
+                    id: tileMotion
                     objectName: "tileMotion"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "wave"
                     title: qsTr("Motion")
                     state_: tiles.motionName
@@ -275,8 +287,10 @@ SettingsPage {
                     onActivated: Window.window.goTo("motion", "motionStyle")
                 }
                 QuickTile {
+                    id: tileLock
                     objectName: "tileLock"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "lock"
                     title: qsTr("Glass lock")
                     isSwitch: true
@@ -288,8 +302,10 @@ SettingsPage {
                     onMore: Window.window.goTo("lock", "lockGlass")
                 }
                 QuickTile {
+                    id: tilePointer
                     objectName: "tilePointer"
                     width: tiles.tileW
+                    titleSize: tiles.titleSize
                     iconName: "pointer"
                     title: qsTr("Pointer")
                     state_: tiles.pointerName
@@ -317,6 +333,12 @@ SettingsPage {
         readonly property bool lit: isSwitch && on
         readonly property color ink: lit ? Theme.accentFg : Theme.text
         readonly property bool roomy: width >= 165      // a narrow tile keeps its words and leaves the icon out
+        readonly property real side: roomy ? 14 : 12
+        readonly property real arrowRoom: !isSwitch ? 30 : roomy ? 34 : 30      // the arrow at the end
+        // How much of its full size the title has room for (1 is all of it), and the size it gets.
+        readonly property real titleFit: Math.min(1, titles.width / Math.ceil(titleFont.advanceWidth(title) + 1))
+        property int titleSize: Theme.fsBody
+        FontMetrics { id: titleFont; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
         implicitHeight: 60
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
@@ -338,7 +360,7 @@ SettingsPage {
             Icon {
                 id: ic
                 visible: qt.roomy
-                x: 14
+                x: qt.side
                 anchors.verticalCenter: parent.verticalCenter
                 name: qt.iconName
                 size: 18
@@ -346,20 +368,19 @@ SettingsPage {
                 color: qt.ink
             }
             Column {
+                id: titles
                 anchors.left: qt.roomy ? ic.right : parent.left
-                anchors.leftMargin: qt.roomy ? 11 : 14
+                anchors.leftMargin: qt.roomy ? 11 : qt.side
                 anchors.right: moreBtn.left
-                anchors.rightMargin: qt.isSwitch ? 8 : 0
+                anchors.rightMargin: !qt.isSwitch ? 0 : qt.roomy ? 8 : 4
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
                     width: parent.width
                     textFormat: Text.PlainText
                     text: qt.title
                     elide: Text.ElideRight
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: 11
                     color: qt.ink
-                    font.pixelSize: Theme.fsBody
+                    font.pixelSize: qt.titleSize
                     font.weight: Font.DemiBold
                 }
                 Text {
@@ -377,7 +398,7 @@ SettingsPage {
                 objectName: qt.objectName + "More"
                 anchors.right: parent.right
                 height: parent.height
-                width: qt.isSwitch ? 34 : 30
+                width: qt.arrowRoom
                 hoverEnabled: true
                 enabled: qt.isSwitch
                 focusPolicy: qt.isSwitch ? Qt.StrongFocus : Qt.NoFocus

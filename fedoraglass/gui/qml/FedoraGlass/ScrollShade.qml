@@ -21,7 +21,7 @@ Item {
         visible: opacity > 0.01
         HairLine {
             visible: root.bleed > 0
-            y: parent.upper ? 0 : parent.height - 1
+            y: parent.upper ? 0 : parent.height - Theme.hair     // the last dot that the list can reach
             color: Theme.border
         }
     }
