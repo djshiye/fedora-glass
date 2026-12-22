@@ -14,6 +14,7 @@ from PySide6.QtQuick import QQuickWindow  # noqa: F401 - the window comes back a
 
 from test_gui_backend import app  # noqa: F401 - the fixture
 from test_gui_ux_keys import _backend, _find, _goto, _key, _spin, _window
+from tests.words import said
 
 LANGS = ["de", "es", "fr", "it", "pt_BR"]
 
@@ -330,7 +331,7 @@ def test_no_keyboard_shortcut_description_is_cut_and_the_sheet_fits_the_window(q
         _small_window(win)
         sheet = _open(win, "aboutSheet")
         shown = {s["what"] for s in sheet.property("shortcuts").toVariant()}
-        texts = [t for t in _texts_under(sheet.property("contentItem")) if t.property("text") in shown]
+        texts = [t for t in _texts_under(sheet.property("contentItem")) if said(t) in shown]
         assert len(texts) == len(shown)
         assert [t.property("text") for t in texts if t.property("truncated")] == []
         ci = sheet.property("contentItem")

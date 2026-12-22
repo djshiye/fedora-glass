@@ -104,6 +104,10 @@ QtObject {
                   Frosted: qsTr("Frosted"), Solid: qsTr("Solid") })[name] ?? name
     }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    // Running text that never ends in a line with one short word on it: that word keeps the one before it.
+    function tidy(t) {
+        return t.length < 30 ? t : t.replace(/(\S+) (\S{1,12})$/, (all, a, b) => a.length > 14 ? all : a + "\u00a0" + b)
+    }
     // A colour as the light it adds (premultiplied), which is what may glide from one colour to the
     // next. Half-way from a faint black to a faint white as plain colours lies a dark grey: in the light
     // style every tile went dark for a moment under the pointer. Used by SoftFill and Face.

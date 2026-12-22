@@ -34,6 +34,7 @@ _DBUS = ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus"
 _SM = "org.gnome.SessionManager"
 _FM = "org.freedesktop.FileManager1"
 _PORTAL = "org.freedesktop.portal.Desktop"
+_DIALOGS = "/org/freedesktop/portal/desktop/request"    # where Files keeps the open and save dialogs of other apps
 _GTK = ((b"/libgtk-4.so", "gtk-4.0"), (b"/libgtk-3.so", "gtk-3.0"))
 _APP_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+")
 _REMEMBERED = 20                            # how many writes of each style sheet are kept
@@ -281,9 +282,24 @@ def stale_apps(env: "Env", bus: Any = None, proc: Path = Path("/proc")) -> list[
 
 
 # ---- Files: is it busy, where is it, and a restart --------------------------------------------------
+def _dialog_open(bus: Any) -> bool:
+    """Whether an app shows its open or save dialog. In GNOME those are windows of Files, one node for
+    each: quitting Files would close them, with the name typed in them."""
+    try:
+        xml = bus.call(FILES_ID, _DIALOGS, "org.freedesktop.DBus.Introspectable", "Introspect")[0]
+        return "<node name=" in xml
+    except Exception:  # noqa: BLE001 (a Files without these dialogs)
+        return False
+
+
 def files_busy(bus: Any) -> str | None:
-    """What Files is doing, in its own words ("Copying Files"); "" when idle, None when it can't be told.
-    Files tells GNOME for exactly as long as it copies, moves, deletes, extracts or compresses."""
+    """What Files is doing, in its own words ("Copying Files") or ours; "" when idle, None when it can't be told."""
+    doing = _files_works(bus)
+    return doing or (_("an app is asking where to save or open a file") if _dialog_open(bus) else doing)
+
+
+def _files_works(bus: Any) -> str | None:
+    """Files tells GNOME for exactly as long as it copies, moves, deletes, extracts or compresses."""
     try:
         def inhibitors() -> list[str]:
             return bus.call(_SM, "/org/gnome/SessionManager", _SM, "GetInhibitors")[0]
@@ -309,10 +325,11 @@ def files_busy(bus: Any) -> str | None:
         return None
 
 
-def _windows(bus: Any) -> list[list[str]] | None:
+def _windows(bus: Any, timeout: float = 1.0) -> list[list[str]] | None:
+    """Asked of Files itself: the name FileManager1 can belong to another file manager (Dolphin, Nemo)."""
     try:
-        reply = bus.call(_FM, "/org/freedesktop/FileManager1", "org.freedesktop.DBus.Properties", "Get", "(ss)",
-                         (_FM, "OpenWindowsWithLocations"))[0]
+        reply = bus.call(FILES_ID, "/org/freedesktop/FileManager1", "org.freedesktop.DBus.Properties", "Get", "(ss)",
+                         (_FM, "OpenWindowsWithLocations"), timeout=timeout)[0]
         return [[str(u) for u in tabs] for tabs in reply.values()]
     except Exception:  # noqa: BLE001
         return None
@@ -345,8 +362,9 @@ def _wait(done: Callable[[], bool], seconds: float, sleep: Callable[[float], Non
 
 
 def _close_windows(bus: Any) -> None:
-    """Files' own "quit": closes its windows, while a copy or delete under way goes on."""
-    bus.call(FILES_ID, "/org/gnome/Nautilus", "org.gtk.Actions", "Activate", "(sava{sv})", ("quit", [], {}))
+    """Files' own "quit": closes its windows, while a copy or delete under way goes on. It answers once they
+    are closed, which can take a while with many of them."""
+    bus.call(FILES_ID, "/org/gnome/Nautilus", "org.gtk.Actions", "Activate", "(sava{sv})", ("quit", [], {}), timeout=15)
 
 
 def _reopen(env: "Env", bus: Any, nautilus: str, windows: list[list[str]], sleep: Callable[[float], None]) -> None:
@@ -388,13 +406,19 @@ def restart_files(env: "Env", bus: Any, sleep: Callable[[float], None], proc: Pa
         pid = _pid_of(bus, FILES_ID)
         if pid is None:
             return "done"           # not running: it starts with the new look anyway
-        windows = _windows(bus)
+        windows = _windows(bus, timeout=5)
         busy = files_busy(bus)
         if busy:
             return "busy"
         if busy is not None and windows is None:
             return "stuck"          # quitting now would lose the folders that are open
-        _close_windows(bus)
+        try:
+            _close_windows(bus)
+        except Exception:  # noqa: BLE001 (too slow to answer: it may have closed some all the same)
+            still = _windows(bus, timeout=5)
+            if still is not None:
+                _reopen(env, bus, nautilus, [tabs for tabs in windows or [] if tabs not in still], sleep)
+            return "stuck"
         if busy is not None:
             busy = files_busy(bus)  # a copy may have begun since: `nautilus -q` would cut it off
         if busy is None:

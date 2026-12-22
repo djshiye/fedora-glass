@@ -135,7 +135,7 @@ Sheet {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 textFormat: Text.PlainText
-                                text: line.modelData.what
+                                text: Theme.tidy(line.modelData.what)
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fsBody
                                 wrapMode: Text.WordWrap

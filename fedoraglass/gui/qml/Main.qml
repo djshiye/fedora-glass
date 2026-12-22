@@ -69,8 +69,10 @@ Window {
     Behavior on glassK { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
-    readonly property int margin: maximized ? 0 : 18
-    readonly property int cornerRadius: maximized ? 0 : Theme.rL
+    // The room for the shadow and the window's corners stay their size on the screen while Large Text
+    // makes the rest larger: the extension puts its glass at 18 px, with corners of 24 (windows.js).
+    readonly property real margin: maximized ? 0 : 18 / Backend.textScale
+    readonly property real cornerRadius: maximized ? 0 : Theme.rL / Backend.textScale
 
     width: 1280 + 2 * margin
     height: 820 + 2 * margin
@@ -586,7 +588,7 @@ Window {
                     x: 42
                     width: parent.width - x - cleanUp.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("An old hand-installed copy of Fedora Glass still runs at login with its older look.")
+                    text: Theme.tidy(qsTr("An old hand-installed copy of Fedora Glass still runs at login with its older look."))
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -647,7 +649,7 @@ Window {
                     x: 42
                     width: parent.width - x - glassActions.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.glassProblemNote
+                    text: Theme.tidy(Backend.glassProblemNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -718,7 +720,7 @@ Window {
                     x: 42
                     width: parent.width - x - resumeGlass.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.safeModeNote
+                    text: Theme.tidy(Backend.safeModeNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -774,7 +776,7 @@ Window {
                     x: 42
                     width: parent.width - x - resumePaused.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Glass is paused from Quick Settings until you resume it or log in again.")
+                    text: Theme.tidy(qsTr("Glass is paused from Quick Settings until you resume it or log in again."))
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -828,7 +830,7 @@ Window {
                     x: 42
                     width: parent.width - x - reapply.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.lostNote
+                    text: Theme.tidy(Backend.lostNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -884,7 +886,7 @@ Window {
                     x: 42
                     width: parent.width - x - 20
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Backend.damageNote
+                    text: Theme.tidy(Backend.damageNote)
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -1287,7 +1289,7 @@ Window {
         hoverEnabled: true
         onPressed: win.startSystemResize(edges)
     }
-    readonly property int grip: win.margin + 4
+    readonly property real grip: win.margin + 4
     EdgeHandle { edges: Qt.TopEdge; x: win.grip; y: 0; width: win.width - 2 * win.grip; height: win.margin; cursorShape: Qt.SizeVerCursor }
     EdgeHandle { edges: Qt.BottomEdge; x: win.grip; y: win.height - height; width: win.width - 2 * win.grip; height: win.margin; cursorShape: Qt.SizeVerCursor }
     EdgeHandle { edges: Qt.LeftEdge; x: 0; y: win.grip; width: win.margin; height: win.height - 2 * win.grip; cursorShape: Qt.SizeHorCursor }

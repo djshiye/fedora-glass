@@ -10,6 +10,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtQuick")
 
 from tests.test_gui_redesign import _find, _probe_backend, _spin, _window  # noqa: E402
+from tests.words import said
 
 
 def _page(win, pid):
@@ -53,7 +54,7 @@ def test_the_follows_the_main_setting_chip_has_one_name_and_the_slider_does_not_
     slider = (qml / "LgSlider.qml").read_text()
     assert "control.dimmed ? Theme.textFaint" not in slider      # automatic is the accent, paler, not grey
     assert "Theme.alpha(Theme.accent" in slider
-    assert 'qsTr("Keep mine")' in (qml / "HomePage.qml").read_text()
+    assert 'qsTr("Keep mine", ' in (qml / "HomePage.qml").read_text()     # shorter in the languages that need it
 
 
 def test_weather_try_buttons_run_in_the_same_order_as_the_scale(qml):
@@ -136,7 +137,7 @@ def test_glass_quality_card_is_named_and_keeps_its_explanation(qml):
         why = _find(win, "speedCheckWhy")
         assert why.property("visible") == (not check.property("enabled"))
         if not check.property("enabled"):
-            assert why.property("text") == check.property("tip") and why.property("text")
+            assert said(why) == check.property("tip") != ""
         _page(win, "motion")
         assert _find(win, "motionSpeed") is not None
     finally:

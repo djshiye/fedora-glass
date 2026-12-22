@@ -176,7 +176,7 @@ C.Popup {
                     Text {
                         width: parent.width
                         textFormat: Text.PlainText
-                        text: sheet.title
+                        text: Theme.tidy(sheet.title)
                         color: Theme.text
                         font.pixelSize: 18
                         font.weight: Font.Bold
@@ -186,7 +186,7 @@ C.Popup {
                         visible: text.length > 0
                         width: parent.width
                         textFormat: Text.PlainText
-                        text: sheet.subtitle
+                        text: Theme.tidy(sheet.subtitle)
                         color: Theme.textDim
                         font.pixelSize: Theme.fsBody
                         wrapMode: Text.WordWrap

@@ -41,7 +41,7 @@ Item {
                 visible: root.caption.length > 0
                 width: parent.width
                 textFormat: Text.PlainText
-                text: root.caption
+                text: Theme.tidy(root.caption)
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap

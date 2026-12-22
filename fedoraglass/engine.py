@@ -1727,10 +1727,11 @@ class Engine:
 
     def context(self, settings: Settings, check_glass: bool = False, auto: bool = False) -> Context:
         high_contrast = self.env.high_contrast()
-        if high_contrast and not settings.reduce_transparency:
-            # High Contrast asks for solid surfaces: no see-through glass anywhere, for
-            # as long as it is on. The user's own setting is left as it is.
-            settings = dataclasses.replace(settings, reduce_transparency=True)
+        # High Contrast asks for solid surfaces and clear outlines: no see-through glass anywhere, and
+        # the buttons with the brightest edge, for as long as it is on. The user's own settings stay.
+        plain = {"reduce_transparency": True, "button_style": "shiny"}
+        if high_contrast:
+            settings = dataclasses.replace(settings, **plain)
         accent = self.env.system_accent()
         if settings.scheme == "auto":
             use_dark = self.env.prefers_dark()
@@ -1743,7 +1744,7 @@ class Engine:
             if other is not settings:
                 other = wallcolour.switched_in(self.env, other, not use_dark)
             if high_contrast:
-                other = dataclasses.replace(other, reduce_transparency=True)    # a look has its own say on it
+                other = dataclasses.replace(other, **plain)     # a look has its own say on both
             by_style[not use_dark] = other
         dark = palette.build(by_style[True], dark=True, system_accent=accent)
         light = palette.build(by_style[False], dark=False, system_accent=accent)
@@ -1946,8 +1947,9 @@ class Engine:
             later = self._apply(settings, set(waiting) | {GlassEffects.id}, auto=auto, again=True)
             done = {r.target for r in later}
             results = [r for r in results if r.target not in done] + later
-        # GTK 4's style sheet is the file with both styles that every look has.
-        if (not only or "gtk4" in only) and not self.env.dry_run:
+        # GTK 4's style sheet is the file with both styles that every look has. A full Apply counts
+        # with that part switched off, too: the app compares its looks with this note.
+        if (full or not only or "gtk4" in only) and not self.env.dry_run:
             note_file_styles(self.env, settings)
         if full and not self.env.dry_run:
             self._stamp(results)

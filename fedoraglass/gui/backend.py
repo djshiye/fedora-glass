@@ -154,10 +154,10 @@ def _face_map(b: buttons.Buttons) -> dict[str, Any]:
     return look
 
 
-def _button_faces(t: palette.Tokens, window: bool) -> dict:
-    """Every button style as this look would draw it, for the preview and the cards that show
-    the styles."""
-    return {style: _face_map(buttons.of(replace(t, button_style=style), window=window))
+def _button_faces(t: palette.Tokens) -> dict:
+    """Every button style as this look draws it on the glass of GNOME's menus, for the preview and
+    the card that shows the styles."""
+    return {style: _face_map(buttons.of(replace(t, button_style=style), window=False))
             for style in settings_mod.BUTTON_STYLES}
 
 
@@ -406,8 +406,9 @@ class Backend(QObject):
 
     def __init__(self, *, env: Env | None = None, engine_factory: Callable[[], Any] | None = None,
                  settings_path: Path | None = None, ui_dark: bool | None = None,
-                 start: bool = True, parent: QObject | None = None):
+                 text_scale: float = 1.0, start: bool = True, parent: QObject | None = None):
         super().__init__(parent)
+        self._text_scale = text_scale
         # Worked out once per change (see _memo_get).
         self._memo: dict[str, Any] = {}
         self._memo_inputs: tuple = ()
@@ -438,9 +439,11 @@ class Backend(QObject):
         self._applying: Settings | None = None     # the look an Apply in progress writes
         self._ui_override = ui_dark
         self._system_dark = self._env.prefers_dark() if ui_dark is None else ui_dark
+        self._ui_dark = self._system_dark       # the style this window wears (see _follow_style)
         self._system_accent = self._env.system_accent()
         self._preview_dark = self._effective_dark()
-        self._ui_look: tuple = ()
+        self._ui_of: tuple = ()             # what this window's own look was last worked out from
+        self._faces: tuple = (None, {})     # the preview's colours and the buttons in every style drawn with them
         self._ui_buttons: dict = {}
         self._window_veil: dict = {}
         self._targets: list[dict] = []
@@ -594,10 +597,13 @@ class Backend(QObject):
         self._power_supply = Path("/sys/class/power_supply")
         self._dock = self._find_dock()
         self._init_looks()
+        self._ui_dark = self._style_worn()
         self._rebuild_tokens()
         self.targetsChanged.connect(self.targetStatesChanged)
         # The preview's Light/Dark pill and GNOME's own style pick the wallpaper.
         self.savedChanged.connect(self._refresh_damage)
+        self.savedChanged.connect(self._follow_style)
+        self.targetsChanged.connect(self._follow_style)     # Restore original takes the look off
         self.savedChanged.connect(self._rebuild_ui_look)
         self.uiChanged.connect(self._rebuild_ui_look)
         self.previewChanged.connect(self.wallpaperChanged)
@@ -962,28 +968,29 @@ class Backend(QObject):
         self._tokens_key = key
         self._dark_t, self._light_t, self._auto = dark_t, light_t, auto_values
         self._maps = (tokens_map(dark_t), tokens_map(light_t))
-        # (buttonFaces, menuFaces), dark and then light, worked out here and not per frame.
-        self._faces = tuple((_button_faces(t, True), _button_faces(t, False)) for t in (dark_t, light_t))
         self.tokensChanged.emit()
         self._rebuild_ui_look()
 
     def _rebuild_ui_look(self) -> None:
-        """What this window draws itself with: the buttons in the style picked, and its own fills
-        over real glass as solid as the look on the desktop makes the windows of other apps."""
-        t = self._dark_t if self._system_dark else self._light_t
-        look = _face_map(buttons.of(t, window=True))
-        look.update({"red" + k[2:]: v for k, v in _face_map(buttons.red(t, window=True)).items()
-                     if k.startswith("on_")})
-        windows = palette.build(self._saved, dark=self._system_dark, system_accent=self._system_accent)
-        veil = {"side": max(windows.window_chrome.a, LEAST_SIDE[self._system_dark]),
-                "page": max(windows.window.a, LEAST_PAGE[self._system_dark])}
-        seen = look, veil, t.accent_text
-        if seen != self._ui_look:
-            self._ui_look = seen
-            self._ui_buttons, self._window_veil = look, veil
-            self.uiLookChanged.emit()
+        """What this window draws itself with: the look on the desktop, as other apps' windows have it,
+        with the button style and the accent just picked. Not the other edits: the preview shows those,
+        and here a slider would redraw every button of the window on each tick."""
+        own = replace(self._saved, button_style=self._s.button_style, accent=self._s.accent)
+        if self._ui_of == (now := (own, self._ui_dark, self._system_accent)):
+            return
+        self._ui_of = now
+        self._ui_t = t = palette.build(own, dark=self._ui_dark, system_accent=self._system_accent)
+        self._ui_buttons = _face_map(buttons.of(t, window=True))
+        self._ui_buttons.update({"red" + k[2:]: v for k, v in _face_map(buttons.red(t, window=True)).items()
+                                 if k.startswith("on_")})
+        # Its own fills over real glass, as solid as the look makes the windows of other apps.
+        self._window_veil = {"side": max(t.window_chrome.a, LEAST_SIDE[self._ui_dark]),
+                             "page": max(t.window.a, LEAST_PAGE[self._ui_dark])}
+        self.uiLookChanged.emit()
 
     def _changed(self) -> None:
+        if not self._matching:
+            self._apply_step = ""       # edited since: no longer the look that "Go back" put here
         self._rebuild_tokens()
         self.settingsChanged.emit()
 
@@ -1059,6 +1066,7 @@ class Backend(QObject):
                 self.previewChanged.emit()
                 self._rebuild_tokens()
             self._check_other_style()
+            self._ui_dark = self._style_worn()
             self.uiChanged.emit()
 
     def _watch_accent(self) -> None:
@@ -1748,14 +1756,12 @@ class Backend(QObject):
     tokens = Property("QVariantMap", _get_tokens, notify=tokensChanged)
 
     @Property("QVariantMap", notify=tokensChanged)
-    def buttonFaces(self) -> dict:
-        """Buttons in an app's window, in every style and state, in the preview's scheme."""
-        return self._faces[0 if self._preview_dark else 1][0]
-
-    @Property("QVariantMap", notify=tokensChanged)
     def menuFaces(self) -> dict:
-        """The same for buttons on the glass of GNOME's menus."""
-        return self._faces[0 if self._preview_dark else 1][1]
+        """Buttons on the glass of GNOME's menus, in every style and state, in the preview's scheme."""
+        t = self._dark_t if self._preview_dark else self._light_t
+        if self._faces[0] is not t:
+            self._faces = t, _button_faces(t)
+        return self._faces[1]
 
     def _get_terminal_palettes(self) -> dict:
         """The Ptyxis colours Fedora Glass writes (render/terminal.py), for the preview."""
@@ -1784,30 +1790,50 @@ class Backend(QObject):
     previewDark = Property(bool, _get_preview_dark, _set_preview_dark, notify=previewChanged)
 
     # ---- the app's own look ------------------------------------------------------
+    @Property(float, constant=True)
+    def textScale(self) -> float:
+        """How much larger than usual the whole app is drawn, for GNOME's Large Text (textsize.py)."""
+        return self._text_scale
+
     @Property(bool, notify=uiChanged)
     def uiDark(self) -> bool:
-        return self._system_dark
+        return self._ui_dark
 
-    @Property(QColor, notify=tokensChanged)
+    def _style_worn(self) -> bool:
+        """Whether this window is dark. It wears what other apps wear: the style the applied look
+        fixes, and its glass is in that style too, else GNOME's own. GNOME's as well while no look is
+        applied, or after Restore original."""
+        fixed = self._saved.scheme
+        if self._ui_override is not None or fixed == "auto" or (fixed == "dark") == self._system_dark \
+                or self._saved_at <= 0:
+            return self._system_dark
+        from ..engine import restored_path      # only in this mix: the engine takes a while to load
+        return self._system_dark if restored_path(self._env).exists() else fixed == "dark"
+
+    def _follow_style(self) -> None:
+        dark = self._style_worn()
+        if dark != self._ui_dark:
+            self._ui_dark = dark
+            self.uiChanged.emit()
+
+    @Property(QColor, notify=uiLookChanged)
     def uiAccent(self) -> QColor:
-        return qcolor(self._dark_t.accent)      # the window's accent has text on it
+        return qcolor(self._ui_t.accent)        # the window's accent has text on it
 
-    @Property(QColor, notify=tokensChanged)
+    @Property(QColor, notify=uiLookChanged)
     def uiAccentLine(self) -> QColor:
         """The accent as picked: for thin lines and dots, which carry no text."""
-        return qcolor(self._dark_t.accent_picked)
+        return qcolor(self._ui_t.accent_picked)
 
     @Property(QColor, notify=uiLookChanged)
     def uiAccentText(self) -> QColor:
         """Text in the accent's colour, as links in other apps have it. In dark a little lighter:
         a white window behind this one's glass lifts the ground under it."""
-        if self._system_dark:
-            return qcolor(self._dark_t.accent_text.mix(WHITE, 0.14))
-        return qcolor(self._light_t.accent_text)
+        return qcolor(self._ui_t.accent_text.mix(WHITE, 0.14) if self._ui_dark else self._ui_t.accent_text)
 
-    @Property(QColor, notify=tokensChanged)
+    @Property(QColor, notify=uiLookChanged)
     def uiAccentFg(self) -> QColor:
-        return qcolor(self._dark_t.accent_fg)
+        return qcolor(self._ui_t.accent_fg)
 
     @Property("QVariantMap", notify=uiLookChanged)
     def uiButtons(self) -> dict:
@@ -4613,8 +4639,8 @@ class Backend(QObject):
         if p is None or self._removing or self.busy:
             return      # (a background check still running is fine: Apply waits for it)
         s = replace(p.settings, targets=dict(p.settings.targets), **_at_once(self._saved))
-        self._apply_step = "forward" if p.forward else "back"
         self._replace_editor(s)
+        self._apply_step = "forward" if p.forward else "back"
         self.apply()
 
     # ---- colours from the wallpaper ----------------------------------------------------

@@ -41,16 +41,20 @@ Item {
     // A short strip (a small window) zooms in less, so it still shows a whole menu.
     readonly property real nearScale: Math.min(0.55, Math.max(0.36, viewH / 720))
     // The panel's edge is in view, so the view's other edge lies where the scale puts it, and it cut
-    // "Videos  Public  Templates" in half. A scale a few percent off puts it between two rows of the
-    // Files window's side bar (one every 40 px, no name and no title bar button between them), or
-    // under the search box of the start menu that covers it further down: a low strip shows the
-    // menu's whole list, a little smaller.
+    // "Videos  Public  Templates" in half. A scale a few percent off puts it where no name is cut:
+    // between two rows of the Files window's side bar (one every 40 px), or in the start menu that
+    // covers it further down: over or under the search box, or between two rows of its apps where the
+    // folders beside them and the terminal's lines have a gap too.
+    readonly property var gaps: {
+        const rows = preview.headPx + 109, menu = 422 - preview.margin
+        const files = [0, 1, 2, 3, 4, 5, 6].map(i => rows + 40 * i)
+        return preview.menuOpen ? files.concat([15, 59, 212, 262, 311, 360, 410, 468].map(y => menu + y))
+                                : files.concat([rows + 280, rows + 320])
+    }
     readonly property real closeScale: {
-        const top = 1080 - viewH / nearScale, menu = 422 - preview.margin, rows = preview.headPx + 109
-        const inMenu = preview.menuOpen && top > menu + 38
-        const at = !inMenu ? rows + 40 * Math.max(0, Math.min(preview.menuOpen ? 7 : 8, Math.round((top - rows) / 40)))
-                 : menu + 67
-        return preview.topBar || !inMenu && Math.abs(at - top) > 27 ? nearScale : viewH / (1080 - at)
+        const top = 1080 - viewH / nearScale
+        const at = gaps.reduce((a, b) => Math.abs(b - top) < Math.abs(a - top) ? b : a)
+        return preview.topBar || Math.abs(at - top) > (preview.menuOpen ? 76 : 27) ? nearScale : viewH / (1080 - at)
     }
     readonly property real fitScale: Math.max(viewW / 1920, viewH / 1080, 0.01)
     readonly property bool canZoom: fitScale < closeScale * 0.9

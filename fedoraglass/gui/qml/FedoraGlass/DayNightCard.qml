@@ -46,11 +46,11 @@ Card {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
-                text: !card.hasLooks
+                text: Theme.tidy(!card.hasLooks
                       ? qsTr("Save one look for the light style and one for the dark style. Then GNOME's style switch swaps them.")
                       : card.follows
                       ? qsTr("When GNOME turns light or dark, the matching look goes on your desktop without Apply.")
-                      : qsTr("Works only when the style is set to Auto (under Colour), so it follows GNOME.")
+                      : qsTr("Works only when the style is set to Auto (under Colour), so it follows GNOME."))
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 lineHeight: 1.1

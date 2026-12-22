@@ -84,7 +84,7 @@ Card {
             objectName: "weatherOffHint"
             visible: !card.on
             width: parent.width
-            text: qsTr("The temperatures below take effect once Frost with the weather is on.")
+            text: Theme.tidy(qsTr("The temperatures below take effect once Frost with the weather is on."))
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.pixelSize: Theme.fsSmall
@@ -111,7 +111,7 @@ Card {
                     objectName: "weatherStatusText"
                     width: parent.width - 24
                     textFormat: Text.PlainText
-                    text: card.status
+                    text: Theme.tidy(card.status)
                     wrapMode: Text.WordWrap
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall

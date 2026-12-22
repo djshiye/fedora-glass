@@ -75,14 +75,14 @@ SettingsPage {
                             color: Theme.textFaint
                             font.pixelSize: Theme.fsSmall
                             textFormat: Text.PlainText
-                            text: Backend.reduceTransparency
+                            text: Theme.tidy(Backend.reduceTransparency
                                   ? qsTr("Reduce transparency is on, so no glass is drawn. Turn it off under Advanced to see these.")
                                   : Backend.glassLive && Backend.glassPaused
                                   ? qsTr("The preview shows these as you change them. Your desktop shows them once you resume the glass.")
                                   : Backend.glassLive
                                   ? qsTr("The preview shows these as you change them.")
                                   : Backend.glassProblemNote !== "" ? Backend.glassProblemNote
-                                  : qsTr("Drawn by Fedora Glass's own Shell extension. Apply, then log out and back in once to start it.")
+                                  : qsTr("Drawn by Fedora Glass's own Shell extension. Apply, then log out and back in once to start it."))
                         }
                         ResetButton {
                             id: reset
@@ -177,7 +177,7 @@ SettingsPage {
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
                 textFormat: Text.PlainText
-                text: qsTr("Reduce transparency is on, so no glass is drawn. Turn it off under Advanced to see these.")
+                text: Theme.tidy(qsTr("Reduce transparency is on, so no glass is drawn. Turn it off under Advanced to see these."))
             }
             Flow {
                 width: parent.width

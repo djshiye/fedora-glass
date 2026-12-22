@@ -97,10 +97,14 @@ vec4 at(vec2 p) {
     return texture(source, (p + vec2(pad)) / (size + vec2(2.0 * pad)));
 }
 
-// How bright the backdrop is at a point of the pane.
-float brightAt(vec2 p) {
+// What lies behind a point of the pane, and how strong its strongest channel is.
+vec3 plainAt(vec2 p) {
     vec4 s = at(p);
-    return dot(s.rgb / max(s.a, 1e-3), vec3(0.213, 0.715, 0.072));
+    return s.rgb / max(s.a, 1e-3);
+}
+float strongAt(vec2 p) {
+    vec3 c = plainAt(p);
+    return max(c.r, max(c.g, c.b));
 }
 
 // Word for word as optics.js PANE_DARK (a test checks):
@@ -109,6 +113,9 @@ float brightAt(vec2 p) {
 // left, bottom right) and near the middle of its top, bottom, left and right edge. Two dark
 // quarters count in full, one of them half. A dark strip along one whole edge, beside a
 // light window, counts in full too: no quarter sees it.
+// How bright: a colour's strongest channel. A deep blue wallpaper is a colour, not darkness,
+// though little of its light counts for the eye: lifted as if it were dark, the glass over
+// it turned white.
 float paneDark(vec4 four, vec4 corner, vec4 side) {
     vec4 edge = max(side, max(corner.xzxy, corner.ywzw));
     vec4 d = vec4(1.0) - smoothstep(vec4(0.10), vec4(0.45), four);
@@ -661,12 +668,13 @@ void main() {
         // thickens, told by how bright the backdrop is under the whole pane.
         if (lift > OFF) {
             vec2 h = c * 0.5;
-            vec4 four = vec4(brightAt(c - h), brightAt(c + vec2(h.x, -h.y)), brightAt(c + vec2(-h.x, h.y)), brightAt(c + h));
-            float bl = dot(four, vec4(0.25));
+            float bl = dot((plainAt(c - h) + plainAt(c + vec2(h.x, -h.y)) + plainAt(c + vec2(-h.x, h.y)) + plainAt(c + h)) * 0.25,
+                           vec3(0.213, 0.715, 0.072));
+            vec4 four = vec4(strongAt(c - h), strongAt(c + vec2(h.x, -h.y)), strongAt(c + vec2(-h.x, h.y)), strongAt(c + h));
             vec2 e = c * 0.93;
-            vec4 corner = vec4(brightAt(c - e), brightAt(c + vec2(e.x, -e.y)), brightAt(c + vec2(-e.x, e.y)), brightAt(c + e));
-            vec4 side = vec4(brightAt(c - vec2(0.0, e.y)), brightAt(c + vec2(0.0, e.y)),
-                             brightAt(c - vec2(e.x, 0.0)), brightAt(c + vec2(e.x, 0.0)));
+            vec4 corner = vec4(strongAt(c - e), strongAt(c + vec2(e.x, -e.y)), strongAt(c + vec2(-e.x, e.y)), strongAt(c + e));
+            vec4 side = vec4(strongAt(c - vec2(0.0, e.y)), strongAt(c + vec2(0.0, e.y)),
+                             strongAt(c - vec2(e.x, 0.0)), strongAt(c + vec2(e.x, 0.0)));
             dark = paneDark(four, corner, side);
             float m = lift * (1.0 - smoothstep(0.06, 0.5, bl));
             float gap = max(dot(milk.rgb, Yw) - dot(col.rgb / max(col.a, 1e-3), Yw), 0.0);

@@ -75,6 +75,7 @@ SettingsPage {
             SectionTitle {
                 objectName: "lockGlassReset"
                 visible: changed
+                topPadding: 12      // with the column's own 8, as far down as every card's title
                 height: visible ? implicitHeight + 8 : 0
                 text: qsTr("Lock screen")
                 resetKeys: ["lock_glass", "lock_blur", "lock_clock"]

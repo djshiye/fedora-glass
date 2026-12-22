@@ -78,9 +78,9 @@ Sheet {
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsBody
                 textFormat: Text.PlainText
-                text: !Backend.installedAppsReady ? qsTr("Looking for your apps…")
+                text: Theme.tidy(!Backend.installedAppsReady ? qsTr("Looking for your apps…")
                     : sheet.query !== "" ? qsTr("No app matches “%1”.").arg(field.text.trim())
-                    : qsTr("No apps were found.")
+                    : qsTr("No apps were found."))
             }
             ListView {
                 id: apps

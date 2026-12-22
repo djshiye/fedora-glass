@@ -240,7 +240,7 @@ Card {
                     font.pixelSize: Theme.fsSmall
                     lineHeight: 1.15
                     textFormat: Text.PlainText
-                    text: parent.parent.parent.message
+                    text: Theme.tidy(parent.parent.parent.message)
                 }
             }
             Column {
@@ -398,7 +398,7 @@ Card {
                                 visible: row.modelData.caption.length > 0
                                 width: parent.width
                                 textFormat: Text.PlainText
-                                text: row.modelData.caption
+                                text: Theme.tidy(row.modelData.caption)
                                 color: Theme.textFaint
                                 font.pixelSize: Theme.fsSmall
                                 wrapMode: Text.WordWrap
@@ -475,8 +475,8 @@ Card {
                                     color: Theme.textFaint
                                     font.pixelSize: Theme.fsSmall
                                     textFormat: Text.PlainText
-                                    text: row.cfg.preset === "off" ? qsTr("Nothing plays, so there is nothing to adjust.")
-                                                                   : qsTr("GNOME's own animation keeps its own timing.")
+                                    text: Theme.tidy(row.cfg.preset === "off" ? qsTr("Nothing plays, so there is nothing to adjust.")
+                                                                   : qsTr("GNOME's own animation keeps its own timing."))
                                 }
                                 LabeledSlider {
                                     objectName: "motionIntensity-" + row.ev

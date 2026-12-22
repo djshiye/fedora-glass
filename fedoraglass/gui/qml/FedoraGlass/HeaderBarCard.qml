@@ -123,13 +123,13 @@ Card {
                                 font.pixelSize: Theme.fsSmall
                                 lineHeight: 1.15
                                 textFormat: Text.PlainText
-                                text: termCol.chosen && !termCol.parent.own
+                                text: Theme.tidy(termCol.chosen && !termCol.parent.own
                                       ? qsTr("Terminal uses the Fedora Glass colours, so its top bar is glass.")
                                       : termCol.chosen
                                       ? qsTr("Terminal switches to Fedora Glass colours when you Apply, and its top bar turns to glass.")
                                       : !termCol.parent.own
                                       ? qsTr("Terminal gets the colours it had before back when you Apply. Its top bar turns solid again.")
-                                      : qsTr("Terminal uses its own colours (%1), so its top bar stays solid.").arg(termCol.palName)
+                                      : qsTr("Terminal uses its own colours (%1), so its top bar stays solid.").arg(termCol.palName))
                             }
                         }
                         LgButton {
@@ -188,7 +188,7 @@ Card {
                             color: Theme.text
                             font.pixelSize: Theme.fsSmall
                             lineHeight: 1.15
-                            text: qsTr("X11 keeps apps less separated: other X11 apps can see what you type in them. Leave this off if you use a Qt password manager such as KeePassXC.")
+                            text: Theme.tidy(qsTr("X11 keeps apps less separated: other X11 apps can see what you type in them. Leave this off if you use a Qt password manager such as KeePassXC."))
                         }
                     }
                 }

@@ -61,7 +61,7 @@ def test_gtk4_renders_both_schemes(frost):
 
 def test_gtk4_single_scheme_has_no_media():
     css = gtk4.render(toks(False, 0.3))
-    assert "@media" not in css and balanced(css)
+    assert "prefers-color-scheme" not in css and balanced(css)
 
 
 def test_gtk4_every_lg_variable_is_defined():

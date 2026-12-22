@@ -18,6 +18,7 @@ pytest.importorskip("PySide6.QtQuick")
 from fedoraglass import settings as settings_mod  # noqa: E402
 from fedoraglass.engine import Engine  # noqa: E402
 from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from tests.words import said
 
 _keep: list = []
 
@@ -542,7 +543,7 @@ def test_damaged_settings_banner(qml):
         _spin(400)
         banner = _find(win, "damageBanner")
         assert banner.property("shown") and banner.height() == 48
-        assert _find(win, "damageNote").property("text") == "Your settings file was damaged."
+        assert said(_find(win, "damageNote")) == "Your settings file was damaged."
     finally:
         b._damage = ""
         b.damageNoteChanged.emit()

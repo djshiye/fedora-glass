@@ -76,7 +76,7 @@ Card {
                     wrapMode: Text.WordWrap
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
-                    text: qsTr("Glass behind app windows is off on the Glass page, so no app gets it right now.")
+                    text: Theme.tidy(qsTr("Glass behind app windows is off on the Glass page, so no app gets it right now."))
                 }
             }
         }
@@ -98,7 +98,7 @@ Card {
                 wrapMode: Text.WordWrap
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
-                text: qsTr("No apps added. Every window gets glass, except the ones below.")
+                text: Theme.tidy(qsTr("No apps added. Every window gets glass, except the ones below."))
             }
             Column {
                 id: list
@@ -185,7 +185,7 @@ Card {
                 font.pixelSize: Theme.fsSmall
                 lineHeight: 1.1
                 textFormat: Text.PlainText
-                text: qsTr("Always without glass: %1").arg(Backend.noGlassBuiltIn)
+                text: Theme.tidy(qsTr("Always without glass: %1").arg(Backend.noGlassBuiltIn))
             }
         }
     }

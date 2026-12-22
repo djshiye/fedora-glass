@@ -82,7 +82,7 @@ Item {
                 width: parent.width - x - 14
                 horizontalAlignment: header.stacked ? Text.AlignLeft : Text.AlignRight
                 textFormat: Text.PlainText
-                text: root.summary
+                text: Theme.tidy(root.summary)
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 color: Theme.textFaint

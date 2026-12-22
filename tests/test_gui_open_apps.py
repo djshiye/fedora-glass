@@ -18,6 +18,7 @@ from fedoraglass.openapps import OpenApp  # noqa: E402
 
 from tests.test_gui_ux_flow import (_Part, _apply, _backend, _items, _open_sheet, _probe,  # noqa: E402
                                     _spin, _spin_until)
+from tests.words import said
 
 FILES = OpenApp("org.gnome.Nautilus", "Files", 1)
 EDITOR = OpenApp("org.gnome.TextEditor", "Text Editor", 2)
@@ -90,13 +91,13 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
     world.apps = [EDITOR]
     _look(b)
     assert box.property("visible") and not button.property("visible")
-    assert text.property("text") == ("Text Editor still shows the old look. "
+    assert said(text) == ("Text Editor still shows the old look. "
                                      "Close it and open it again to see the new one.")
     assert sheet.property("subtitle") == "Your desktop has the new look."
 
     world.apps = [FILES, EDITOR]
     _look(b)
-    assert text.property("text") == ("Files and Text Editor still show the old look. For Files, press Restart "
+    assert said(text) == ("Files and Text Editor still show the old look. For Files, press Restart "
                                      "Files. Close Text Editor and open it again to see the new one.")
     assert button.property("visible") and b.property("filesStale")
 
@@ -105,7 +106,7 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
     QMetaObject.invokeMethod(button, "clicked")         # twice does nothing twice
     _spin_until(lambda: b.property("filesState") == "waiting")
     _spin()
-    assert text.property("text") == ("Files is still busy: Copying Files. It restarts by itself as soon as that is "
+    assert said(text) == ("Files is still busy: Copying Files. It restarts by itself as soon as that is "
                                      "done. Keep this window open until then.")
     assert wait.property("visible") and not button.property("visible") and world.restarts == 0
 
@@ -120,27 +121,26 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
     _spin_until(lambda: b.property("filesState") == "done" and not b.property("filesStale"))
     _spin()
     assert world.restarts == 1 and b.property("headerNote") == "restarted"
-    assert text.property("text") == "Files is back with the new look, at the same folders."
+    assert said(text) == "Files is back with the new look, at the same folders."
     others = _by_name(sheet, "filesNoteOthers")
-    assert others.property("visible") and others.property("text").startswith("Text Editor still shows")
+    assert others.property("visible") and said(others).startswith("Text Editor still shows")
     sheet.close()
 
 
-@pytest.mark.parametrize("doing, result, state, said", [
+@pytest.mark.parametrize("doing, result, state, words", [
     (None, "unknown", "unknown", "Fedora Glass can't tell whether Files is still copying, so it only closed its "
-                                 "windows. Files may still be copying. It takes the new look by itself once it "
-                                 "is done."),
+                                 "windows. Files takes the new look once it is done."),
     ("", "unknown", "unknown", "Fedora Glass can't tell"),
     ("", "stuck", "failed", "Could not restart Files. Close all its windows instead."),
 ])
-def test_files_that_cannot_be_restarted_says_so(qml, b, world, doing, result, state, said):
+def test_files_that_cannot_be_restarted_says_so(qml, b, world, doing, result, state, words):
     world.apps, world.doing, world.result = [FILES], doing, result
     _look(b)
     assert b.restartFiles()
     assert b.waitIdle()
     assert b.property("filesState") == state and b.property("headerNote") != "restarted"
     win, sheet = _open_sheet(qml, "resultsSheet", results=[GTK])
-    assert _by_name(sheet, "filesNoteText").property("text").startswith(said)
+    assert said(_by_name(sheet, "filesNoteText")).startswith(words)
     sheet.close()
     world.apps = []                                     # its windows are gone
     _look(b)
@@ -356,7 +356,7 @@ def test_the_new_pill_on_the_apps_row(qml):
     row.setProperty("item", {"id": "discord", "name": "Discord", "available": True, "isNew": True, "notes": []})
     _spin()
     assert named("newPill").property("visible") and named("newHint").property("visible")
-    assert named("newHint").property("text") == ("Installed since your last Apply. "
+    assert said(named("newHint")) == ("Installed since your last Apply. "
                                                  "Press Apply to give it your look.")
     accent = named("statusMark").property("color")
     row.setProperty("item", {"id": "discord", "name": "Discord", "available": True, "isNew": False, "notes": []})

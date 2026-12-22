@@ -58,7 +58,8 @@ Sheet {
         LgButton {
             objectName: "resultsGoBack"
             readonly property bool forward: Backend.previousIsForward
-            visible: Backend.applyChangedLook && !Backend.busy && sheet.appliedCount > 0
+            // Not once something was changed while Apply ran: going back would drop it without a word.
+            visible: Backend.applyChangedLook && !Backend.busy && !Backend.dirty && sheet.appliedCount > 0
             text: forward ? qsTr("Go forward") : qsTr("Go back")
             iconName: forward ? "forward" : "back"
             kind: "flat"
@@ -106,13 +107,14 @@ Sheet {
     ]
 
     function meta(st) {
+        const n = count(st)
         switch (st) {
-        case "applied": return { icon: "okCircle", color: Theme.good, label: qsTr("Applied"), chip: qsTr("%1 applied") }
-        case "reverted": return { icon: "undo", color: Theme.textDim, label: qsTr("Restored"), chip: qsTr("%1 restored") }
+        case "applied": return { icon: "okCircle", color: Theme.good, label: qsTr("Applied"), chip: qsTr("%1 applied").arg(n) }
+        case "reverted": return { icon: "undo", color: Theme.textDim, label: qsTr("Restored"), chip: qsTr("%1 restored").arg(n) }
         case "info": return { icon: "info", color: Theme.accentText, label: qsTr("Note"),
-                              chip: count("info") === 1 ? qsTr("1 note") : qsTr("%1 notes") }
-        case "skipped": return { icon: "skipCircle", color: Theme.textFaint, label: qsTr("Skipped"), chip: qsTr("%1 skipped") }
-        default: return { icon: "xCircle", color: Theme.bad, label: qsTr("Failed"), chip: qsTr("%1 failed") }
+                              chip: n === 1 ? qsTr("1 note") : qsTr("%1 notes").arg(n) }
+        case "skipped": return { icon: "skipCircle", color: Theme.textFaint, label: qsTr("Skipped"), chip: qsTr("%1 skipped").arg(n) }
+        default: return { icon: "xCircle", color: Theme.bad, label: qsTr("Failed"), chip: qsTr("%1 failed").arg(n) }
         }
     }
 
@@ -135,7 +137,9 @@ Sheet {
         width: parent.width
         spacing: 12
 
-        Row {
+        Flow {
+            objectName: "resultChips"
+            width: parent.width
             spacing: 8
             visible: sheet.results.length > 0
             Repeater {
@@ -152,7 +156,7 @@ Sheet {
                         anchors.centerIn: parent
                         spacing: 6
                         Icon { name: m.icon; size: 14; color: m.color; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: m.chip.arg(sheet.count(modelData)); color: m.color; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: m.chip; color: m.color; font.pixelSize: Theme.fsSmall; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
             }

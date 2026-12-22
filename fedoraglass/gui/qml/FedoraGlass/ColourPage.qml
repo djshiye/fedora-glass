@@ -144,7 +144,7 @@ SettingsPage {
                     objectName: "wallpaperNoteText"
                     width: parent.width - noteIcon.width - 8
                     textFormat: Text.PlainText
-                    text: parent.note
+                    text: Theme.tidy(parent.note)
                     wrapMode: Text.WordWrap
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall

@@ -131,15 +131,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"The Fedora Glass app needs PySide6: {distro.hint('pyside6', 'install PySide6')}", file=sys.stderr)
         return 1
 
+    from ..env import Env
     from .backend import Backend
     from .cursor_picker import CursorImages, CursorPicker
     from .icons import IconProvider
+    from .textsize import app_scale
 
     QGuiApplication.setApplicationName("Fedora Glass")
     QGuiApplication.setApplicationDisplayName("Fedora Glass")
     QGuiApplication.setOrganizationDomain("djshiye.github.io")
     QGuiApplication.setDesktopFileName(APP_ID)
-    app = QGuiApplication(sys.argv[:1])
+    env = Env()
+    scale = 1.0
+    if "QT_SCALE_FACTOR" not in os.environ and (scale := app_scale(env)) != 1:
+        os.environ["QT_SCALE_FACTOR"] = str(scale)
+        app = QGuiApplication(sys.argv[:1])
+        del os.environ["QT_SCALE_FACTOR"]       # for this app only, not for the programs it starts
+    else:
+        app = QGuiApplication(sys.argv[:1])
     from .. import i18n
     if args.lang:
         i18n.reset("" if args.lang.split("_")[0] == "en" else i18n.pick_language({"FEDORA_GLASS_LANG": args.lang}) or "")
@@ -157,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     forced = None if args.scheme is None else args.scheme == "dark"
     # Register the backend before the engine exists: types registered later
     # can leave already-loaded plugin types (QtQuick.Shapes) half-resolved.
-    backend = Backend(ui_dark=forced, parent=app)
+    backend = Backend(env=env, ui_dark=forced, text_scale=scale, parent=app)
     if forced is not None:
         backend.previewDark = forced
     if args.frost is not None:
@@ -178,13 +187,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     win = engine.rootObjects()[0]
 
-    margin = int(win.property("margin") or 0)
+    margin = float(win.property("margin") or 0)
     if args.size:
         w, h = (int(v) for v in args.size.lower().split("x"))
     else:
         w, h = fit_size(win.screen().availableGeometry() if win.screen() else None, margin)
-    win.setWidth(w + 2 * margin)
-    win.setHeight(h + 2 * margin)
+    win.setWidth(round(w + 2 * margin))
+    win.setHeight(round(h + 2 * margin))
     win.setProperty("page", page)
     if args.fine_tune:
         page = "advanced"
@@ -323,7 +332,7 @@ def follow_scale(win):
     return lambda: win.removeEventFilter(watch)
 
 
-def fit_size(avail, margin: int) -> tuple[int, int]:
+def fit_size(avail, margin: float) -> tuple[int, int]:
     """The window's first size: 1280x820, or less so it fits the screen.
 
     On Wayland Qt can't see GNOME's top bar or Dash to Panel, so room is left for
@@ -331,8 +340,8 @@ def fit_size(avail, margin: int) -> tuple[int, int]:
     """
     w, h = 1280, 820
     if avail is not None and avail.width() > 0 and avail.height() > 0:
-        w = min(w, avail.width() - 2 * margin - 48)
-        h = min(h, avail.height() - 2 * margin - 112)
+        w = min(w, int(avail.width() - 2 * margin - 48))
+        h = min(h, int(avail.height() - 2 * margin - 112))
     return max(1000, w), max(600, h)
 
 

@@ -94,8 +94,8 @@ SettingsPage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: Backend.previousIsForward ? qsTr("Go forward to the look you went back from")
-                                                    : qsTr("Go back to the look before your last Apply")
+                    text: Theme.tidy(Backend.previousIsForward ? qsTr("Go forward to the look you went back from")
+                                                    : qsTr("Go back to the look before your last Apply"))
                     color: Theme.text; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold
                 }
                 Text {
@@ -103,11 +103,11 @@ SettingsPage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: Backend.previousWhen
+                    text: Theme.tidy(Backend.previousWhen
                           ? (Backend.previousIsForward ? qsTr("It was applied %1. One click applies it again.").arg(Backend.previousWhen)
                                                        : qsTr("It was applied %1. One click applies it again, and you can come forward after.").arg(Backend.previousWhen))
                           : (Backend.previousIsForward ? qsTr("One click applies it again.")
-                                                       : qsTr("One click applies it again, and you can come forward after."))
+                                                       : qsTr("One click applies it again, and you can come forward after.")))
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
                 }
@@ -165,9 +165,9 @@ SettingsPage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: Backend.hasBackup
+                    text: Theme.tidy(Backend.hasBackup
                           ? qsTr("Every file and setting Fedora Glass changed goes back to how it was before your first Apply. Your Fedora Glass settings are kept.")
-                          : qsTr("Nothing to restore yet: Fedora Glass hasn't changed anything on your desktop.")
+                          : qsTr("Nothing to restore yet: Fedora Glass hasn't changed anything on your desktop."))
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
                 }

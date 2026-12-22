@@ -23,6 +23,7 @@ class FakeBus:
         self.inhibitors: dict[str, tuple[str, str]] = {}    # path -> (app id, reason)
         self.gone: set[str] = set()                         # listed once, gone when asked about
         self.portal = True                                  # the portal can be told that an app is busy
+        self.dialogs = 0                                    # open and save dialogs of other apps, which Files shows
         self.folders: list[list[str]] = []                  # Files' windows, the one used last first
         self.asked: list[tuple[str, str]] = []
         self.broken: set[str] = set()                       # methods that fail
@@ -40,6 +41,9 @@ class FakeBus:
             return (self.names[args[0]],)
         if method == "Introspect":
             app = dest
+            if path == "/org/freedesktop/portal/desktop/request":
+                assert app == FILES
+                return ('<node><interface name="x"/>' + '<node name="1_300/x"/>' * self.dialogs + "</node>",)
             assert path == "/" + app.replace(".", "/").replace("-", "_") + "/window"
             nodes = "".join(f'<node name="{i}"/>' for i in range(1, self.windows.get(app, 0) + 1))
             return (f'<node><interface name="x"/>{nodes}</node>',)
@@ -62,6 +66,8 @@ class FakeBus:
             self.on_quit_action()
             return ()
         if method == "Get":
+            # Asked of Files itself: another file manager can own the name FileManager1.
+            assert (dest, path) == (FILES, "/org/freedesktop/FileManager1")
             return ({f"/window/{i}": list(tabs) for i, tabs in enumerate(self.folders)},)
         if method == "StartServiceByName":
             return (1,)
@@ -303,6 +309,18 @@ def test_an_inhibitor_gone_between_the_calls_is_simply_gone():
     assert openapps.files_busy(bus) == ""
 
 
+def test_an_open_save_dialog_of_another_app_counts_as_busy():
+    """GNOME's open and save dialogs are windows of Files: quitting it closes them, with what was typed."""
+    bus = FakeBus()
+    bus.dialogs = 1
+    asking = "an app is asking where to save or open a file"
+    assert openapps.files_busy(bus) == asking
+    bus.portal = False
+    assert openapps.files_busy(bus) == asking
+    bus.inhibitors = {"/i/1": (FILES, "Copying Files")}
+    assert openapps.files_busy(bus) == "Copying Files"
+
+
 # ---- restarting Files ------------------------------------------------------------------------------
 class Files:
     """A pretend Nautilus, opening locations as GNOME 50 or 51 does: its "quit" action closes the windows,
@@ -401,6 +419,30 @@ def test_a_busy_files_is_not_touched(fake_env, proc, monkeypatch):
     assert files.ran == []
 
 
+def test_a_save_dialog_that_is_open_stays_open(fake_env, proc, monkeypatch):
+    bus = FakeBus()
+    bus.folders = [["file:///a"]]
+    bus.dialogs = 1
+    files = Files(bus, proc, monkeypatch)
+    for bus.portal in (True, False):
+        assert restart(fake_env, bus, proc) == "busy"
+    assert files.ran == []
+
+
+def test_a_files_too_slow_to_close_its_windows_gets_the_closed_ones_back(fake_env, proc, monkeypatch):
+    bus = FakeBus()
+    bus.folders = [["file:///a"], ["file:///b", "file:///c"]]
+    files = Files(bus, proc, monkeypatch)
+
+    def closes_one_and_hangs():
+        bus.folders = [["file:///a"]]
+        raise TimeoutError
+    bus.on_quit_action = closes_one_and_hangs
+    assert restart(fake_env, bus, proc) == "stuck"
+    assert files.ran == [["-w", "--", "file:///b"], ["--", "file:///c"]]
+    assert sorted(bus.folders) == [["file:///a"], ["file:///b", "file:///c"]]
+
+
 def test_when_it_cannot_tell_files_only_closes_its_windows(fake_env, proc, monkeypatch):
     bus = FakeBus()
     bus.folders = [["file:///a"]]
@@ -438,7 +480,7 @@ def test_unreadable_folders_or_no_bus_leave_files_alone_and_no_files_starts_none
     bus = FakeBus()
     files = Files(bus, proc, monkeypatch)
     windows = openapps._windows
-    monkeypatch.setattr(openapps, "_windows", lambda bus: None)
+    monkeypatch.setattr(openapps, "_windows", lambda bus, timeout=1.0: None)
     assert restart(fake_env, bus, proc) == "stuck"
     assert restart(fake_env, None, proc) == "stuck"
     monkeypatch.setattr(openapps, "_windows", windows)

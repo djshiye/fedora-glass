@@ -95,7 +95,7 @@ Item {
             Text {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: row.item.summary || ""
+                text: Theme.tidy(row.item.summary || "")
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -106,7 +106,7 @@ Item {
                 visible: row.isNew
                 width: parent.width
                 textFormat: Text.PlainText
-                text: qsTr("Installed since your last Apply. Press Apply to give it your look.")
+                text: Theme.tidy(qsTr("Installed since your last Apply. Press Apply to give it your look."))
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -115,7 +115,7 @@ Item {
                 objectName: "optionalHint"
                 visible: row.optionalOff
                 width: parent.width
-                text: qsTr("Off until you turn it on.")
+                text: Theme.tidy(qsTr("Off until you turn it on."))
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap

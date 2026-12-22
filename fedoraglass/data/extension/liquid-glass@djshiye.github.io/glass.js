@@ -1075,8 +1075,9 @@ vec3 fgAt(vec2 px) {
     return texture2DLod(cogl_sampler0, uv, 0.0).rgb;
 #endif
 }
-float fgLight(vec2 px) {
-    return dot(fgAt(px), vec3(0.213, 0.715, 0.072));
+float fgStrong(vec2 px) {
+    vec3 c = fgAt(px);
+    return max(c.r, max(c.g, c.b));
 }
 `,
     code: `
@@ -1085,15 +1086,17 @@ float fgLight(vec2 px) {
     if (adapt > 0.001 || lift > 0.001) {
         vec2 mid = vec2(width, height) * 0.5;
         vec2 q = max(vec2(shape_w, shape_h) * 0.5 - vec2(pad), vec2(1.0)) * 0.5;
-        vec4 four = vec4(fgLight(mid - q), fgLight(mid + vec2(q.x, -q.y)),
-                         fgLight(mid + vec2(-q.x, q.y)), fgLight(mid + q));
-        fg_bl = dot(four, vec4(0.25));
+        vec3 a = fgAt(mid - q), b = fgAt(mid + vec2(q.x, -q.y));
+        vec3 c = fgAt(mid + vec2(-q.x, q.y)), d = fgAt(mid + q);
+        fg_bl = dot((a + b + c + d) * 0.25, vec3(0.213, 0.715, 0.072));
         if (lift > 0.001) {
+            vec4 four = vec4(max(a.r, max(a.g, a.b)), max(b.r, max(b.g, b.b)),
+                             max(c.r, max(c.g, c.b)), max(d.r, max(d.g, d.b)));
             vec2 e = q * 1.86;      // 0.93 of the way to the edge
-            vec4 corner = vec4(fgLight(mid - e), fgLight(mid + vec2(e.x, -e.y)),
-                               fgLight(mid + vec2(-e.x, e.y)), fgLight(mid + e));
-            vec4 side = vec4(fgLight(mid - vec2(0.0, e.y)), fgLight(mid + vec2(0.0, e.y)),
-                             fgLight(mid - vec2(e.x, 0.0)), fgLight(mid + vec2(e.x, 0.0)));
+            vec4 corner = vec4(fgStrong(mid - e), fgStrong(mid + vec2(e.x, -e.y)),
+                               fgStrong(mid + vec2(-e.x, e.y)), fgStrong(mid + e));
+            vec4 side = vec4(fgStrong(mid - vec2(0.0, e.y)), fgStrong(mid + vec2(0.0, e.y)),
+                             fgStrong(mid - vec2(e.x, 0.0)), fgStrong(mid + vec2(e.x, 0.0)));
             fg_dark = paneDark(four, corner, side);
         }
     }

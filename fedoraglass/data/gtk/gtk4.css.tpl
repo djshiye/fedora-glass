@@ -11,7 +11,7 @@ headerbar, .titlebar { color: var(--headerbar-fg-color); }
 popover > contents { color: var(--popover-fg-color); }
 tooltip.background { background-color: var(--lg-tooltip); }
 entry, spinbutton, searchentry { color: var(--window-fg-color); }
-label.dim-label, .dim-label { opacity: 0.55; }
+label.dim-label, .dim-label { opacity: var(--dim-opacity); }
 treeview.view { background-color: var(--view-bg-color); }
 treeview.view header button { background-color: transparent; border-radius: 0; box-shadow: none; background-image: none; }
 
@@ -262,6 +262,11 @@ entry:focus-within, spinbutton:focus-within {
   box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px var(--lg-accent-text), 0 0 0 3px color-mix(in srgb, var(--lg-accent) 35%, transparent);
   outline: none;
 }
+/* A header bar is the clearest glass of a window. A field on it is filled like Files' path bar, which it
+   takes the place of: over a bright green terminal the hint in Files' search had 2.3:1, now 4.5 and up. */
+headerbar entry, headerbar searchentry, headerbar entry:focus-within, headerbar searchentry:focus-within {
+  background-color: var(--window-bg-color);
+}
 row.entry, row.spin, row.entry:focus-within { border-radius: $r_s; box-shadow: none; background-color: transparent; }
 /* A spin row's number field is part of the row, not a field of its own: without this it
    drew a glass field across the whole row. */
@@ -367,6 +372,8 @@ window.dialog-window headerbar, window.messagedialog headerbar { box-shadow: non
    paints --shade-color there, which is light in dark glass, and the window behind turned milky. */
 floating-sheet > dimming, bottom-sheet > dimming, dialog-host > dialog > dimming,
 dialog-host > dialog.floating > dimming { background-color: rgba(0, 0, 0, 0.34); }
+/* The same colour lay over a page while the next one slides in, and beside a side bar that is pulled out. */
+overlay-split-view > dimming, navigation-view > dimming { background-color: rgba(0, 0, 0, 0.25); }
 
 /* ---- tooltips, toasts, banners, OSD ---------------------------------------- */
 tooltip.background {
@@ -457,6 +464,9 @@ window.nautilus .view statuspage, .nautilus-window statuspage.view, window.nauti
    fill above put a dark box in them. */
 .nautilus-window row.combo listview.inline, .nautilus-window row.combo listview.inline.view { background: none; }
 .nautilus-window .nautilus-progress-indicator listview, window.nautilus .nautilus-progress-indicator listview { background: none; }
+/* Nor a second box under the pointer: the button around it answers to it. */
+.nautilus-window .nautilus-progress-indicator row:hover:not(:selected),
+window.nautilus .nautilus-progress-indicator row:hover:not(:selected) { background: none; }
 .floating-bar, .nautilus-floating-bar { border-radius: 999px; background-color: var(--popover-bg-color); box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 1px var(--lg-edge), 0 4px 14px 0 var(--lg-shadow); }
 .nautilus-grid-view > child:selected { background-color: var(--lg-selection); box-shadow: var(--lg-tile-shadow); }
 

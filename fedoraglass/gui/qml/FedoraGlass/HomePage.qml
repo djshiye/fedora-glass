@@ -255,7 +255,7 @@ SettingsPage {
                 function openReduce() { Window.window.goTo("advanced", "reduceTransparency") }
                 readonly property var pointerName: {
                     if (Backend.cursorTheme === "keep" || Backend.cursorTheme === "")
-                        return qsTr("Keep mine")
+                        return qsTr("Keep mine", "Home's narrow tile")
                     const s = Cursors.styles.find(c => c.id === Backend.cursorTheme)
                     return s ? s.name : Backend.cursorTheme
                 }

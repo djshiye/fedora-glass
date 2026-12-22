@@ -19,6 +19,7 @@ from fedoraglass import settings as settings_mod  # noqa: E402
 from fedoraglass.engine import Engine  # noqa: E402
 from fedoraglass.settings import Settings  # noqa: E402
 from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from tests.words import said
 
 _keep: list = []
 
@@ -470,7 +471,7 @@ def test_about_offers_the_way_back_only_when_there_is_one(qml):
         b.previousChanged.emit()
         _spin(50)
         assert _find(win, "previousCard").property("visible")
-        assert _find(win, "previousTitle").property("text") == "Go back to the look before your last Apply"
+        assert said(_find(win, "previousTitle")) == "Go back to the look before your last Apply"
         assert _find(win, "goToPrevious").property("text") == "Go back"
         assert "today at" in _find(win, "previousWhen").property("text")
         b._previous = settings_mod.Previous(Settings(frost=0.8), time.time() - 60, True)

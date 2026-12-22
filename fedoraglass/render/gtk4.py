@@ -160,8 +160,10 @@ def button_values(t: Tokens) -> dict[str, str]:
     out["lg-key-shadow"] = ", ".join(light(b.rest.light) + edge(b.edge) + [f"0 2px 8px -1px {shadow(0.5)}"])
     out["lg-key-hover-shadow"] = ", ".join(light(b.hover.light) + edge(b.edge) + [f"0 3px 10px -1px {shadow(0.7)}"])
     out["lg-ring"], out["lg-on-edge"] = b.ring.css, b.on_edge.css
-    # How strong libadwaita's small print is (55 %): dark text on light glass needs more to be read.
-    out["dim-opacity"] = f"{t.fg_hint.a:g}"
+    # How strong libadwaita's small print is (55 %): text on see-through glass needs more to be read,
+    # in a window a little more than in a menu, which is less see-through. A percentage: libadwaita
+    # mixes colours with it, too.
+    out["dim-opacity"] = f"{(t.fg_hint.a + 0.04) * 100:g}%"
     return out
 
 
@@ -242,5 +244,7 @@ def render(dark: Tokens, light: Tokens | None = None, shown: Tokens | None = Non
     else:
         parts.append(f":root {{\n{scheme_vars(dark)}\n}}\n"
                      f"{named_colors(dark).replace('  ', '')}\n")
+    # High Contrast: small print as strong as libadwaita makes it there.
+    parts.append("@media (prefers-contrast: more) {\n:root { --dim-opacity: 90%; }\n}\n")
     parts.append(rules(shown or dark))
     return "\n".join(parts)

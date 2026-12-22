@@ -13,6 +13,7 @@ pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: F401 - the window comes back as a QQuickWindow
 
 from tests.test_bug_hunt_2_app import _close, _find, _probe, _spin, _window  # noqa: E402
+from tests.words import said  # noqa: E402
 
 LANGS = ["", "de", "es", "fr", "it", "pt_BR"]
 
@@ -213,7 +214,7 @@ def test_what_a_fold_holds_is_said_whole(qml, speaking, lang, width):
                 if not _shown(fold) or not fold.property("summary"):
                     continue
                 header = next(k for k in fold.childItems() if k.metaObject().indexOfProperty("stacked") >= 0)
-                text = next(t for t in _walk(header) if t.property("text") == fold.property("summary"))
+                text = next(t for t in _walk(header) if said(t) == fold.property("summary"))
                 bottom = text.mapToItem(header, 0, 0).y() + text.height()
                 if text.property("truncated") or bottom > header.height():
                     cut.append((page, fold.property("summary"), text.property("truncated"), round(bottom), header.height()))

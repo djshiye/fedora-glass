@@ -83,7 +83,8 @@ Item {
         id: moreBelow
         objectName: page.pageId + "MoreBelow"
         x: flick.x; y: flick.y + flick.height - height; width: flick.width - 12
-        readonly property bool more: flick.contentY + flick.height < flick.contentHeight - 2
+        // More of the column itself: the room kept free after its end is nothing to scroll for.
+        readonly property bool more: flick.contentY + flick.height < col.height - 2
         // contentY is read so it is asked again as the column scrolls
         visible: more && !(flick.contentY, page._focusUnder(flick, moreBelow))
     }
@@ -117,7 +118,7 @@ Item {
         id: sideMoreBelow
         objectName: page.pageId + "SideMoreBelow"
         x: sideFlick.x; y: sideFlick.y + sideFlick.height - height; width: sideFlick.width
-        visible: sideFlick.overflows && sideFlick.contentY + sideFlick.height < sideFlick.contentHeight - 2
+        visible: sideFlick.overflows && sideFlick.contentY + sideFlick.height < sideCol.height - 2
                  && !(sideFlick.contentY, page._focusUnder(sideFlick, sideMoreBelow))
     }
 

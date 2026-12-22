@@ -418,6 +418,8 @@ Item {
         strokeWidth: Math.max(0.9, root.u(1.7))
         color: root.fg
     }
+    // The style picked, read once for all of them: the whole table comes over from Python each time.
+    readonly property var menuButtons: Backend.menuFaces[Backend.buttonStyle]
     // A button on the glass of GNOME's menus, in the style picked (render/buttons.py); without the
     // Shell part GNOME's own flat one.
     component ShellButton: Item {
@@ -431,7 +433,7 @@ Item {
             visible: root.shellThemed
             animated: false
             radius: sb.radius
-            buttons: Backend.menuFaces[Backend.buttonStyle]
+            buttons: root.menuButtons
             k: Math.max(0.6, root.s)
             face: sb.on ? "on_rest" : "rest"
             high: sb.raised ? look.top : root.t.card
@@ -465,6 +467,23 @@ Item {
             Item {
                 id: wall
                 anchors.fill: parent
+                // The wallpaper once more, as far past the screen's edges as the glass by them reads
+                // (GlassSurface pad). There was nothing there: the glass turned see-through, and a
+                // light menu got a dark strip along the screen's edge.
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -24
+                    color: "#1b1838"
+                    Image {
+                        anchors.fill: parent
+                        source: root.wallpaper
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: root.width > 1200 ? 2560 : 1280
+                        asynchronous: true
+                        smooth: true
+                        visible: status === Image.Ready
+                    }
+                }
                 Rectangle {     // bundled night-sky gradient when no wallpaper is readable
                     anchors.fill: parent
                     gradient: Gradient {
@@ -748,8 +767,9 @@ Item {
             Column {
                 id: lines
                 x: root.u(20); y: term.head + root.u(18)
-                spacing: root.u(5)
                 component Line: Text {
+                    height: root.u(22)          // one step per line, whatever the font: PreviewPane puts its edge between two
+                    verticalAlignment: Text.AlignVCenter
                     font.family: Theme.mono
                     font.pixelSize: root.u(16)
                     color: term.ink

@@ -11,6 +11,9 @@ Card {
     id: root
     objectName: "buttonStyleCard"
     height: implicitHeight
+    // Both read once: each read brings the whole table over from Python, on every tick of a slider.
+    readonly property var faces: Backend.menuFaces
+    readonly property var tokens: Backend.tokens
     readonly property var styles: [
         { id: "soft", name: qsTr("Softer glass"), note: qsTr("Thin edge light") },
         { id: "shiny", name: qsTr("Shiny"), note: qsTr("Bright edge light") },
@@ -111,41 +114,44 @@ Card {
                             }
                             Rectangle {     // the menus' own fill: dark a little clearer, so the wallpaper
                                 anchors.fill: parent    // shows; light as milky as the real one
-                                color: Theme.alpha(Backend.tokens.popover, Backend.previewDark ? 0.55 : 0.86)
+                                color: Theme.alpha(root.tokens.popover, Backend.previewDark ? 0.55 : 0.86)
                             }
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 9
-                                Repeater {
-                                    model: [{ on: true, icon: "wifi", label: qsTr("On") }, { on: false, icon: "moon", label: qsTr("Off") }]
-                                    delegate: Face {
-                                        id: pill
-                                        required property var modelData
-                                        readonly property color ink: modelData.on ? Backend.tokens.accent_fg : Backend.tokens.fg
-                                        width: Math.min(148, thumb.width - 24)
-                                        height: 38
-                                        radius: height / 2
-                                        buttons: Backend.menuFaces[tile.modelData.id]
-                                        face: (modelData.on ? "on_" : "") + (tile.down ? "press" : tile.hovered ? "hover" : "rest")
-                                        Row {
-                                            x: 14
+                        }
+                        Rectangle { id: thumbShape; visible: false; layer.enabled: true; width: thumb.width; height: thumb.height; radius: 9 }
+                        // Over the picture, not in it: its rounded corners are cut from a copy, and in a
+                        // copy the samples' edges and words are not sharp at 125 %.
+                        Column {
+                            x: Math.round(thumb.x + (thumb.width - width) / 2)
+                            y: thumb.y + 12
+                            spacing: 8
+                            Repeater {
+                                model: [{ on: true, icon: "wifi", label: qsTr("On") }, { on: false, icon: "moon", label: qsTr("Off") }]
+                                delegate: Face {
+                                    id: pill
+                                    required property var modelData
+                                    readonly property color ink: modelData.on ? root.tokens.accent_fg : root.tokens.fg
+                                    width: Math.min(148, Math.floor(thumb.width / 4) * 4 - 24)
+                                    height: 38
+                                    radius: height / 2
+                                    buttons: root.faces[tile.modelData.id]
+                                    face: (modelData.on ? "on_" : "") + (tile.down ? "press" : tile.hovered ? "hover" : "rest")
+                                    Row {
+                                        x: 14
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 10
+                                        Icon { name: pill.modelData.icon; size: 16; strokeWidth: 2; color: pill.ink; anchors.verticalCenter: parent.verticalCenter }
+                                        Text {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            spacing: 10
-                                            Icon { name: pill.modelData.icon; size: 16; strokeWidth: 2; color: pill.ink; anchors.verticalCenter: parent.verticalCenter }
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                textFormat: Text.PlainText
-                                                text: pill.modelData.label
-                                                color: pill.ink
-                                                font.pixelSize: Theme.fsSmall
-                                                font.weight: Font.DemiBold
-                                            }
+                                            textFormat: Text.PlainText
+                                            text: pill.modelData.label
+                                            color: pill.ink
+                                            font.pixelSize: Theme.fsSmall
+                                            font.weight: Font.DemiBold
                                         }
                                     }
                                 }
                             }
                         }
-                        Rectangle { id: thumbShape; visible: false; layer.enabled: true; width: thumb.width; height: thumb.height; radius: 9 }
                         Column {
                             id: words
                             x: 12
@@ -164,7 +170,7 @@ Card {
                             Text {
                                 width: parent.width
                                 textFormat: Text.PlainText
-                                text: tile.modelData.note
+                                text: Theme.tidy(tile.modelData.note)
                                 wrapMode: Text.WordWrap
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fsSmall

@@ -53,7 +53,7 @@ Column {
         visible: root.caption.length > 0
         width: parent.width - root.leftPadding - root.rightPadding
         textFormat: Text.PlainText
-        text: root.caption
+        text: Theme.tidy(root.caption)
         wrapMode: Text.WordWrap
         color: Theme.textDim
         font.pixelSize: Theme.fsSmall

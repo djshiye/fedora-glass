@@ -115,7 +115,7 @@ def test_every_thin_line_of_the_app_is_a_hairline():
             assert not line.search(f.read_text()), f.name
 
 
-def test_the_window_knows_its_real_scale():
+def test_the_window_knows_its_real_scale(qml):
     """Told by app.py: QML's own Screen.devicePixelRatio says 2 on a screen at 125 %."""
     from PySide6.QtCore import QCoreApplication
     from PySide6.QtGui import QExposeEvent, QRegion, QWindow
@@ -197,8 +197,7 @@ def test_the_app_draws_every_state_of_a_button_from_the_desktops_table(backend):
     for name in ("edge", "on_edge", "red_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light"):
         assert re.fullmatch(r"#[0-9a-f]{8}", look[name]), name
     assert len(look["light_at"]) == 3
-    for faces in (backend.menuFaces, backend.buttonFaces):
-        assert list(faces) == list(BUTTON_STYLES)
+    assert list(backend.menuFaces) == list(BUTTON_STYLES)
 
 
 def test_the_apps_own_buttons_follow_the_style_picked(backend):
@@ -490,3 +489,181 @@ def test_both_columns_of_home_end_on_one_line(qml, backend):
             win.close()
     assert all(abs(d) <= 0.5 or d >= 32 or d <= -6 for d in apart.values()), apart
     assert sum(abs(d) <= 0.5 for d in apart.values()) >= 2, apart
+
+
+@pytest.mark.parametrize("high", [150, 175, 200, 235, 270, 310, 350])
+def test_a_low_preview_cuts_no_name_and_does_not_shrink(qml, backend, monkeypatch, high):
+    """The strip a small window leaves for the preview: in German and three more languages it showed the
+    whole start menu at half the size, or no close-up at all."""
+    from PySide6.QtCore import QPointF
+    from PySide6.QtQml import QQmlComponent
+    monkeypatch.setattr(backend, "_has_dtp", True)
+    backend.targetsChanged.emit()
+    comp = QQmlComponent(qml)
+    comp.setData(b"import QtQuick\nimport FedoraGlass\nWindow { width: 520; height: 460; visible: true\n"
+                 b"PreviewPane { objectName: 'pane'; width: 374 } }", "")
+    win = comp.create()
+    assert win is not None, comp.errorString()
+    try:
+        pane = _find(win, "pane")
+        pane.setProperty("height", high + 44)
+        _spin(900)
+        assert pane.property("zoomed") and pane.property("closeScale") >= 0.85 * pane.property("nearScale")
+        view = _find(win, "previewViewport")
+        assert view.height() == pytest.approx(high)
+        for t in _texts(view):
+            if len(t.property("text")) > 2:
+                top = t.mapToItem(view, QPointF(0, 0)).y()
+                tall = t.mapToItem(view, QPointF(0, t.height())).y() - top
+                assert not top + 0.15 * tall < 0 < top + 0.85 * tall, f"{t.property('text')!r} at {top:.1f}"
+    finally:
+        win.close()
+
+
+def test_the_glass_at_the_previews_edge_has_something_behind_it():
+    """A pane reads its pad beyond itself. Past the screen's edge there was nothing, so a light menu
+    beside it had a dark, see-through strip."""
+    pad = int(re.search(r"property real pad: (\d+)", (QML / "GlassSurface.qml").read_text()).group(1))
+    src = (QML / "PreviewDesktop.qml").read_text()
+    wall = src[src.index("id: wall\n"):]
+    assert int(re.search(r"anchors\.margins: -(\d+)", wall).group(1)) >= pad
+    assert not re.search(r"ShellGlass \{[^}]*?\n\s+pad: ", src), "a pane that reads further needs a wider wallpaper"
+
+
+def test_the_big_tables_are_read_once_and_not_by_every_button():
+    """The buttons' table and the look's colours come over from Python as a whole at each read. Read by
+    each of the preview's buttons, one step of the glass slider took 46 ms instead of 6."""
+    for p in QML.glob("*.qml"):
+        for line in re.sub(r"//.*", "", p.read_text()).splitlines():
+            if re.search(r"Backend\.(menuFaces|tokens)\b", line):
+                assert re.match(r"    readonly property \w+ \w+: | +t: Backend\.tokens$", line), \
+                    f"{p.name}: read it in a property of the file's own item: {line.strip()}"
+
+
+def _sheet(win, name, **props):
+    sheet = win.findChild(object, name)
+    for key, value in props.items():
+        sheet.setProperty(key, value)
+    sheet.metaObject().invokeMethod(sheet, "open")
+    _spin(400)
+    return sheet
+
+
+def test_see_changes_names_what_the_footer_speaks_of(qml, backend, monkeypatch):
+    """The footer said "Unapplied changes" or "Discord can have your look too", and the list behind it
+    said that nothing had changed."""
+    monkeypatch.setattr(backend, "_other_stale", True)
+    monkeypatch.setattr(backend, "_new_apps", ["Discord", "Obsidian"])
+    win = _window(qml)
+    try:
+        win.show()
+        sheet = _sheet(win, "changesSheet")
+        rows = sheet.property("changes").toVariant()
+        assert [(r["page"], r["label"]) for r in rows if r["key"].startswith(("other_", "new_app"))] == [
+            ("home", "Day and night looks: bring them up to date"),
+            ("apps", "Discord: give it your look"), ("apps", "Obsidian: give it your look")]
+        assert sheet.property("subtitle") == f"{len(rows)} changes not applied yet. Click one to go to it."
+        assert not sheet.property("detailsOpen")
+        assert _find(win, "dayNight") is not None, "the place the first one leads to"
+        sheet.close()
+    finally:
+        win.close()
+
+
+def test_going_back_is_not_offered_once_something_was_changed(qml, backend, monkeypatch):
+    from dataclasses import replace
+
+    from fedoraglass.settings import Previous
+    monkeypatch.setattr(backend, "_previous", Previous(Settings(), 1.0, False))
+    monkeypatch.setattr(backend, "_apply_changed_look", True)
+    backend.previousChanged.emit()
+    win = _window(qml)
+    try:
+        win.show()
+        sheet = _sheet(win, "resultsSheet", results=[{"id": "gtk4", "name": "GTK 4", "status": "applied", "message": ""}])
+        back = _find(win, "resultsGoBack")
+        assert back.property("visible")
+        backend._s = replace(backend._s, frost=0.91)
+        backend._changed()
+        _spin(50)
+        assert not back.property("visible"), "it would drop the change made while Apply ran"
+        sheet.close()
+    finally:
+        win.close()
+
+
+def test_the_counts_on_the_results_sheet_wrap_instead_of_leaving_it(qml, backend):
+    results = [{"id": f"{st}{i}", "name": "Part", "status": st, "message": ""}
+               for st in ("applied", "info", "skipped", "reverted", "failed") for i in range(1 if st == "info" else 12)]
+    win = _window(qml)
+    try:
+        win.show()
+        sheet = _sheet(win, "resultsSheet", results=results)
+        chips = _find(win, "resultChips")
+        pills = [c for c in chips.childItems() if c.width() > 0]
+        words = sorted(t.property("text") for c in pills for t in _texts(c))
+        assert words == ["1 note", "12 applied", "12 failed", "12 restored", "12 skipped"]
+        chips.setWidth(200)             # as in a language with longer words
+        _spin(50)
+        assert all(c.x() + c.width() <= 200.5 for c in pills) and len({c.y() for c in pills}) > 1
+        sheet.close()
+    finally:
+        win.close()
+
+
+@pytest.mark.parametrize("size", [(1036, 636), (1316, 856), (1500, 1150)])
+def test_the_shade_for_more_below_only_shows_with_more_below(qml, backend, size):
+    win = _window(qml)
+    try:
+        win.setWidth(size[0])
+        win.setHeight(size[1])
+        win.show()
+        for page in ("home", "glass", "windows", "lock"):
+            win.setProperty("page", page)
+            _spin(300)
+            flick, shade = _find(win, page + "Scroller"), _find(win, page + "MoreBelow")
+            column = flick.property("contentItem").childItems()[0]
+            assert shade.property("visible") is (column.height() - flick.height() > 2), page
+            if shade.property("visible"):
+                flick.setProperty("contentY", column.height() - flick.height())
+                _spin(50)
+                assert not shade.property("visible"), page
+    finally:
+        win.close()
+
+
+def test_a_paragraph_does_not_end_in_one_short_word(qml):
+    tidy = _theme(qml).tidy
+    assert tidy("Glass is paused from Quick Settings until you log in again.").endswith("log in\u00a0again.")
+    assert tidy("Up to date") == "Up to date"                               # one line, whatever happens
+    assert tidy("Fehler in den Benachrichtigungseinstellungen beheben").endswith("n beheben"), "too long to keep together"
+    assert tidy("") == ""
+
+
+def test_the_first_card_on_lock_and_login_starts_as_low_as_on_every_page(qml, backend):
+    from dataclasses import replace
+
+    from PySide6.QtCore import QPointF
+    backend._s = replace(backend._s, lock_blur=backend._s.lock_blur + 7)
+    backend._changed()
+    win = _window(qml)
+    try:
+        win.show()
+        win.setProperty("page", "lock")
+        _spin(400)
+        title = _find(win, "lockGlassReset")
+        page = _find(win, "lockScroller").property("contentItem")
+        words = next(t for t in _texts(title) if t.property("text") == "Lock screen")
+        other = next(t for t in _texts(page) if t.property("text") == "Under the clock")
+        card = lambda t: min((p for p in _parents(t) if p.metaObject().className().startswith("Card")),   # noqa: E731
+                             key=lambda p: p.height())
+        assert title.property("visible")
+        first, second = (t.mapToItem(card(t), QPointF(0, 0)).y() for t in (words, other))
+        assert first == pytest.approx(second, abs=0.5)
+    finally:
+        win.close()
+
+
+def _parents(item):
+    while (item := item.parentItem()) is not None:
+        yield item

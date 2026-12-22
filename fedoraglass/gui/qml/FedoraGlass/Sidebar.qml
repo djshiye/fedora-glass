@@ -26,6 +26,8 @@ Item {
 
     Rectangle {     // the sidebar's own faint glass, a shade apart from the page
         anchors.fill: parent
+        topLeftRadius: Theme.windowRadius
+        bottomLeftRadius: Theme.windowRadius
         visible: !Theme.glass
         color: Theme.dark ? Qt.rgba(1, 1, 1, 0.025) : Qt.rgba(1, 1, 1, 0.35)
     }
@@ -259,7 +261,7 @@ Item {
                 width: parent.width
                 padding: 12
                 textFormat: Text.PlainText
-                text: qsTr("No setting matches \"%1\"").arg(field.text.trim())
+                text: Theme.tidy(qsTr("No setting matches \"%1\"").arg(field.text.trim()))
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -303,7 +305,7 @@ Item {
                 width: parent.width
                 leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                 textFormat: Text.PlainText
-                text: (more === 1 ? qsTr("1 more setting matches. Type more to narrow it down.") : qsTr("%1 more settings match. Type more to narrow it down.").arg(more))
+                text: Theme.tidy((more === 1 ? qsTr("1 more setting matches. Type more to narrow it down.") : qsTr("%1 more settings match. Type more to narrow it down.").arg(more)))
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap

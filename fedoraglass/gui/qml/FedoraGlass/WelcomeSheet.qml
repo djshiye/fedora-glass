@@ -200,7 +200,7 @@ Sheet {
                 visible: text.length > 0
                 width: parent.width
                 textFormat: Text.PlainText
-                text: Backend.foundSummary
+                text: Theme.tidy(Backend.foundSummary)
                 color: Theme.textDim
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -241,7 +241,7 @@ Sheet {
                             Text {
                                 width: parent.width
                                 textFormat: Text.PlainText
-                                text: modelData.text
+                                text: Theme.tidy(modelData.text)
                                 wrapMode: Text.WordWrap
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fsSmall

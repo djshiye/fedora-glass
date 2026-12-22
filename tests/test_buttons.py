@@ -263,11 +263,11 @@ def test_the_app_resets_it_and_hands_the_styles_to_qml():
     from fedoraglass.gui.backend import _button_faces
 
     t = _tokens("flat")
-    faces = _button_faces(t, True)
+    faces = _button_faces(t)
     assert set(faces) == set(BUTTON_STYLES)
     assert set(faces["soft"]) == {"rest", "hover", "press", "off", "on_rest", "on_hover", "on_press", "on_off", "edge",
                                   "on_edge", "on_off_fg", "ring", "on_ring", "card_edge", "card_light", "light_at"}
-    shiny = buttons.of(replace(t, button_style="shiny"), window=True)
+    shiny = buttons.of(replace(t, button_style="shiny"), window=False)
     assert faces["shiny"]["on_rest"]["top"] == "#ff" + shiny.on_rest.top.hex6[1:]
     assert faces["flat"]["rest"]["light"].startswith("#00") and faces["soft"]["light_at"] == [1, 1, 1]
 
@@ -276,6 +276,22 @@ def test_reset_puts_the_style_back(make_backend):     # noqa: F811 - the fixture
     b = make_backend()
     b.setProperty("buttonStyle", "shiny")
     assert "button_style" in b.property("changedFromDefault")
-    assert b.property("buttonFaces")["soft"] and b.property("menuFaces")["flat"]
+    assert b.property("menuFaces")["soft"] and b.property("menuFaces")["flat"]
     b.resetSettings(["button_style"])
     assert b.property("buttonStyle") == "soft"
+
+
+def test_the_table_is_worked_out_only_for_who_shows_it(make_backend, monkeypatch):     # noqa: F811 - the fixture
+    """A tick of the glass slider changes it, and only the preview and the card with the styles read it."""
+    from fedoraglass.gui import backend as mod
+    b = make_backend()
+    asked = []
+    real = mod._button_faces
+    monkeypatch.setattr(mod, "_button_faces", lambda t: asked.append(t.dark) or real(t))
+    b.setProperty("frost", 0.31)
+    assert asked == []
+    dark = b.property("previewDark")
+    first = b.property("menuFaces")
+    assert b.property("menuFaces") == first and asked == [dark]
+    b.setProperty("previewDark", not dark)
+    assert b.property("menuFaces") != first and asked == [dark, not dark]

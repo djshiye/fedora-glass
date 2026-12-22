@@ -130,7 +130,7 @@ SettingsPage {
                 width: parent.width
                 topPadding: -6
                 textFormat: Text.PlainText
-                text: qsTr("GNOME's own animations keep GNOME's speed")
+                text: Theme.tidy(qsTr("GNOME's own animations keep GNOME's speed"))
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
                 wrapMode: Text.WordWrap
@@ -253,7 +253,7 @@ SettingsPage {
                 width: parent.width - playBtn.width - 10
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.WordWrap
-                text: qsTr("Pick a style to watch it play here.")
+                text: Theme.tidy(qsTr("Pick a style to watch it play here."))
                 color: Theme.textFaint
                 font.pixelSize: Theme.fsSmall
             }

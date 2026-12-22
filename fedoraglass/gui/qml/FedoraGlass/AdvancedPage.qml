@@ -372,9 +372,9 @@ SettingsPage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: Backend.canResetAll
+                    text: Theme.tidy(Backend.canResetAll
                           ? qsTr("Every look setting back to its default. The apps you picked stay. Applied after Apply, and Undo takes it back until then.")
-                          : qsTr("Every look setting is at its default.")
+                          : qsTr("Every look setting is at its default."))
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
                 }

@@ -29,8 +29,9 @@ def test_the_glass_card_has_the_numbers_the_app_draws():
     assert m, "windows.js lost the app's own card"
     qml = ROOT / "fedoraglass/gui/qml"
     main = (qml / "Main.qml").read_text()
-    margin = re.search(r"property int margin: maximized \? 0 : (\d+)$", main, re.M)
-    assert re.search(r"property int cornerRadius: maximized \? 0 : Theme\.rL$", main, re.M)
+    # Both stay their size on the screen under Large Text, which draws the rest of the app larger.
+    margin = re.search(r"property real margin: maximized \? 0 : (\d+) / Backend\.textScale$", main, re.M)
+    assert re.search(r"property real cornerRadius: maximized \? 0 : Theme\.rL / Backend\.textScale$", main, re.M)
     radius = re.search(r"property int rL: (\d+)$", (qml / "FedoraGlass/Theme.qml").read_text(), re.M)
     assert m.groups() == (margin[1], radius[1])
 
