@@ -3086,7 +3086,7 @@ msgstr ""
 msgid "Save the look as a file"
 msgstr ""
 
-#: fedoraglass/gui/qml/FedoraGlass/LookTile.qml:344
+#: fedoraglass/gui/qml/FedoraGlass/LookTile.qml:371
 msgid "More for %1"
 msgstr ""
 

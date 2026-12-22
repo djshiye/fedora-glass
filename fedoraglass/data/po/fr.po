@@ -3086,7 +3086,7 @@ msgstr "Styles Fedora Glass (*.json)"
 msgid "Save the look as a file"
 msgstr "Enregistrer le style dans un fichier"
 
-#: fedoraglass/gui/qml/FedoraGlass/LookTile.qml:344
+#: fedoraglass/gui/qml/FedoraGlass/LookTile.qml:371
 msgid "More for %1"
 msgstr "Plus pour %1"
 
