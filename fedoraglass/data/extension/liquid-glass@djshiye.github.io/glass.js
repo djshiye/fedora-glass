@@ -211,6 +211,27 @@ vec4 at(vec2 px) {
     return texture2D(cogl_sampler0, (clamp(px, vec2(0.5), size - vec2(0.5)) + vec2(org_x, org_y)) / vec2(tex_w, tex_h));
 }
 
+// How much colour (what is left without the grey) a place holds; none past the pane's edge,
+// where at() would clamp back onto it (in a thin panel that is right next to an icon).
+float colourAt(vec2 p) {
+    vec4 t = at(p);
+    return step(0.0, p.x) * step(0.0, p.y) * step(p.x, width) * step(p.y, height)
+        * (max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)));
+}
+
+// Whether a large painted area (an accent-filled toggle, a slider fill) lies here or near by,
+// 0 to 1, read from the surface's blurred content. Colour then fills the blur at two places
+// 28 px apart along some direction; an icon has ended by the second one. The third place is for
+// what lies further off: from there the last of the blur still reaches this far.
+float paintNear(vec2 p) {
+    float paint = 0.0;
+    for (int i = 0; i < 8; i++) {
+        vec2 d = 28.0 * vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
+        paint = max(paint, min(colourAt(p + 2.0 * d), max(colourAt(p + d), colourAt(p + 3.0 * d))));
+    }
+    return smoothstep(0.16, 0.34, paint);
+}
+
 ${OPTICS_GLSL}
 
 // What a ray mirrored off the edge sees: the blurred backdrop beyond the edge,
@@ -524,47 +545,34 @@ void main() {
         // glass turns milky. What is left after taking out the grey is the colour.
         vec3 glow = (g.rgb - vec3(min(g.r, min(g.g, g.b)))) * 2.6;
         // A large painted area (an accent-filled toggle, a slider fill) is paint, not
-        // a light: its colour stays inside its own edge, with no halo around it. Next
-        // to such an area, colour still fills the blur both half way out and all the
-        // way out along some direction; next to an icon, the far sample has left it.
-        // The 16 reads only matter where this pixel has colour to keep in, or near
-        // the rim where the mirrored term below also uses keepIn.
-        float paint = 0.0;
+        // a light: its colour stays inside its own edge, with no halo around it. The 24
+        // reads that find one (paintNear) only matter where there is colour to keep in.
         float need = max(glow.r, max(glow.g, glow.b));
-        // Content near the edge, mirrored into it by reflection inside the glass (used
-        // below). Read first: where neither this pixel nor its mirror has any colour,
-        // keepIn multiplies (next to) nothing, and the 16 reads that find it can be
-        // skipped. On a thin panel the edge band is nearly all of it, and most of it is
-        // grey text, symbolic icons or nothing at all. In the band the bar is low, so
-        // what is skipped stays far below one step of 255.
-        bool nearRim = inside < bevel + 4.0;
-        vec3 mc = vec3(0.0);
-        if (WORTH(nearRim)) {
-            vec4 m = at(px - n * (2.0 * inside + 6.0));
-            mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
-        }
         // The copy also holds the surface's own box, in the theme's veil colour, and a
-        // tinted veil has a little colour of its own: on Liquid it passed both bars
-        // everywhere, so the 16 reads ran over every pixel of the panel and menus and
+        // tinted veil has a little colour of its own: on Liquid it passed the bars
+        // everywhere, so the reads ran over every pixel of the panel and menus and
         // found nothing. Only colour beyond the box's own counts.
         vec3 vbox = vec3(veil_r, veil_g, veil_b) * veil_a;
         float vChroma = max(vbox.r, max(vbox.g, vbox.b)) - min(vbox.r, min(vbox.g, vbox.b));
-        if (WORTH(need > (nearRim ? 0.0005 : 0.004) + 2.6 * vChroma
-            || max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma)) for (int i = 0; i < 8; i++) {
-            vec2 d = vec2(cos(float(i) * 0.7853982), sin(float(i) * 0.7853982));
-            // Samples past the pane's edge count as empty (at() would clamp them
-            // back onto the edge, which in a thin panel is right next to the icon).
-            vec2 p1 = px + d * 28.0, p2 = px + d * 56.0;
-            float in1 = step(0.0, p1.x) * step(0.0, p1.y) * step(p1.x, size.x) * step(p1.y, size.y);
-            float in2 = step(0.0, p2.x) * step(0.0, p2.y) * step(p2.x, size.x) * step(p2.y, size.y);
-            vec4 a1 = at(p1);
-            vec4 a2 = at(p2);
-            float c1 = in1 * (max(a1.r, max(a1.g, a1.b)) - min(a1.r, min(a1.g, a1.b)));
-            float c2 = in2 * (max(a2.r, max(a2.g, a2.b)) - min(a2.r, min(a2.g, a2.b)));
-            paint = max(paint, min(c1, c2));
+        if (WORTH(need > 0.004 + 2.6 * vChroma))
+            glow *= 1.0 - paintNear(px);
+        // Content near the edge, mirrored into it by reflection inside the glass. It leaves
+        // at the outer px of the edge, however wide the bevel is, as the caustic does: over
+        // the whole bevel (a quarter of a menu) the mirrored light of a lit tile, or of
+        // today's date, lay as a blue stain in the middle of the glass. Paint gives no such
+        // light either. On a thin panel this band is nearly all of it, and most of what it
+        // mirrors is grey text, symbolic icons or nothing at all: the bar is low there, so
+        // what is skipped stays far below one step of 255.
+        float outer = max(min(bevel, 18.0), 1.0);
+        if (WORTH(inside < outer)) {
+            vec2 mp = px - n * (2.0 * inside + 6.0);
+            vec4 m = at(mp);
+            vec3 mc = (m.rgb - vec3(min(m.r, min(m.g, m.b)))) * 1.6;
+            if (WORTH(max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma))
+                mc *= 1.0 - paintNear(mp);
+            float xo = clamp(1.0 - inside / outer, 0.0, 1.0);
+            glow += mc * (0.25 + 0.75 * F) * max(4.0 * xo * (1.0 - xo), xo) * 1.2;
         }
-        float keepIn = 1.0 - smoothstep(0.16, 0.34, paint);
-        glow *= keepIn;
         // The surface's light, caught inside the glass, leaves at the very edge: a
         // one px hairline in the surface's own colour, equally faint on every surface
         // (a fixed step in display values is a fixed step in lightness).
@@ -572,8 +580,6 @@ void main() {
         float gm = max(g.r, max(g.g, g.b));
         vec3 tone = mix(vec3(1.0), g.rgb / max(gm, 1e-3), 0.5 * step(0.01, gm));
         vec3 edgeLight = tone * hair * 0.065;
-        if (WORTH(nearRim))
-            glow += mc * keepIn * (0.25 + 0.75 * F) * max(crest, 1.0 - inside / max(bevel, 1.0)) * 1.2;
         if (light_glass > 0.5) {
             // Light glass is already near white: added light would only clip, and a
             // blue icon would leave a pale cyan halo. There the colour tints the

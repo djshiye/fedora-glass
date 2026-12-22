@@ -60,12 +60,13 @@ def test_ceiling_reads_the_area_only_above_its_knee():
 
 
 def test_content_light_skips_the_paint_search_where_there_is_no_colour():
-    s = shader()
-    i = s.index("bool nearRim = inside < bevel + 4.0;")
-    loop = s.index("for (int i = 0; i < 8; i++)", i)
-    cond = s[i:loop]
-    assert "max(mc.r, max(mc.g, mc.b)) > 0.0005" in cond and "nearRim ? 0.0005 : 0.004" in cond
-    assert "inside < bevel + 8.0" not in s
+    # Each of its two searches (paintNear) stands behind a look at the colour there is, and
+    # what is mirrored at the edge is only read in the edge's outer px.
+    s = " ".join(shader().split())
+    assert "if (WORTH(need > 0.004 + 2.6 * vChroma)) glow *= 1.0 - paintNear(px);" in s
+    assert "if (WORTH(max(mc.r, max(mc.g, mc.b)) > 0.0005 + 1.6 * vChroma)) mc *= 1.0 - paintNear(mp);" in s
+    assert s.index("if (WORTH(inside < outer)) {") < s.index("vec4 m = at(mp);") < s.index("paintNear(mp)")
+    assert s.count("paintNear(") == 3                 # the function and its two uses
 
 
 def test_moving_window_keeps_no_copy_of_its_glass_until_it_settles():
