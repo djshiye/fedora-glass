@@ -156,3 +156,33 @@ test('without "Hide notifications", an error leaves GNOME\'s notifications as th
     assert.equal(box.visible, true);
     w.destroy();
 });
+
+test('nothing to show under the date takes no room there', t => {
+    // A PC without a battery, as Dino's: the chip is made (the setting is on) and stays hidden.
+    t.mock.method(LockWidgets.prototype, '_watchBattery', () => {});
+    const under = w => shield._dialog._clock.get_children().find(a => a.name === 'fedora-glass-lock-widgets');
+    const battery = {IsPresent: true, Percentage: 80, Type: 2, State: 2};
+    locked();
+    const w = new LockWidgets(cfg({battery: true, weather: false, message: ''}));
+    assert.equal(under(w).visible, false, 'no empty row that holds the clock up');
+    w._battery = {...battery, IsPresent: false};
+    w._syncBattery();
+    assert.equal(under(w).visible, false);
+    w._battery = battery;
+    w._syncBattery();
+    const [row] = under(w).get_children();
+    assert.deepEqual([under(w).visible, row.visible, row.get_children()[0].visible], [true, true, true]);
+    w.destroy();
+    // With a message only the empty row goes, so the message stands right under the date.
+    locked();
+    const m = new LockWidgets(cfg({battery: true, weather: false}));
+    const [empty, message] = under(m).get_children();
+    assert.deepEqual([under(m).visible, empty.visible, message.visible], [true, false, true]);
+    m.destroy();
+    // The weather's chip opens the row as well.
+    locked();
+    const r = new LockWidgets(cfg({message: ''}));
+    assert.equal(under(r).get_children()[0].visible, true);
+    r.destroy();
+    assert.deepEqual([r._under, r._row], [null, null]);
+});

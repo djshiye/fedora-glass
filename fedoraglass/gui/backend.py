@@ -78,6 +78,7 @@ DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
 EXTENSION_NAMES = {"dash-to-dock@micxgx.gmail.com": "Dash to Dock", "ubuntu-dock@ubuntu.com": "Ubuntu Dock",
                    "arcmenu@arcmenu.com": "ArcMenu", "spawn@djshiye.github.io": "Spawn"}
 FALLBACK_DOCK = ("org.gnome.Nautilus.desktop", "org.gnome.Ptyxis.desktop")
+USER_PICTURES = Path("/var/lib/AccountsService/icons")      # by login name; everyone may read them
 
 
 def _has_battery(root: Path) -> bool:
@@ -94,28 +95,6 @@ def _has_battery(root: Path) -> bool:
     except OSError:
         pass
     return False
-
-
-def _average_luma(path: str) -> float:
-    """The wallpaper's mean linear luminance, decoded small so it costs a few milliseconds."""
-    from PySide6.QtCore import QSize
-    from PySide6.QtGui import QImageReader
-    r = QImageReader(path)
-    r.setScaledSize(QSize(24, 24))
-    img = r.read()
-    if img.isNull():
-        return 0.2
-
-    def lin(v: int) -> float:
-        c = v / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    total = n = 0
-    for y in range(img.height()):
-        for x in range(img.width()):
-            c = img.pixelColor(x, y)
-            total += 0.2126 * lin(c.red()) + 0.7152 * lin(c.green()) + 0.0722 * lin(c.blue())
-            n += 1
-    return round(total / n, 4) if n else 0.2
 
 
 def qcolor(c: Color) -> QColor:
@@ -328,7 +307,6 @@ class Backend(QObject):
     weatherFrostChanged = Signal()      # what weather frost read last, or the preview's Try
     wallpaperChanged = Signal()
     damageNoteChanged = Signal()
-    wallpaperLumaChanged = Signal()
     busyChanged = Signal()
     progressChanged = Signal()
     savedChanged = Signal()
@@ -513,8 +491,6 @@ class Backend(QObject):
         # How the desktop places it (picture-options): the login screen places its copy the same way.
         self._wall_fit = self._read_wall_fit()
         self._wall_monitor: QProcess | None = None
-        self._lumas: dict[str, float] = {}       # wallpaper URL -> how bright it is, worked out off the UI thread
-        self._luma_tasks: dict[str, _Task] = {}
         self._power_supply = Path("/sys/class/power_supply")
         self._dock = self._find_dock()
         self._init_looks()
@@ -524,7 +500,6 @@ class Backend(QObject):
         self.savedChanged.connect(self._refresh_damage)
         self.previewChanged.connect(self.wallpaperChanged)
         self.uiChanged.connect(self.wallpaperChanged)
-        self.wallpaperChanged.connect(self.wallpaperLumaChanged)
         if start:
             self.refreshTargets()
             self._watch_scheme()
@@ -979,7 +954,7 @@ class Backend(QObject):
         if self._gl_status_proc is not None:
             self._gl_status_proc.kill()
             self._gl_status_proc.waitForFinished(500)
-        for t in [*self._luma_tasks.values(), *self._wall_tasks.values(), getattr(self, "_weather_task", None),
+        for t in [*self._wall_tasks.values(), getattr(self, "_weather_task", None),
               self._apps_task, self._gl_pic_task]:
             if t is not None:
                 t.wait(2000)
@@ -1660,35 +1635,6 @@ class Backend(QObject):
         """The wallpaper behind this window's own glass: the one GNOME shows now."""
         return self._wallpaper_for(self._system_dark)
 
-    @Property(float, notify=wallpaperLumaChanged)
-    def wallpaperLuma(self) -> float:
-        """How bright the wallpaper is on average (0..1, linear), for the lock screen preview,
-        which darkens a bright picture the way the lock glass's brightness ceiling does.
-        Decoded on a worker thread: until it is known, an average dark wallpaper."""
-        url = self.wallpaper
-        if not url:
-            return 0.2
-        if url not in self._lumas and url not in self._luma_tasks:
-            task = _Task(lambda _report: _average_luma(QUrl(url).toLocalFile()), self)
-            # A bound slot of this object, so the result arrives queued on the GUI thread.
-            task.finishedWith.connect(self._luma_done)
-            self._luma_tasks[url] = task
-            task.start()
-        return self._lumas.get(url, 0.2)
-
-    @Slot(object)
-    def _luma_done(self, out: Any) -> None:
-        task = self.sender()
-        url = next((u for u, t in self._luma_tasks.items() if t is task), None)
-        if url is None:
-            return
-        del self._luma_tasks[url]
-        task.wait()
-        task.deleteLater()
-        self._lumas[url] = out if isinstance(out, float) else 0.2
-        if url == self.wallpaper:
-            self.wallpaperLumaChanged.emit()
-
     @Property(bool, constant=True)
     def hasBattery(self) -> bool:
         """Whether this PC has a battery of its own (a laptop), for the lock screen's battery widget."""
@@ -1871,6 +1817,25 @@ class Backend(QObject):
             return getpass.getuser()
         except Exception:  # no passwd entry in some sandboxes
             return "user"
+
+    @Property(str, constant=True)
+    def fullName(self) -> str:
+        """The name GNOME shows under the user's picture on the lock and login screens: the
+        account's full name, else the login name."""
+        import pwd
+        try:
+            return pwd.getpwuid(os.getuid()).pw_gecos.partition(",")[0].strip() or self.userName
+        except KeyError:
+            return self.userName
+
+    @Property(str, constant=True)
+    def userPicture(self) -> str:
+        """The user's picture as a file URL, for the lock and login previews: the one chosen in
+        GNOME's Settings, else ~/.face as GNOME takes it. Empty for none."""
+        for p in (USER_PICTURES / self.userName.replace("/", "_"), self._env.home / ".face"):
+            if p.is_file():
+                return QUrl.fromLocalFile(str(p)).toString()
+        return ""
 
     @Property(str, constant=True)
     def version(self) -> str:

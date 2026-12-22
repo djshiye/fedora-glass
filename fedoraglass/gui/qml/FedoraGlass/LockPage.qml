@@ -11,8 +11,6 @@ SettingsPage {
     pageId: "lock"
     property alias previewMode: preview.mode
     property alias previewScreen: preview.screen
-    // The preview's switches sit under it when they would cover too much of it.
-    readonly property bool pillsBelow: previewBox.width < (screenSeg.visible ? 150 + 7 + 200 : 230) + 120
     readonly property bool weatherMissing: Backend.weatherState === "no-app" || Backend.weatherState === "no-place" || Backend.weatherState === "no-location"
     readonly property string weatherWhy: Backend.weatherState === "no-app" ? qsTr("Weather needs the GNOME Weather app, so nothing shows yet.")
                                        : Backend.weatherState === "no-location" ? qsTr("Turn on Location Services in Settings, or pick a place in GNOME Weather.")
@@ -389,9 +387,9 @@ SettingsPage {
     side: [
         Item {
             id: previewBox
-            // A whole lock screen, as big as the page allows: the buttons and the line
-            // under it still fit beside the cards, or above them in a narrow window.
-            width: Math.min(parent.width, Math.round((page.stacked ? page.previewH - 48 : page.height - 150) * 16 / 9))
+            // A whole lock screen, as big as the page allows: the switches, the buttons and
+            // the line under it still fit beside the cards, or above them in a narrow window.
+            width: Math.min(parent.width, Math.round((page.stacked ? page.previewH - 48 : page.height - 194) * 16 / 9))
             height: Math.round(width * 9 / 16)
 
             RectangularShadow {
@@ -422,34 +420,25 @@ SettingsPage {
                 layer.enabled: true
                 layer.smooth: true
             }
-
-            // Lock screen or login screen, and which moment of the lock screen, floating on
-            // the preview. A preview too small for both moves them under it (belowSlot),
-            // so they never hide the clock.
-            Rectangle {
-                id: pillBg
-                visible: !page.pillsBelow
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.margins: 12
-                width: pills.width + 8
-                height: pills.height + 8
-                radius: height / 2
-                color: Qt.rgba(0.08, 0.085, 0.11, 0.55)
-            }
+        },
+        // Under the preview, never on it: the clock stands high up there, and nothing covers it.
+        // In one line where there is room, else the switches above the buttons.
+        Flow {
+            width: parent.width
+            spacing: 12
+            // Lock screen or login screen, and which moment of the lock screen. As wide with one
+            // switch as with both, so the buttons keep their place when you pick Login.
             Row {
-                id: pills
-                parent: page.pillsBelow ? belowSlot : pillBg
-                x: page.pillsBelow ? 0 : 4
-                y: page.pillsBelow ? 0 : 4
+                width: screenSeg.visible ? screenSeg.width + modeSeg.width + 13 : modeSeg.width
+                height: 40
                 spacing: 6
                 Segmented {
                     id: screenSeg
                     objectName: "lockPreviewScreen"
                     visible: Backend.loginCardKind === "new"
+                    anchors.verticalCenter: parent.verticalCenter
                     width: 150
                     compact: true
-                    onWallpaper: !page.pillsBelow
                     model: [{ value: "lock", label: qsTr("Lock"), tip: qsTr("The lock screen you see when you come back to your PC") },
                             { value: "login", label: qsTr("Login"), tip: qsTr("The login screen you see after a restart") }]
                     value: preview.screen
@@ -458,20 +447,16 @@ SettingsPage {
                 }
                 Item {
                     visible: screenSeg.visible && modeSeg.visible
-                    width: 1; height: modeSeg.height
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 1; height: 20
-                        color: page.pillsBelow ? Theme.divider : Qt.rgba(1, 1, 1, 0.18)
-                    }
+                    width: 1; height: parent.height
+                    Rectangle { anchors.centerIn: parent; width: 1; height: 20; color: Theme.divider }
                 }
                 Segmented {
                     id: modeSeg
                     objectName: "lockPreviewMode"
                     visible: preview.screen === "lock"
+                    anchors.verticalCenter: parent.verticalCenter
                     width: screenSeg.visible ? 200 : 230
                     compact: true
-                    onWallpaper: !page.pillsBelow
                     model: [{ value: "rest", label: qsTr("Clock"), tip: qsTr("The lock screen as it waits, with the clock and your widgets") },
                             { value: "prompt", label: qsTr("Password"), tip: qsTr("The lock screen once you start typing your password") }]
                     value: preview.mode
@@ -479,37 +464,33 @@ SettingsPage {
                     Accessible.name: qsTr("Preview")
                 }
             }
-        },
-        Item {
-            id: belowSlot
-            visible: page.pillsBelow
-            width: pills.width
-            height: visible ? pills.height : 0
-        },
-        // Lock now goes under Play unlock when both don't fit beside each other (French, German).
-        Flow {
-            width: parent.width
-            spacing: 8
-            LgButton {
-                objectName: "playUnlock"
-                kind: "secondary"
-                text: qsTr("Play unlock")
-                iconName: "run"
-                leftPadding: 14
-                enabled: !unlockAnim.running
-                tip: qsTr("Shows the unlock animation on the preview, with the time and bounce you picked")
-                onClicked: { preview.screen = "lock"; preview.mode = "rest"; unlockAnim.restart() }
-            }
-            LgButton {
-                objectName: "lockNow"
-                kind: "secondary"
-                text: Backend.dirty ? qsTr("Apply and lock") : qsTr("Lock now")
-                iconName: "lock"
-                leftPadding: 14
-                enabled: !Backend.busy
-                tip: Backend.dirty ? qsTr("Applies your changes, then locks your screen so you can see them for real.")
-                                   : qsTr("Locks your screen so you can see it for real. Your password unlocks it as usual.")
-                onClicked: Backend.dirty ? Backend.applyAndLock() : Backend.lockScreenNow()
+            // Lock now goes under Play unlock when both don't fit beside each other (French, German).
+            Flow {
+                width: Math.min(parent.width, playUnlock.width + spacing + lockNow.width)
+                spacing: 8
+                LgButton {
+                    id: playUnlock
+                    objectName: "playUnlock"
+                    kind: "secondary"
+                    text: qsTr("Play unlock")
+                    iconName: "run"
+                    leftPadding: 14
+                    enabled: !unlockAnim.running
+                    tip: qsTr("Shows the unlock animation on the preview, with the time and bounce you picked")
+                    onClicked: { preview.screen = "lock"; preview.mode = "rest"; unlockAnim.restart() }
+                }
+                LgButton {
+                    id: lockNow
+                    objectName: "lockNow"
+                    kind: "secondary"
+                    text: Backend.dirty ? qsTr("Apply and lock") : qsTr("Lock now")
+                    iconName: "lock"
+                    leftPadding: 14
+                    enabled: !Backend.busy
+                    tip: Backend.dirty ? qsTr("Applies your changes, then locks your screen so you can see them for real.")
+                                       : qsTr("Locks your screen so you can see it for real. Your password unlocks it as usual.")
+                    onClicked: Backend.dirty ? Backend.applyAndLock() : Backend.lockScreenNow()
+                }
             }
         },
         Text {

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {CARD_FOOT, CARD_PAD, PORTRAIT, SHADE_IN, promptSize} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
+import {CARD_FOOT, CARD_PAD, PORTRAIT, SHADE_IN, UNDER_CHIPS, UNDER_DATE, promptSize} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
 import {BOOT, CSS_PATH, LOOK, LOOK_PATH, NOTE_PATH, PICTURE_PATH, RUN_PATH, TOKEN, makeGreeter, note, ours,
     registerStubs} from './login-fake.mjs';
 
@@ -950,6 +950,24 @@ test('the card hugs what the prompt shows, and grows smoothly with a message', a
     assert.deepEqual(placed.at(-1), withMessage);
     assert.equal(fake.timeouts.list.size, before);
     ext.disable();
+});
+
+test('the message stands under the date as on the lock screen: closer when the battery is between them', async () => {
+    const {ext} = await started();
+    const glass = ext._glass;
+    const margin = a => Number(a.style.match(/margin-top: (\d+)px/)[1]);
+    const charge = present => {
+        const p = {IsPresent: present, Percentage: 80, Type: 2, State: 2};
+        glass._battery = {get_cached_property: n => ({unpack: () => p[n]})};
+        glass._syncBattery();
+    };
+    assert.deepEqual([margin(glass._batteryRow), margin(glass._message)], [UNDER_DATE, UNDER_DATE]);
+    charge(true);
+    assert.equal(margin(glass._message), UNDER_CHIPS);
+    charge(false);
+    assert.equal(margin(glass._message), UNDER_DATE);
+    ext.disable();
+    assert.deepEqual(logged, []);
 });
 
 test('after the PC wakes from sleep the big clock shows the new time at once, as GNOME\'s own clocks do', async () => {

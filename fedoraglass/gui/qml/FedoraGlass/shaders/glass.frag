@@ -550,7 +550,9 @@ void main() {
         return;
     }
 
-    float inside = -d;
+    // Never below 0, as in glass.js: on the half covered pixels just past the edge the
+    // powers below would have no answer, and a round corner drew a dotted white line.
+    float inside = max(-d, 0.0);
 
     // The lens, as in glass.js: on the panel and menus the slab and the rounded edge grow
     // with the glass (lensDepth, lensBevel), a squircle; behind app windows the edge is a

@@ -31,7 +31,8 @@ import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/she
 
 import {GlassPane} from './glass.js';
 import {CARD_FOOT, CARD_FOOT_TEXT, CARD_PAD, CHIP, CHIP_TEXT, CLOCK_BOX, CLOCK_GAP, MESSAGE, PORTRAIT,
-    PORTRAIT_SHADE, SHADE_IN, batteryIcon, cardLook, clockStyle, clockTop, sheetLook} from './locklook.js';
+    PORTRAIT_SHADE, SHADE_IN, UNDER_CHIPS, UNDER_DATE, batteryIcon, cardLook, clockStyle, clockTop,
+    sheetLook} from './locklook.js';
 import {CardMove, boxOf, cardAround, frameOf, freeBack, placeBack, portraitOf, promptContent,
     watchPrompt} from './promptcard.js';
 import {MARGIN_MAX, checkLook, glassValues, glowStyles, listMargin, promptPlace, stylesheet} from './style.js';
@@ -62,6 +63,9 @@ const PLACE_TRIES = 4;       // times the prompt's margin is set from what is se
 const WallClock = import('gi://GnomeDesktop').then(m => m.default?.WallClock ?? null).catch(() => null);
 const UPOWER = 'org.freedesktop.UPower';
 const DISPLAY_DEVICE = '/org/freedesktop/UPower/devices/DisplayDevice';
+// The owner's message, under the date or under the battery.
+const messageStyle = battery => `${CHIP_TEXT} font-size: 11.5pt; font-weight: 500; ${MESSAGE} ` +
+    `margin-top: ${battery ? UNDER_CHIPS : UNDER_DATE}px; max-width: 520px; text-align: center;`;
 
 /**
  * Connections that run their handler through owner._safe and can all be let go at once.
@@ -673,7 +677,7 @@ export class LoginGlass {
             this._clockBox = clock;
         }
         if (look.battery) {
-            const row = new St.BoxLayout({style: 'spacing: 10px; margin-top: 22px;', x_align: Clutter.ActorAlign.CENTER});
+            const row = new St.BoxLayout({style: `spacing: 10px; margin-top: ${UNDER_DATE}px;`, x_align: Clutter.ActorAlign.CENTER});
             const chip = new St.BoxLayout({style: CHIP});
             chip.icon = new St.Icon({icon_size: 16, style: 'color: #ffffff;', y_align: Clutter.ActorAlign.CENTER});
             chip.label = new St.Label({style: `${CHIP_TEXT} font-size: 11.5pt;`, y_align: Clutter.ActorAlign.CENTER});
@@ -689,9 +693,7 @@ export class LoginGlass {
         if (look.message) {
             const msg = new St.Label({
                 name: 'fedora-glass-login-message',
-                // More air under the date than the lock screen's 12 px: here the pill stands alone.
-                style: `${CHIP_TEXT} font-size: 11.5pt; font-weight: 500; ${MESSAGE} margin-top: 20px; ` +
-                    'max-width: 520px; text-align: center;',
+                style: messageStyle(false),
                 x_align: Clutter.ActorAlign.CENTER,
             });
             // Plain text only: the owner's words are never read as markup.
@@ -815,6 +817,8 @@ export class LoginGlass {
         // Type 2 is a battery; a UPS (3) counts too. Nothing else is worth a chip.
         const present = get('IsPresent') === true && Number.isFinite(pct) && [2, 3].includes(get('Type'));
         this._batteryPresent = present;
+        if (this._message)
+            this._message.style = messageStyle(present);
         this._queue();
         if (!present)
             return;

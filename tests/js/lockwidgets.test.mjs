@@ -99,8 +99,9 @@ function weatherChip(temp) {
     });
     const client = {available: true, hasLocation: true, loading: false, info: make(temp), make};
     const chip = {visible: false, icon: {}, label: {text: ''}};
-    const w = {cfg: {weatherPlace: false}, _weatherClient: client, _weatherChip: chip};
-    const sync = () => W.LockWidgets.prototype._syncWeather.call(w);
+    const w = Object.assign(Object.create(W.LockWidgets.prototype), {cfg: {weatherPlace: false}, _weatherClient: client,
+        _weatherChip: chip});
+    const sync = () => w._syncWeather();
     return {client, chip, sync};
 }
 

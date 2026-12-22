@@ -40,7 +40,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     shot = ap.add_argument_group("screenshots")
     shot.add_argument("--screenshot", metavar="PATH", help="render the window to a PNG, then quit")
     shot.add_argument("--page", default="home", help="page to show: " + ", ".join(PAGE_IDS))
-    shot.add_argument("--lock-preview", choices=("rest", "prompt"), help="the moment the lock screen preview shows")
+    shot.add_argument("--lock-preview", choices=("rest", "prompt", "login"),
+                      help="what the lock screen page's preview shows: the clock, the password or the login screen")
     shot.add_argument("--frost", type=float, help="set the frost slider (0..1) without saving")
     shot.add_argument("--scheme", choices=("dark", "light"), help="force the app and preview style")
     shot.add_argument("--held", action="store_true", help="draw the frost knob as if it were being dragged")
@@ -201,16 +202,26 @@ def main(argv: list[str] | None = None) -> int:
     if args.screenshot:
         out = args.screenshot
 
+        def find(name):
+            # Pages are loaded and rows are repeated: those are only visual children.
+            from PySide6.QtCore import QObject
+            hit = win.findChild(QObject, name)
+            todo = [win.contentItem()]
+            while hit is None and todo:
+                it = todo.pop()
+                if it.objectName() == name:
+                    hit = it
+                todo.extend(it.childItems())
+            return hit
+
         def stage() -> None:
             if args.held:
-                from PySide6.QtCore import QObject
-                home = win.findChild(QObject, "homePage")
+                home = find("homePage")
                 if home is not None:
                     home.setProperty("frostHeld", 1.0)
             if args.preview_set:
                 import json
-                from PySide6.QtCore import QObject
-                pv = win.findChild(QObject, "preview")
+                pv = find("preview")
                 for kv in args.preview_set:
                     k, _, v = kv.partition("=")
                     if pv is not None:
@@ -223,8 +234,7 @@ def main(argv: list[str] | None = None) -> int:
                 if args.after_change_ms is not None:
                     QTimer.singleShot(args.after_change_ms, grab)
             if args.preview_scene or args.preview_pointer:
-                from PySide6.QtCore import QObject
-                pv = win.findChild(QObject, "preview")
+                pv = find("preview")
                 if pv is not None and args.preview_scene:
                     pv.setProperty("scene", args.preview_scene)
                 if pv is not None and args.preview_pointer:
@@ -234,8 +244,7 @@ def main(argv: list[str] | None = None) -> int:
                     pv.setProperty("demoY", y)
                     pv.setProperty("pointerPinned", True)
             if args.scroll:
-                from PySide6.QtCore import QObject
-                side = win.findChild(QObject, {"apps": "appsList"}.get(page, page + "Scroller"))
+                side = find({"apps": "appsList"}.get(page, page + "Scroller"))
                 if side is not None:
                     side.setProperty("contentY", args.scroll)
             if args.reveal:
@@ -243,10 +252,10 @@ def main(argv: list[str] | None = None) -> int:
                 ok = QMetaObject.invokeMethod(win, "goTo", Q_ARG("QVariant", page), Q_ARG("QVariant", args.reveal))
                 print(f"reveal {args.reveal}: {ok}", flush=True)
             if args.lock_preview:
-                from PySide6.QtCore import QObject
-                lp = win.findChild(QObject, "lockPage")
+                lp = find("lockPage")
                 if lp is not None:
-                    lp.setProperty("previewMode", args.lock_preview)
+                    login = args.lock_preview == "login"
+                    lp.setProperty("previewScreen" if login else "previewMode", args.lock_preview)
             if args.sheet == "changes":
                 backend.requestPlan()
             elif args.sheet == "results":
@@ -258,21 +267,10 @@ def main(argv: list[str] | None = None) -> int:
             elif args.sheet == "leave":
                 win.close()     # with unapplied changes (--change) this asks first
             elif args.sheet == "about":
-                from PySide6.QtCore import QMetaObject, QObject
-                QMetaObject.invokeMethod(win.findChild(QObject, "aboutSheet"), "open")
+                from PySide6.QtCore import QMetaObject
+                QMetaObject.invokeMethod(find("aboutSheet"), "open")
             if args.dropdown or args.tip:
                 from PySide6.QtCore import QMetaObject, QObject
-
-                def find(name):
-                    # Repeater rows are only visual children: walk the item tree too.
-                    hit = win.findChild(QObject, name)
-                    todo = [win.contentItem()]
-                    while hit is None and todo:
-                        it = todo.pop()
-                        if it.objectName() == name:
-                            hit = it
-                        todo.extend(it.childItems())
-                    return hit
                 if args.dropdown:
                     dd = find(args.dropdown)
                     if dd is not None:

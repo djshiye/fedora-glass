@@ -25,7 +25,7 @@ import {loadInterfaceXML} from 'resource:///org/gnome/shell/misc/fileUtils.js';
 
 import {Signals} from './common.js';
 import {askWeatherNow} from './frostmath.js';
-import {CHIP, CHIP_TEXT, MESSAGE, batteryIcon} from './locklook.js';
+import {CHIP, CHIP_TEXT, MESSAGE, UNDER_CHIPS, UNDER_DATE, batteryIcon} from './locklook.js';
 import {_} from './strings.js';
 
 const TICK_S = 60;                 // the greeting follows the time of day (when GNOME's clock can't say)
@@ -45,14 +45,16 @@ const STYLES = {
     // A small pane of glass: lighter than the frosted sheet under it, a bright top rim,
     // a soft shadow. The sheet's own ceiling keeps the white text readable on it.
     chips: {
-        row: 'spacing: 10px; margin-top: 22px;',
+        under: `margin-top: ${UNDER_DATE}px; spacing: ${UNDER_CHIPS}px;`,
+        row: 'spacing: 10px;',
         chip: CHIP,
         message: MESSAGE,
     },
     plain: {
-        row: 'spacing: 22px; margin-top: 18px;',
+        under: 'margin-top: 18px; spacing: 10px;',
+        row: 'spacing: 22px;',
         chip: 'spacing: 8px; padding: 2px 0;',
-        message: 'margin-top: 10px; padding: 2px 0;',
+        message: 'padding: 2px 0;',
     },
 };
 
@@ -198,11 +200,13 @@ export class LockWidgets {
             }), 0);
         }
         const after = clock._date ? clock.get_children().indexOf(clock._date) + 1 : clock.get_n_children();
-        const box = add(new St.BoxLayout({
-            name: 'fedora-glass-lock-widgets', orientation: Clutter.Orientation.VERTICAL, x_align: Clutter.ActorAlign.CENTER,
+        const box = this._under = add(new St.BoxLayout({
+            name: 'fedora-glass-lock-widgets', orientation: Clutter.Orientation.VERTICAL, style: style.under,
+            x_align: Clutter.ActorAlign.CENTER,
         }), after);
-        const row = new St.BoxLayout({style: style.row, x_align: Clutter.ActorAlign.CENTER});
+        const row = this._row = new St.BoxLayout({style: style.row, x_align: Clutter.ActorAlign.CENTER});
         box.add_child(row);
+        this._syncUnder();
         const chip = () => {
             const c = new St.BoxLayout({style: style.chip, visible: false});
             c.icon = new St.Icon({icon_size: 16, style: 'color: #ffffff;', y_align: Clutter.ActorAlign.CENTER});
@@ -248,6 +252,15 @@ export class LockWidgets {
         }
     }
 
+    // Room under the date only for what shows there. A PC without a battery has a battery
+    // chip that stays hidden: its empty row held the clock 22 px too high above the password.
+    _syncUnder() {
+        if (!this._under)
+            return;
+        this._row.visible = [this._batteryChip, this._weatherChip].some(c => c?.visible);
+        this._under.visible = this._row.visible || this.cfg.message !== '';
+    }
+
     _tick() {
         if (this._ended)
             return;
@@ -284,6 +297,7 @@ export class LockWidgets {
         // Type 2 is a battery; a UPS (3) counts too. Nothing else is worth a chip.
         const present = p.IsPresent && Number.isFinite(p.Percentage) && [2, 3].includes(p.Type);
         chip.visible = present;
+        this._syncUnder();
         if (!present)
             return;
         chip.icon.icon_name = batteryIcon(p.Percentage, p.State);
@@ -313,6 +327,7 @@ export class LockWidgets {
         const ok = client.available && client.hasLocation && !client.loading && info?.is_valid();
         const text = ok ? weatherText(info, this.cfg.weatherPlace) : '';
         chip.visible = text !== '';
+        this._syncUnder();
         if (!chip.visible)
             return;
         chip.icon.icon_name = info.get_symbolic_icon_name() || 'weather-few-clouds-symbolic';
@@ -379,7 +394,7 @@ export class LockWidgets {
             } catch {}   // gone with the dialog
         }
         this._actors = [];
-        this._greeting = this._batteryChip = this._weatherChip = null;
+        this._greeting = this._under = this._row = this._batteryChip = this._weatherChip = null;
         this._dialog = null;
     }
 

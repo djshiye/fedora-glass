@@ -1,17 +1,19 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import QtQuick.Window
 import FedoraGlass.Core
 
-// A miniature of the lock screen as the Shell extension draws it (lock.js and
-// lockwidgets.js): the frosted sheet over the real wallpaper, GNOME's clock in the
-// chosen cut and place, the widgets under it, and the password card. Laid out on a
-// virtual 1920x1080 screen and scaled by `s`, like the desktop preview.
+// A miniature of the lock screen and of the login screen (GDM), as the Shell extension and the
+// login add-on draw them: the wallpaper softly blurred, the big clock, and the user's picture on
+// the edge of the glass card with the password. The two share one look (locklook.js), so both
+// are made of the same parts here. Laid out on a virtual 1920x1080 screen and scaled by `s`,
+// like the desktop preview.
 Item {
     id: root
 
     property string wallpaper: Backend.wallpaper
-    property string mode: "rest"         // rest: the clock; prompt: typing the password
+    property string mode: "rest"         // the lock screen: rest (the clock) or prompt (typing the password)
     property string screen: "lock"       // lock, or login: the glass login screen (GDM)
     property real slide: 0               // 0 locked .. 1 slid away (the unlock animation)
     readonly property bool resting: mode === "rest"
@@ -19,33 +21,51 @@ Item {
     readonly property real s: width / 1920
     function u(n) { return n * root.s }
     function pt(n) { return n * 4 / 3 * root.s }      // St's pt at 96 dpi, on the virtual screen
+    // A fine line of n px is never drawn thinner than half a px here, but fainter by as much,
+    // as a picture of the real screen made this small would show it.
+    function line(n) { return Math.max(0.5, root.u(n)) }
+    function faint(n) { return Math.max(0, root.u(n)) / root.line(n) }
+    // Qt's blur is softer than GNOME's blur of the same number: this much more of it looks
+    // the same (compared with pictures of the real screen at blur 10, 30, 60 and 100).
+    readonly property real soft: 2.3
+
+    // ---- where things stand, as locklook.js has them (px on the virtual screen; a test
+    // compares the numbers) ---------------------------------------------------------------
+    readonly property var at: ({ PORTRAIT: 144, PORTRAIT_GAP: 14, NAME_LINE: 29, NAME_GAP: 16, FIELD_LINE: 44,
+                                 CARD_FOOT: 36, CARD_RADIUS: 36, CLOCK_GAP: 24, PROMPT_AT: 0.56, CLOCK_AT: 0.5 })
+    readonly property int promptH: at.PORTRAIT + at.PORTRAIT_GAP + at.NAME_LINE + at.NAME_GAP + at.FIELD_LINE
+    // The top of the user's picture (promptTop) ...
+    readonly property int promptY: 4 * Math.round((1080 * at.PROMPT_AT - promptH / 2) / 4)
+    // ... and of a clock h px tall above it (clockTop).
+    function clockY(h) { return Math.max(48, 4 * Math.round((promptY - h) * at.CLOCK_AT / 4)) }
+    // The clock's cuts (clockStyle): the digits in pt, their weight and how close they stand.
+    readonly property var clockCuts: ({
+        gnome: { time: 64, weight: Font.ExtraBold, close: 0, date: 20, dateWeight: Font.Normal, gap: 26 },
+        bold:  { time: 90, weight: Font.ExtraBold, close: -3, date: 18, dateWeight: Font.DemiBold, gap: 0 },
+        thin:  { time: 98, weight: Font.Light, close: -2, date: 18, dateWeight: Font.Medium, gap: 0 }
+    })
+    // What the sheet of glass does to the picture (sheetLook): Darken and Tint by their square.
+    function sheetBright(dim) { return 1 - 0.94 * dim * dim }
+    function sheetTint(tint) { return 2.5 * Math.pow(tint * 0.4, 2) }
 
     // ---- what the extension does with the settings -------------------------------
     readonly property bool glass: Backend.lockGlass && !Backend.reduceTransparency
-    readonly property real blurPx: (glass ? Backend.lockBlur : 45) * s
-    // The sheet's brightness (render/glass.py: dim = 1 - lock_dim), then the ceiling that
-    // keeps the white clock readable: linear Y at most 0.13 (lock.js SHEET_CEILING).
-    readonly property real sheetBright: glass ? 1 - Backend.lockDim : 0.65
-    readonly property real ceilingFactor: glass ? Math.min(1, 0.13 / Math.max(0.001, Backend.wallpaperLuma * sheetBright)) : 1
-    // A black veil darkens sRGB values; the factor above is linear light.
-    readonly property real veil: 1 - Math.pow(sheetBright * ceilingFactor, 1 / 2.2)
-    readonly property color tint: Backend.tint
-    readonly property real tintAlpha: glass ? Backend.lockTint * 0.4 : 0
-
+    // Without the glass GNOME darkens and blurs the picture its own way.
+    readonly property real lockBlur: glass ? Backend.lockBlur : 45
+    readonly property real lockBright: glass ? sheetBright(Backend.lockDim) : 0.65
+    readonly property real lockTinted: glass ? sheetTint(Backend.lockTint) : 0
     // Only the glass restyles and moves GNOME's clock (lock.js).
     readonly property string clockStyle: glass ? Backend.lockClock : "gnome"
     readonly property string clockPosition: glass ? Backend.lockClockPosition : "gnome"
-    readonly property var clockLook: ({
-        gnome: { time: 64, timeW: Font.ExtraBold, date: 16, dateW: Font.Normal },
-        bold:  { time: 96, timeW: Font.ExtraBold, date: 16, dateW: Font.DemiBold },
-        thin:  { time: 92, timeW: Font.ExtraLight, date: 16, dateW: Font.Normal }
-    })[clockStyle] ?? { time: 64, timeW: Font.ExtraBold, date: 16, dateW: Font.Normal }
 
     readonly property bool chips: Backend.lockWidgetStyle !== "plain"
-    readonly property bool showBattery: Backend.lockWidgetBattery && Backend.hasBattery
-    readonly property bool showWeather: Backend.lockWidgetWeather && Backend.weatherState === "ready"
-    readonly property bool showMessage: Backend.lockMessage.length > 0
     readonly property bool showNotifications: !Backend.lockHideNotifications
+
+    // The way from the clock (0) to the password (1), step by step as lockWay in locklook.js:
+    // the clock goes up to above the password, which comes in once the clock has left.
+    property real way: resting ? 0 : 1
+    Behavior on way { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+    function part(a, b) { return Math.max(0, Math.min(1, (root.way - a) / (b - a))) }
 
     property date now: new Date()
     // Not while the window is minimized: nobody sees the clock then. Asked here, on the item:
@@ -103,18 +123,9 @@ Item {
         y: -root.slide * parent.height
         visible: root.slide < 1 && root.screen === "lock"
 
-        MultiEffect {
-            anchors.fill: parent
-            source: wall
-            visible: wall.status === Image.Ready
-            blurEnabled: true
-            blurMax: 64
-            blur: Math.min(1, root.blurPx / 64)
-            saturation: root.glass ? 0.35 : 0
-            autoPaddingEnabled: false
-        }
-        Rectangle { anchors.fill: parent; color: "black"; opacity: root.veil }
-        Rectangle { anchors.fill: parent; color: root.tint; opacity: root.tintAlpha }
+        Under { id: lockUnder; source: root.wallpaper; bright: root.lockBright; tinted: root.lockTinted }
+        Under { id: lockCardUnder; source: root.wallpaper; forCard: true; bright: root.lockBright; tinted: root.lockTinted }
+        SheetGlass { backdrop: lockUnder; frostPx: root.lockBlur; ceiling: root.glass ? 0.13 : 0 }
         // The moving sheet's lower edge is glass: a thin bright line while it slides.
         Rectangle {
             visible: root.slide > 0 && root.glass
@@ -126,106 +137,49 @@ Item {
         // Top bar of the lock screen: GNOME's own, only the status icons.
         StatusIcons { }
 
-        // ---- the clock column (GNOME's stack: clock, or the password prompt) ----------
-        Column {
+        ClockBlock {
             id: clock
             objectName: "lockPreviewClock"
-            width: parent.width
-            spacing: root.u(24)
-            opacity: root.resting ? 1 : 0
+            cut: root.clockCuts[root.clockStyle] ?? root.clockCuts.gnome
+            greeting: Backend.lockGreeting ? root.greeting() : ""
+            battery: Backend.lockWidgetBattery && Backend.hasBattery
+            weather: !Backend.lockWidgetWeather || Backend.weatherState !== "ready" ? ""
+                   : Backend.lockWeatherPlace ? qsTr("14°  ·  Partly cloudy  ·  Your town") : qsTr("14°  ·  Partly cloudy")
+            message: Backend.lockMessage
+            // Where it rests: at GNOME's place, or where the setting moves it. Then up to above
+            // the password, where there is room for both.
+            readonly property real rest: root.clockPosition === "top" ? root.u(76)
+                : root.clockPosition === "middle" ? (root.height - height - hint.room) / 2
+                : Math.min(root.u(415), root.height - height - (notes.visible ? notes.height + root.u(52) : 0))
+            readonly property real above: root.u(root.clockY(height / root.s))
+            readonly property bool fits: root.glass && above + height + root.u(root.at.CLOCK_GAP) <= root.u(root.promptY)
+            y: rest + (fits ? (above - rest) * root.way : 0)
+            opacity: fits ? 1 : 1 - root.part(0, 0.6)
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-            // Where GNOME puts it (a third of the way down), or where the setting moves it.
-            y: root.clockPosition === "top" ? root.u(76)
-             : root.clockPosition === "middle" ? (root.height - height) / 2
-             : Math.min(root.height / 3, root.height - height - notes.height)
-            Behavior on y { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-
-            Text {
-                visible: Backend.lockGreeting
-                anchors.horizontalCenter: parent.horizontalCenter
-                textFormat: Text.PlainText
-                text: root.greeting()
-                color: "white"
-                font.pixelSize: root.pt(17)
-                font.weight: Font.Medium
-                bottomPadding: -root.u(20)
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                topPadding: Backend.lockGreeting ? 0 : root.u(42)
-                text: root.hm(root.now)
-                color: "white"
-                font.pixelSize: root.pt(root.clockLook.time)
-                font.weight: root.clockLook.timeW
-                font.features: { "tnum": 1 }
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.dateText(root.now, true)
-                color: "white"
-                font.pixelSize: root.pt(root.clockLook.date)
-                font.weight: root.clockLook.dateW
-            }
-
-            // The widgets, under the date (lockwidgets.js).
-            Column {
-                objectName: "lockPreviewWidgets"
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: row.visibleChildren.length > 1 || root.showMessage
-                spacing: root.u(root.chips ? 12 : 10)
-                topPadding: root.u(root.chips ? 22 - 24 : 18 - 24)
-                Row {
-                    id: row
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: root.u(root.chips ? 10 : 22)
-                    Chip_ { visible: root.showBattery; icon: "battery"; text: "82%" }
-                    Chip_ {
-                        visible: root.showWeather
-                        icon: "cloud"
-                        text: Backend.lockWeatherPlace ? qsTr("14°  ·  Partly cloudy  ·  Your town") : qsTr("14°  ·  Partly cloudy")
-                    }
-                }
-                Rectangle {
-                    visible: root.showMessage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(msg.implicitWidth, root.u(520)) + (root.chips ? root.u(34) : 0)
-                    height: msg.height + (root.chips ? root.u(20) : root.u(4))
-                    radius: root.u(16)
-                    color: root.chips ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
-                    border.width: root.chips ? Math.max(1, root.u(1)) : 0
-                    border.color: Qt.rgba(1, 1, 1, 0.16)
-                    Text {
-                        id: msg
-                        anchors.centerIn: parent
-                        width: Math.min(implicitWidth, root.u(520))
-                        text: Backend.lockMessage
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WordWrap
-                        horizontalAlignment: Text.AlignHCenter
-                        color: "white"
-                        font.pixelSize: root.pt(11.5)
-                        font.weight: Font.Medium
-                    }
-                }
-            }
-            Text {   // GNOME's hint, faded in after a while
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Click or press a key to unlock")
-                color: Qt.rgba(1, 1, 1, 0.7)
-                font.pixelSize: root.pt(11)
-                topPadding: root.u(24)
-            }
+        }
+        Text {   // GNOME's hint, faded in after a while
+            id: hint
+            // GNOME keeps more room above it when the clock is its own.
+            readonly property real gap: root.u(root.clockStyle === "gnome" ? 61 : 32)
+            readonly property real room: gap + height
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: clock.y + clock.height + gap
+            opacity: 1 - root.part(0, 0.4)
+            visible: opacity > 0
+            text: qsTr("Click or press a key to unlock")
+            color: "white"
+            font.pixelSize: root.pt(11)
+            font.weight: Font.Bold
         }
 
         // GNOME's notifications and music controls, at the bottom of the column.
         Rectangle {
             id: notes
-            visible: root.showNotifications && root.resting
+            visible: root.showNotifications
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.height - height - root.u(36)
             width: root.u(480)
-            height: visible ? root.u(64) : 0
+            height: root.u(64)
             radius: root.u(16)
             color: Qt.rgba(1, 1, 1, 0.1)
             Row {
@@ -242,85 +196,22 @@ Item {
             }
         }
 
-        // ---- the password prompt, on its glass card --------------------------------
-        Item {
-            id: prompt
+        Prompt {
             objectName: "lockPreviewPrompt"
-            width: root.u(360)
-            height: promptCol.height
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: (root.clockPosition === "top" ? root.u(76)
-               : root.clockPosition === "middle" ? (root.height - height) / 2
-               : root.height / 3) + (root.resting ? root.u(16) : 0)
-            opacity: root.resting ? 0 : 1
+            under: lockCardUnder
+            frostPx: root.lockBlur
+            card: root.glass && Backend.lockCard
+            own: !root.glass
+            typed: true
+            rise: 16 * (1 - root.part(0.3, 1))
+            opacity: root.part(0.3, 1)
             visible: opacity > 0
-            scale: root.resting ? 0.9 : 1
-            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-            Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-
-            // The card (lock.js cardLook: a little lighter, a rim, 28 px of glass around).
-            Rectangle {
-                visible: root.glass && Backend.lockCard
-                x: -root.u(28); y: -root.u(28)
-                width: parent.width + root.u(56); height: parent.height + root.u(56)
-                radius: Math.min(root.u(32), height / 2)
-                color: Qt.rgba(1, 1, 1, 0.08)
-                border.width: Math.max(1, root.u(1.2))
-                border.color: Qt.rgba(1, 1, 1, 0.2)
-                Rectangle {   // the bright top rim
-                    x: parent.radius; width: parent.width - 2 * parent.radius
-                    y: 0; height: Math.max(1, root.u(1.5))
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.45) }
-                        GradientStop { position: 1; color: "transparent" }
-                    }
-                }
-            }
-            Column {
-                id: promptCol
-                width: parent.width
-                spacing: root.u(18)
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: root.u(128); height: width; radius: width / 2
-                    color: Qt.rgba(1, 1, 1, 0.16)
-                    Icon { anchors.centerIn: parent; name: "user"; size: root.u(64); color: "white"; layered: false }
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    textFormat: Text.PlainText
-                    text: Backend.userName || qsTr("You")
-                    color: "white"
-                    font.pixelSize: root.pt(14)
-                    font.weight: Font.Bold
-                }
-                Rectangle {
-                    width: parent.width; height: root.u(48); radius: root.u(12)
-                    color: Qt.rgba(1, 1, 1, 0.13)
-                    border.width: Math.max(1, root.u(2))
-                    border.color: Theme.accent
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: root.u(16)
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: root.u(7)
-                        Repeater {
-                            model: 6
-                            delegate: Rectangle { width: root.u(9); height: width; radius: width / 2; color: "white" }
-                        }
-                    }
-                }
-            }
         }
     }
 
     // ---- the glass login screen ------------------------------------------------------
     // What the login add-on draws from the values the app sends (Backend.glassLoginLook,
-    // the editor's, so it follows the sliders): the picture, the frosted sheet over it, the
-    // big clock at the top (the user list needs the middle), and the password on its card.
+    // the editor's, so it follows the sliders).
     Item {
         id: login
         objectName: "loginPreview"
@@ -328,73 +219,20 @@ Item {
         visible: root.screen === "login"
         readonly property var look: Backend.glassLoginLook
         readonly property string picture: look.picture || "wallpaper"
-        readonly property real sheetBright: 1 - (look.dim ?? 0.28)
-        // The same brightness ceiling as the lock screen keeps the white text readable.
-        readonly property real luma: picture === "wallpaper" ? Backend.wallpaperLuma : picture === "glow" ? 0.08 : 0.03
-        readonly property real ceiling: Math.min(1, 0.13 / Math.max(0.001, luma * sheetBright))
-        readonly property real veil: 1 - Math.pow(sheetBright * ceiling, 1 / 2.2)
-        readonly property var clock: ({
-            bold: { time: 96, timeW: Font.ExtraBold, dateW: Font.DemiBold },
-            thin: { time: 92, timeW: Font.ExtraLight, dateW: Font.Normal }
-        })[look.clock] ?? null
-        readonly property bool showBattery: look.battery === true && Backend.hasBattery
-        readonly property bool showMessage: (look.message || "").length > 0
+        readonly property string source: visible && picture === "wallpaper" ? Backend.loginWallpaper : ""
+        readonly property real bright: root.sheetBright(look.dim ?? 0.28)
+        readonly property real tinted: root.sheetTint(look.tint_amount ?? 0.2)
+        readonly property real frostPx: look.blur ?? 60
 
-        Rectangle { anchors.fill: parent; color: "#16161b" }
-        // The picture under the glass.
-        Image {
-            id: loginWall
-            anchors.fill: parent
-            visible: false
-            source: login.visible && login.picture === "wallpaper" ? Backend.loginWallpaper : ""
-            sourceSize.width: 960
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-        Rectangle {
-            // GDM's own background, as it is without Fedora Glass: a plain dark grey.
-            id: systemPic
-            anchors.fill: parent
-            visible: false
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#303036" }
-                GradientStop { position: 1; color: "#1e1e23" }
-            }
-        }
-        Item {
-            // The glow: soft light in the tint and accent colours.
-            id: glowPic
-            anchors.fill: parent
-            visible: false
-            Rectangle { anchors.fill: parent; color: "#121218" }
-            Rectangle {
-                x: parent.width * 0.05; y: -parent.height * 0.2
-                width: parent.width * 0.6; height: width; radius: width / 2
-                color: Qt.lighter(Backend.tint, 1.9); opacity: 0.55
-            }
-            Rectangle {
-                x: parent.width * 0.5; y: parent.height * 0.35
-                width: parent.width * 0.55; height: width; radius: width / 2
-                color: Theme.accent; opacity: 0.35
-            }
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: login.picture === "wallpaper" ? loginWall : login.picture === "glow" ? glowPic : systemPic
-            visible: login.picture !== "wallpaper" || loginWall.status === Image.Ready
-            blurEnabled: true
-            blurMax: 64
-            blur: login.picture === "glow" ? 1 : Math.min(1, (login.look.blur ?? 60) * root.s / 64)
-            saturation: login.picture === "wallpaper" ? 0.35 : 0
-            autoPaddingEnabled: false
-        }
-        Rectangle { anchors.fill: parent; color: "black"; opacity: login.veil }
-        Rectangle { anchors.fill: parent; color: Backend.tint; opacity: (login.look.tint_amount ?? 0.2) * 0.4 }
+        Under { id: loginUnder; picture: login.picture; source: login.source; bright: login.bright; tinted: login.tinted }
+        Under { id: loginCardUnder; picture: login.picture; source: login.source; forCard: true; bright: login.bright; tinted: login.tinted }
+        SheetGlass { backdrop: loginUnder; frostPx: login.frostPx }
 
-        // GNOME's top bar on the login screen: its small clock, and the status icons.
+        // GNOME's top bar on the login screen: its small clock, unless the big one is there,
+        // and the status icons.
         Text {
             objectName: "loginPreviewPanelClock"
-            visible: login.clock === null
+            visible: loginClock.cut === null
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.u(8)
             text: root.now.toLocaleString(root.loc, "ddd ") + root.dateText(root.now, false, false, true) + "  " + root.hm(root.now, true)
@@ -404,52 +242,157 @@ Item {
         }
         StatusIcons { }
 
-        // The big clock, at the top, and what goes under it.
-        Column {
+        ClockBlock {
+            id: loginClock
             objectName: "loginPreviewClock"
+            cut: login.look.clock === "gnome" ? null : root.clockCuts[login.look.clock] ?? null
+            battery: login.look.battery === true && Backend.hasBattery
+            message: login.look.message || ""
+            y: root.u(root.clockY(height / root.s))
+        }
+        Prompt {
+            objectName: "loginPreviewPrompt"
+            under: loginCardUnder
+            frostPx: login.frostPx
+            card: login.look.card === true
+        }
+    }
+
+    // ---- the parts --------------------------------------------------------------------
+
+    // The picture as the glass sees it, darkened and tinted first (the glass then keeps it from
+    // being too bright for white text). Never seen itself. forCard: what the card looks through,
+    // in brighter colours than the sheet around it (cardLook).
+    component Under: Item {
+        id: seen
+        property string picture: "wallpaper"     // or glow, or system: GDM's own plain dark grey
+        property string source: ""
+        property bool forCard: false
+        property real bright: 1
+        property real tinted: 0
+        anchors.fill: parent
+        visible: false
+        Rectangle {
+            anchors.fill: parent
+            // The glow (glowStyles in style.js): the tint above, some of the accent in it below.
+            gradient: Gradient {
+                GradientStop { position: 0; color: seen.picture === "glow" ? Qt.tint(Backend.tint, "#8c000000") : "#303036" }
+                GradientStop {
+                    position: 1
+                    color: seen.picture === "glow" ? Qt.tint(Qt.tint(Backend.tint, Qt.alpha(Theme.accent, 0.35)), "#40000000") : "#1e1e23"
+                }
+            }
+        }
+        Shape {      // a round light of the accent, low in the middle
+            anchors.fill: parent
+            visible: seen.picture === "glow"
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: RadialGradient {
+                    centerX: root.width / 2; centerY: root.height * 0.85
+                    focalX: centerX; focalY: centerY
+                    centerRadius: root.height * 0.55
+                    GradientStop { position: 0; color: Qt.alpha(Theme.accent, 0.55) }
+                    GradientStop { position: 1; color: Qt.alpha(Theme.accent, 0) }
+                }
+                PathRectangle { width: root.width; height: root.height }
+            }
+        }
+        Image {
+            anchors.fill: parent
+            visible: seen.picture === "wallpaper"
+            source: seen.source
+            sourceSize.width: 960
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        Rectangle { anchors.fill: parent; color: "black"; opacity: 1 - Math.min(1, seen.bright + (seen.forCard ? 0.15 : 0)) }
+        Rectangle { anchors.fill: parent; color: Backend.tint; opacity: seen.tinted * (seen.forCard ? 0.6 : 1) }
+    }
+
+    // The sheet of frosted glass over the whole screen (sheetLook): flat, without an edge, and
+    // never brighter than white text can stand.
+    component SheetGlass: GlassSurface {
+        property real frostPx: 60
+        anchors.fill: parent
+        pad: 0
+        radius: 0
+        blurRadius: root.u(frostPx) * root.soft
+        saturation: 0.18
+        glare: 0
+        rimStrength: 0
+        lensShare: 0
+        ceiling: 0.13
+        iceScale: root.s
+    }
+
+    // The clock, the date and what stands under them (lockwidgets.js). cut: one of clockCuts,
+    // or null for no big clock.
+    component ClockBlock: Column {
+        id: block
+        property var cut: null
+        property string greeting: ""
+        property bool battery: false
+        property string weather: ""
+        property string message: ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        Text {
+            visible: block.greeting.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            // Under the floating Lock | Login switch, however small the preview is.
-            y: Math.max(root.u(login.clock ? 70 : 64), 56)
-            spacing: root.u(14)
-            Text {
-                visible: login.clock !== null
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.hm(root.now)
-                color: "white"
-                font.pixelSize: root.pt(login.clock ? login.clock.time : 64)
-                font.weight: login.clock ? login.clock.timeW : Font.ExtraBold
-                font.features: { "tnum": 1 }
-            }
-            Text {
-                visible: login.clock !== null
-                anchors.horizontalCenter: parent.horizontalCenter
-                topPadding: -root.u(14)
-                text: root.dateText(root.now, true)
-                color: "white"
-                font.pixelSize: root.pt(16)
-                font.weight: login.clock ? login.clock.dateW : Font.Normal
-            }
-            Chip_ {
-                visible: login.showBattery
-                anchors.horizontalCenter: parent.horizontalCenter
-                icon: "battery"
-                text: "82%"
-            }
+            textFormat: Text.PlainText
+            text: block.greeting
+            color: "white"
+            font.pixelSize: root.pt(17)
+            font.weight: Font.Medium
+            bottomPadding: root.u(2)
+        }
+        Text {
+            visible: block.cut !== null
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.hm(root.now)
+            color: "white"
+            font.pixelSize: root.pt(block.cut?.time ?? 64)
+            font.weight: block.cut?.weight ?? Font.Normal
+            font.letterSpacing: root.u(block.cut?.close ?? 0)
+            font.features: { "tnum": 1 }
+        }
+        Text {
+            visible: block.cut !== null
+            anchors.horizontalCenter: parent.horizontalCenter
+            topPadding: root.u(block.cut?.gap ?? 0)
+            text: root.dateText(root.now, true)
+            color: "white"
+            font.pixelSize: root.pt(block.cut?.date ?? 18)
+            font.weight: block.cut?.dateWeight ?? Font.Normal
+        }
+        Row {
+            visible: block.battery || block.weather.length > 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            topPadding: root.u(root.chips ? 22 : 18)
+            spacing: root.u(root.chips ? 10 : 22)
+            Chip_ { visible: block.battery; icon: "battery"; text: "82%" }
+            Chip_ { visible: block.weather.length > 0; icon: "cloud"; text: block.weather }
+        }
+        Item {      // the owner's message, on a pane of its own
+            objectName: block.objectName.replace("Clock", "Message")
+            visible: block.message.length > 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: note.width
+            height: note.y + note.height
             Rectangle {
-                objectName: "loginPreviewMessage"
-                visible: login.showMessage
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(loginMsg.implicitWidth, root.u(620)) + root.u(34)
-                height: loginMsg.height + root.u(20)
+                id: note
+                y: root.u(block.battery || block.weather.length > 0 ? (root.chips ? 12 : 10) : (root.chips ? 22 : 18))
+                width: words.width + (root.chips ? root.u(34) : 0)
+                height: words.height + root.u(root.chips ? 20 : 4)
                 radius: root.u(16)
-                color: Qt.rgba(1, 1, 1, 0.09)
-                border.width: Math.max(1, root.u(1))
-                border.color: Qt.rgba(1, 1, 1, 0.16)
+                color: root.chips ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
+                border.width: root.chips ? root.line(1) : 0
+                border.color: Qt.rgba(1, 1, 1, 0.18)
                 Text {
-                    id: loginMsg
+                    id: words
                     anchors.centerIn: parent
-                    width: Math.min(implicitWidth, root.u(620))
-                    text: login.look.message || ""
+                    width: Math.min(implicitWidth, root.u(520))
+                    text: block.message
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
@@ -459,64 +402,149 @@ Item {
                 }
             }
         }
+    }
 
-        // The user and the password field, on the glass card.
+    // The password: the user's picture stands half out of the glass card, their name and the
+    // field on it (promptRules in locklook.js). It fills the screen, so the card knows which part
+    // of the picture lies under it. own: GNOME's own prompt, without our glass.
+    component Prompt: Item {
+        id: prompt
+        property Item under
+        property real frostPx: 60
+        property bool card: true
+        property bool own: false
+        property bool typed: false       // some letters in the field, or its hint
+        property real rise: 0            // px (virtual) it still stands lower, coming in
+        readonly property real size: own ? 160 : root.at.PORTRAIT
+        readonly property real from: (own ? 358 : root.promptY) + rise
+        readonly property real to: from + (own ? 303 : root.promptH)       // the field's lower edge
+        anchors.fill: parent
+
+        GlassSurface {
+            objectName: prompt.objectName.replace("Prompt", "Card")
+            visible: prompt.card
+            backdrop: prompt.under
+            width: root.u(396)
+            x: (parent.width - width) / 2
+            y: root.u(prompt.from + prompt.size / 2)
+            height: root.u(prompt.to + root.at.CARD_FOOT) - y
+            radius: root.u(root.at.CARD_RADIUS)
+            blurRadius: root.u(Math.max(16, Math.min(40, Math.round(prompt.frostPx * 0.85))))
+            saturation: 0.5
+            bezel: root.u(46)
+            refraction: root.u(34)
+            depth: 0.4
+            fringe: 0.4
+            glare: 1
+            rimStrength: 0.5     // the line keeps its width at any size: at 1 it was too strong here
+            lensShare: 0
+            ceiling: 0.11
+            iceScale: root.s
+            pressScale: root.s
+            shadowColor: Qt.rgba(0, 0, 0, 0.35)
+            shadowBlur: root.u(36)
+            shadowY: root.u(8)
+        }
+
         Item {
-            objectName: "loginPreviewPrompt"
-            width: root.u(360)
-            height: loginCol.height
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(root.height * 0.47, root.height - height - root.u(150))
-            Rectangle {
-                objectName: "loginPreviewCard"
-                visible: login.look.card === true
-                x: -root.u(28); y: -root.u(28)
-                width: parent.width + root.u(56); height: parent.height + root.u(56)
-                radius: Math.min(root.u(32), height / 2)
-                color: Qt.rgba(1, 1, 1, 0.06 + 0.06 * (login.look.frost ?? 0.35))
-                border.width: Math.max(1, root.u(1.2))
-                border.color: Qt.rgba(1, 1, 1, 0.2)
-                Rectangle {   // the bright top rim
-                    x: parent.radius; width: parent.width - 2 * parent.radius
-                    y: 0; height: Math.max(1, root.u(1.5))
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.45) }
-                        GradientStop { position: 1; color: "transparent" }
-                    }
+            id: portrait
+            width: root.u(prompt.size); height: width
+            x: (parent.width - width) / 2
+            y: root.u(prompt.from)
+            readonly property bool found: face.status === Image.Ready
+            RectangularShadow {
+                visible: portrait.found && !prompt.own
+                anchors.fill: parent
+                radius: width / 2
+                blur: root.u(30)
+                offset.y: root.u(10)
+                color: Qt.rgba(0, 0, 0, 0.4)
+            }
+            Image {
+                id: face
+                anchors.fill: parent
+                visible: portrait.found
+                source: Backend.userPicture
+                sourceSize: Qt.size(320, 320)
+                mipmap: true
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                layer.enabled: true
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: disc
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
                 }
             }
-            Column {
-                id: loginCol
-                width: parent.width
+            Rectangle { id: disc; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true; layer.smooth: true }
+            // The picture's edge; without a picture GNOME's sign for a person, on a pane of glass.
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: portrait.found ? "transparent" : Qt.rgba(1, 1, 1, 0.16)
+                border.width: prompt.own ? 0 : root.line(2)
+                border.color: Qt.alpha(portrait.found ? "#e6e3ec" : "white", (portrait.found ? 1 : 0.24) * root.faint(2))
+                Icon { visible: !portrait.found; anchors.centerIn: parent; name: "user"; size: parent.width / 2; color: "white"; layered: false }
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: portrait.y + portrait.height + root.u(prompt.own ? 24 : root.at.PORTRAIT_GAP) + (root.u(root.at.NAME_LINE) - height) / 2
+            width: Math.min(implicitWidth, root.u(340))
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: Backend.fullName || qsTr("You")
+            color: "white"
+            font.pixelSize: root.pt(18)
+            font.weight: prompt.own ? Font.Normal : Font.Medium
+        }
+        Rectangle {
+            id: field
+            width: root.u(prompt.own ? 320 : 304); height: root.u(root.at.FIELD_LINE)
+            x: (parent.width - width) / 2
+            y: root.u(prompt.to) - height
+            radius: prompt.own ? root.u(12) : height / 2
+            // A dip in the glass, darker at its upper edge.
+            gradient: Gradient {
+                GradientStop { position: 0; color: prompt.own ? "#1afafafb" : Qt.rgba(0, 0, 0, 0.38) }
+                GradientStop { position: 1; color: prompt.own ? "#1afafafb" : Qt.rgba(0, 0, 0, 0.24) }
+            }
+            border.width: root.line(prompt.own ? 2 : 1)
+            border.color: Qt.rgba(1, 1, 1, prompt.own ? 0.32 * root.faint(2) : 0.7 * root.faint(1))
+            Row {
+                visible: prompt.typed
+                x: root.u(18)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: root.u(7)
+                Repeater {
+                    model: 6
+                    delegate: Rectangle { width: root.u(9); height: width; radius: width / 2; color: "white" }
+                }
+            }
+            Text {
+                visible: !prompt.typed
+                x: root.u(18)
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Password")
+                color: Qt.rgba(1, 1, 1, 0.72)
+                font.pixelSize: root.pt(11)
+            }
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: root.u(12)
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: root.u(16)
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: root.u(112); height: width; radius: width / 2
-                    color: Qt.rgba(1, 1, 1, 0.16)
-                    Icon { anchors.centerIn: parent; name: "user"; size: root.u(56); color: "white"; layered: false }
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    textFormat: Text.PlainText
-                    text: Backend.userName || qsTr("You")
-                    color: "white"
-                    font.pixelSize: root.pt(14)
-                    font.weight: Font.Bold
-                }
-                Rectangle {
-                    width: parent.width; height: root.u(48); radius: root.u(12)
-                    color: Qt.rgba(1, 1, 1, 0.08 + 0.12 * (login.look.frost ?? 0.35))
-                    border.width: Math.max(1, root.u(2))
-                    border.color: login.look.accent || Theme.accent
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: root.u(16)
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Password")
-                        color: Qt.rgba(1, 1, 1, 0.55)
-                        font.pixelSize: root.pt(11.5)
+                Repeater {
+                    model: ["eye", "forward"]
+                    delegate: Icon {
+                        required property string modelData
+                        name: modelData
+                        size: root.u(22)
+                        strokeWidth: Math.max(0.6, root.u(2))
+                        color: "white"
+                        layered: false
                     }
                 }
             }
@@ -544,7 +572,7 @@ Item {
         }
     }
 
-    // A widget chip: a small pane of glass, or plain text (lockwidgets.js STYLES).
+    // A widget chip: a small pane of glass, or plain text (CHIP in locklook.js).
     component Chip_: Rectangle {
         property string icon: ""
         property string text: ""
@@ -552,14 +580,8 @@ Item {
         height: chipRow.height + (root.chips ? root.u(14) : root.u(4))
         radius: height / 2
         color: root.chips ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
-        border.width: root.chips ? Math.max(1, root.u(1)) : 0
-        border.color: Qt.rgba(1, 1, 1, 0.17)
-        Rectangle {   // brighter top rim
-            visible: root.chips
-            x: parent.radius; width: parent.width - 2 * parent.radius
-            y: 0; height: Math.max(1, root.u(1))
-            color: Qt.rgba(1, 1, 1, 0.3)
-        }
+        border.width: root.chips ? root.line(1) : 0
+        border.color: Qt.rgba(1, 1, 1, 0.22)
         Row {
             id: chipRow
             x: root.chips ? root.u(13) : 0

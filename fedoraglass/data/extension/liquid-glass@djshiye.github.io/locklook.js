@@ -425,6 +425,10 @@ ${PANE('rgba(38, 36, 48, 0.95)')} }
 ${buttonRules(['.modal-dialog .modal-dialog-button-box .modal-dialog-button'], accent)}`;
 }
 
+// px between the date and what stands under it (the chips, or the owner's message), and
+// between the chips and the message under them.
+export const UNDER_DATE = 22, UNDER_CHIPS = 12;
+
 // The small glass chips under the clock (the battery): white text, and a pane of glass
 // lighter than the frosted sheet under it, with a bright rim and a soft shadow.
 // The sheet's own ceiling keeps the white text readable on it.
@@ -434,7 +438,7 @@ export const CHIP = 'background-color: rgba(255,255,255,0.11); border: 1px solid
     'spacing: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.16);';
 // The owner's message under the clock, on a wider, quieter pane of the same glass.
 export const MESSAGE = 'background-color: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); ' +
-    'border-radius: 16px; padding: 9px 16px; margin-top: 12px;';
+    'border-radius: 16px; padding: 9px 16px;';
 
 // UPower's device states (UPowerGlib.DeviceState), as numbers so no extra library is
 // needed: if one were missing, the whole extension would fail to load.
