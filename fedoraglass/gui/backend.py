@@ -170,11 +170,14 @@ def _qvalue(v: Any) -> Any:
 
 
 def tokens_map(t: palette.Tokens) -> dict[str, Any]:
-    """Tokens as QML sees them: colours become QColor, the rest stays as is. `looks` adds
-    each part's glass look as the extension gets it, for the preview (render/glass.py)."""
+    """Tokens as QML sees them: colours become QColor, the rest stays as is. For the preview,
+    `looks` adds each part's glass look as the extension gets it (render/glass.py), and
+    `menu_dim` the small print of GNOME's menus (render/shell.py)."""
     from ..render.glass import preview_looks
+    from ..render.shell import small_print
     out = {k: _qvalue(v) for k, v in t.__dict__.items()}
     out["looks"] = preview_looks(t)
+    out["menu_dim"] = _qvalue(small_print(t)[0])
     return out
 
 
@@ -477,6 +480,7 @@ class Backend(QObject):
         self._files_task: _Task | None = None
         # The last Apply kept the look it replaced: the results sheet offers the way back.
         self._apply_changed_look = False
+        self._apply_same_look = False       # it found that look on the desktop already
         self._files_done: Callable[[Any], None] = lambda out: None
         self._files_timer = QTimer(self)
         self._files_timer.setSingleShot(True)
@@ -2766,11 +2770,15 @@ class Backend(QObject):
         glass_wanted = s.target_enabled("glass")
 
         def job(report):
+            from .. import __version__
+            from ..engine import read_applied_version
             engine = self._engine_obj()
             ts = list(engine.targets)
             if not ts:
                 report(0.5, _("Writing tokens"))
-                return [], self._backup_exists(engine), self._restart_state(engine, glass_wanted), None
+                return [], self._backup_exists(engine), self._restart_state(engine, glass_wanted), None, False
+            # The files on the desktop now are this version's (none after Restore).
+            ours = self._backup_exists(engine) and read_applied_version(self._env) == __version__
             # One Apply of every part (one lock, one read of the extensions' schemas), which
             # also says the look is this version's. It tells each part as it starts, for
             # the progress line. Switching the glass on can finish parts that waited for it
@@ -2782,7 +2790,7 @@ class Backend(QObject):
             # Looked up here, so the results sheet and "Apply and close" know at once.
             open_apps = _stale_apps_in_time(self._env, self._proc)
             report(1.0, _("Done"))
-            return (list(results.values()), *state, open_apps)
+            return (list(results.values()), *state, open_apps, ours)
 
         def done(out):
             # "Remove only" (undoOnRemove) and the day and night looks may have been switched
@@ -2817,7 +2825,7 @@ class Backend(QObject):
                 self._refresh_damage()
                 self.failed.emit(refused if refused is not None else _("Apply stopped: {error}").format(error=self._plain(out)))
                 return
-            results, self._has_backup, (self._glass_live, restart), open_apps = out
+            results, self._has_backup, (self._glass_live, restart), open_apps, ours = out
             self._saved = replace(s, **uor)
             self._usable = True         # settings.json is the look the user applied now
             self._apply_step = ""
@@ -2825,6 +2833,11 @@ class Backend(QObject):
             from ..engine import WAITING
             rows = [{"id": r.target, "name": r.name, "status": r.status, "message": r.message,
                      "restart": r.status == "info" and r.message == tr(WAITING)} for r in results]
+            applied = {r["name"] for r in rows if r["status"] == "applied"}
+            # Nothing on the desktop was different: every part had this look, from this version.
+            self._set_apply_same_look(ours and was_at > 0 and not self._lost and not self._partial
+                                      and not applied.intersection(self._new_apps)
+                                      and _effective(was_applied) == _effective(self._saved))
             # Some parts failed: the rest is applied, and settings.json is that look (the
             # watcher keeps it), but Undo goes back to the last look that applied fully.
             if any(r["status"] == "failed" for r in rows):
@@ -2837,8 +2850,7 @@ class Backend(QObject):
             self.partialChanged.emit()
             self._set_restart_needed(restart)    # before applyFinished: the results sheet reads it
             self._reset_files_state()
-            done_parts = {r["name"] for r in rows if r["status"] == "applied"}
-            self._set_new_apps([n for n in self._new_apps if n not in done_parts])
+            self._set_new_apps([n for n in self._new_apps if n not in applied])
             self.targetsChanged.emit()
             self.refreshTargets()          # the glass may be live now, and notes change
             if header_changed:
@@ -2897,6 +2909,7 @@ class Backend(QObject):
             self._reset_files_state()
             self._set_new_apps([])
             self._set_apply_changed_look(False)
+            self._set_apply_same_look(False)
             if header_changed:
                 self._set_header_note("pending")
             self.revertFinished.emit(problems)      # at once: "Close when done" reads it
@@ -4600,6 +4613,16 @@ class Backend(QObject):
         if changed != self._apply_changed_look:
             self._apply_changed_look = changed
             self.previousChanged.emit()
+
+    def _set_apply_same_look(self, same: bool) -> None:
+        if same != self._apply_same_look:
+            self._apply_same_look = same
+            self.previousChanged.emit()
+
+    @Property(bool, notify=previousChanged)
+    def applySameLook(self) -> bool:
+        """The last Apply had nothing to change: the desktop wore this look already."""
+        return self._apply_same_look
 
     @Property(bool, notify=previousChanged)
     def applyChangedLook(self) -> bool:

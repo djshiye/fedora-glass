@@ -176,6 +176,40 @@ def test_the_styles_have_the_same_shapes(dark):
 
 
 # ---- the other toolkits ------------------------------------------------------------
+# ---- High Contrast -----------------------------------------------------------------
+@pytest.mark.parametrize("dark", [True, False])
+def test_high_contrast_has_a_line_round_everything_that_can_be_pressed(dark):
+    """As GNOME's own High Contrast has. Our light on the top edge had taken its place, and the other
+    three sides of a button or a tile had 1.1 to 1.4 to 1."""
+    t = palette.build(Settings(button_style="flat", reduce_transparency=True), dark=dark, high_contrast=True)
+    over = kvantum.over
+    for window, ground in ((True, t.window.with_alpha(1)), (False, shell.surfaces(t)["popover"].with_alpha(1))):
+        b = buttons.of(t, window=window)
+        assert not any(_lights(b))
+        for name, line, fill in (("button", b.edge, b.rest.top), ("accent button", b.on_edge, b.on_rest.bottom),
+                                 ("card", b.card_edge, t.card)):
+            assert over(line, over(fill, ground)).contrast(ground) >= 3, (name, window)
+        # The keyboard's ring is still another thing than that line: twice as thick, and stronger.
+        assert over(b.ring, ground).contrast(ground) > over(b.edge, ground).contrast(ground)
+
+
+@pytest.mark.parametrize("dark", [True, False])
+def test_high_contrast_lines_that_gnome_draws_in_white_only(dark):
+    """A menu's row under the pointer and the round picture on an open tile's card: GNOME's sheet
+    outlines them itself, but in white, which a light menu does not show."""
+    s = Settings(button_style="flat", reduce_transparency=True)
+    t = palette.build(s, dark=dark, high_contrast=True)
+    css = shell.render_css(t, high_contrast=True)
+    for selector in (".popup-menu-item:hover", ".popup-menu-item:selected", ".popup-sub-menu .popup-menu-item:active",
+                     ".quick-toggle-menu .header .icon"):
+        assert f"box-shadow: inset 0 0 0 1px {t.outline.css};" in _rules(css, selector), selector
+    assert f"border-color: {t.outline.css};" in _rules(css, ".quick-toggle:checked:insensitive")
+    # The card of an open tile is solid: the menu behind it, dimmed by GNOME, had made it grey.
+    assert "background-color: rgb(" in _rules(css, ".quick-toggle-menu")
+    plain = palette.build(s, dark=dark)
+    assert plain.outline.a == 0 and shell.contrast_rules(plain) == ""
+
+
 def _rules(css: str, selector: str) -> str:
     """The bodies of every rule that lists exactly this selector."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
@@ -197,6 +231,19 @@ def test_gtk3_draws_from_the_table(style, dark):
     # "none" can't stand in a list of shadows: GTK would drop the whole rule.
     assert not re.search(r"box-shadow: [^;]*(none, |, none)", css)
     assert "$" not in css
+
+
+@pytest.mark.parametrize("dark", [True, False])
+def test_the_field_you_type_in_has_its_ring_inside(dark):
+    """A light around a field was cut off wherever the box around it clips (Files' search). The
+    ring is the one of GNOME's menus and of the settings app: 2 px, inside the edge."""
+    t = _tokens(dark=dark)
+    ring, window = buttons.of(t, window=True).ring, t.window.with_alpha(1)
+    assert kvantum.over(ring, window).contrast(window) >= 3
+    for css, selector, colour in ((gtk4.render(t), "entry:focus-within", "var(--lg-ring)"),
+                                  (gtk4.render(t), "entry.error", "var(--destructive-color)"),
+                                  (gtk3.render(t), "entry:focus", ring.css)):
+        assert re.findall(r"box-shadow: ([^;]*);", _rules(css, selector)) == [f"inset 0 0 0 2px {colour}"], selector
 
 
 @pytest.mark.parametrize("style", BUTTON_STYLES)

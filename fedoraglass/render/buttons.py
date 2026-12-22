@@ -144,7 +144,10 @@ def of(t: Tokens, window: bool = False) -> Buttons:
     soft_hair = edge.with_alpha(edge.a * (0.5 if t.dark else 0.6))
     # Cards never have more than that: a card must not outshine the buttons on it.
     card_edge, card_light = soft_hair, soft_light
-    if style == "shiny":
+    if t.outline.a > 0:     # High Contrast: a clear line all round, and no light on it
+        light = on_light = card_light = CLEAR
+        hair = on_edge = card_edge = t.outline
+    elif style == "shiny":
         light, on_light, hair = rim, rim, edge
         on_edge = t.accent_picked.mix(WHITE, 0.35).with_alpha(0.7) if t.dark else deep
     elif style == "soft":

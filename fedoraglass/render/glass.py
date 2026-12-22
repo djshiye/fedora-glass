@@ -179,22 +179,31 @@ def _veil(t: Tokens, name: str) -> list[float] | None:
     return [round(c.r, 4), round(c.g, 4), round(c.b, 4), round(c.a, 3)]
 
 
-# Dark text on light glass keeps at least this contrast (WCAG AA 4.5:1, with room).
-LIGHT_TEXT_CONTRAST = 5.0
+# The small print on light glass (the days of other months, a hint) keeps at least this contrast.
+# WCAG AA asks for 4.5:1, and digits this thin lose about a fifth of theirs in their soft edges.
+SMALL_PRINT_CONTRAST = 5.5
 
 
-def light_floor(t: Tokens, veil: list[float]) -> float:
-    """Light glass: the darkest its glass may get (linear Y) so dark text on it, under
-    the theme's veil, keeps LIGHT_TEXT_CONTRAST. Over a vivid purple wallpaper the
-    clear light panel showed its clock at 3.3:1. The veil and the glass blend in
-    display values (gamma 2.2), so the sum is done there."""
-    g = 1 / 2.2
-    need = LIGHT_TEXT_CONTRAST * (t.fg.luminance() + 0.05) - 0.05     # Y behind the text
+def light_floor(t: Tokens, veil: list[float], shade: float = 0.0) -> float:
+    """Light glass: the darkest it may get (linear Y), so that the small print on it keeps
+    SMALL_PRINT_CONTRAST over any wallpaper. What lies over the glass counts: the theme's veil and,
+    under it, a menu's own soft shadow (`shade`, black). Up to 1.7.20 this asked for the plain text
+    only, and without the shadow: over a mid grey or blue wallpaper the days of other months had
+    2.7:1. The layers blend in display values (gamma 2.2), so the sum is done there."""
     vr, vg_, vb, a = veil
-    v_veil = (0.2126 * vr ** 2.2 + 0.7152 * vg_ ** 2.2 + 0.0722 * vb ** 2.2) ** g
     if a >= 1:
         return 0.0
-    v_glass = (need ** g - a * v_veil) / (1 - a)
+    ink = shell.small_print(t)[1].a
+    dark, light = 0.0, 1.0      # how light it is right behind the print, which lets some of it through
+    for _ in range(20):
+        v = (dark + light) / 2
+        paper = Color(v, v, v)
+        if paper.mix(t.fg, ink).contrast(paper) < SMALL_PRINT_CONTRAST:
+            dark = v
+        else:
+            light = v
+    v_veil = (0.2126 * vr ** 2.2 + 0.7152 * vg_ ** 2.2 + 0.0722 * vb ** 2.2) ** (1 / 2.2)
+    v_glass = (light - a * v_veil) / (1 - a) / (1 - shade)
     return round(min(0.9, max(0.0, v_glass) ** 2.2), 3)
 
 
@@ -222,9 +231,9 @@ def _part_config(t: Tokens, name: str, veiled: bool) -> dict:
             # reads as a pane, with what is behind showing through it.
             look["haze"] = DARK_HAZE
         elif "milk" in look:
-            # Light glass keeps dark text at 5:1 or better over any backdrop: over
+            # Light glass keeps the small print on it readable over any backdrop: over
             # dark or vivid things it lightens itself towards its milk, up to this floor.
-            look["floor"] = light_floor(t, look["veil"])
+            look["floor"] = light_floor(t, look["veil"], look.get("shade", 0.0))
     if veiled:
         # Dark glass is smoked instead of darkened (DARK_HAZE); the ceiling keeps
         # white text readable over bright backdrops.

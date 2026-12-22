@@ -1727,9 +1727,9 @@ class Engine:
 
     def context(self, settings: Settings, check_glass: bool = False, auto: bool = False) -> Context:
         high_contrast = self.env.high_contrast()
-        # High Contrast asks for solid surfaces and clear outlines: no see-through glass anywhere, and
-        # the buttons with the brightest edge, for as long as it is on. The user's own settings stay.
-        plain = {"reduce_transparency": True, "button_style": "shiny"}
+        # High Contrast asks for solid surfaces and clear outlines (palette.build draws those): no
+        # see-through glass and no shades for as long as it is on. The user's own settings stay.
+        plain = {"reduce_transparency": True, "button_style": "flat"}
         if high_contrast:
             settings = dataclasses.replace(settings, **plain)
         accent = self.env.system_accent()
@@ -1746,8 +1746,8 @@ class Engine:
             if high_contrast:
                 other = dataclasses.replace(other, **plain)     # a look has its own say on both
             by_style[not use_dark] = other
-        dark = palette.build(by_style[True], dark=True, system_accent=accent)
-        light = palette.build(by_style[False], dark=False, system_accent=accent)
+        dark = palette.build(by_style[True], dark=True, system_accent=accent, high_contrast=high_contrast)
+        light = palette.build(by_style[False], dark=False, system_accent=accent, high_contrast=high_contrast)
         return Context(settings=settings, tokens=dark if use_dark else light,
                        dark=dark, light=light, env=self.env,
                        dark_settings=by_style[True], light_settings=by_style[False],

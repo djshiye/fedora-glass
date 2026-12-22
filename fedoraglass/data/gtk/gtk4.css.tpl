@@ -257,9 +257,11 @@ entry, spinbutton, searchentry, row.entry, row.spin {
   background-color: var(--lg-glass);
   box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px var(--lg-edge), 0 1px 0 0 var(--lg-rim);
 }
+/* The field you type in has a ring inside its edge, like the ones in GNOME's menus and in the app. A light
+   around it was cut off wherever the box that holds the field clips: Files' search showed it only below. */
 entry:focus-within, spinbutton:focus-within {
   background-color: var(--lg-glass-hi);
-  box-shadow: inset 0 1px 2px 0 var(--lg-shadow), inset 0 0 0 1px var(--lg-accent-text), 0 0 0 3px color-mix(in srgb, var(--lg-accent) 35%, transparent);
+  box-shadow: inset 0 0 0 2px var(--lg-ring);
   outline: none;
 }
 /* A header bar is the clearest glass of a window. A field on it is filled like Files' path bar, which it
@@ -278,7 +280,7 @@ spinbutton > button { border-radius: $r_s; }
 treeview entry, treeview entry.flat { border-radius: 0; box-shadow: none; }
 searchentry { padding-left: 8px; }
 entry > text > selection, textview > text > selection, label > selection { background-color: var(--lg-selection); }
-entry.error, spinbutton.error { box-shadow: inset 0 0 0 1px var(--destructive-color), 0 0 0 3px color-mix(in srgb, var(--destructive-color) 30%, transparent); }
+entry.error, spinbutton.error { box-shadow: inset 0 0 0 2px var(--destructive-color); }
 
 /* ---- switches, check/radio, scale, progress -------------------------------- */
 switch {

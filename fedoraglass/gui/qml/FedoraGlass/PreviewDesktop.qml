@@ -99,6 +99,7 @@ Item {
     readonly property real rS: lad(r, "s")
     readonly property color fg: t.fg || "white"
     readonly property color fgDim: t.fg_dim || "white"
+    readonly property color menuDim: t.menu_dim || fgDim
     readonly property color fgFaint: t.fg_faint || "white"
     readonly property color folderBlue: dark ? "#62a0ea" : "#438de6"
     readonly property string clock: dateText(now, false, false, true) + "  " + hm(now, true)
@@ -380,7 +381,7 @@ Item {
         pointer: pointerK > 0 ? Qt.point(root.pointerAt.x - x, root.pointerAt.y - y) : Qt.point(0, 0)
         pointerK: glass ? root.pointerK(x, y, width, height) : 0
         pointerReach: root.u(180)
-        Behavior on pointerK { NumberAnimation { duration: 120 } }
+        Behavior on pointerK { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
         Rectangle {     // the theme's 1 px edge, drawn when the glass doesn't draw its own
             anchors.fill: parent
             z: 10
@@ -821,19 +822,20 @@ Item {
         part: "panel"
         glass: root.panelGlass && (root.dtpThemed || root.topBar)
         z: 5
-        x: root.u(root.margin)
-        width: root.width - 2 * root.u(root.margin)
+        // Only the gap round it moves by itself (Floating panel, its Margin). The place in the window
+        // follows at once: it stayed behind, or stood too high, while the window was being resized.
+        property real gap: root.margin
+        Behavior on gap { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+        x: root.u(gap)
+        width: root.width - 2 * root.u(gap)
         height: root.u(root.panelH)
-        y: root.topBar ? 0 : root.height - height - root.u(root.margin)
+        y: root.topBar ? 0 : root.height - height - root.u(gap)
         radius: root.floating ? Math.min(height / 2, root.u(root.lad(root.rPanel, "l"))) : 0
         tint: root.topBar ? (root.shellThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 1))
             : root.dtpThemed ? root.veilTint("panel", glass, root.part("panel", "chrome", "transparent")) : Qt.rgba(0, 0, 0, 0.86)
         shadowColor: root.floating ? (root.t.shadow || "transparent") : "transparent"
         shadowBlur: root.u(30)
         shadowY: root.u(6)
-        Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
         pressAt: Qt.point(root.pressSX, root.pressSY)
         press: root.liquidOn ? Math.max(0, Math.min(1, root.pressAmt)) : 0
         liquid: root.liquid
@@ -902,9 +904,9 @@ Item {
             color: root.t.hover || "transparent"
             visible: Backend.hoverGlide && !root.topBar
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.moves ? 160 : 0 } }
             Behavior on x {
-                enabled: glide.opacity > 0.05
+                enabled: Theme.moves && glide.opacity > 0.05
                 NumberAnimation { duration: root.springy ? 380 : 220; easing.type: root.springy ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.4 }
             }
         }
@@ -951,8 +953,8 @@ Item {
                         anchors.verticalCenterOffset: -(dockItem.mf ? root.u(2 * dockItem.mf.iconLift) : (dockItem.hovered ? root.u(5 * root.hoverLift) : 0))
                         size: root.u(30)
                         scale: dockItem.mf ? dockItem.mf.iconS : (dockItem.hovered ? 1 + 0.16 * root.hoverLift : 1)
-                        Behavior on scale { enabled: !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-                        Behavior on anchors.verticalCenterOffset { enabled: !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                        Behavior on scale { enabled: Theme.moves && !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                        Behavior on anchors.verticalCenterOffset { enabled: Theme.moves && !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         source: modelData.icon
                         label: modelData.name
                         tileColor: root.t.accent || "#3584e4"
@@ -1091,14 +1093,14 @@ Item {
             Row {
                 x: root.u(14); anchors.verticalCenter: parent.verticalCenter
                 spacing: root.u(10)
-                Sym { name: "search"; color: root.fgDim; anchors.verticalCenter: parent.verticalCenter }
+                Sym { name: "search"; color: root.menuDim; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: qsTr("Search…"); color: root.fgFaint; anchors.verticalCenter: parent.verticalCenter }
             }
         }
 
         Label {
             x: menu.pad + root.u(8); y: root.u(76)
-            text: qsTr("Pinned"); color: root.fgDim; font.weight: Font.DemiBold; font.pixelSize: root.u(14)
+            text: qsTr("Pinned"); color: root.menuDim; font.weight: Font.DemiBold; font.pixelSize: root.u(14)
         }
         Column {
             x: menu.pad; y: root.u(104)
@@ -1160,7 +1162,7 @@ Item {
                     Row {
                         x: root.u(8); anchors.verticalCenter: parent.verticalCenter
                         spacing: root.u(12)
-                        Sym { name: modelData[0]; color: root.fgDim; anchors.verticalCenter: parent.verticalCenter }
+                        Sym { name: modelData[0]; color: root.menuDim; anchors.verticalCenter: parent.verticalCenter }
                         Label { text: modelData[1]; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }

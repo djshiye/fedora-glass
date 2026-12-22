@@ -13,6 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
+from fedoraglass import engine as engine_mod  # noqa: E402
 from fedoraglass import openapps  # noqa: E402
 from fedoraglass.openapps import OpenApp  # noqa: E402
 
@@ -182,6 +183,43 @@ def test_go_back_only_when_this_apply_replaced_a_look(qml, fake_env, tmp_path):
     assert b.waitIdle()
     _apply(b)
     assert b.property("hasPrevious") and not b.property("applyChangedLook")
+
+
+def test_an_apply_with_nothing_to_change_is_told_apart(qml, fake_env, tmp_path):
+    late = _Part("discord", fake_env.home, available=False)
+    part = _Part("alpha", fake_env.home)
+    b = _backend(fake_env, [part, late], tmp_path)
+    seen = []
+
+    def same() -> bool:
+        _apply(b)
+        seen.append(b.property("applySameLook"))
+        return seen[-1]
+    assert not same()                           # the first one
+    assert same()
+    b.setProperty("frost", 0.5)
+    assert not same() and same()
+    late._available = True                      # a new app gets the look
+    b.refreshTargets()
+    assert b.waitIdle()
+    assert not same() and same()
+    engine_mod.applied_version_path(fake_env).write_text("1.0.0\n")      # files of another version
+    assert not same() and same()
+    b.revert()
+    assert b.waitIdle() and not b.property("applySameLook")
+    assert not same()                           # nothing of it was left after Restore
+
+
+def test_the_results_say_so_when_there_was_nothing_to_change(qml, b, world):
+    world.apps = []
+    _look(b)
+    for same, title, subtitle in (
+            (True, "Your look is applied", "Your desktop already had this look."),
+            (False, "Your new look is applied", "Open apps pick up the new look when you reopen them.")):
+        b._set_apply_same_look(same)
+        win, sheet = _open_sheet(qml, "resultsSheet", results=[GTK])
+        assert (sheet.property("title"), sheet.property("subtitle")) == (title, subtitle)
+        sheet.close()
 
 
 def test_restore_and_apply_say_they_are_done_without_a_wait(qml, fake_env, tmp_path, world, monkeypatch):

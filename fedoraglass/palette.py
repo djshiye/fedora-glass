@@ -42,6 +42,7 @@ class Tokens:
     # Lines and light
     highlight: Color     # specular rim along the top edge
     edge: Color          # 1px glass border
+    outline: Color       # High Contrast: the line round everything that can be pressed (else clear)
     divider: Color
     shadow: Color
     # Text
@@ -243,7 +244,7 @@ def accent_fill(accent: Color, fg: Color) -> Color:
     return out
 
 
-def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -> Tokens:
+def build(settings: Settings, *, dark: bool, system_accent: str | None = None, high_contrast: bool = False) -> Tokens:
     s = settings.normalized()
     f = s.frost
     accent = resolve_accent(s, system_accent)
@@ -268,6 +269,15 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         shadow = BLACK.with_alpha(0.16)
         brightness = 1.0
         accent_text = accent.mix(BLACK, 0.18)
+
+    outline = WHITE.with_alpha(0.0)
+    if high_contrast:
+        # GNOME's own High Contrast draws 40 % of white all round every button, card and field, and
+        # that is what shows where one ends (3:1 and more). A light on the top edge and our
+        # faint borders are no stand-in for it. On light surfaces the line is the text's colour,
+        # and needs half of it for the same 3:1.
+        edge = outline = fg.with_alpha(0.40 if dark else 0.50)
+        divider, rim = fg.with_alpha(0.30), WHITE.with_alpha(0.0)
 
     parts = {p: _part_look(s, dark, p) for p in PARTS}
     panel, menus, wins = parts["panel"], parts["quicksettings"], parts["windows"]
@@ -303,6 +313,7 @@ def build(settings: Settings, *, dark: bool, system_accent: str | None = None) -
         active=active,
         highlight=rim,
         edge=edge,
+        outline=outline,
         divider=divider,
         shadow=shadow,
         fg=fg,

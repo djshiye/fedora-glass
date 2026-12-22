@@ -191,7 +191,7 @@ entry, spinbutton {
 }
 entry:focus, spinbutton:focus-within {
   background-color: @lg_glass_hi;
-  box-shadow: inset 0 1px 2px 0 @lg_shadow, inset 0 0 0 1px @accent_color, 0 0 0 3px alpha(@accent_bg_color, 0.35);
+  box-shadow: inset 0 0 0 2px $ring;
 }
 entry selection, textview text selection { background-color: @lg_selection; }
 spinbutton button, spinbutton button:hover, spinbutton button:active, spinbutton button:disabled {

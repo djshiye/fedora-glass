@@ -92,6 +92,8 @@ Item {
     onCamYChanged: outline.later()
     // A short glide when the view moves to a new scene, not while resizing or dragging.
     Timer { id: glide; interval: 700 }
+    onViewWChanged: glide.stop()
+    onViewHChanged: glide.stop()
 
     RectangularShadow {
         width: pane.viewW; height: pane.viewH

@@ -226,13 +226,13 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   box-shadow: inset 0 0 0 2px ${focus_ring} !important; }
 .quick-toggle-menu {
   color: ${fg};
-  background-color: ${card};
+  background-color: ${open_card};
   border: 1px solid ${card_edge};
   border-radius: ${r_m}px;
   box-shadow: none; }
 .quick-toggle-menu:hover, .quick-toggle-menu:active, .quick-toggle-menu:focus, .quick-toggle-menu:insensitive {
   color: ${fg};
-  background-color: ${card}; }
+  background-color: ${open_card}; }
 .quick-toggle-menu .header .icon {
   background-color: ${hover}; }
 .quick-toggle-menu .header .icon.active {
@@ -248,6 +248,9 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .background-apps-quick-toggle {
   background-color: transparent; }
 
+/* With High Contrast on, the line round a menu's row and an open tile's picture (render/shell.py
+   contrast_rules); nothing otherwise. */
+${contrast_rules}
 /* ---------------------------------------------------------------- calendar, messages, notifications */
 .datemenu-popover {
   border-radius: ${cal_r_m}px; }

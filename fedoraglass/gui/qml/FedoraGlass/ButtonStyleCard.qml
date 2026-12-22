@@ -35,6 +35,12 @@ Card {
             spacing: 10
             Accessible.role: Accessible.Grouping
             Accessible.name: qsTr("Buttons")
+            // One height for the three, whichever has the longest words under it.
+            readonly property real tallest: {
+                let h = 0
+                for (const c of children) h = Math.max(h, c.wanted ?? 0)
+                return h
+            }
             Repeater {
                 model: root.styles
                 delegate: C.AbstractButton {
@@ -50,7 +56,8 @@ Card {
                     Keys.onPressed: (e) => { if (Roving.handleKey(tile, e)) e.accepted = true }
                     objectName: "buttonStyle_" + modelData.id
                     width: (row.width - (root.styles.length - 1) * row.spacing) / root.styles.length
-                    height: words.y + words.height + 12
+                    readonly property real wanted: words.y + words.height + 12
+                    height: row.tallest
                     hoverEnabled: true
                     text: modelData.name
                     Accessible.name: modelData.name
@@ -125,7 +132,8 @@ Card {
                             y: thumb.y + 12
                             spacing: 8
                             Repeater {
-                                model: [{ on: true, icon: "wifi", label: qsTr("On") }, { on: false, icon: "moon", label: qsTr("Off") }]
+                                model: [{ on: true, icon: "wifi", label: qsTr("On", "short, on a small button") },
+                                        { on: false, icon: "moon", label: qsTr("Off", "short, on a small button") }]
                                 delegate: Face {
                                     id: pill
                                     required property var modelData
@@ -145,6 +153,10 @@ Card {
                                             textFormat: Text.PlainText
                                             text: pill.modelData.label
                                             color: pill.ink
+                                            width: pill.width - 2 * parent.x - 16 - parent.spacing     // never out of the button
+                                            fontSizeMode: Text.HorizontalFit
+                                            minimumPixelSize: 9
+                                            elide: Text.ElideRight
                                             font.pixelSize: Theme.fsSmall
                                             font.weight: Font.DemiBold
                                         }

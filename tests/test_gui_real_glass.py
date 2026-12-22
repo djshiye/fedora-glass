@@ -401,12 +401,29 @@ def test_the_names_in_a_row_of_tiles_are_all_one_size(qml, backend, width):
         assert len({_drawn_size(t) for t in names}) == 1
         assert not any(t.property("truncated") for t in names)
         tiles = [_find(win, n) for n in ("tileWindows", "tileMotion", "tileLock", "tilePointer")]
-        titles = [t for tile in tiles for t in _texts(tile) if t.property("text") == tile.property("title")]
+        titles = [t for tile in tiles for t in _texts(tile) if t.property("text") == tile.property("shownTitle")]
         assert len(titles) == len(tiles)
         assert len({_drawn_size(t) for t in titles}) == 1
         assert not any(t.property("truncated") for t in titles)
     finally:
         win.close()
+
+
+def test_with_reduce_animation_on_the_window_changes_at_once(qml, backend, monkeypatch):
+    """GNOME's Reduce animation stilled the desktop and other apps, but not this window."""
+    theme = _theme(qml)
+    assert (theme.property("fast"), theme.property("normal"), theme.property("slow")) == (150, 200, 250)
+    monkeypatch.setitem(backend._motion_state, "animations", False)
+    backend.targetsChanged.emit()
+    try:
+        assert not (theme.property("fast") or theme.property("normal") or theme.property("slow"))
+    finally:
+        monkeypatch.undo()
+        backend.targetsChanged.emit()
+    # And no movement has a length of its own, but for what is played on purpose and the busy spinner.
+    allowed = {"Spinner.qml", "PreviewDesktop.qml", "LockPage.qml"}
+    own = {p.name for p in QML.parent.rglob("*.qml") if re.search(r"(?<!Pause)Animation[^{}]*\{[^{}]*duration: \d", p.read_text())}
+    assert own <= allowed
 
 
 def test_a_long_results_list_ends_in_the_middle_of_a_row(qml, backend):

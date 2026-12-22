@@ -42,6 +42,7 @@ Colours are `#RRGGBBAA`. Numbers are plain JSON numbers. New keys may appear in 
 | `hover`, `active` | washes for hovered and pressed controls |
 | `highlight` | the specular rim light along the top edge of glass |
 | `edge` | the 1 px glass border |
+| `outline` | High Contrast's line round everything that can be pressed, clear while High Contrast is off. New in 1.7.21 |
 | `divider`, `shadow` | separators and drop shadows |
 | `fg`, `fg_dim`, `fg_faint` | text: primary, secondary, what can't be used now |
 | `fg_hint` | small print that is still to be read (a hint in a field, days of other months). New in 1.7.21 |

@@ -118,15 +118,16 @@ def test_high_contrast_holds_for_both_looks(fake_env, monkeypatch, dark):
     ctx = _context(fake_env, s)
     for t in (ctx.dark, ctx.light):
         assert t.window.a == pytest.approx(0.97) and t.blur_radius == 0
-        assert buttons.of(t).style == "shiny"           # the clearest outlines, whatever style is picked
+        # A line all round every button, whatever style is picked.
+        assert buttons.of(t).style == "flat" and buttons.of(t).edge == t.outline and t.outline.a >= 0.4
     assert all(x.reduce_transparency for x in ctx.switching_settings())
 
 
 def test_high_contrast_has_clear_outlines_with_transparency_off_too(fake_env, monkeypatch):
     s = dataclasses.replace(_desktop(fake_env, True), reduce_transparency=True, button_style="flat")
-    assert buttons.of(_context(fake_env, s).dark).style == "flat"
+    assert buttons.of(_context(fake_env, s).dark).edge.a == 0
     monkeypatch.setattr(type(fake_env), "high_contrast", lambda self: True)
-    assert buttons.of(_context(fake_env, s).dark).style == "shiny"
+    assert buttons.of(_context(fake_env, s).dark).edge.a >= 0.4
 
 
 def test_discord_obsidian_and_firefox_hold_each_styles_own_look(fake_env):

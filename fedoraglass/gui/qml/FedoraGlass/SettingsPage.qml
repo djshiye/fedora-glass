@@ -206,9 +206,9 @@ Item {
         z: 50
         SequentialAnimation {
             id: flashAnim
-            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: 120 }
+            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: Theme.moves ? 120 : 0 }
             PauseAnimation { duration: 900 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 500; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Theme.moves ? 500 : 0; easing.type: Easing.InOutQuad }
         }
     }
 }

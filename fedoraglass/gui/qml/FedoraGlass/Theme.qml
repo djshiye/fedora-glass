@@ -89,9 +89,11 @@ QtObject {
     readonly property int rL: 24
     // (app code uses these four; there is no separate card or control radius)
 
-    readonly property int fast: 150
-    readonly property int normal: 200
-    readonly property int slow: 250
+    // With GNOME's Reduce animation on, everything in this window changes at once as well.
+    readonly property bool moves: Backend.systemAnimations
+    readonly property int fast: moves ? 150 : 0
+    readonly property int normal: moves ? 200 : 0
+    readonly property int slow: moves ? 250 : 0
 
     // The one live preview the pages share (Main places it on the page shown), and the
     // Motion page's player that the preview plays along with. Null until they exist.

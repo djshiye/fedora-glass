@@ -474,7 +474,7 @@ Window {
                                         name: wb.modelData.icon; size: 12; strokeWidth: 2
                                         color: Qt.rgba(0, 0, 0, 0.6)
                                         opacity: wb.hovered || wb.down ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        Behavior on opacity { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
                                     }
                                 }
                                 Icon {
@@ -484,8 +484,8 @@ Window {
                                     color: wb.isClose && (wb.hovered || wb.down) ? "white" : Theme.text
                                     opacity: wb.hovered || wb.down ? 1 : win.active ? 0.9 : 0.65
                                     scale: wb.down ? 0.94 : 1
-                                    Behavior on opacity { NumberAnimation { duration: 120 } }
-                                    Behavior on scale { NumberAnimation { duration: wb.down ? 60 : 160; easing.type: Easing.OutBack } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.moves ? 120 : 0 } }
+                                    Behavior on scale { NumberAnimation { duration: !Theme.moves ? 0 : wb.down ? 60 : 160; easing.type: Easing.OutBack } }
                                 }
                             }
                             LgToolTip { shown: wb.hovered; text: wb.modelData.tip; y: parent.height + 8 }

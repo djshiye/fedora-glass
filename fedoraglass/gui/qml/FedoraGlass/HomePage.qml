@@ -248,7 +248,7 @@ SettingsPage {
                 spacing: 10
                 readonly property real tileW: (width - spacing) / 2
                 // The four titles in one size, too: the one at which the longest fits its tile.
-                readonly property int titleSize: Math.max(11, Math.floor(Theme.fsBody * Math.min(
+                readonly property int titleSize: Math.max(tileWindows.smallest, Math.floor(Theme.fsBody * Math.min(
                     1, tileWindows.titleFit, tileMotion.titleFit, tileLock.titleFit, tilePointer.titleFit)))
                 // Reduce transparency draws no glass at all, so these two tiles lead to its switch.
                 readonly property string reduceTip: qsTr("Reduce transparency is on, so no glass is drawn. Click to go to that switch.")
@@ -270,6 +270,7 @@ SettingsPage {
                     titleSize: tiles.titleSize
                     iconName: "window"
                     title: qsTr("Window glass")
+                    shortTitle: qsTr("Windows", "Home's narrow tile")
                     isSwitch: true
                     state_: Backend.blurAppWindows && !Backend.reduceTransparency ? qsTr("On") : qsTr("Off")
                     on: Backend.blurAppWindows && !Backend.reduceTransparency
@@ -327,6 +328,7 @@ SettingsPage {
         id: qt
         property string iconName: ""
         property string title: ""
+        property string shortTitle: ""      // for a tile where the whole one would be smaller than the line below it
         property string state_: ""
         property bool isSwitch: false
         property bool on: false
@@ -339,7 +341,10 @@ SettingsPage {
         readonly property real side: roomy ? 14 : 12
         readonly property real arrowRoom: !isSwitch ? 30 : roomy ? 34 : 30      // the arrow at the end
         // How much of its full size the title has room for (1 is all of it), and the size it gets.
-        readonly property real titleFit: Math.min(1, titles.width / Math.ceil(titleFont.advanceWidth(title) + 1))
+        readonly property int smallest: 11
+        function fit(words) { return Math.min(1, titles.width / Math.ceil(titleFont.advanceWidth(words) + 1)) }
+        readonly property string shownTitle: shortTitle.length > 0 && Theme.fsBody * fit(title) < Theme.fsSmall ? shortTitle : title
+        readonly property real titleFit: fit(shownTitle)
         property int titleSize: Theme.fsBody
         FontMetrics { id: titleFont; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
         implicitHeight: 60
@@ -380,7 +385,7 @@ SettingsPage {
                 Text {
                     width: parent.width
                     textFormat: Text.PlainText
-                    text: qt.title
+                    text: qt.shownTitle
                     elide: Text.ElideRight
                     color: qt.ink
                     font.pixelSize: qt.titleSize

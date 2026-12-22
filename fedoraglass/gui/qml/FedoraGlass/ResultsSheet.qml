@@ -33,13 +33,16 @@ Sheet {
     readonly property bool appsBox: !needsRestart && (Backend.staleApps.length > 0 || Backend.filesState !== "")
     // This Apply was the way back to the look from before.
     readonly property bool wentBack: Backend.applyChangedLook && Backend.previousIsForward
+    // Apply was pressed with nothing to change.
+    readonly property bool sameLook: Backend.applySameLook && !needsRestart
     title: failedCount > 0 ? (failedCount === 1 ? qsTr("Applied, with 1 problem") : qsTr("Applied, with %1 problems").arg(failedCount))
          : results.length === 0 ? qsTr("Settings saved")
          : needsRestart ? qsTr("Applied. Log out to finish")
          : Backend.glassBlocked ? qsTr("Applied, but the glass can't start")
          : glassOff ? qsTr("Your new look is saved")
          : wentBack ? qsTr("Your previous look is back")
-         : Backend.glassLive ? qsTr("Fedora Glass is on") : qsTr("Your new look is applied")
+         : Backend.glassLive ? qsTr("Fedora Glass is on")
+         : sameLook ? qsTr("Your look is applied") : qsTr("Your new look is applied")
     subtitle: results.length === 0 ? qsTr("Nothing to theme was found yet, so only your settings were saved.")
             : failedCount > 0 ? qsTr("Everything else was applied. The details are below.")
             : needsRestart && Backend.glassProblem === "old" ? Backend.glassProblemNote
@@ -47,6 +50,7 @@ Sheet {
             : glassOff && Backend.glassPaused && !needsRestart ? qsTr("Glass is paused from Quick Settings, so your desktop shows the new look once you resume it.")
             : glassOff && Backend.safeMode && !needsRestart ? qsTr("Glass is off right now, so your desktop shows the new look once you turn it back on.")
             : wentBack ? qsTr("Go forward puts the newer one on again.")
+            : sameLook ? qsTr("Your desktop already had this look.")
             : appsBox ? qsTr("Your desktop has the new look.")
             : qsTr("Open apps pick up the new look when you reopen them.")
     iconName: failedCount > 0 || Backend.glassBlocked ? "alert" : "okCircle"

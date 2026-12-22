@@ -105,3 +105,53 @@ test('a menu that appears later (added mapped, like Alt+Tab) still condenses int
     p.destroy();
     ui.remove_child(wrapper);
 });
+
+// A menu that opens from its button in the panel: GNOME shows it at opacity 0 and fades it in.
+function openMenu(cfg) {
+    const wrapper = new Actor(), bp = new BoxPointer(), box = new Surface();
+    bp.bin = {get_child: () => box};
+    bp.add_child(box);
+    bp._sourceActor = panelButton;
+    wrapper.add_child(bp);
+    motion.current ??= new Motion();
+    const p = new Popups(cfg);
+    bp.opacity = 0;
+    ui.add_child(wrapper);
+    ui.emit('child-added', wrapper);
+    laters.run();
+    bp.opacity = 255;
+    const frames = n => { for (let i = 0; i < n; i++) { now += 16000; p.sync(); laters.run(); } };
+    return {wrapper, bp, box, p, frames, close: () => { p.destroy(); ui.remove_child(wrapper); }};
+}
+const glassMenus = on => ({menus: {enabled: on, behind: 'wallpaper', look: {motion: 1}}, parts: {}, grow: {enabled: true}});
+
+test('a menu that flowed back into its button is its own size again, also when it next opens without glass', () => {
+    const {bp, box, p, frames, close} = openMenu(glassMenus(true));
+    frames(60);
+    assert.ok(box.scales.some(([x]) => x < 0.5), 'it grew out of its button');
+    assert.deepEqual(box.get_scale(), [1, 1], 'open: full size');
+    bp.opacity = 128;
+    frames(1);
+    assert.ok(box.get_scale()[0] < 0.95, 'closing, it flows back');
+    // Fully faded, but GNOME hides it only a frame or two later.
+    bp.opacity = 0;
+    frames(3);
+    assert.deepEqual(box.get_scale(), [1, 1], 'closed: up to 1.7.20 it waited as small as its button');
+    // High Contrast, then Apply: no glass. Nothing grows the menu, so it must not start small.
+    p.update(glassMenus(false));
+    bp.opacity = 255;
+    frames(5);
+    assert.deepEqual(box.get_scale(), [1, 1], 'open without glass: full size');
+    close();
+});
+
+test('its glass goes away while the menu still grows: the menu has its full size at once', () => {
+    const {box, p, frames, close} = openMenu(glassMenus(true));
+    frames(3);
+    assert.ok(box.get_scale()[0] < 0.95, `still growing (${box.get_scale()})`);
+    p.update(glassMenus(false));
+    assert.deepEqual(box.get_scale(), [1, 1]);
+    frames(5);
+    assert.deepEqual(box.get_scale(), [1, 1]);
+    close();
+});

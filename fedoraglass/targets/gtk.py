@@ -180,7 +180,8 @@ class Gtk3(Target):
             if (dark := kept_theme_is_dark(ctx.env)) is not None and dark != t.dark:
                 # This one file holds one style, so it keeps the look shown now, in the theme's
                 # darkness (ctx.dark and ctx.light may hold the look picked for the other style).
-                t = palette.build(ctx.settings, dark=dark, system_accent=ctx.env.system_accent())
+                t = palette.build(ctx.settings, dark=dark, system_accent=ctx.env.system_accent(),
+                                  high_contrast=ctx.high_contrast)
         # A dark sheet over the light desktop's light window glass needs a denser fill.
         on_light_glass = t.dark and not ctx.tokens.dark
         # A sheet unlike the desktop (dark on light glass, light on dark glass): a see-through
