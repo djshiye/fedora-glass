@@ -11,9 +11,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SwitcherPopup} from 'resource:///org/gnome/shell/ui/switcherPopup.js';
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 
-import {GlassPane, copying, enterPaint, hasRedrawArea, paintCount, wholePx} from './glass.js';
+import {GlassPane, copying, enterPaint, hasRedrawArea, paintCount, pictureRect, wholePx} from './glass.js';
 import {screenEdges, windowWatch, wallpaper, Signals} from './common.js';
 import {ownWindowGlass} from './ownwindow.js';
+import {RoundCorners, isGtk3} from './corners.js';
 import {appSwitcherHidesPreviews} from './alttab.js';
 
 // ---- app windows -------------------------------------------------------------------
@@ -496,6 +497,7 @@ class WindowGlass {
         this._solidKey = '';
         this._solidFrame = '';
         this._solidShape = null;   // where it is, in the actor's px, while it is in the actor
+        this._corners = null;      // GTK 3's windows: what cuts their lower corners (see corners.js)
         for (const s of ['position-changed', 'size-changed', 'notify::fullscreen', 'notify::minimized',
             'notify::maximized-horizontally', 'notify::maximized-vertically', 'workspace-changed'])
             this._signals.on(this.win, s, () => this.queue());
@@ -939,12 +941,14 @@ class WindowGlass {
         if (why === 'page') {
             this._hideSolid();
             this._hide('out');
+            this._cutCorners(false);
             this._noteCover(true);
             return;
         }
         if (why === 'solid') {
             this._hide('out');
             this._showSolid();
+            this._cutCorners(true);
             this._noteCover(true);
             return;
         }
@@ -962,7 +966,35 @@ class WindowGlass {
             this._place();
             this._tellApp(true);
         }
+        if (!why || why === 'out')
+            this._cutCorners(!why);
         this._noteCover(true);
+    }
+
+    /**
+     * A GTK 3 window's lower corners, cut round like the glass or the solid backdrop behind it
+     * (see corners.js). Square ones stay (maximized, snapped), and so does an app that paints its
+     * own body. On X11 GNOME puts masks of its own on a window.
+     */
+    _cutCorners(on) {
+        const w = this.win;
+        const f = on && !this._titleOnly ? w.get_frame_rect() : null;
+        const b = f && w.get_buffer_rect();
+        const k = cssScale();
+        if (!f || !isGtk3(f, b, k) || w.get_client_type() !== Meta.WindowClientType.WAYLAND || this._onWorkArea(f).snapped) {
+            this._corners?.clear();
+            this._corners = null;
+            return;
+        }
+        const {radius, solidColor} = this.settings;
+        this._corners ??= new RoundCorners(this.actor, () => this.queue());
+        this._corners.cut(f, b, radius, k, parseInt(solidColor.slice(1, 3), 16) < 128, w.appears_focused);
+    }
+
+    /** The pictures of its cut corners are lost: make new ones before the next frame. */
+    cutAnew() {
+        this._corners?.drop();
+        this.queue();
     }
 
     // The page of an app that draws its own frame hides the windows below it as glass does,
@@ -1114,7 +1146,7 @@ class WindowGlass {
         // every window on every frame of any window's drag, and each restack makes the
         // pane lay out and render again, though nothing behind it changed.
         pane.setSources(sources, moved);
-        pane.setEdges(edges);
+        pane.setEdges(edges, this._glassEnds(frame, buf, edges, scr));
         pane.place(p, p, W, H, radii, frame.x, frame.y, null, true);
         pane.show();
         // The rim's strips, in the px of the whole rim (W + 2 rp by H + 2 rp): top and
@@ -1126,8 +1158,12 @@ class WindowGlass {
         const mid = frame.x + W / 2, still = !this._settle;
         const top = still ? wholePx(mid, frame.y + t) - frame.y : t;
         const low = this._titleOnly ? 0 : still ? frame.y + H - wholePx(mid, frame.y + H - t, -1) : t;
-        const parts = [[0, 0, W + 2 * rp, rp + top], [0, rp + H - low, W + 2 * rp, rp + low],
-            [0, rp + top, rp + 4, H - top - low], [rp + W - 4, rp + top, rp + 4, H - top - low]];
+        // A side that meets the screen or the panel has no edge to draw, and the edges beside it end
+        // there: up to 1.7.20 they ran on past it, a hair 10 px long under a snapped window.
+        const [x0, y0] = [edges[0] ? rp : 0, edges[1] ? rp : 0];
+        const [x1, y1] = [W + (edges[2] ? rp : 2 * rp), H + (edges[3] ? rp : 2 * rp)];
+        const parts = [[x0, y0, x1 - x0, rp + top - y0], [x0, rp + H - low, x1 - x0, y1 - rp - H + low],
+            [x0, rp + top, rp + 4 - x0, H - top - low], [rp + W - 4, rp + top, x1 - rp - W + 4, H - top - low]];
         // With edge reflections off the rim draws nothing: skip it and its cost.
         const rimOn = (rims[0]._look?.highlight ?? 1) > 0;
         rims.forEach((g, i) => {
@@ -1150,6 +1186,22 @@ class WindowGlass {
             g.show();
         });
         this._syncHolder();
+    }
+
+    /**
+     * Where the window's glass stops at the sides that meet a panel or dock (see GlassPane.setEdges):
+     * where GNOME draws the last px of the window itself. null for each other side, and for a title
+     * band's bottom, whose glass runs on under the app's own body.
+     */
+    _glassEnds(frame, buf, edges, scr) {
+        const at = i => edges[i] && !scr[i] && !(i === 3 && this._titleOnly);
+        if (![0, 1, 2, 3].some(at))
+            return null;
+        const pic = pictureRect(frame, buf);
+        const [dx, dy] = [pic.x - buf.x, pic.y - buf.y];
+        const [dw, dh] = [pic.width - buf.width, pic.height - buf.height];
+        return [frame.x + dx, frame.y + dy, frame.x + frame.width + dx + dw, frame.y + frame.height + dy + dh]
+            .map((v, i) => (at(i) ? v : null));
     }
 
     /**
@@ -1193,7 +1245,7 @@ class WindowGlass {
         this._rimHolders.forEach((h, i) => (h.visible = !!this.rims?.[i]?.visible));
     }
 
-    /** keepSolid: the window is closing; its solid backdrop stays for the close animation. */
+    /** keepSolid: the window is closing; its solid backdrop and its cut corners stay for the close animation. */
     destroy(keepSolid = false) {
         if (this._dead)
             return;
@@ -1206,6 +1258,13 @@ class WindowGlass {
         try {
             this._keepBelowWhole(false);
         } catch {}   // the window's actor is already gone
+        try {
+            if (keepSolid)
+                this._corners?.leave();
+            else
+                this._corners?.clear();
+        } catch {}   // the window's actor is already gone
+        this._corners = null;
         if (keepSolid) {
             this._solidSignals.clear();
             this._solid = this._solidShape = null;
@@ -1264,6 +1323,10 @@ export class Windows {
             }
         });
         global.get_window_actors().forEach(a => this._add(a));
+        // The graphics driver threw all pictures away (see followPainting in glass.js), the masks of the cut
+        // corners with them: an empty mask would hide the whole window.
+        if (GObject.signal_lookup('gl-video-memory-purged', global.stage.constructor.$gtype))
+            this._signals.on(global.stage, 'gl-video-memory-purged', () => this._glass.forEach(g => g.cutAnew()));
         // Drawn on the screen, each piece of glass leaves out what the windows above cover
         // (see WindowGlass._paintBox): worked out once a frame.
         this._stack = null;

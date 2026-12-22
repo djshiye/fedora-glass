@@ -38,16 +38,34 @@ Flickable {
     box.deleteLater()
 
 
-def test_home_and_colour_show_no_scroll_bar_in_the_window_as_it_opens(qml):
+@pytest.mark.parametrize("size", [None, (1100, 720), (1600, 900)], ids=["as it opens", "small", "large"])
+def test_a_page_scrolls_only_when_its_cards_do_not_fit(qml, size):
+    # Up to 1.7.20 room was always left below the last card. In the window as it opens, that alone made
+    # Home 4 px longer than the page and Motion 19: a grey bar beside a page that was all there.
+    from fedoraglass.gui.app import PAGE_IDS
     win = _window(qml)
     try:
+        if size:
+            win.setProperty("width", size[0])
+            win.setProperty("height", size[1])
         win.show()
-        for page in ("home", "colour"):
+        seen = 0
+        for page in PAGE_IDS:
             win.setProperty("page", page)
-            _spin(400)
-            bars = [it for it in _items(win.contentItem())
-                    if it.metaObject().className().startswith("LgScrollBar") and it.property("visible")]
-            assert not [b for b in bars if b.property("size") >= 1], page
+            _spin(250)
+            for bar in _items(win.contentItem()):
+                view = bar.parentItem()
+                if not bar.metaObject().className().startswith("LgScrollBar") or view is None or not view.isVisible() \
+                        or view.property("contentHeight") is None or view.height() < 200:
+                    continue
+                seen += 1
+                cards = view.property("contentItem").childrenRect().bottom()
+                # The page ends 17 px above the lower edge of its list, at the line of the footer.
+                if bar.isVisible():
+                    assert cards > view.height() - 17.5, (page, cards, view.height())
+                else:
+                    assert cards <= view.height() + 0.5, (page, cards, view.height())
+        assert seen >= 8, "the pages have lists to look at"
     finally:
         win.close()
 

@@ -79,7 +79,7 @@ def test_unfocused_window_shadow_reaches_as_far_as_the_focused_one(sheet):
     css = SHEETS[sheet]()
     found = {}
     for sel, decls in rules(css):
-        if "box-shadow" in decls and sel.startswith("window.csd") and "maximized" not in sel and \
+        if "box-shadow" in decls and sel.startswith(("window.csd", ".background.csd")) and "maximized" not in sel and \
                 "tiled" not in sel and "fullscreen" not in sel:
             found[sel] = decls["box-shadow"]
     pairs = [(s, s.replace(":backdrop", "")) for s in found if ":backdrop" in s]
