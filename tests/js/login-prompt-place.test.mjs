@@ -247,6 +247,22 @@ test('GNOME 50 and 51.0 with their own theme: the margin is right at once, and n
     }
 });
 
+test('a prompt one px off (a line of text is a px taller than counted): moved by that px, no new margin', async () => {
+    for (const [gnome, screen, textScale, off] of [['50', 1080, 1.15, -1], ['51.2', 1441, 1.25, 1], ['51.0', 1441, 1, -1]]) {
+        const what = `GNOME ${gnome}, ${screen} px, text ${textScale}`;
+        const g = await started({gnome, screen, textScale});
+        const listClock = g.top.y;
+        const seen = g.pick();
+        const {first, again, wanted} = place();
+        assert.deepEqual([first, again], [off, 0], what);
+        assert.equal(seen.picture, wanted, `${what}: the picture is where the only user's stood`);
+        assert.equal(g.loads(), 1, `${what}: the stylesheet loaded once`);
+        assert.equal(seen.clock, listClock, `${what}: the clock stays`);
+        g.ext.disable();
+        assert.equal(g.d._authPrompt.translation_y, 0, `${what}: as GNOME had it`);
+    }
+});
+
 test('the field comes a moment after the prompt, when GDM asks its question: looked at only then, and nothing set again', async () => {
     // On a real login screen the back button stands alone in the field's row at first, and it
     // is shorter than the field; GNOME 51's row is taller than both. Neither sets the place.
