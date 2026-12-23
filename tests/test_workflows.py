@@ -184,7 +184,9 @@ def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():
 def test_rpm_job_installs_upgrades_and_removes_the_package():
     rpm = _jobs(_text("release.yml"))["rpm"]
     assert "container: fedora:45@sha256:" in rpm
-    assert rpm.index("rpmbuild -bb") < rpm.index("packaging/rpm-install-test.sh") < rpm.index("actions/upload-artifact")
+    # Its sums are taken, and it is uploaded, before anything here runs it. The release still waits for the test.
+    order = ["rpmbuild -bb", "- id: sums", "actions/upload-artifact", "packaging/rpm-install-test.sh"]
+    assert [rpm.index(x) for x in order] == sorted(rpm.index(x) for x in order)
     script = (PKG / "rpm-install-test.sh").read_text()
     assert stat.S_IMODE((PKG / "rpm-install-test.sh").stat().st_mode) & 0o111
     # The new package on a clean system, with the smoke check, then the previous release's

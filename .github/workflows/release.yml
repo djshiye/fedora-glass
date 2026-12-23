@@ -95,25 +95,27 @@ jobs:
           # The same app under the old name, which moves a Liquid Glass install to fedora-glass.
           cp ~/rpmbuild/RPMS/noarch/liquid-glass-"$VER"-*.noarch.rpm out/
 
-      - name: Install, upgrade and remove on Fedora
-        # The built package on a clean Fedora (with the smoke check), the upgrade from the
-        # previous release's package, and the move from Liquid Glass 1.4.4 to fedora-glass.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash packaging/rpm-install-test.sh out "$VER" "$GITHUB_REPOSITORY"
-
       # The release job compares the packages with these before it uses them: a job's output can't be
-      # changed by another job, an uploaded file could be.
+      # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
+      # anything here installs or runs them.
       - id: sums
         name: Their SHA-256 sums
         run: |
           { echo 'sums<<END'; (cd out && sha256sum -- *); echo END; } >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-rpms
           path: out/*.rpm
           if-no-files-found: error
           retention-days: 1
+
+      - name: Install, upgrade and remove on Fedora
+        # The built package on a clean Fedora (with the smoke check), the upgrade from the
+        # previous release's package, and the move from Liquid Glass 1.4.4 to fedora-glass.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash packaging/rpm-install-test.sh out "$VER" "$GITHUB_REPOSITORY"
 
   # The new package among the other nine modules: all ten start together in a real GNOME on Fedora,
   # Ubuntu and Arch, and nothing is released when one of them stops working. The check is Elite's
