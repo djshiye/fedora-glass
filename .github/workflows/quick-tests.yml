@@ -80,6 +80,9 @@ jobs:
           FEDORAGLASS_REQUIRE: glib yaml dconf pyflakes gdkpixbuf
         run: /usr/bin/python3 -m pytest -q -p no:cacheprovider tests
 
+      - name: The release signer keeps itself up to date only from a release it has checked
+        run: /usr/bin/python3 -I packaging/sign-update-test.py
+
       - name: JavaScript tests
         run: node --import ./tests/js/register.mjs --test tests/js/*.test.mjs
 

@@ -50,6 +50,8 @@ if a[0] == "api":
     if "/compare/main..." in path:
         assert path.endswith("..." + rd("tagsha").strip()), path
         print(rd("compare", "behind").strip()); sys.exit(0)
+    # The repository itself: what the signer asks to tell "GitHub does not answer" from "no provenance".
+    if path == "repos/djshiye/fedora-glass": sys.exit(0)
     sys.exit(1)
 def newest_first():
     return sorted(os.listdir(rel), key=lambda t: [int(x) for x in t[1:].split(".")], reverse=True)
