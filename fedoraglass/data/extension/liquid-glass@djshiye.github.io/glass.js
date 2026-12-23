@@ -1156,15 +1156,16 @@ function drawnWhole(paintContext, a) {
 function readWhole(paintContext, a) {
     try {
         const q = screenList().find(o => o.view === painting.view);
-        if (!q)
+        const r = q ? shownPart(a) : null;
+        if (!r)
             return false;
-        const e = a.get_transformed_extents();
-        const ex = e.get_x(), ey = e.get_y(), ew = e.get_width(), eh = e.get_height();
-        const inside = ex >= q.x - 0.5 && ey >= q.y - 0.5 && ex + ew <= q.x + q.width + 0.5 && ey + eh <= q.y + q.height + 0.5;
-        if (!inside && !a.has_clip)
+        // All of what is shown lies on this screen. (Cut at its own screen's edge, a menu's
+        // glass does; a window across the seam between two screens does not, and follows
+        // the copies: each screen would read only its own half.)
+        if (r.x1 < q.x - 0.5 || r.y1 < q.y - 0.5 || r.x2 > q.x + q.width + 0.5 || r.y2 > q.y + q.height + 0.5)
             return false;
-        const x1 = Math.max(Math.floor(ex), q.x), y1 = Math.max(Math.floor(ey), q.y);
-        const x2 = Math.min(Math.ceil(ex + ew), q.x + q.width), y2 = Math.min(Math.ceil(ey + eh), q.y + q.height);
+        const x1 = Math.max(Math.floor(r.x1), q.x), y1 = Math.max(Math.floor(r.y1), q.y);
+        const x2 = Math.min(Math.ceil(r.x2), q.x + q.width), y2 = Math.min(Math.ceil(r.y2), q.y + q.height);
         if (x2 <= x1 || y2 <= y1)
             return false;
         const clip = paintContext.get_redraw_clip();
@@ -1174,6 +1175,30 @@ function readWhole(paintContext, a) {
     } catch {
         return false;
     }
+}
+
+/**
+ * Where on the stage a pane is shown: {x1, y1, x2, y2}, its clip taken off (see
+ * GlassPane._applyClip), or null. A window's glass is cut where it meets a panel, and
+ * redrawing all of it (queueFull) redraws only what is left: up to 1.9.0, readWhole asked
+ * for the part under the panel too, never got it, and asked again, every frame, for as
+ * long as the window was in use (Smoother glass made the whole desktop lag).
+ */
+function shownPart(a) {
+    const e = a.get_transformed_extents();
+    const ex = e.get_x(), ey = e.get_y(), ew = e.get_width(), eh = e.get_height();
+    if (!(ew > 0) || !(eh > 0))
+        return null;
+    const r = {x1: ex, y1: ey, x2: ex + ew, y2: ey + eh};
+    if (a.has_clip && a.width > 0 && a.height > 0) {
+        const [cx, cy, cw, ch] = a.get_clip();
+        const kx = ew / a.width, ky = eh / a.height;
+        r.x1 = Math.max(r.x1, ex + cx * kx);
+        r.y1 = Math.max(r.y1, ey + cy * ky);
+        r.x2 = Math.min(r.x2, ex + (cx + cw) * kx);
+        r.y2 = Math.min(r.y2, ey + (cy + ch) * ky);
+    }
+    return r.x2 > r.x1 && r.y2 > r.y1 ? r : null;
 }
 
 function homeScreen(a) {
@@ -2096,7 +2121,7 @@ class FedoraGlassEffect extends Clutter.Effect {
      * screen (not into a copy: Alt+Tab, a screenshot), whose screen is drawn at its own px.
      */
     _canRead(a, ctx) {
-        if (!SCREEN_READ || !a?._reads || painting.view === null)
+        if (!SCREEN_READ || !a?._reads || painting.view === null || this.readBlocked(a))
             return false;
         const fb = ctx.get_framebuffer();
         const q = screenList().find(o => o.view === painting.view);
@@ -2104,6 +2129,16 @@ class FedoraGlassEffect extends Clutter.Effect {
             return false;
         this._readOn = q;
         return Math.abs(fb.get_width() - q.width * q.scale) < 1.5 && Math.abs(fb.get_height() - q.height * q.scale) < 1.5;
+    }
+
+    /**
+     * Whether the pane, where it is now, has been found unable to read the screen: all of it
+     * was redrawn and still not all of it was in the redraw area (see readWhole). It follows
+     * the copies until it moves or changes size. Asking for all of it again would only get
+     * the same frame again, and again, every frame (1.9.0: a window in use beside the panel).
+     */
+    readBlocked(a) {
+        return this._noRead !== undefined && this._noRead === `${a?._placed ?? ''}|${a?.width}x${a?.height}`;
     }
 
     /**
@@ -2350,7 +2385,13 @@ class FedoraGlassEffect extends Clutter.Effect {
                 this._draw(node, a, true, want, paintContext);
                 return;
             }
-            if (this._picture === size) {
+            if (!soon && this._full) {
+                // All of it was asked for and this is that frame, yet not all of it is in
+                // the redraw area: it never will be here (see readBlocked). Render from the
+                // copies now and from then on.
+                this._noRead = `${a?._placed ?? ''}|${aw}x${ah}`;
+                this.noRead = (this.noRead ?? 0) + 1;    // read by the QA tools
+            } else if (this._picture === size) {
                 this._stale = true;
                 this.deferred = (this.deferred ?? 0) + 1;    // read by the QA tools
                 a?.queueFull?.();
@@ -3131,7 +3172,7 @@ class FedoraGlassPane extends Clutter.Actor {
      * again (which shows a frame late, see vfunc_paint_node, and has them ask again).
      */
     _windowChanged(src) {
-        if (!this._reads || !this.mapped || frozen.has(src))
+        if (!this._reads || !this.mapped || frozen.has(src) || this._glass.readBlocked(this))
             return;
         const now = GLib.get_monotonic_time();
         let c = this._changes.get(src);

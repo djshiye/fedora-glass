@@ -170,11 +170,11 @@ Card {
         SwitchRow {
             objectName: "smoothGlass"
             label: qsTr("Smoother glass")
-            caption: qsTr("Video and motion behind menus and the window you are using play smoothly through the glass. Uses a little more power while something moves behind them.")
+            caption: qsTr("Video and motion behind menus play smoothly through the glass. Uses a little more power while a menu is open.")
             checked: Backend.smoothGlass
             // Off where it can do nothing; once on, it can always be turned off again.
             enabled: Backend.smoothGlass || root.smoothWhy === ""
-            tip: qsTr("Menus and the window you are using copy what is on screen behind them, up to 120 times a second, instead of drawing the windows behind them again about 10 times a second. Off is lighter. Needs GNOME 51 or newer and a graphics card.")
+            tip: qsTr("Menus copy what is on screen behind them, up to 120 times a second, instead of drawing the windows behind them again about 10 times a second. Off is lighter. Needs GNOME 51 or newer and a graphics card.")
             onToggled: (on) => Backend.smoothGlass = on
         }
         // Why it does nothing here, said out loud instead of only on hover.

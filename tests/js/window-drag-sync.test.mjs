@@ -299,3 +299,15 @@ test('a window is asked where it is once a paint, for all the pieces of its glas
     below.scale_x = 1;
     ws.destroy();
 });
+
+test('with Smoother glass, the window in use follows the windows behind it as usual, never by reading the screen', () => {
+    // 1.9.0 let it read: all of the window was read, blurred and drawn again in every frame
+    // that anything behind it moved, and the whole desktop lagged. Menus still read.
+    const top = cascade(3);
+    const g = glassOf(ws, top);
+    assert.ok(g.pane, 'the window in use has glass');
+    for (const p of [g.pane, ...g.rims])
+        assert.notEqual(p.readable, true, 'it does not read the screen');
+    assert.equal(g.pane.slowUs, 0, 'and follows the windows behind at the usual rate');
+    ws.destroy();
+});

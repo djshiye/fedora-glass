@@ -4264,12 +4264,12 @@ msgid "Smoother glass"
 msgstr "Flüssigeres Glas"
 
 #: fedoraglass/gui/qml/FedoraGlass/SpeedCard.qml:173
-msgid "Video and motion behind menus and the window you are using play smoothly through the glass. Uses a little more power while something moves behind them."
-msgstr "Videos und Bewegung hinter Menüs und dem Fenster, in dem Sie arbeiten, laufen flüssig durch das Glas. Braucht etwas mehr Energie, solange sich dahinter etwas bewegt."
+msgid "Video and motion behind menus play smoothly through the glass. Uses a little more power while a menu is open."
+msgstr "Videos und Bewegung hinter Menüs laufen flüssig durch das Glas. Braucht etwas mehr Energie, solange ein Menü offen ist."
 
 #: fedoraglass/gui/qml/FedoraGlass/SpeedCard.qml:177
-msgid "Menus and the window you are using copy what is on screen behind them, up to 120 times a second, instead of drawing the windows behind them again about 10 times a second. Off is lighter. Needs GNOME 51 or newer and a graphics card."
-msgstr "Menüs und das Fenster, in dem Sie arbeiten, kopieren, was hinter ihnen auf dem Bildschirm ist, bis zu 120-mal pro Sekunde, statt die Fenster dahinter etwa 10-mal pro Sekunde neu zu zeichnen. Aus ist leichter. Braucht GNOME 51 oder neuer und eine Grafikkarte."
+msgid "Menus copy what is on screen behind them, up to 120 times a second, instead of drawing the windows behind them again about 10 times a second. Off is lighter. Needs GNOME 51 or newer and a graphics card."
+msgstr "Menüs kopieren, was hinter ihnen auf dem Bildschirm ist, bis zu 120-mal pro Sekunde, statt die Fenster dahinter etwa 10-mal pro Sekunde neu zu zeichnen. Aus ist leichter. Braucht GNOME 51 oder neuer und eine Grafikkarte."
 
 #: fedoraglass/gui/qml/FedoraGlass/SpeedCard.qml:214
 msgid "Checking… this takes about 20 seconds. The glass may look a little plainer for a moment."
