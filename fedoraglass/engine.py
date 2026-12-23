@@ -38,7 +38,7 @@ from .targets.shell import USER_THEME, GlassEffects, extension_info, glass_state
 from .targets.base import Action, Command, Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 from .render.apps import ini_set
 from .safefs import Box, LinkInside, box_root
-from .unmerge import _ini_section, ini_del, ini_get, unmerge
+from .unmerge import _ini_section, ini_del, ini_get, ours_written, still_ours, unmerge
 
 
 @dataclass
@@ -1006,14 +1006,41 @@ class Backup:
     def overwritten(self) -> list[str]:
         """Targets whose files were replaced by something else since Apply (a theme
         update relinking gtk.css, for one), so their look is gone until the next Apply."""
-        lost = set()
+        return sorted(self._overwritten_parts())
+
+    def overwritten_by_apps(self) -> list[str]:
+        """Of overwritten(): the targets whose look went because the app saved its own
+        settings file over our keys (Vencord does, from what it holds in memory, while
+        Discord is open). Applying again while the app is open is undone the same way."""
+        return sorted(t for t, by_app in self._overwritten_parts().items() if by_app)
+
+    def _overwritten_parts(self) -> dict[str, bool]:
+        lost: dict[str, bool] = {}
         for key, e in self.data["files"].items():
+            if not e.get("wrote"):
+                continue
+            path = Path(key)
+            fs = self.files(path)
+            if e.get("edits"):
+                # Another app's own settings file, where we set only a few keys. The app
+                # rewrites it whenever it likes (other settings, its own indent): only our
+                # keys count. A file the app took away went with the app, and a link put
+                # there is not ours to judge.
+                try:
+                    if fs.is_symlink(path) or not fs.is_file(path):
+                        continue
+                    text = fs.read_text(path)
+                except (OSError, UnicodeDecodeError):
+                    continue
+                if self.is_ours(path, e, fs) or still_ours(text, e["edits"], e.get("set")):
+                    continue
+                lost[e["target"]] = lost.get(e["target"], True)
+                continue
             # A file of ours with other settings in it (the live preview rewrites the glass
             # config while a slider moves) is not "replaced by something else".
-            fs = self.files(Path(key))
-            if e.get("wrote") and not self.is_ours(Path(key), e, fs) and not self._has_header(Path(key), fs):
-                lost.add(e["target"])
-        return sorted(lost)
+            if not self.is_ours(path, e, fs) and not self._has_header(path, fs):
+                lost[e["target"]] = False
+        return lost
 
     def record_file(self, target: str, path: Path, generated: bool = False) -> None:
         """Store what `path` holds before a write. `generated`: the write is a whole file of
@@ -2150,8 +2177,16 @@ class Engine:
                         rec["wrote"] = hashlib.sha256(data).hexdigest()
                         if a.edits:
                             rec["edits"] = json.loads(json.dumps(a.edits))
+                            set_now = None
+                            with contextlib.suppress(UnicodeDecodeError):
+                                set_now = ours_written(data.decode("utf-8"), rec["edits"])
+                            if set_now is not None:
+                                rec["set"] = set_now
+                            else:
+                                rec.pop("set", None)
                         else:
                             rec.pop("edits", None)
+                            rec.pop("set", None)
             elif isinstance(a, GSet):
                 if a.key not in self.env.gsettings_keys(a.schema, a.path):
                     if not a.optional:

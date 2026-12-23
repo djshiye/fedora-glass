@@ -504,6 +504,7 @@ class Backend(QObject):
         self._lock_after_login = False
         self.loginGlassChanged.connect(self._lock_after_login_step)
         self._lost: list[str] = []         # targets whose applied files something else replaced
+        self._lost_apps: list[str] = []    # of those: the app itself saved its settings over our keys
         # Whether the glass extension is running. The desktop only changes on Apply:
         # moving a slider changes the preview in this window, never the desktop.
         self._glass_live = False
@@ -2357,8 +2358,18 @@ class Backend(QObject):
         """One line when another app (a theme update, say) replaced files Apply wrote, or ""."""
         if not self._lost:
             return ""
-        return _("Another app replaced the Fedora Glass look for {what}. Apply again to bring it back.").format(
-            what=_join_names(self._lost))
+        apps = [n for n in self._lost if n in self._lost_apps]
+        others = [n for n in self._lost if n not in self._lost_apps]
+        notes = []
+        if others:
+            notes.append(_("Another app replaced the Fedora Glass look for {what}. Apply again to bring it back.").format(
+                what=_join_names(others)))
+        for name in apps:
+            # The app keeps its settings in memory and writes them back over ours: applying
+            # again while it is open is undone the next time it saves.
+            notes.append(_("{app} turned the Fedora Glass look off when it saved its own settings. "
+                           "Quit {app} completely, then Apply again.").format(app=name))
+        return " ".join(notes)
 
     @Slot(str, bool)
     def setTargetEnabled(self, target_id: str, on: bool) -> None:
@@ -2418,7 +2429,8 @@ class Backend(QObject):
             for row in out:
                 row["isNew"] = row["id"] in new
             names = {t["id"]: t["name"] for t in out}
-            lost = [names.get(tid, tid) for tid in self._overwritten(engine)]
+            lost_ids, by_apps = self._overwritten(engine)
+            lost = ([names.get(tid, tid) for tid in lost_ids], [names.get(tid, tid) for tid in by_apps])
             package = self._remove_package
             if package is None:
                 try:
@@ -2497,12 +2509,13 @@ class Backend(QObject):
             return "", ""
 
     @staticmethod
-    def _overwritten(engine: Any) -> list[str]:
+    def _overwritten(engine: Any) -> tuple[list[str], list[str]]:
         try:
             from ..engine import Backup
-            return Backup(engine.env).overwritten()
+            b = Backup(engine.env)
+            return b.overwritten(), b.overwritten_by_apps()
         except Exception:
-            return []
+            return [], []
 
     @staticmethod
     def _glass_running(engine: Any) -> bool:
@@ -2675,7 +2688,7 @@ class Backend(QObject):
             self.failed.emit(_("Could not load targets: {error}").format(error=out))
             restart = False
         else:
-            (self._targets, self._has_backup, (self._glass_live, restart), self._terminal_pal, self._lost,
+            (self._targets, self._has_backup, (self._glass_live, restart), self._terminal_pal, (self._lost, self._lost_apps),
              self._motion_state, (self._dock_name, self._menu_name), self._has_dtp, self._problem,
              self._leftovers, package, self._old_alt_tab) = out
             if self._remove_package is None:
@@ -2957,7 +2970,7 @@ class Backend(QObject):
                 return
             problems, self._has_backup = out
             self._glass_live = False
-            self._lost = []
+            self._lost, self._lost_apps = [], []
             self._set_partial([])
             self.targetsChanged.emit()
             self._set_restart_needed(False)
@@ -4085,7 +4098,7 @@ class Backend(QObject):
                 self.refreshTargets()
                 return
             problems, self._has_backup = out
-            self._lost = []
+            self._lost, self._lost_apps = [], []
             self._set_partial([])
             self.targetsChanged.emit()
             self._set_restart_needed(False)
