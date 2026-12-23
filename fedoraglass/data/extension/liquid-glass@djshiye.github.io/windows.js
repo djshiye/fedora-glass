@@ -1323,14 +1323,19 @@ class WindowGlass {
     }
 
     /**
-     * How the glass follows the windows behind it. The window you use (and a menu) may read them
-     * from the screen with Smoother glass on (see GlassPane.setReadable), so a video behind it
-     * moves at its own rate, not in steps of a twentieth of a second. The others follow slowly
-     * (OTHERS_EVERY_US), and hold still under a video.
+     * How the glass follows the windows behind it. A menu may read them from the screen with
+     * Smoother glass on (see GlassPane.setReadable), so a video behind it moves at its own rate,
+     * not in steps of a twentieth of a second. The window you use follows them as usual, the
+     * others slowly (OTHERS_EVERY_US), and hold still under a video.
+     *
+     * The window you use read them too in 1.9.0, and that was too much: it reads, blurs and
+     * draws all of itself again in every frame anything behind it moves, where a menu is small
+     * and open for a moment. In the test desktop it took twice the graphics work of a frame
+     * with Smoother glass off, and the whole desktop lagged on a real PC.
      */
     _follow(seesWindows) {
         const mine = this.menu || global.display.focus_window === this.win;
-        const reads = seesWindows && mine;
+        const reads = seesWindows && Boolean(this.menu);
         for (const p of [this.pane, ...this.rims]) {
             p.setSlow(seesWindows && !mine ? OTHERS_EVERY_US : 0);
             if (!!p._readable === reads)

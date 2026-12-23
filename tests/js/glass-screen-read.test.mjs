@@ -28,6 +28,7 @@ class Actor {
     set_size(w, h) { this.width = w; this.height = h; }
     set_clip(...c) { this.has_clip = true; this.clip = c; }
     remove_clip() { this.has_clip = false; }
+    get_clip() { return this.clip; }
     show() { this.visible = true; }
     hide() { this.visible = false; }
     queue_redraw() {}
@@ -69,9 +70,9 @@ const find = (node, kind) => node.kind === kind ? node : node.kids?.map(k => fin
 // One frame of screen v: the redraw area holds all of the menu (whole) or only part of it.
 // dirty: whether the pane drew itself anew (asked to: queueFull); a frame that redraws part of
 // the menu for the window behind it and nothing else draws the pane as it was.
-function frame(pane, v, {whole = true, into = v.fb, us = 16667, dirty = true} = {}) {
+function frame(pane, v, {whole = true, into = v.fb, us = 16667, dirty = true, clip = null} = {}) {
     const node = root();
-    const clip = {contains_rectangle: () => (whole ? IN : PART)};
+    clip ??= {contains_rectangle: () => (whole ? IN : PART)};
     stage.emit('before-paint', v);
     pane._glass.vfunc_paint_node(node, {get_redraw_clip: () => clip, get_framebuffer: () => into}, dirty ? DIRTY : 0);
     stage.emit('after-paint', v);
@@ -340,4 +341,68 @@ test('on a fast screen the last change before a pause is still read', () => {
     } finally {
         views[0] = old;
     }
+});
+
+// A window's glass as windows.js places it: the pane reaches past the window for its blur and
+// rim, and is cut (set_clip) where the window meets the taskbar. Its queueFull is GNOME's:
+// the next frame redraws the pane as a whole.
+// cut: [left, top, right, bottom], how far in from the pane's edges it is cut.
+function windowPane(x, y, w, h, cut) {
+    const pane = menu(x, y, w, h);
+    const [l, t, r, b] = cut;
+    pane.set_clip(l, t, pane.width - l - r, pane.height - t - b);
+    pane.queueFull = () => {
+        pane._q = (pane._q ?? 0) + 1;
+        pane._glass._full = true;
+    };
+    pane.queued = () => pane._q ?? 0;
+    return pane;
+}
+
+// What GNOME redraws when a pane asks for all of itself: what it shows, its clip taken off
+// (Clutter's paint volume of a clipped actor is its clip), and nothing more.
+function redrawOf(pane) {
+    const [cx, cy, cw, ch] = pane.has_clip ? pane.clip : [0, 0, pane.width, pane.height];
+    const x1 = pane.x + cx, y1 = pane.y + cy, x2 = x1 + cw, y2 = y1 + ch;
+    return {contains_rectangle: r => (r.x >= Math.floor(x1) && r.y >= Math.floor(y1) &&
+        r.x + r.width <= Math.ceil(x2) && r.y + r.height <= Math.ceil(y2) ? IN : PART)};
+}
+
+test('the window in use, cut where it meets the taskbar, reads the screen when what it shows is redrawn', () => {
+    // A maximized window on the left screen, above a 48 px taskbar: its glass is cut at the
+    // screen's edges and at the taskbar, which its blur and rim reach under.
+    const pane = windowPane(0, 0, 2560, 1392, [35, 35, 35, 35]);
+    assert.ok(pane.x < 0 && pane.y + pane.height > 1392, 'the pane reaches past the window');
+    const blits = made('BlitNode');
+    for (let i = 0; i < 10; i++)
+        frame(pane, views[0], {clip: redrawOf(pane)});
+    assert.equal(made('BlitNode') - blits, 10, 'every frame of the video behind it is read');
+    assert.equal(pane._glass.deferred ?? 0, 0);
+    assert.equal(pane.queued(), 0, 'and nothing more is asked of GNOME');
+});
+
+test('glass that is never redrawn whole stops asking for it and follows the copies', () => {
+    // 1.9.0: up to here the window in use asked for all of itself, got the same frame
+    // again, and asked again, on every frame for as long as it was in use: the whole
+    // desktop lagged with Smoother glass on.
+    const pane = windowPane(200, 200, 800, 600, [0, 0, 0, 0]);
+    const never = {contains_rectangle: () => PART};
+    const change = windowBehind(pane);
+    const blits = made('BlitNode');
+    frame(pane, views[0], {clip: never});
+    frame(pane, views[0], {clip: never});
+    assert.equal(pane._glass.noRead, 1, 'it found out within two frames');
+    const asked = pane.queued();
+    for (let i = 0; i < 120; i++) {
+        assert.equal(change(), 0, 'changes behind no longer ask');
+        frame(pane, views[0], {clip: never, dirty: pane._glass._full});
+    }
+    assert.equal(made('BlitNode') - blits, 0, 'no reads');
+    assert.ok((pane._glass.deferred ?? 0) <= 1, `kept its picture and asked ${pane._glass.deferred} times`);
+    assert.ok(pane.queued() - asked <= 1, `asked ${pane.queued() - asked} times in two seconds`);
+    // Moved, it tries the screen again.
+    pane.place(300, 200, 800, 600, [12, 12, 12, 12], 300, 200);
+    pane._placed = 'moved';
+    assert.equal(pane._glass.readBlocked(pane), false);
+    assert.equal(change(), 1);
 });

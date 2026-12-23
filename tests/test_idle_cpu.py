@@ -38,7 +38,7 @@ def test_a_window_behind_changing_forces_a_full_render_only_on_gnome_50():
     assert "frozen.has(src) || this._glass.behindChanged()" in g
     assert "else if (SCREEN_READ && GObject.signal_lookup('damaged', src.constructor.$gtype))" in g
     assert "ids.push(src.connect('damaged', () => this._windowChanged(src)));" in g
-    assert "if (!this._reads || !this.mapped || frozen.has(src))" in g
+    assert "if (!this._reads || !this.mapped || frozen.has(src) || this._glass.readBlocked(this))" in g
     assert g.count("connect('damaged'") == 2    # no other hook on a window's new pictures
 
 

@@ -260,8 +260,8 @@ def test_speed_card_smoother_glass_switch_and_why_it_does_nothing(qml):
         why = _find(win, "smoothGlassWhy")
         assert row is not None and row.property("visible")
         assert row.property("label") == "Smoother glass"
-        assert row.property("caption") == ("Video and motion behind menus and the window you are using play smoothly "
-                                           "through the glass. Uses a little more power while something moves behind them.")
+        assert row.property("caption") == ("Video and motion behind menus play smoothly through the glass. "
+                                           "Uses a little more power while a menu is open.")
         assert "GNOME 51" in row.property("tip")
         assert row.property("checked") is False, "off until the user turns it on"
         assert row.property("enabled") and not why.property("visible")
