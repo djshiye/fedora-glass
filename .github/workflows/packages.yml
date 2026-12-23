@@ -6,6 +6,13 @@ name: Ubuntu and Arch packages
 
 on:
   workflow_call:
+    outputs:
+      deb-sums:
+        description: The deb package's name and SHA-256
+        value: ${{ jobs.deb.outputs.sums }}
+      arch-sums:
+        description: The arch package's name and SHA-256
+        value: ${{ jobs.arch.outputs.sums }}
   pull_request:
     types: [labeled, synchronize]
 
@@ -32,6 +39,8 @@ jobs:
     container: ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd  # pinned; bump on purpose
     permissions:
       contents: read
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Tools
         run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates python3 appstream desktop-file-utils >/dev/null
@@ -77,6 +86,12 @@ jobs:
           apt-get remove -y -qq fedora-glass >/dev/null
           check_removed
         shell: bash
+      # The release job compares the packages with these before it uses them: a job's output can't be
+      # changed by another job, an uploaded file could be.
+      - id: sums
+        name: Their SHA-256 sums
+        run: |
+          { echo 'sums<<END'; (cd out && sha256sum -- *); echo END; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: deb
@@ -144,6 +159,8 @@ jobs:
     container: archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d  # pinned; bump on purpose
     permissions:
       contents: read
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Tools
         run: pacman -Syu --noconfirm --needed base-devel git python appstream desktop-file-utils >/dev/null
@@ -166,6 +183,12 @@ jobs:
           bash qa/package-smoke.sh    # Apply, Restore and the window, as installed
           pacman -R --noconfirm fedora-glass >/dev/null
           bash qa/package-smoke.sh --removed    # nothing of the glass login screen is left
+      # The release job compares the packages with these before it uses them: a job's output can't be
+      # changed by another job, an uploaded file could be.
+      - id: sums
+        name: Their SHA-256 sums
+        run: |
+          { echo 'sums<<END'; (cd out && sha256sum -- *); echo END; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: arch
