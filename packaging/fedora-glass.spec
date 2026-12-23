@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.9.1
+Version:        1.9.2
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,10 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Wed Dec 23 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.9.2-1
+- No more "Another app replaced the look" note for Discord after Vencord was removed
+- Vesktop gets the Fedora Glass theme too
+
 * Wed Dec 23 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.9.1-1
 - Smoother glass works on menus only again: on the window in use it made the whole desktop lag
 - No more false "Another app replaced the look" note for Discord (Vencord), VS Code and other apps that rewrite their own settings
