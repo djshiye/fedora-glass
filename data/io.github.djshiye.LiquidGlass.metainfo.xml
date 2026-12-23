@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.9.1" date="2026-12-23">
+      <description>
+        <p>Smoother glass works on menus only again. On the window in use it made the whole desktop lag.</p>
+        <p>No more false "Another app replaced the look" note for Discord (Vencord), VS Code and other apps that rewrite their own settings. When Discord really turns the look off, the note says to quit Discord first.</p>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-12-22">
       <description>
         <p>New: menus, lists and tooltips in GNOME apps are real glass, like the desktop's own menus. Apps that can't ask for it keep solid menus, and while the glass is paused or switched off the menus are solid.</p>

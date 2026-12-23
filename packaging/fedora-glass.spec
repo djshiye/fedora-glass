@@ -1,5 +1,5 @@
 Name:           fedora-glass
-Version:        1.9.0
+Version:        1.9.1
 Release:        1%{?dist}
 # This package's version-release, fixed here: the liquid-glass package below has its own.
 %global fg_evr  %{version}-%{release}
@@ -409,6 +409,9 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Wed Dec 23 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.9.1-1
+- Smoother glass works on menus only again: on the window in use it made the whole desktop lag
+- No more false "Another app replaced the look" note for Discord (Vencord), VS Code and other apps that rewrite their own settings
 * Tue Dec 22 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.9.0-1
 - New: menus, drop-down lists and tooltips in GNOME apps are real glass, with the same lens as the desktop's own menus. It needs GNOME 51 and GTK 4.23.3 or newer; apps that can't ask for blur keep their solid menus, and GNOME's own blur takes over if the extension isn't running
 - Those menus are solid while the glass is paused, in safe mode or switched off, and GTK 4 apps forced through X11 get the lens too
