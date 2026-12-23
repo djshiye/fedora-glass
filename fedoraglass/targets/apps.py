@@ -92,8 +92,9 @@ def _json_edit(path: Path, updates: dict, home: Path | None = None) -> Action | 
     return None if merged is None else WriteFile(path, merged, edits=("json", tuple(updates)))
 
 
-# ---- Discord (Vencord) ------------------------------------------------------------
+# ---- Discord (Vencord, Vesktop) -----------------------------------------------------
 DISCORD_FLATPAK = "com.discordapp.Discord"
+VESKTOP_FLATPAK = "dev.vencord.Vesktop"
 
 
 @dataclass
@@ -104,20 +105,23 @@ class Discord(AppTarget):
     summary: str = N_("Glass theme for Discord, installed as a Vencord theme.")
     scheme_dependent: bool = False
     notes: list[str] = field(default_factory=lambda: [
-        N_("Needs Vencord (vencord.dev). Restart Discord after applying."),
+        N_("Needs Vencord (vencord.dev) or Vesktop. Quit Discord before applying, then start it again."),
         N_("Discord's window is opaque unless Vencord's transparent-window option is on; "
         "without it you get glass-coloured surfaces but no see-through."),
     ])
 
     def vencord_dirs(self, env: Env) -> list[Path]:
-        cands = [env.home / ".var/app" / DISCORD_FLATPAK / "config/Vencord", env.config / "Vencord"]
-        found = [d for d in cands if d.is_dir()]
-        if found:
-            return found
-        return cands[:1] if env.flatpak_installed(DISCORD_FLATPAK) else []
+        """The Vencord folders there are: Vencord in Discord (Flatpak or not) and Vesktop,
+        Vencord's own Discord app. Only folders Vencord made: without Vencord, a theme
+        written into a folder of our own making is never read, and its record would only
+        go stale (a Vencord removed made Apply say "Another app replaced" for good)."""
+        cands = [env.home / ".var/app" / DISCORD_FLATPAK / "config/Vencord", env.config / "Vencord",
+                 env.home / ".var/app" / VESKTOP_FLATPAK / "config/vesktop", env.config / "vesktop"]
+        return [d for d in cands if d.is_dir()]
 
     def detect(self, env: Env) -> Detection:
-        if installed(env, cmds=("discord",), flatpak=DISCORD_FLATPAK, dirs=(env.config / "discord",)):
+        if installed(env, cmds=("discord", "vesktop"), flatpak=DISCORD_FLATPAK, dirs=(env.config / "discord",)) \
+                or env.flatpak_installed(VESKTOP_FLATPAK):
             return Detection(True)
         return Detection(False, _("{name} is not installed").format(name="Discord"))
 

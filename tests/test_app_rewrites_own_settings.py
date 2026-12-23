@@ -92,3 +92,45 @@ def test_still_ours_formats():
     # VS Code settings with comments can't be read: nothing says our keys are gone.
     js = ("json", ("workbench.colorTheme",))
     assert still_ours('// mine\n{"workbench.colorTheme": "Dracula"}', js, {"workbench.colorTheme": "Fedora Glass Dark"})
+
+
+# ---- Vencord removed, Vesktop in its place (Dino's PC, 2026-12-23) ---------------------------
+def test_vencord_removed_with_its_folder_is_not_a_replaced_look(fake_env):
+    """Taking Vencord out of Discord removes its whole folder. The note stayed after every
+    Apply: Discord was still installed, so Apply ran, wrote nothing (no Vencord) and left the
+    records of the gone files behind."""
+    import shutil
+    eng, sp = _discord(fake_env)
+    shutil.rmtree(fake_env.config / "Vencord")
+    assert Backup(fake_env).overwritten() == []
+    eng.apply(Settings())
+    assert not (fake_env.config / "Vencord").exists()          # no folder of our own making
+    assert not any("Vencord" in k for k in Backup(fake_env).data["files"])
+    assert eng.revert() == []
+
+
+def test_a_deleted_file_in_a_folder_that_is_still_there_is_still_noticed(fake_env):
+    _eng, _sp = _discord(fake_env)
+    (fake_env.config / "Vencord/themes/liquid-glass.theme.css").unlink()
+    assert Backup(fake_env).overwritten() == ["discord"]
+
+
+def test_vesktop_gets_the_theme(fake_env, monkeypatch):
+    monkeypatch.setattr(type(fake_env), "flatpak_installed", lambda self, a: a == "dev.vencord.Vesktop")
+    v = fake_env.home / ".var/app/dev.vencord.Vesktop/config/vesktop"
+    (v / "settings").mkdir(parents=True)
+    (v / "themes").mkdir()
+    (v / "settings/settings.json").write_text(json.dumps({"enabledThemes": []}, indent=4))
+    eng = Engine(fake_env, targets=[ta.Discord()])
+    assert ta.Discord().detect(fake_env).available
+    eng.apply(Settings())
+    assert (v / "themes/liquid-glass.theme.css").is_file()
+    assert json.loads((v / "settings/settings.json").read_text())["enabledThemes"] == ["liquid-glass.theme.css"]
+    assert Backup(fake_env).overwritten() == []
+
+
+def test_discord_without_vencord_writes_nothing(fake_env, monkeypatch):
+    monkeypatch.setattr(type(fake_env), "flatpak_installed", lambda self, a: a == "com.discordapp.Discord")
+    assert ta.Discord().detect(fake_env).available
+    from tests.test_apps import ctx_for
+    assert ta.Discord().plan(ctx_for(fake_env)) == []

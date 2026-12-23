@@ -131,64 +131,64 @@ msgstr "Fedora Glass wurde auf {version} aktualisiert"
 msgid "remove the {package} package"
 msgstr "Paket {package} entfernen"
 
-#: fedoraglass/engine.py:1250
+#: fedoraglass/engine.py:1266
 msgid "Flatpak overrides: {error}"
 msgstr "Flatpak-Überschreibungen: {error}"
 
-#: fedoraglass/engine.py:1286
+#: fedoraglass/engine.py:1302
 msgid "is now a folder, left as it is"
 msgstr "ist jetzt ein Ordner, unverändert gelassen"
 
-#: fedoraglass/engine.py:1297
+#: fedoraglass/engine.py:1313
 msgid "{path}: the saved copy of your original was lost, so this file was left as it is (it may still have the Fedora Glass look)"
 msgstr "{path}: Die gespeicherte Kopie des Originals ging verloren, deshalb wurde diese Datei unverändert gelassen (sie hat womöglich noch den Fedora-Glass-Look)"
 
-#: fedoraglass/engine.py:1363
+#: fedoraglass/engine.py:1379
 msgid "{path}: changed since Apply and can't be read, so it was left as it is"
 msgstr "{path}: Seit dem Anwenden geändert und nicht lesbar, deshalb unverändert gelassen"
 
-#: fedoraglass/engine.py:1389
+#: fedoraglass/engine.py:1405
 msgid "Kept your {folder} folder because it has files you added ({files}). It still uses {owner}. To get your link to {owner} back, move those files out and press Restore original again."
 msgstr "Ihr Ordner {folder} wurde behalten, weil er Dateien enthält, die Sie hinzugefügt haben ({files}). Er verweist noch auf {owner}. Um Ihren Verweis auf {owner} zurückzubekommen, verschieben Sie diese Dateien heraus und klicken Sie erneut auf „Original wiederherstellen“."
 
-#: fedoraglass/engine.py:1401
+#: fedoraglass/engine.py:1417
 msgid "Kept your {folder} folder because it has files you added. Your link to {owner} was not restored."
 msgstr "Ihr Ordner {folder} wurde behalten, weil er Dateien enthält, die Sie hinzugefügt haben. Ihr Verweis auf {owner} wurde nicht wiederhergestellt."
 
-#: fedoraglass/engine.py:1403
+#: fedoraglass/engine.py:1419
 msgid "Couldn't restore your {folder} link to {owner}: {reason}."
 msgstr "Ihr Verweis von {folder} auf {owner} konnte nicht wiederhergestellt werden: {reason}."
 
-#: fedoraglass/engine.py:1586
+#: fedoraglass/engine.py:1602
 msgid "Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep their own look there. Left as you set it."
 msgstr "Ihre eigenen Flatpak-Einstellungen halten Apps von {folder} fern, daher behalten Flatpak-Apps dort ihr eigenes Aussehen. So belassen, wie Sie es eingestellt haben."
 
-#: fedoraglass/engine.py:1597
+#: fedoraglass/engine.py:1613
 msgid "Left alone because {file} is a link: Flatpak apps keep their own look."
 msgstr "Unverändert gelassen, weil {file} ein Verweis ist: Flatpak-Apps behalten ihr eigenes Aussehen."
 
-#: fedoraglass/engine.py:1599
+#: fedoraglass/engine.py:1615
 msgid "Not put back yet: {file} is a link that can't be followed safely now. Fix the link, then choose Restore original again."
 msgstr "Noch nicht zurückgesetzt: {file} ist ein Verweis, dem gerade nicht sicher gefolgt werden kann. Reparieren Sie den Verweis und wählen Sie dann erneut „Original wiederherstellen“."
 
-#: fedoraglass/engine.py:1748
+#: fedoraglass/engine.py:1764
 msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
 msgstr "Fedora Glass kann seinen Ordner {folder} nicht verwenden ({error}). Es wurde nichts geändert. Prüfen Sie, ob der Ordner Ihnen gehört."
 
-#: fedoraglass/engine.py:1853
-#: fedoraglass/engine.py:1875
+#: fedoraglass/engine.py:1869
+#: fedoraglass/engine.py:1891
 msgid "Backup"
 msgstr "Sicherung"
 
-#: fedoraglass/engine.py:1911
+#: fedoraglass/engine.py:1927
 msgid "Couldn't start: {error}"
 msgstr "Start nicht möglich: {error}"
 
-#: fedoraglass/engine.py:2007
+#: fedoraglass/engine.py:2025
 msgid "Colours for other apps"
 msgstr "Farben für andere Apps"
 
-#: fedoraglass/engine.py:2193
+#: fedoraglass/engine.py:2211
 msgid "missing setting {schema} {key}"
 msgstr "Einstellung fehlt: {schema} {key}"
 
@@ -660,8 +660,8 @@ msgid "Glass turned itself off because it hit errors. Your desktop works as usua
 msgstr "Glas hat sich selbst ausgeschaltet, weil Fehler aufgetreten sind. Ihr Desktop funktioniert wie gewohnt."
 
 #: fedoraglass/gui/backend.py:82
-#: fedoraglass/targets/apps.py:122
-#: fedoraglass/targets/apps.py:180
+#: fedoraglass/targets/apps.py:126
+#: fedoraglass/targets/apps.py:184
 msgid "{name} is not installed"
 msgstr "{name} ist nicht installiert"
 
@@ -5744,197 +5744,197 @@ msgstr "Ihre Einstellungsdatei war beschädigt, daher wurde die letzte gute Kopi
 msgid "Your settings file was damaged and there was no good copy, so these are the defaults. The damaged file is kept as {path}."
 msgstr "Ihre Einstellungsdatei war beschädigt und es gab keine gute Kopie, daher gelten die Standardwerte. Die beschädigte Datei bleibt als {path} erhalten."
 
-#: fedoraglass/targets/apps.py:102
+#: fedoraglass/targets/apps.py:103
 msgid "Adds a Fedora Glass theme to Vencord and turns it on, so Discord gets the glass colours."
 msgstr "Fügt Vencord ein Fedora-Glass-Theme hinzu und schaltet es ein, damit Discord die Glasfarben bekommt."
 
-#: fedoraglass/targets/apps.py:104
+#: fedoraglass/targets/apps.py:105
 msgid "Glass theme for Discord, installed as a Vencord theme."
 msgstr "Glas-Theme für Discord, als Vencord-Theme installiert."
 
-#: fedoraglass/targets/apps.py:107
-msgid "Needs Vencord (vencord.dev). Restart Discord after applying."
-msgstr "Braucht Vencord (vencord.dev). Starten Sie Discord nach dem Anwenden neu."
-
 #: fedoraglass/targets/apps.py:108
+msgid "Needs Vencord (vencord.dev) or Vesktop. Quit Discord before applying, then start it again."
+msgstr "Benötigt Vencord (vencord.dev) oder Vesktop. Beenden Sie Discord vor dem Anwenden und starten Sie es danach wieder."
+
+#: fedoraglass/targets/apps.py:109
 msgid "Discord's window is opaque unless Vencord's transparent-window option is on; without it you get glass-coloured surfaces but no see-through."
 msgstr "Das Discord-Fenster ist deckend, solange die Option für transparente Fenster in Vencord nicht an ist; ohne sie gibt es glasfarbene Flächen, aber keine Durchsicht."
 
-#: fedoraglass/targets/apps.py:157
+#: fedoraglass/targets/apps.py:161
 msgid "Installs Fedora Glass Dark and Light colour themes in VS Code and selects the one that fits."
 msgstr "Installiert die Farbthemes Fedora Glass Dark und Light in VS Code und wählt das passende aus."
 
-#: fedoraglass/targets/apps.py:159
-#: fedoraglass/targets/apps.py:244
+#: fedoraglass/targets/apps.py:163
+#: fedoraglass/targets/apps.py:248
 msgid "Fedora Glass Dark and Light colour themes, installed as a local extension."
 msgstr "Farbthemes Fedora Glass Dark und Light, als lokale Erweiterung installiert."
 
-#: fedoraglass/targets/apps.py:161
+#: fedoraglass/targets/apps.py:165
 msgid "VS Code windows can't be translucent on Linux; the theme uses the glass colours on opaque surfaces."
 msgstr "VS-Code-Fenster können unter Linux nicht durchscheinend sein; das Theme nutzt die Glasfarben auf deckenden Flächen."
 
-#: fedoraglass/targets/apps.py:162
+#: fedoraglass/targets/apps.py:166
 msgid "If settings.json contains comments, Fedora Glass leaves it alone: pick Fedora Glass Dark/Light yourself under Preferences > Color Theme."
 msgstr "Enthält settings.json Kommentare, lässt Fedora Glass sie unberührt: Wählen Sie Fedora Glass Dark/Light selbst unter Preferences > Color Theme."
 
-#: fedoraglass/targets/apps.py:234
+#: fedoraglass/targets/apps.py:238
 msgid "settings.json has comments, so it was not changed: select the theme manually."
 msgstr "settings.json enthält Kommentare und wurde deshalb nicht geändert: Wählen Sie das Theme von Hand."
 
-#: fedoraglass/targets/apps.py:242
+#: fedoraglass/targets/apps.py:246
 msgid "Installs Fedora Glass Dark and Light colour themes in VSCodium and selects the one that fits."
 msgstr "Installiert die Farbthemen Fedora Glass Dark und Light in VSCodium und wählt das passende aus."
 
-#: fedoraglass/targets/apps.py:260
+#: fedoraglass/targets/apps.py:264
 msgid "Adds the Fedora Glass theme to each of your vaults and selects it."
 msgstr "Fügt das Fedora-Glass-Theme zu jedem Ihrer Vaults hinzu und wählt es aus."
 
-#: fedoraglass/targets/apps.py:262
+#: fedoraglass/targets/apps.py:266
 msgid "Fedora Glass theme installed into every vault and selected."
 msgstr "Fedora-Glass-Theme in jedem Vault installiert und ausgewählt."
 
-#: fedoraglass/targets/apps.py:265
+#: fedoraglass/targets/apps.py:269
 msgid "Restart Obsidian (or reload with Ctrl+R) to see the theme. Obsidian's window is opaque."
 msgstr "Starten Sie Obsidian neu (oder laden Sie mit Strg+R neu), um das Theme zu sehen. Das Obsidian-Fenster ist deckend."
 
-#: fedoraglass/targets/apps.py:330
+#: fedoraglass/targets/apps.py:334
 msgid "Adds a Fedora Glass theme for qBittorrent and selects it in its settings."
 msgstr "Fügt ein Fedora-Glass-Theme für qBittorrent hinzu und wählt es in dessen Einstellungen aus."
 
-#: fedoraglass/targets/apps.py:332
+#: fedoraglass/targets/apps.py:336
 msgid "Fedora Glass colours and rounded buttons, as a qBittorrent theme."
 msgstr "Fedora-Glass-Farben und abgerundete Schaltflächen, als qBittorrent-Theme."
 
-#: fedoraglass/targets/apps.py:337
+#: fedoraglass/targets/apps.py:341
 msgid "Close qBittorrent before applying: it rewrites its settings file on exit and would undo this."
 msgstr "Schließen Sie qBittorrent vor dem Anwenden: Es schreibt seine Einstellungsdatei beim Beenden neu und würde dies rückgängig machen."
 
-#: fedoraglass/targets/apps.py:338
+#: fedoraglass/targets/apps.py:342
 msgid "Colours and style sheet follow the GNOME dark or light style; restart qBittorrent after a switch."
 msgstr "Farben und Stylesheet folgen dem dunklen oder hellen Stil von GNOME; starten Sie qBittorrent nach einem Wechsel neu."
 
-#: fedoraglass/targets/apps.py:391
+#: fedoraglass/targets/apps.py:395
 msgid "Adds a Fedora Glass theme for Prism Launcher and selects it."
 msgstr "Fügt ein Fedora-Glass-Theme für Prism Launcher hinzu und wählt es aus."
 
-#: fedoraglass/targets/apps.py:393
+#: fedoraglass/targets/apps.py:397
 msgid "Custom Prism theme (palette and style sheet), selected as the application theme."
 msgstr "Eigenes Prism-Theme (Palette und Stylesheet), als App-Theme ausgewählt."
 
-#: fedoraglass/targets/apps.py:395
+#: fedoraglass/targets/apps.py:399
 msgid "Close Prism Launcher before applying so it doesn't overwrite its settings."
 msgstr "Schließen Sie Prism Launcher vor dem Anwenden, damit es seine Einstellungen nicht überschreibt."
 
-#: fedoraglass/targets/apps.py:431
+#: fedoraglass/targets/apps.py:435
 msgid "Writes a theme in your colours for Brave and Helium. You load it once yourself; the note says how."
 msgstr "Schreibt ein Theme in Ihren Farben für Brave und Helium. Sie laden es einmal selbst; der Hinweis sagt, wie."
 
-#: fedoraglass/targets/apps.py:433
+#: fedoraglass/targets/apps.py:437
 msgid "Chromium theme extension with the glass colours (loaded once by hand)."
 msgstr "Chromium-Theme-Erweiterung mit den Glasfarben (einmal von Hand geladen)."
 
-#: fedoraglass/targets/apps.py:440
+#: fedoraglass/targets/apps.py:444
 msgid "Brave and Helium are not installed"
 msgstr "Brave und Helium sind nicht installiert"
 
-#: fedoraglass/targets/apps.py:450
+#: fedoraglass/targets/apps.py:454
 msgid "One-time step per browser: open chrome://extensions, turn on Developer mode, choose Load unpacked and pick {folder}."
 msgstr "Einmaliger Schritt je Browser: Öffnen Sie chrome://extensions, schalten Sie den Entwicklermodus ein, wählen Sie „Entpackte Erweiterung laden“ und dann {folder}."
 
-#: fedoraglass/targets/apps.py:452
+#: fedoraglass/targets/apps.py:456
 msgid "Later changes need Reload on that extension's card. Chromium themes follow the scheme in use when you apply, and browser windows stay opaque."
 msgstr "Spätere Änderungen brauchen „Neu laden“ auf der Karte dieser Erweiterung. Chromium-Themes folgen dem beim Anwenden genutzten Schema, und Browserfenster bleiben deckend."
 
-#: fedoraglass/targets/apps.py:454
+#: fedoraglass/targets/apps.py:458
 msgid "Fedora Glass never edits browser profiles."
 msgstr "Fedora Glass ändert nie Browserprofile."
 
-#: fedoraglass/targets/apps.py:531
+#: fedoraglass/targets/apps.py:535
 msgid "Fedora Glass colours for Firefox's toolbars, tabs and menus."
 msgstr "Fedora-Glass-Farben für Werkzeugleisten, Tabs und Menüs von Firefox."
 
-#: fedoraglass/targets/apps.py:532
+#: fedoraglass/targets/apps.py:536
 msgid "Adds a Fedora Glass style sheet to each Firefox profile and one line to its userChrome.css, userContent.css and user.js. Restore original takes them away."
 msgstr "Fügt jedem Firefox-Profil ein Fedora-Glass-Stylesheet und je eine Zeile in userChrome.css, userContent.css und user.js hinzu. „Original wiederherstellen“ nimmt sie weg."
 
-#: fedoraglass/targets/apps.py:537
+#: fedoraglass/targets/apps.py:541
 msgid "Restart Firefox to see it (Firefox only reads these files when it starts)."
 msgstr "Starten Sie Firefox neu, um es zu sehen (Firefox liest diese Dateien nur beim Start)."
 
-#: fedoraglass/targets/apps.py:538
+#: fedoraglass/targets/apps.py:542
 msgid "Keep Firefox's theme on System theme or Dark/Light (Add-ons > Themes): the colours follow the light or dark style Firefox uses. Windows stay solid."
 msgstr "Lassen Sie das Theme von Firefox auf „System theme“ oder Dark/Light (Add-ons > Themes): Die Farben folgen dem von Firefox genutzten hellen oder dunklen Stil. Fenster bleiben deckend."
 
-#: fedoraglass/targets/apps.py:540
+#: fedoraglass/targets/apps.py:544
 msgid "Your own userChrome.css and userContent.css are kept; Fedora Glass only adds one import line, and Restore original takes it away again."
 msgstr "Ihre eigenen userChrome.css und userContent.css bleiben erhalten; Fedora Glass fügt nur eine Import-Zeile hinzu, und „Original wiederherstellen“ nimmt sie wieder weg."
 
-#: fedoraglass/targets/apps.py:542
+#: fedoraglass/targets/apps.py:546
 msgid "Firefox keeps the 'allow userChrome.css' switch in its own settings after Restore. Without the Fedora Glass files it changes nothing; reset it in about:config if you like."
 msgstr "Firefox behält den Schalter „allow userChrome.css“ nach dem Wiederherstellen in seinen eigenen Einstellungen. Ohne die Fedora-Glass-Dateien ändert er nichts; setzen Sie ihn bei Bedarf in about:config zurück."
 
-#: fedoraglass/targets/apps.py:551
+#: fedoraglass/targets/apps.py:555
 msgid "No Firefox profile yet: start Firefox once, then come back"
 msgstr "Noch kein Firefox-Profil: Starten Sie Firefox einmal und kommen Sie dann zurück"
 
-#: fedoraglass/targets/apps.py:595
+#: fedoraglass/targets/apps.py:599
 msgid "Left alone because its chrome folder or user.js is a link: {names}."
 msgstr "Unberührt gelassen, weil sein Ordner chrome oder user.js ein Link ist: {names}."
 
-#: fedoraglass/targets/apps.py:623
+#: fedoraglass/targets/apps.py:627
 msgid "Slack has no theme file. Open Preferences > Themes, scroll to the bottom, choose 'Create a custom theme' and paste this string:"
 msgstr "Slack hat keine Theme-Datei. Öffnen Sie Preferences > Themes, scrollen Sie ganz nach unten, wählen Sie „Create a custom theme“ und fügen Sie diese Zeichenkette ein:"
 
-#: fedoraglass/targets/apps.py:632
+#: fedoraglass/targets/apps.py:636
 msgid "No theme file; a ready-made sidebar theme string is shown to paste."
 msgstr "Keine Theme-Datei; eine fertige Seitenleisten-Theme-Zeichenkette wird zum Einfügen angezeigt."
 
-#: fedoraglass/targets/apps.py:633
+#: fedoraglass/targets/apps.py:637
 msgid "Changes nothing: Slack has no theme file. Paste the theme string from the Apps page instead."
 msgstr "Ändert nichts: Slack hat keine Theme-Datei. Fügen Sie stattdessen die Theme-Zeichenkette von der Seite „Apps“ ein."
 
-#: fedoraglass/targets/apps.py:637
+#: fedoraglass/targets/apps.py:641
 msgid "Not themed: Steam draws its own UI."
 msgstr "Nicht gestaltet: Steam zeichnet seine eigene Oberfläche."
 
-#: fedoraglass/targets/apps.py:638
+#: fedoraglass/targets/apps.py:642
 msgid "Changes nothing: Steam draws its own look."
 msgstr "Ändert nichts: Steam zeichnet sein eigenes Aussehen."
 
-#: fedoraglass/targets/apps.py:639
+#: fedoraglass/targets/apps.py:643
 msgid "Steam has no supported theme hook; third-party skins break on updates, so Fedora Glass leaves it alone."
 msgstr "Steam hat keinen unterstützten Theme-Haken; Skins von Drittanbietern brechen bei Updates, daher lässt Fedora Glass es in Ruhe."
 
-#: fedoraglass/targets/apps.py:641
-#: fedoraglass/targets/apps.py:646
+#: fedoraglass/targets/apps.py:645
+#: fedoraglass/targets/apps.py:650
 msgid "Not themed; follows the system dark mode."
 msgstr "Nicht gestaltet; folgt dem dunklen Modus des Systems."
 
-#: fedoraglass/targets/apps.py:642
+#: fedoraglass/targets/apps.py:646
 msgid "Changes nothing: Zoom follows your light or dark setting by itself."
 msgstr "Ändert nichts: Zoom folgt Ihrer Hell/Dunkel-Einstellung von selbst."
 
-#: fedoraglass/targets/apps.py:643
+#: fedoraglass/targets/apps.py:647
 msgid "In Zoom: Settings > General > Theme > Use system setting."
 msgstr "In Zoom: Settings > General > Theme > Use system setting."
 
-#: fedoraglass/targets/apps.py:647
+#: fedoraglass/targets/apps.py:651
 msgid "Changes nothing: Claude follows your light or dark setting by itself."
 msgstr "Ändert nichts: Claude folgt Ihrer Hell/Dunkel-Einstellung von selbst."
 
-#: fedoraglass/targets/apps.py:648
+#: fedoraglass/targets/apps.py:652
 msgid "In Claude: Settings > Appearance > Match system."
 msgstr "In Claude: Settings > Appearance > Match system."
 
-#: fedoraglass/targets/apps.py:651
+#: fedoraglass/targets/apps.py:655
 msgid "Follows the GTK 3 theme automatically."
 msgstr "Folgt automatisch dem GTK-3-Theme."
 
-#: fedoraglass/targets/apps.py:652
+#: fedoraglass/targets/apps.py:656
 msgid "Changes nothing here: LibreOffice picks up the GTK 3 look by itself."
 msgstr "Ändert hier nichts: LibreOffice übernimmt das GTK-3-Aussehen von selbst."
 
-#: fedoraglass/targets/apps.py:653
+#: fedoraglass/targets/apps.py:657
 msgid "LibreOffice's GTK 3 backend picks up the adw-gtk3 glass theme. If it looks flat, set Tools > Options > LibreOffice > View > Icon/Application colours to Automatic."
 msgstr "Das GTK-3-Backend von LibreOffice übernimmt das Glas-Theme adw-gtk3. Wirkt es flach, stellen Sie Tools > Options > LibreOffice > View > Icon/Application colours auf Automatic."
 

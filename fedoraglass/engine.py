@@ -1003,6 +1003,20 @@ class Backup:
                         and d not in e.setdefault("new_dirs", []):
                     e["new_dirs"].append(d)
 
+    def forget_gone(self, target: str, written: set[str]) -> None:
+        """After `target` is applied: drop its records of files whose whole folder is gone
+        and that this Apply did not write (an app, or its mod, removed with its folder:
+        Vencord taken out of Discord). Nothing is left to bring back or to keep, and kept,
+        the record made the app say "Another app replaced the look" after every Apply."""
+        if self.env.dry_run:
+            return
+        for key, e in list(self.data["files"].items()):
+            if e["target"] != target or key in written:
+                continue
+            parent = Path(key).parent
+            if not parent.exists() and not parent.is_symlink():
+                self._forget_file(key, e)
+
     def overwritten(self) -> list[str]:
         """Targets whose files were replaced by something else since Apply (a theme
         update relinking gtk.css, for one), so their look is gone until the next Apply."""
@@ -1039,6 +1053,8 @@ class Backup:
             # A file of ours with other settings in it (the live preview rewrites the glass
             # config while a slider moves) is not "replaced by something else".
             if not self.is_ours(path, e, fs) and not self._has_header(path, fs):
+                if not path.parent.exists() and not path.parent.is_symlink():
+                    continue        # its whole folder went (the app removed): nothing replaced it
                 lost[e["target"]] = False
         return lost
 
@@ -1970,7 +1986,9 @@ class Engine:
                 # A part the user's own Apply left waiting is finished as they asked.
                 errs = self._run(t.id, actions, backup, auto and t.id not in asked)
                 if not errs:
-                    backup.retire(t.id, {str(a.path) for a in actions if isinstance(a, WriteFile)})
+                    written = {str(a.path) for a in actions if isinstance(a, WriteFile)}
+                    backup.retire(t.id, written)
+                    backup.forget_gone(t.id, written)
                     if part is solid and actions:
                         waiting.add(t.id)
             except LinkInside as e:
