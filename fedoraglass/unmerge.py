@@ -140,3 +140,82 @@ def unmerge(current: str, original: str | None, spec) -> str | None:
         # user wrote (before or since) stays as it is.
         return without_block(current, spec[1], spec[2])
     return None
+
+
+# ---- is our part of another app's settings file still there? -------------------------------
+# Apps rewrite their own settings files all the time (Vencord on every setting it stores, with
+# its own indent; qBittorrent on every exit). That is not "another app replaced the look":
+# only our keys count, not the bytes of the whole file.
+
+def _snapshot(text: str, spec):
+    """The values our keys hold in `text`, as plain JSON-able data. None when the file can't
+    be read as that format, or the spec is unknown."""
+    kind = spec[0] if spec else None
+    if kind == "json":
+        try:
+            data = json.loads(text) if text.strip() else {}
+        except (ValueError, RecursionError):
+            return None
+        if not isinstance(data, dict):
+            return None
+        return {k: data[k] for k in spec[1] if k in data}
+    if kind == "ini":
+        out = {}
+        for k in spec[2]:
+            v = ini_get(text, spec[1], k)
+            if v is not None:
+                out[k] = v.strip()
+        return out
+    if kind == "inis":
+        return [_snapshot(text, ("ini", section, tuple(keys))) for section, keys in spec[1]]
+    if kind == "conf":
+        return {k: v for k in spec[1] if (v := conf_get(text, k)) is not None}
+    if kind == "block":
+        return without_block(text, spec[1], spec[2]) != text
+    return None
+
+
+def ours_written(text: str, spec):
+    """What Apply set in this file, kept with its record so a later check can tell our
+    keys apart from everything else the app writes there."""
+    return _snapshot(text, spec)
+
+
+def _same(wrote, now) -> bool:
+    if isinstance(wrote, dict):
+        if not isinstance(now, dict):
+            return False
+        return all(k in now and _same(v, now[k]) for k, v in wrote.items()) and \
+            not any(k not in wrote for k in now)
+    if isinstance(wrote, list) and isinstance(now, list) and \
+            any(_names_us(i) for i in wrote):
+        # A list we added our entry to (Vencord's enabledThemes): the user may turn other
+        # themes on or off there; only our entry has to stay.
+        return all(i in now for i in wrote if _names_us(i))
+    if isinstance(wrote, list):
+        return isinstance(now, list) and len(wrote) == len(now) and all(map(_same, wrote, now))
+    return wrote == now
+
+
+def _names_us_anywhere(snap) -> bool:
+    if isinstance(snap, dict):
+        return any(_names_us_anywhere(v) for v in snap.values())
+    if isinstance(snap, list):
+        return any(_names_us_anywhere(v) for v in snap)
+    if isinstance(snap, bool):
+        return snap
+    return _names_us(snap)
+
+
+def still_ours(current: str, spec, wrote=None) -> bool:
+    """Whether the keys Apply set in another app's settings file still hold our values.
+    `wrote`: what Apply set (ours_written); records from before it was kept only know the
+    keys, so then any of them still naming our theme is enough. A file that can't be read
+    any more (the user added comments to VS Code's settings) is given the benefit of the
+    doubt: nothing says our keys are gone."""
+    now = _snapshot(current, spec)
+    if now is None:
+        return True
+    if wrote is not None:
+        return _same(wrote, now)
+    return _names_us_anywhere(now)

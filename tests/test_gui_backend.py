@@ -434,6 +434,18 @@ def test_motion_picker(make_backend):
     assert b.motionIsDefault
 
 
+def test_an_app_saving_over_our_keys_says_to_quit_it_first(make_backend):
+    """Discord (Vencord) writes its settings back from memory while open: Apply again alone
+    would be undone, so the note says to quit it first."""
+    b = make_backend(start=True)
+    assert b.waitIdle()
+    b._lost, b._lost_apps = ["Discord"], ["Discord"]
+    assert b.property("lostNote") == ("Discord turned the Fedora Glass look off when it saved its own "
+                                      "settings. Quit Discord completely, then Apply again.")
+    b._lost = ["Alpha", "Discord"]
+    assert b.property("lostNote").startswith("Another app replaced the Fedora Glass look for Alpha. ")
+
+
 def test_replaced_files_show_a_reapply_note(make_backend, home):
     """A theme update relinking a file Apply wrote is reported once, in plain words; the
     app never fights it in the background."""
