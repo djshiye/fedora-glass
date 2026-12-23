@@ -406,12 +406,12 @@ def test_workflows_pin_every_action_and_release_attests_each_package():
         for line in f.read_text().splitlines():
             m = re.match(r"\s*(?:-\s*)?uses:\s*(\S+)", line)
             if m and not m.group(1).startswith("./"):
-                assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", m.group(1)), (f.name, line)
+                assert re.fullmatch(r"[\w.-]+/[\w./-]+@(?:[0-9a-f]{40}|[0-9a-f]{64})", m.group(1)), (f.name, line)
     rel = (wf / "release.yml").read_text()
     build = rel[rel.index("\n  rpm:\n"):rel.index("\n  release:\n")]
     job = rel[rel.index("\n  release:\n"):]
     # The attestation and the release are made by the last job, which needs everything else.
-    assert "needs: [checks, packages, rpm]" in job
+    assert "needs: [checks, packages, rpm, all-ten]" in job
     assert "      id-token: write" in job and "      attestations: write" in job
     assert "id-token" not in build and "contents: write" not in build
     step = job[job.index("- name: Build provenance"):job.index("- name: Draft release")]

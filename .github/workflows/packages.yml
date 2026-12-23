@@ -6,6 +6,13 @@ name: Ubuntu and Arch packages
 
 on:
   workflow_call:
+    outputs:
+      deb-sums:
+        description: The deb package's name and SHA-256
+        value: ${{ jobs.deb.outputs.sums }}
+      arch-sums:
+        description: The arch package's name and SHA-256
+        value: ${{ jobs.arch.outputs.sums }}
   pull_request:
     types: [labeled, synchronize]
 
@@ -32,21 +39,44 @@ jobs:
     container: ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd  # pinned; bump on purpose
     permissions:
       contents: read
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Tools
         run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates python3 appstream desktop-file-utils >/dev/null
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: The release signer keeps itself up to date only from a release it has checked
+        run: python3 -I packaging/sign-update-test.py
       - name: The store files are valid
         # What GNOME Software and Discover read; an invalid file is dropped without a word.
         run: |
           desktop-file-validate data/io.github.djshiye.LiquidGlass.desktop
           appstreamcli validate --no-net data/io.github.djshiye.LiquidGlass.metainfo.xml
+
       - name: Build
         run: |
           git config --global --add safe.directory "$PWD"
           ver="$(awk '/^Version:/ { print $2; exit }' packaging/fedora-glass.spec)"
           sh packaging/deb/build-deb.sh "$ver" out
           test "$(python3 -I packaging/repo_index.py deb-info out/fedora-glass_"$ver"-1_all.deb)" = "fedora-glass $ver-1"
+
+      # The release job compares the packages with these before it uses them: a job's output can't be
+      # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
+      # anything here installs or runs them.
+      - id: sums
+        name: Their SHA-256 sums
+        run: |
+          { echo 'sums<<END'; (cd out && sha256sum -- *); echo END; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: deb
+          path: out/*.deb
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Installs on Ubuntu
         run: |
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./out/fedora-glass_*_all.deb >/dev/null
@@ -54,6 +84,7 @@ jobs:
           bash qa/package-smoke.sh    # Apply, Restore and the window, as installed
           DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq fedora-glass >/dev/null
           bash qa/package-smoke.sh --removed    # nothing of the glass login screen is left
+
       # `apt remove` takes the key away, so it must take the apt source with it, or every
       # later `apt update` fails (NO_PUBKEY). Checked from a fresh install and from an
       # upgrade off 1.5.19, the last version that had the source as a conffile.
@@ -77,12 +108,6 @@ jobs:
           apt-get remove -y -qq fedora-glass >/dev/null
           check_removed
         shell: bash
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: deb
-          path: out/*.deb
-          if-no-files-found: error
-          retention-days: 1
 
   # The Fedora package, on pull requests only (the Release workflow builds its own): built with
   # rpmbuild, its tests run, then installed and removed on Fedora 45.
@@ -144,14 +169,19 @@ jobs:
     container: archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d  # pinned; bump on purpose
     permissions:
       contents: read
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Tools
         run: pacman -Syu --noconfirm --needed base-devel git python appstream desktop-file-utils >/dev/null
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
       - name: The store files are valid
         run: |
           desktop-file-validate data/io.github.djshiye.LiquidGlass.desktop
           appstreamcli validate --no-net data/io.github.djshiye.LiquidGlass.metainfo.xml
+
       - name: Build
         run: |
           useradd -m builder
@@ -159,6 +189,22 @@ jobs:
           ver="$(awk '/^Version:/ { print $2; exit }' packaging/fedora-glass.spec)"
           su builder -c "git config --global --add safe.directory '$PWD' && sh packaging/arch/build-pkg.sh '$ver' out"
           test "$(python3 -I packaging/repo_index.py pkg-info out/fedora-glass-"$ver"-1-any.pkg.tar.xz)" = "fedora-glass $ver-1"
+
+      # The release job compares the packages with these before it uses them: a job's output can't be
+      # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
+      # anything here installs or runs them.
+      - id: sums
+        name: Their SHA-256 sums
+        run: |
+          { echo 'sums<<END'; (cd out && sha256sum -- *); echo END; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: arch
+          path: out/*.pkg.tar.xz
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Installs on Arch
         run: |
           pacman -U --noconfirm out/fedora-glass-*-any.pkg.tar.xz >/dev/null
@@ -166,9 +212,3 @@ jobs:
           bash qa/package-smoke.sh    # Apply, Restore and the window, as installed
           pacman -R --noconfirm fedora-glass >/dev/null
           bash qa/package-smoke.sh --removed    # nothing of the glass login screen is left
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: arch
-          path: out/*.pkg.tar.xz
-          if-no-files-found: error
-          retention-days: 1

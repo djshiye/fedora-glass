@@ -58,7 +58,7 @@ def test_every_workflow_has_read_only_defaults_and_a_timeout(name):
     if name != "dnf-repo.yml":
         assert "write" not in top, name
     for job, block in _jobs(text).items():
-        if "uses: ./" in block.split("steps:")[0] and "runs-on" not in block:
+        if re.search(r"^    uses: ", block, re.M) and "runs-on" not in block:
             continue                                     # a call of another workflow
         assert "timeout-minutes:" in block or name == "dnf-repo.yml", (name, job)
 
@@ -163,10 +163,11 @@ def test_pages_deploy_is_its_own_job_after_the_upload():
 def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():
     text = _text("release.yml")
     jobs = _jobs(text)
-    assert set(jobs) == {"checks", "packages", "rpm", "release"}
+    assert set(jobs) == {"checks", "packages", "rpm", "all-ten", "release"}
     for early in ("checks", "packages", "rpm"):
         assert "needs:" not in jobs[early], early            # they run side by side
-    assert "needs: [checks, packages, rpm]" in jobs["release"]
+    assert "needs: [packages, rpm]" in jobs["all-ten"]       # the new packages, among the other nine modules
+    assert "needs: [checks, packages, rpm, all-ten]" in jobs["release"]
     assert "contents: write" not in jobs["rpm"] and "contents: write" in jobs["release"]
     top = text[text.index("\npermissions:") + 1:].split("\n\n", 1)[0]
     assert top.strip() == "permissions:\n  contents: read"
@@ -183,7 +184,9 @@ def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():
 def test_rpm_job_installs_upgrades_and_removes_the_package():
     rpm = _jobs(_text("release.yml"))["rpm"]
     assert "container: fedora:45@sha256:" in rpm
-    assert rpm.index("rpmbuild -bb") < rpm.index("packaging/rpm-install-test.sh") < rpm.index("actions/upload-artifact")
+    # Its sums are taken, and it is uploaded, before anything here runs it. The release still waits for the test.
+    order = ["rpmbuild -bb", "- id: sums", "actions/upload-artifact", "packaging/rpm-install-test.sh"]
+    assert [rpm.index(x) for x in order] == sorted(rpm.index(x) for x in order)
     script = (PKG / "rpm-install-test.sh").read_text()
     assert stat.S_IMODE((PKG / "rpm-install-test.sh").stat().st_mode) & 0o111
     # The new package on a clean system, with the smoke check, then the previous release's
