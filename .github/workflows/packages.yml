@@ -47,6 +47,8 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      - name: The release signer keeps itself up to date only from a release it has checked
+        run: python3 -I packaging/sign-update-test.py
       - name: The store files are valid
         # What GNOME Software and Discover read; an invalid file is dropped without a word.
         run: |
