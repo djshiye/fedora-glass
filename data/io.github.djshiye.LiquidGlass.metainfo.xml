@@ -131,6 +131,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="1.9.2" date="2026-12-23">
+      <description>
+        <p>No more "Another app replaced the look" note for Discord after Vencord was removed.</p>
+        <p>Vesktop gets the Fedora Glass theme too.</p>
+      </description>
+    </release>
     <release version="1.9.1" date="2026-12-23">
       <description>
         <p>Smoother glass works on menus only again. On the window in use it made the whole desktop lag.</p>
