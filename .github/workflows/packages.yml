@@ -61,7 +61,7 @@ jobs:
           ver="$(awk '/^Version:/ { print $2; exit }' packaging/everglass.spec)"
           sh packaging/deb/build-deb.sh "$ver" out
           for p in "everglass $ver-1" "fedora-glass $ver-0" "fedora-glass $ver-1"; do
-            test "$(python3 -I packaging/repo_index.py deb-info "out/${p/ /_}_all.deb")" = "$p"
+            test "$(python3 -I packaging/repo_index.py deb-info "out/${p% *}_${p#* }_all.deb")" = "$p"
           done
 
       # The release job compares the packages with these before it uses them: a job's output can't be
