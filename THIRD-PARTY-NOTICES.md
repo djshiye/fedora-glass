@@ -31,6 +31,38 @@ Copyright (c) 2026 Bilal Abdullah Gürşen. Copyright (c) 2026 Glass HQ. Copyrig
 Charles Yin. Licensed under the MIT License, the same permission notice as Fedora Glass itself:
 see [LICENSE](LICENSE).
 
+## Glisse
+
+The thin line of light along the glass's edge (`rimLine` in
+`fedoraglass/data/extension/liquid-glass@djshiye.github.io/optics.js` and in
+`fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag`) uses the formula and the 1.22 px width of
+the rim light in [Glisse](https://github.com/0kzh/glisse), which measured them on iOS 26. It was
+rewritten from TypeScript to GLSL and changed to follow our own light. The grey of our dark
+smoked glass is Glisse's too.
+
+Copyright (c) 2026 Kelvin Zhang. Licensed under the MIT License, the same permission notice as
+Fedora Glass itself: see [LICENSE](LICENSE).
+
+## Hash without Sine
+
+The noise under the weather frost (`iceHash` in
+`fedoraglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js` and in
+`fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag`) uses the `hash12` function of
+[Hash without Sine](https://www.shadertoy.com/view/4djSRW) by David Hoskins.
+
+Copyright (c) 2014 David Hoskins. Licensed under the MIT License, the same permission notice as
+Fedora Glass itself: see [LICENSE](LICENSE).
+
+## GNOME Shell (tests only)
+
+The stand-ins for the app switcher in `tests/js/alttab-no-previews.test.mjs` and
+`tests/js/bug-hunt-2-alttab.test.mjs` follow `AppSwitcherPopup` in
+[GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell)'s `js/ui/altTab.js`, shortened to what
+the tests need. They are in this repository only, not in the installed packages.
+
+Copyright the GNOME Shell authors. Licensed under the GNU General Public License, version 2 or
+later: see [LICENSES/GPL-2.0.txt](LICENSES/GPL-2.0.txt).
+
 ## Mouse pointer styles
 
 The pointer styles in the app's Mouse pointer picker are installed to
