@@ -36,7 +36,7 @@ const stage = new Emitter();
 const display = new Emitter();
 globalThis.global = {stage, display, get_window_actors: () => []};
 const SPEED = '/home/u/.cache/liquid-glass/speed.json';
-const {Speed} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/speed.js');
+const {Speed} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/speed.js');
 
 // The glass went away during the check (paused, safe mode) or the screen went off: no frames.
 // Up to 1.7.8 that ended as a finished check with every level "slow" and replaced the last real one.

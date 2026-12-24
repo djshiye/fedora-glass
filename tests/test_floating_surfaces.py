@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import apps, gtk3, gtk4, kvantum
-from fedoraglass.settings import PRESETS, Settings, apply_preset
+from everglass import palette
+from everglass.render import apps, gtk3, gtk4, kvantum
+from everglass.settings import PRESETS, Settings, apply_preset
 
 ROOT = Path(__file__).resolve().parent.parent
 

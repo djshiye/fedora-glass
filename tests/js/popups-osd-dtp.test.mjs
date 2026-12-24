@@ -97,7 +97,7 @@ globalThis.global = {compositor: {get_laters: () => laters}, stage: Object.assig
 
 const Clutter = (await import('gi://Clutter')).default;
 const {BoxPointer} = await import('resource:///org/gnome/shell/ui/boxpointer.js');
-const {Popups, partOf, quickSettingsOf, showsApps, workspaceLists} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
+const {Popups, partOf, quickSettingsOf, showsApps, workspaceLists} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
 
 const look = {enabled: true, look: {}};
 const cfg = {menus: look, parts: {quicksettings: look, calendar: look}};

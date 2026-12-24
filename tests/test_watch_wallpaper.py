@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.settings import Settings
+from everglass import __main__ as cli
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 BG = "org.gnome.desktop.background"
@@ -27,7 +27,7 @@ RED, BLUE, GREY = (200, 40, 40), (40, 60, 200), (128, 128, 128)
 def test_the_watcher_and_the_colour_maths_import_without_pyside6():
     code = (
         "import sys; sys.modules['PySide6'] = None\n"
-        "import fedoraglass.__main__, fedoraglass.wallcolour as w\n"
+        "import everglass.__main__, everglass.wallcolour as w\n"
         "assert w.as_tint(w.dominant([(200, 40, 40)] * 4)).startswith('#')\n"
         "assert 'PySide6' not in [m for m in sys.modules if m.startswith('PySide6') and sys.modules[m]]\n"
     )
@@ -36,7 +36,7 @@ def test_the_watcher_and_the_colour_maths_import_without_pyside6():
 
 
 def test_the_app_and_the_watcher_share_the_colour_maths():
-    from fedoraglass.gui import wallcolour as gui_wallcolour
+    from everglass.gui import wallcolour as gui_wallcolour
     assert gui_wallcolour.dominant is wallcolour.dominant
     assert gui_wallcolour.as_tint is wallcolour.as_tint and gui_wallcolour.as_accent is wallcolour.as_accent
     assert gui_wallcolour.picture_key is wallcolour.picture_key
@@ -425,7 +425,7 @@ def test_monitors_watch_only_the_wallpaper_keys_gnome_has(monkeypatch):
 
 
 def test_the_wallpaper_keys_gnome_has(monkeypatch, fake_env):
-    from fedoraglass import env as env_mod
+    from everglass import env as env_mod
     monkeypatch.setattr(env_mod, "Env", lambda: fake_env)
     fake_env.gs[(BG, None)] = {"picture-uri": "''"}
     assert cli.WALLPAPER_KEYS[0] in _real_wallpaper_keys()
@@ -442,8 +442,8 @@ def backend(tmp_path, monkeypatch):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtGui import QGuiApplication
 
-    from fedoraglass.env import Env
-    from fedoraglass.gui.backend import Backend
+    from everglass.env import Env
+    from everglass.gui.backend import Backend
     QGuiApplication.instance() or QGuiApplication([])
     for k in ("CONFIG", "CACHE", "STATE", "DATA"):
         monkeypatch.setenv(f"XDG_{k}_HOME", str(tmp_path / k.lower()))

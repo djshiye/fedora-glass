@@ -12,8 +12,8 @@ class Actor {
 globalThis.fake = {Actor, ui: new Actor(), overview: {visible: false}};
 globalThis.global = {workspace_manager: {get_active_workspace: () => ({})}, get_window_actors: () => []};
 
-const {appIds, withoutGlass} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
-const {parse} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {appIds, withoutGlass} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+const {parse} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 // What appIds() gives for a few real windows: wm_class, wm_class_instance, gtk_application_id, sandboxed_app_id.
 const NAUTILUS = ['org.gnome.Nautilus', 'org.gnome.Nautilus', 'org.gnome.Nautilus'];

@@ -7,12 +7,12 @@ from dataclasses import replace
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import engine
-from fedoraglass import looks
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.settings import Settings
+from everglass import __main__ as cli
+from everglass import engine
+from everglass import looks
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.settings import Settings
 from tests.test_day_night_looks import Eng, _saved, _style
 from tests.test_watch_wallpaper import BLUE, GREY, RED, _pic, _reader, _show
 
@@ -173,7 +173,7 @@ def test_a_live_switch_notes_the_style_and_other_changes_do_not(fake_env):
 
 
 def test_the_users_own_apply_notes_the_style_and_the_watchers_does_not(fake_env):
-    from fedoraglass.engine import Engine
+    from everglass.engine import Engine
     from tests.test_linked_folders import gtk4
     eng = Engine(fake_env, [gtk4()])
     _style(fake_env, True)
@@ -202,8 +202,8 @@ def test_a_note_that_is_not_ours_counts_as_no_note(fake_env):
 
 # ---- per-app "Clearer" / "Solid" on a terminal ------------------------------------------------
 def _windows(s, dark=True):
-    from fedoraglass.palette import build
-    from fedoraglass.render import glass
+    from everglass.palette import build
+    from everglass.render import glass
     return glass.config(s, build(s, dark=dark))["windows"]
 
 
@@ -220,8 +220,8 @@ def test_clearer_on_a_terminal_is_clearer_than_the_terminals_own_look(dark):
 
 
 def test_a_terminal_with_a_clearer_look_than_the_windows_does_not_get_frostier():
-    from fedoraglass.palette import build
-    from fedoraglass.render import glass
+    from everglass.palette import build
+    from everglass.render import glass
     t = build(Settings(), dark=True)
     win = dict(glass._window_look(t, "windows"), blur=90)
     term = dict(glass._window_look(t, "terminal"), blur=10)
@@ -232,8 +232,8 @@ def test_a_terminal_with_a_clearer_look_than_the_windows_does_not_get_frostier()
 def test_ordinary_windows_keep_their_variants():
     import json
     w = _windows(Settings(), True)
-    from fedoraglass.palette import build
-    from fedoraglass.render import glass
+    from everglass.palette import build
+    from everglass.render import glass
     assert w["appLooks"] == glass.window_variants(build(Settings(), dark=True), w["look"])
     assert json.dumps(w["appLooks"], sort_keys=True) == json.dumps(
         glass.window_variants(build(Settings(), dark=True), glass._window_look(build(Settings(), dark=True), "windows")), sort_keys=True)

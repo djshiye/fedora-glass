@@ -60,8 +60,8 @@ globalThis.global = {
     get_window_actors: () => windows,
 };
 
-const {Follower, rectsMeet} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/follower.js');
-const {windowWatch} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+const {Follower, rectsMeet} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/follower.js');
+const {windowWatch} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
 
 function windowAt(x, y, w = 300, h = 200) {
     const actor = new Actor();
@@ -91,7 +91,7 @@ beforeEach(() => {
 });
 
 test('closing, a melting menu\'s bridge forms again while the menu still shows', async () => {
-    const {grow} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+    const {grow} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
     grow.melt = true;
     try {
         // ArcMenu's: a 54 px button, 6 px below the menu, 34 px soft at its fullest.

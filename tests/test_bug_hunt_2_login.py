@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_screen as ls
+from everglass import login_screen as ls
 from tests.test_login_screen import make_theme, needs_tools
 
 
@@ -37,7 +37,7 @@ def test_painted_glass_state_stays_readable_whatever_the_umask(tmp_path, monkeyp
 
 # ---- the glass login screen's helper (login_glass.py) -----------------------------------------
 
-from fedoraglass import login_glass as lg  # noqa: E402
+from everglass import login_glass as lg  # noqa: E402
 from tests.test_login_glass import make_system, needs_dconf  # noqa: E402
 
 

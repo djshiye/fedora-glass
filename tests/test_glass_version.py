@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import __version__
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import WAITING, pending_path, read_pending
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass import __version__
+from everglass import settings as settings_mod
+from everglass.engine import WAITING, pending_path, read_pending
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from test_update_after_upgrade import _age
 from test_wait_for_glass import ARC, DTP, desktop, statuses
 from tests.words import said
@@ -127,7 +127,7 @@ def test_the_upgrade_brings_back_only_the_parts_the_user_applied(fake_env):
 
 def test_the_glass_note_says_restart_to_finish_the_update(fake_env):
     fake_env.ext_version[rg.UUID] = OLD
-    from fedoraglass.engine import Engine
+    from everglass.engine import Engine
     ctx = Engine(fake_env, ts.TARGETS).context(Settings())
     assert ts.UPDATE_WAITS in ts.GlassEffects().live_notes(ctx)
 
@@ -136,9 +136,9 @@ def test_the_app_shows_restart_to_finish_the_update(qml, tmp_path):
     from PySide6.QtCore import QObject, QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     b = probe.create().property("b")
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()

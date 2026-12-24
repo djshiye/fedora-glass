@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import engine as eng_mod
-from fedoraglass.env import Env, RunResult
+from everglass import engine as eng_mod
+from everglass.env import Env, RunResult
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = all(shutil.which(t) for t in ("gsettings", "glib-compile-schemas", "dbus-run-session"))
@@ -45,7 +45,7 @@ SCHEMAS = """<?xml version="1.0" encoding="UTF-8"?>
 COMPARE = textwrap.dedent("""
     import json, subprocess, sys
     sys.path.insert(0, sys.argv[1])
-    from fedoraglass.env import Env
+    from everglass.env import Env
     e = Env()
     assert e._gio_module() is not None, "reading here is on (dconf)"
     cases = [("org.example.glasstest", None), ("org.example.glasstest.part", None),
@@ -107,7 +107,7 @@ ORDER = """<?xml version="1.0" encoding="UTF-8"?>
 ASK = textwrap.dedent("""
     import json, subprocess, sys
     sys.path.insert(0, sys.argv[1])
-    from fedoraglass.env import Env
+    from everglass.env import Env
     e = Env()
     assert e._gio_module() is not None, "reading here is on (dconf)"
     r = subprocess.run(["gsettings", "get", "org.example.glassorder", "from"], capture_output=True, text=True)
@@ -165,7 +165,7 @@ def test_shell_call_here_gives_gdbus_error_without_a_shell(tmp_path):
     pytest.importorskip("gi")
     script = textwrap.dedent("""
         import sys; sys.path.insert(0, sys.argv[1])
-        from fedoraglass.env import Env
+        from everglass.env import Env
         r = Env().run(["gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell",
                        "--method", "org.gnome.Shell.Extensions.GetExtensionInfo", "x@y"], timeout=5)
         print(r.code, bool(r.err))
@@ -222,7 +222,7 @@ def test_unchanged_files_are_not_written_again(tmp_path):
 
 def test_lock_takes_popup_styles_away_after_the_lock(tmp_path):
     """extension.js hands the pop-up sheet to destroyLater at a lock (see popupstyle.test.mjs)."""
-    src = (ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js").read_text()
+    src = (ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io/extension.js").read_text()
     lock = src[src.index("if (locked) {"):src.index("this._lock?.destroy();")]
     assert "this._popupStyle = null;" in lock and "this._popupsLater(popups);" in lock
     assert lock.index("this._popupStyle = null;") < lock.index("this._stopSession();")
@@ -235,7 +235,7 @@ def test_stand_in_settings_stores_are_asked_through_gsettings(tmp_path):
     """GLib's keyfile store doesn't see another program's write until its main loop runs, so
     without dconf every answer still comes from gsettings."""
     pytest.importorskip("gi")
-    script = "import sys; sys.path.insert(0, sys.argv[1]); from fedoraglass.env import Env; print(Env()._gio_module())"
+    script = "import sys; sys.path.insert(0, sys.argv[1]); from everglass.env import Env; print(Env()._gio_module())"
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(tmp_path), "GSETTINGS_BACKEND": "keyfile",
            "XDG_CONFIG_HOME": str(tmp_path / "config")}
     r = subprocess.run([sys.executable, "-c", script, str(ROOT)], env=env, capture_output=True, text=True, timeout=60)

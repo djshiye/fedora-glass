@@ -7,10 +7,10 @@ import os
 
 import pytest
 
-from fedoraglass import engine as engine_mod
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import GSet, ListEdit, Target, WriteFile
+from everglass import engine as engine_mod
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets.base import GSet, ListEdit, Target, WriteFile
 
 IFACE = "org.gnome.desktop.interface"
 SHELL = "org.gnome.shell"

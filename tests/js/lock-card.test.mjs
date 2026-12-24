@@ -5,7 +5,7 @@ import {test} from 'node:test';
 
 globalThis.fake = {timeouts: {add: () => 1, remove() {}}, Actor: class {}};
 globalThis.global = {stage: {}};
-const L = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+const L = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
 
 const box = (over = {}) => ({visible: true, opacity: 255, ...over});
 

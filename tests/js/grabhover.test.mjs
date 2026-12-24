@@ -93,7 +93,7 @@ globalThis.fake = fake;
 const stage = new Actor({is_grabbed: false});
 globalThis.global = {stage};
 
-const {GrabHover, hovered} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/grabhover.js');
+const {GrabHover, hovered} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/grabhover.js');
 
 const motion = (x, y) => ({type: () => 3, get_coords: () => [x, y]});
 const leftStage = {type: () => 5, get_related: () => null};

@@ -72,7 +72,7 @@ globalThis.global = {stage: {}, compositor: {get_laters: () => ({add: () => 1, r
 const errors = [];
 console.error = m => errors.push(String(m));
 
-const {LockWidgets} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
+const {LockWidgets} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
 
 const cfg = (over = {}) => ({lock: {widgets: {battery: false, weather: true, weatherPlace: false, greeting: false,
     message: 'Back soon', style: 'chips', hideNotifications: true, ...over}}});
@@ -160,7 +160,7 @@ test('without "Hide notifications", an error leaves GNOME\'s notifications as th
 test('nothing to show under the date takes no room there', t => {
     // A PC without a battery, as Dino's: the chip is made (the setting is on) and stays hidden.
     t.mock.method(LockWidgets.prototype, '_watchBattery', () => {});
-    const under = w => shield._dialog._clock.get_children().find(a => a.name === 'fedora-glass-lock-widgets');
+    const under = w => shield._dialog._clock.get_children().find(a => a.name === 'everglass-lock-widgets');
     const battery = {IsPresent: true, Percentage: 80, Type: 2, State: 2};
     locked();
     const w = new LockWidgets(cfg({battery: true, weather: false, message: ''}));

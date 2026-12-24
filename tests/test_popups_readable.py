@@ -9,11 +9,11 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import Color
-from fedoraglass.palette import CHECK_LINE, CHECK_LINE_HOVER
-from fedoraglass.render import gtk3, gtk4, kvantum, shell
-from fedoraglass.settings import Settings
+from everglass import palette
+from everglass.color import Color
+from everglass.palette import CHECK_LINE, CHECK_LINE_HOVER
+from everglass.render import gtk3, gtk4, kvantum, shell
+from everglass.settings import Settings
 
 both = pytest.mark.parametrize("dark", [True, False], ids=["dark", "light"])
 

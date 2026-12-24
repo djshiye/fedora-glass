@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import json
 
-from fedoraglass import __main__ as cli
-from fedoraglass import __version__
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass import __version__
+from everglass import settings as settings_mod
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from test_wait_for_glass import desktop
 
 
@@ -21,7 +21,7 @@ def _meta(env):
 def _age(env, version="1.4.3"):
     """Pretend the applied look came from an older release (its extension, and the version
     stamp an Apply of every part writes)."""
-    from fedoraglass.engine import applied_version_path
+    from everglass.engine import applied_version_path
     if applied_version_path(env).exists():
         applied_version_path(env).write_text(f"{version}\n")
     m = _meta(env)
@@ -70,7 +70,7 @@ def test_a_linked_metadata_file_is_not_trusted(fake_env, tmp_path):
 
 def test_with_the_glass_part_off_the_other_parts_are_still_updated(fake_env):
     """No glass extension to read the version from: the version of the last Apply counts."""
-    from fedoraglass.engine import applied_version_path
+    from everglass.engine import applied_version_path
     engine = desktop(fake_env)
     mine = Settings(targets={"glass": False})
     settings_mod.save(mine)
@@ -91,7 +91,7 @@ def test_with_the_glass_part_off_the_other_parts_are_still_updated(fake_env):
 def test_only_the_parts_applied_now_are_redone(fake_env):
     """A part restored on its own (or one the user never applied, such as a part a newer
     version adds) waits for the user's own Apply: an update never turns it on."""
-    from fedoraglass.engine import Backup
+    from everglass.engine import Backup
     from test_wait_for_glass import ARC
     engine = desktop(fake_env)
     mine = Settings()

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-EXT = Path(__file__).resolve().parents[1] / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = Path(__file__).resolve().parents[1] / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 def code(text: str) -> str:
@@ -20,7 +20,7 @@ def test_window_copies_add_no_redraw_area_of_their_own():
     # Clutter passes each redraw of a window on to its copies whole: a clock ticking in a
     # terminal re-rendered the glass of every window over any part of it, once a second.
     g = glass()
-    m = re.search(r"class FedoraGlassWindowCopy extends Clutter\.Clone \{(.*?)\n\}\);", g, re.S)
+    m = re.search(r"class EverglassWindowCopy extends Clutter\.Clone \{(.*?)\n\}\);", g, re.S)
     assert m, "the window copy class is gone"
     assert re.search(r"vfunc_get_paint_volume\(_?volume\) \{\s*return true;", m.group(1))
     assert "src.meta_window && QUIET_COPIES ? new WindowCopy({source: src}) : new GlassClone({source: src})" in g

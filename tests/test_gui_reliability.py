@@ -15,9 +15,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.engine import Engine  # noqa: E402
-from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.engine import Engine  # noqa: E402
+from everglass.targets.base import Detection, Target, WriteFile  # noqa: E402
 from tests.words import said
 
 _keep: list = []
@@ -51,7 +51,7 @@ class _Engine(Engine):
 
 
 def _backend(fake_env, tmp_path, targets=None):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     targets = targets if targets is not None else [_Part("alpha", fake_env.home), _Part("beta", fake_env.home)]
     eng = _Engine(fake_env, targets)
     b = Backend(env=fake_env, engine_factory=lambda: eng,
@@ -141,7 +141,7 @@ def _probe(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     obj = comp.create()
     _keep.append((comp, obj))
     return obj.property("b")
@@ -151,7 +151,7 @@ def _window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()
@@ -256,7 +256,7 @@ def test_window_does_not_close_while_the_app_is_being_removed(qml):
 
 
 def test_apply_starts_the_login_screen_step_before_it_reports(qml, fake_env, tmp_path, monkeypatch):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     pkexec = tmp_path / "pkexec"
     pkexec.write_text("#!/bin/sh\nsleep 0.3\nexit 0\n")
     pkexec.chmod(0o755)
@@ -325,7 +325,7 @@ def test_login_glass_button_uses_the_applied_look_not_the_sliders(qml, fake_env,
 # ---------------------------------------------------------------- 4. one source for the presets
 
 def test_preset_tile_tick_and_name_agree_with_the_settings(qml, fake_env, tmp_path):
-    from fedoraglass.settings import PRESETS
+    from everglass.settings import PRESETS
     b = _backend(fake_env, tmp_path)
     ticks = [t["value"] for t in b.property("frostTicks")]
     assert ticks == pytest.approx([v["frost"] for v in PRESETS.values()])
@@ -338,7 +338,7 @@ def test_preset_tile_tick_and_name_agree_with_the_settings(qml, fake_env, tmp_pa
 
 
 def test_home_and_glass_pages_take_the_presets_from_the_backend(qml):
-    from fedoraglass.settings import PRESETS
+    from everglass.settings import PRESETS
     win = _window(qml)
     try:
         win.show()
@@ -418,7 +418,7 @@ def test_search_says_when_more_match_than_it_shows(qml):
 
 def test_window_fits_1280x720_with_apply_in_view(qml):
     """1080p at 150 % leaves about 688 px under GNOME's top bar."""
-    from fedoraglass.gui.app import fit_size
+    from everglass.gui.app import fit_size
     win = _window(qml)
     try:
         margin = win.property("margin")
@@ -583,7 +583,7 @@ def _settle(cond, ms=5000):
 
 def test_package_query_waits_for_the_first_check_and_runs_off_the_ui_thread(qml, fake_env, tmp_path, monkeypatch):
     import threading
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     calls: list = []
     monkeypatch.setattr(Backend, "_installed_package",
                         lambda self: calls.append(threading.current_thread()) or "fedora-glass")
@@ -600,7 +600,7 @@ def test_package_query_waits_for_the_first_check_and_runs_off_the_ui_thread(qml,
 def test_old_copy_clean_up_runs_off_the_ui_thread(qml, fake_env, tmp_path, monkeypatch):
     import threading
 
-    from fedoraglass import leftovers
+    from everglass import leftovers
     ran: list = []
     monkeypatch.setattr(leftovers, "clean_up", lambda env: ran.append(threading.current_thread()) or [])
     b = _backend(fake_env, tmp_path)
@@ -616,7 +616,7 @@ def test_old_copy_clean_up_runs_off_the_ui_thread(qml, fake_env, tmp_path, monke
 def test_weather_is_looked_at_off_the_ui_thread_and_not_on_every_focus(qml, fake_env, tmp_path, monkeypatch):
     import threading
 
-    from fedoraglass.gui import backend as bmod
+    from everglass.gui import backend as bmod
     looks: list = []
     monkeypatch.setattr(bmod, "_weather_state", lambda env: looks.append(threading.current_thread()) or "no-app")
     b = _backend(fake_env, tmp_path)

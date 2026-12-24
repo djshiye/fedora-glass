@@ -143,7 +143,7 @@ if [ "$GNOME" = 52 ]; then
     # Only inside the test: the extension's metadata.json also lists GNOME 52 (it lists 50 and 51
     # until a release has been tested on 52). The tree being tested is not changed.
     PRE_SRC=$(mktemp -d); tar -C "$SRC" --exclude=./.git --exclude=./qa-report -cf - . | tar -C "$PRE_SRC" -xf -
-    meta=$(ls "$PRE_SRC"/fedoraglass/data/extension/*/metadata.json)
+    meta=$(ls "$PRE_SRC"/everglass/data/extension/*/metadata.json)
     sed -i 's/"shell-version": \[\([^]]*\)\]/"shell-version": [\1, "52"]/' "$meta"
     grep -q '"52"' "$meta" || { echo "could not add GNOME 52 to $meta" >&2; exit 1; }
     SRC=$PRE_SRC

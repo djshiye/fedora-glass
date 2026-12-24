@@ -14,8 +14,8 @@ const icon = new Actor({app, _iconContainer: inner, hover: false, _container: ne
 const panel = new Actor({taskbar: {_getAppIcons: () => [icon]}, statusArea: {}});
 globalThis.global.dashToPanel = Object.assign(new Actor(), {panels: [panel]});
 
-const {Animations} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
-const {cleanMotion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+const {Animations} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
+const {cleanMotion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
 
 const snap = a => ({sx: +a.scale_x.toFixed(3), ty: +a.translation_y.toFixed(2)});
 

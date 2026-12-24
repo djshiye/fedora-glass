@@ -6,8 +6,8 @@ import socket
 
 import pytest
 
-from fedoraglass import __main__ as cli, report
-from fedoraglass.env import RunResult
+from everglass import __main__ as cli, report
+from everglass.env import RunResult
 
 
 def _entry(msg, ident="gnome-shell", ts=1_700_000_000_000_000):
@@ -76,7 +76,7 @@ def test_report_survives_missing_tools(fake_env, monkeypatch):
 
 
 def test_report_leaves_out_free_text_settings(fake_env, tmp_path):
-    from fedoraglass import settings as settings_mod
+    from everglass import settings as settings_mod
     s = settings_mod.Settings(lock_message="Call mum on 555-0100", lock_greeting=True, frost=0.9)
     path = tmp_path / "s.json"
     settings_mod.save(s, path, backup=False)

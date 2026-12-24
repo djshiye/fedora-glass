@@ -14,14 +14,14 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import weather
-from fedoraglass.palette import build
-from fedoraglass.render import glass as render_glass
-from fedoraglass.settings import WEATHER_RANGES, Settings, clean_weather_steps
+from everglass import weather
+from everglass.palette import build
+from everglass.render import glass as render_glass
+from everglass.settings import WEATHER_RANGES, Settings, clean_weather_steps
 from tests.words import said
 
 ROOT = Path(__file__).resolve().parent.parent
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 # ---------------------------------------------------------------- settings
@@ -101,7 +101,7 @@ def test_the_preview_draws_the_same_frost_as_the_desktop():
     script = f"import('{(EXT / 'frostmath.js').as_uri()}').then(M => process.stdout.write(M.ICE_GLSL))"
     ice = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout
     assert "float iceSkin(" in ice and "vec4 iceField(" in ice and "vec3 iceLook(" in ice
-    frag = (ROOT / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag").read_text()
+    frag = (ROOT / "everglass/gui/qml/Everglass/shaders/glass.frag").read_text()
     assert ice in frag, "glass.frag's frost differs from frostmath.js ICE_GLSL: copy it over"
     assert "${ICE_GLSL}" in (EXT / "glass.js").read_text()
 
@@ -213,7 +213,7 @@ def test_frozen_glass_is_stiff_on_the_desktop_and_in_the_preview():
     assert weather.frozen_give(0) == 1 and weather.frozen_give(1) == pytest.approx(1 - weather.FROZEN_STIFF)
     assert weather.frozen_give(0.5) == pytest.approx(1 - weather.FROZEN_STIFF / 2)
     assert weather.frozen_give(9) == weather.frozen_give(1) and weather.frozen_give(-2) == 1
-    qml = (ROOT / "fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml").read_text()
+    qml = (ROOT / "everglass/gui/qml/Everglass/PreviewDesktop.qml").read_text()
     assert "Math.max(0.25, liquidSet * (glassOn ? ice.give ?? 1 : 1))" in qml
 
 
@@ -228,7 +228,7 @@ def test_menus_tell_the_ice_about_their_own_shadow():
             assert cfg["parts"][part]["look"]["shade"] == round(t.shadow.a, 3) > 0, part
         assert cfg["menus"]["look"]["shade"] == round(t.shadow.a, 3)
         assert "shade" not in cfg["parts"]["panel"]["look"], "the panel's bar has no such shadow under it"
-    tpl = (ROOT / "fedoraglass/data/shell/glass.css.tpl").read_text()
+    tpl = (ROOT / "everglass/data/shell/glass.css.tpl").read_text()
     for rule in (".popup-menu-content, .candidate-popup-content {", ".quick-settings {"):
         block = tpl[tpl.index(rule):tpl.index("; }", tpl.index(rule)) + 1]
         assert "box-shadow: 0 2px 6px 0 ${shadow};" in block, rule
@@ -274,7 +274,7 @@ def test_frozen_glass_is_alive_only_while_in_use():
     assert "float big = smoothstep(80.0, 140.0, 2.0 * min(h.x, h.y));" in src
     assert "ice_live: this._iceLive() ? 1 : 0," in src
     # The app's preview: its clock runs only while the app is in front.
-    pv = (ROOT / "fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml").read_text()
+    pv = (ROOT / "everglass/gui/qml/Everglass/PreviewDesktop.qml").read_text()
     assert "running: root.visible && root.glassOn && (root.ice.flakes || 0) > 0 && root.appInFront" in pv
 
 
@@ -306,7 +306,7 @@ def test_frost_thins_out_around_text_instead_of_a_dark_shade():
     assert "+ 0.20 * edge * (0.6 + 0.4 * clear)" in glow
     assert "onIt" not in glow and "nearIt" not in glow
     # The app's preview does the same in its one pass.
-    frag = (ROOT / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag").read_text()
+    frag = (ROOT / "everglass/gui/qml/Everglass/shaders/glass.frag").read_text()
     assert "onIt = iceOver(max(g.r, max(g.g, g.b)));" in frag
     assert "iceLookAt(seen, iceF, q, inq, lightGlass, shortIce, litI, inward, iceTime, 1.0 - onIt);" in frag
     # The ice's own light goes on over the veil, as the desktop's content light layer adds it.
@@ -383,7 +383,7 @@ def test_glass_page_has_the_card_and_search_finds_it(qml):
     _goto(win, "glass", 300)
     for name in ("weatherFrost", "weatherFrostSwitch", "weatherTry", "weatherScale"):
         assert _find(win, name) is not None, name
-    index = (ROOT / "fedoraglass/gui/qml/FedoraGlass/searchindex.js").read_text()
+    index = (ROOT / "everglass/gui/qml/Everglass/searchindex.js").read_text()
     assert 'name: "weatherFrostSwitch"' in index
 
 
@@ -421,7 +421,7 @@ def test_the_edge_reflection_goes_through_the_mist():
     assert src.index("    float mistK = 0.0;") < frost < reflect
     assert "st = mix(vivid(st, 1.0 - 0.5 * frost), mistC, mistK);" in src[frost:reflect]
     assert "seen = mix(vivid(seen, 1.0 - 0.5 * frost), mistC, mistK);" in src[reflect:reflect + 800]
-    frag = (ROOT / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag").read_text()
+    frag = (ROOT / "everglass/gui/qml/Everglass/shaders/glass.frag").read_text()
     pf = frag.index("        if (frost > 0.001) {")
     pr = frag.index("        seen = vivid(e.rgb / max(e.a, 1e-3), 1.4);")
     assert frag.index("    float mistK = 0.0;") < pf < pr

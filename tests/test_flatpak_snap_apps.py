@@ -7,13 +7,13 @@ import json
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.engine import Engine
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Command, Context, WriteFile
+from everglass import palette
+from everglass.engine import Engine
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import terminal as tt
+from everglass.targets.base import Command, Context, WriteFile
 
 
 def ctx_for(env, dark=True, **kw):

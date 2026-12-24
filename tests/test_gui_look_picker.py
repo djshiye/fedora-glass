@@ -12,9 +12,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass import __main__ as cli  # noqa: E402
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.engine import note_file_styles  # noqa: E402
+from everglass import __main__ as cli  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.engine import note_file_styles  # noqa: E402
 from tests.test_gui_day_night import _bump  # noqa: E402
 from tests.test_gui_features_looks import _apply, _backend, _cfg  # noqa: E402
 
@@ -81,7 +81,7 @@ def test_a_look_in_the_file_but_not_on_the_desktop_waits_for_the_engines_note(ap
     must not take it yet (should the Apply stop, the file goes back), but takes it once the
     engine's note says it is on the desktop."""
     b, night, _menu = app_and_menu
-    from fedoraglass import looks
+    from everglass import looks
     s = looks.use_look(settings_mod.load(), looks.Library(looks.looks_dir()).get(night)["settings"])
     settings_mod.save(s)
     _bump(_cfg(tmp_path))

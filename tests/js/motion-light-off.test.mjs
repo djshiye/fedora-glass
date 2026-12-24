@@ -34,7 +34,7 @@ let asked = 0;
 globalThis.global = {stage: new Sig(), backend: {get_cursor_tracker: () => cursor}, get_pointer: () => { asked++; return pointer; },
     compositor: {get_laters: () => ({add: (_t, fn) => laters.push(fn), remove() {}})}};
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {followers} = await import(`${EXT}/common.js`);
 const {Motion} = await import(`${EXT}/motion.js`);
 

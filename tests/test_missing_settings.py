@@ -2,10 +2,10 @@
 update renamed) says "skipped" with the reason, not "applied" after changing nothing."""
 from __future__ import annotations
 
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import GSet, Target, WriteFile
-from fedoraglass.targets.shell import DASH_TO_PANEL, DashToPanel
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.base import GSet, Target, WriteFile
+from everglass.targets.shell import DASH_TO_PANEL, DashToPanel
 
 DTP = ("org.gnome.shell.extensions.dash-to-panel", None)
 
@@ -33,7 +33,7 @@ class _Part(Target):
         self._acts = acts
 
     def detect(self, env):
-        from fedoraglass.targets.base import Detection
+        from everglass.targets.base import Detection
         return Detection(True)
 
     def plan(self, ctx):

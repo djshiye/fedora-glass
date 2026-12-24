@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from fedoraglass.settings import Settings
+from everglass.settings import Settings
 
 
 def test_dtp_hover_switch_is_checked_like_every_other_switch():
@@ -21,8 +21,8 @@ def test_match_my_lock_screen_off_and_on_again_is_no_change():
     back on left them there, and the app said "2 changes not applied yet" for a login screen that
     would look exactly the same."""
     pytest.importorskip("PySide6")
-    from fedoraglass.gui import changes
-    from fedoraglass.gui.backend import _effective
+    from everglass.gui import changes
+    from everglass.gui.backend import _effective
 
     was = Settings(lock_blur=30, lock_message="call me").normalized()
     now = replace(was, login_blur=30, login_message="call me").normalized()      # off, then on again

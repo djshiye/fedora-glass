@@ -12,7 +12,7 @@ globalThis.fake = {Actor, ui: new Actor(), overview: {visible: false}};
 globalThis.global = {workspace_manager: {get_active_workspace: () => ({})}, get_window_actors: () => []};
 
 const {visibleOnly} = await import(
-    '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+    '../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
 
 const rect = (x, y, width, height) => ({x, y, width, height});
 const glass = rect(100, 100, 1000, 700);

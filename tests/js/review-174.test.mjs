@@ -50,7 +50,7 @@ const lm = Main.layoutManager;
 Object.assign(lm, new Signals());
 for (const k of ['connect', 'disconnect', 'emit', 'count'])
     lm[k] = Signals.prototype[k].bind(lm);
-const {DesktopBehaviour, repairDash} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/desktop.js');
+const {DesktopBehaviour, repairDash} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/desktop.js');
 test('switched off while the overview never showed (overview off): the dash is no longer watched', () => {
     lm._startingUp = true;
     const d = new DesktopBehaviour({desktop: {overviewOff: true, startOnDesktop: true}});

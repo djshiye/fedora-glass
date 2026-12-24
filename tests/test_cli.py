@@ -5,11 +5,11 @@ import json
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk3, Gtk4
+from everglass import __main__ as cli
+from everglass import settings as settings_mod
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk3, Gtk4
 
 
 def _use(monkeypatch, fake_env):
@@ -34,7 +34,7 @@ def test_revert_an_unknown_part_is_refused(fake_env, monkeypatch, capsys):
     assert "typo" in capsys.readouterr().err
     assert eng.is_applied()
     assert cli.main(["revert", "gtk4"]) == 0
-    from fedoraglass.engine import Backup
+    from everglass.engine import Backup
     assert Backup(fake_env).targets_with_changes() == {"gtk3"}
 
 
@@ -78,7 +78,7 @@ def test_plan_says_unchanged_for_files_apply_would_leave_alone(fake_env, monkeyp
 
 
 def test_plan_says_unchanged_for_a_setting_that_already_holds_its_value(fake_env, monkeypatch, capsys):
-    from fedoraglass.targets import shell as ts
+    from everglass.targets import shell as ts
     from tests.test_shell import install
     install(fake_env, ts.USER_THEME)
     fake_env.gs[("org.gnome.shell.extensions.user-theme", None)] = {"name": "'Everglass'"}
@@ -99,7 +99,7 @@ def test_plan_says_unchanged_for_a_setting_that_already_holds_its_value(fake_env
 
 
 def test_plan_says_unchanged_for_a_list_that_already_has_the_item(fake_env, monkeypatch, capsys):
-    from fedoraglass.targets import shell as ts
+    from everglass.targets import shell as ts
     from tests.test_shell import install
     install(fake_env, ts.USER_THEME)
     shell = fake_env.gs[("org.gnome.shell", None)] = {"enabled-extensions": "['other@example.org']",
@@ -124,7 +124,7 @@ def test_plan_says_unchanged_for_a_list_that_already_has_the_item(fake_env, monk
 
 def test_plan_says_unchanged_for_a_number_that_reads_back_in_another_form(fake_env, monkeypatch, capsys):
     pytest.importorskip("gi")
-    from fedoraglass.targets.base import GSet
+    from everglass.targets.base import GSet
 
     class Planned:
         env = fake_env
@@ -147,7 +147,7 @@ def test_plan_says_unchanged_for_a_number_that_reads_back_in_another_form(fake_e
 
 
 def test_plan_says_why_apply_leaves_a_file_behind_a_link_in_an_apps_folder(fake_env, monkeypatch, capsys):
-    from fedoraglass.targets import apps as ta
+    from everglass.targets import apps as ta
     from tests.test_links_in_app_folders import NOT_FOLLOWED, vencord
     v = vencord(fake_env.home)
     (v / "themes").rmdir()

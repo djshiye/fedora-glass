@@ -10,13 +10,13 @@ import json
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import engine as engine_mod
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Backup, parse_strv, read_pending
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass import engine as engine_mod
+from everglass import settings as settings_mod
+from everglass.engine import Backup, parse_strv, read_pending
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from test_wait_for_glass import desktop
 
 SHELL = ("org.gnome.shell", None)

@@ -16,7 +16,7 @@ OUT=/out; mkdir -p "$OUT"
 
 for d in Desktop Documents Downloads Music Pictures Videos; do mkdir -p "$HOME/$d"; done
 mkdir -p "$HOME/.config/liquid-glass"
-cp -r /src "$HOME/fedora-glass-src"      # the version under test (read-only mount)
+cp -r /src "$HOME/everglass-src"      # the version under test (read-only mount)
 
 # Only what a container needs (no screen lock timer, no welcome tour). Everything else
 # stays at Ubuntu's defaults.
@@ -47,7 +47,7 @@ while true; do
         kill "$SHELL_PID" 2>/dev/null; wait "$SHELL_PID" 2>/dev/null
         rm -f "$XDG_RUNTIME_DIR"/wayland-0 "$XDG_RUNTIME_DIR"/wayland-0.lock "$OUT/relogin"
         start_shell
-        (cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) >> "$OUT/watch.txt" 2>&1 &
+        (cd "$HOME/everglass-src" && exec python3 -m everglass watch) >> "$OUT/watch.txt" 2>&1 &
         WATCH_PID=$!
         touch "$OUT/relogged-in"
     fi

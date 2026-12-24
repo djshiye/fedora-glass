@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import engine as engine_mod
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.engine import WAITING, Backup, Engine, _marked
-from fedoraglass.env import RunResult
-from fedoraglass.render import gtk4
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import Command, ListEdit, Target
+from everglass import __main__ as cli
+from everglass import engine as engine_mod
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.engine import WAITING, Backup, Engine, _marked
+from everglass.env import RunResult
+from everglass.render import gtk4
+from everglass.settings import Settings
+from everglass.targets.base import Command, ListEdit, Target
 from tests.test_backup_safety import IFACE, SHELL, gtk_engine
 from tests.test_wait_for_glass import BLUR_PANEL, GLASS, desktop, shell_starts_glass_after, statuses
 from tests.test_watch_wallpaper import BLUE, RED, Eng as WallEng, _pic, _reader, _show
@@ -329,7 +329,7 @@ def test_finishing_the_shell_parts_applies_the_settings_saved_while_it_waited(fa
 
 
 def test_a_style_switch_whose_apply_broke_off_is_not_noted(fake_env, monkeypatch):
-    from fedoraglass.engine import note_applied_style, read_applied_style
+    from everglass.engine import note_applied_style, read_applied_style
     settings_mod.save(Settings())
     note_applied_style(fake_env)            # dark
     assert read_applied_style(fake_env) is True

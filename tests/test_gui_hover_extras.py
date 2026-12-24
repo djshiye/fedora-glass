@@ -19,7 +19,7 @@ def test_a_page_with_nothing_to_scroll_has_no_scroll_bar(qml):
     box = _component(qml, b"""
 import QtQuick
 import QtQuick.Controls.Basic as C
-import FedoraGlass
+import Everglass
 Flickable {
     id: view
     width: 200; height: 300; contentHeight: 300
@@ -42,7 +42,7 @@ Flickable {
 def test_a_page_scrolls_only_when_its_cards_do_not_fit(qml, size):
     # Up to 1.7.20 room was always left below the last card. In the window as it opens, that alone made
     # Home 4 px longer than the page and Motion 19: a grey bar beside a page that was all there.
-    from fedoraglass.gui.app import PAGE_IDS
+    from everglass.gui.app import PAGE_IDS
     win = _window(qml)
     try:
         if size:
@@ -73,7 +73,7 @@ def test_a_page_scrolls_only_when_its_cards_do_not_fit(qml, size):
 HINTS = b"""
 import QtQuick
 import QtQuick.Window
-import FedoraGlass
+import Everglass
 Window {
     width: 500; height: 400; visible: true
     Repeater {
@@ -111,8 +111,8 @@ def test_log_out_now_keeps_its_hint_below(sheet):
     # itself: above the button it covered the sentence that says what to do.
     from pathlib import Path
 
-    from fedoraglass.gui import app as gui_app
-    text = (Path(gui_app.QML_DIR) / "FedoraGlass" / sheet).read_text()
+    from everglass.gui import app as gui_app
+    text = (Path(gui_app.QML_DIR) / "Everglass" / sheet).read_text()
     asks = 'qsTr("GNOME asks before it logs you out, so you can save your work first.")'
     assert text.count(asks) == 1
     for part in text.split(asks)[1:]:

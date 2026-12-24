@@ -65,7 +65,7 @@ code=/usr/share/fedora-glass
 code = pathlib.Path(sys.argv[1])
 mine = sys.implementation.cache_tag
 shipped = (code / "bytecode-tag").read_text().strip()
-assert (code / f"fedoraglass/__pycache__/__main__.{mine}.pyc").is_file(), f"no byte code for this Python ({mine})"
+assert (code / f"everglass/__pycache__/__main__.{mine}.pyc").is_file(), f"no byte code for this Python ({mine})"
 for p in code.rglob("*.pyc"):
     tag = p.name.split(".")[-2] if ".opt-" not in p.name else p.name.split(".")[-3]
     assert tag in (shipped, mine), f"{p}: neither shipped nor made for this Python"
@@ -95,7 +95,7 @@ for f in metadata.json extension.js; do
     [ -f "$addon/$f" ] || { echo "login add-on file missing: $f"; exit 1; }
 done
 # Every shared module named in the list (the same list the package was built from).
-shared_list=/usr/share/fedora-glass/fedoraglass/data/login-extension/shared-modules.txt
+shared_list=/usr/share/fedora-glass/everglass/data/login-extension/shared-modules.txt
 [ -f "$shared_list" ] || { echo "shared-modules.txt is not installed"; exit 1; }
 n=0
 for name in $(sed -e 's/#.*//' "$shared_list"); do

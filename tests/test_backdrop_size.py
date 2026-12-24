@@ -12,9 +12,9 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import gtk3, gtk4
-from fedoraglass.settings import Settings
+from everglass import palette
+from everglass.render import gtk3, gtk4
+from everglass.settings import Settings
 
 SIZE_PROPS = ("margin", "padding", "border-width", "border", "min-width", "min-height",
               "outline-width", "outline-offset")

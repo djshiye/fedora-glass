@@ -13,14 +13,14 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import menuglass, palette
-from fedoraglass.settings import Settings
-from fedoraglass.render import gtk4
-from fedoraglass.render.glass import FILES
+from everglass import menuglass, palette
+from everglass.settings import Settings
+from everglass.render import gtk4
+from everglass.render.glass import FILES
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "fedoraglass/data/gtk"
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+DATA = ROOT / "everglass/data/gtk"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 def _libs(tmp_path: Path, *names: str) -> tuple[str, ...]:
@@ -146,9 +146,9 @@ def can_ask(monkeypatch: pytest.MonkeyPatch):
 
 
 def _gtk_css(env, **kw) -> str:
-    from fedoraglass.engine import Engine
-    from fedoraglass.settings import Settings
-    from fedoraglass.targets import gtk as tg
+    from everglass.engine import Engine
+    from everglass.settings import Settings
+    from everglass.targets import gtk as tg
     return tg.Gtk4().plan(Engine(env, []).context(Settings(**kw)))[0].content
 
 
@@ -185,8 +185,8 @@ class _SwitchEngine:
 
 
 def test_the_watcher_writes_the_gtk_file_again_when_the_glass_is_switched(monkeypatch, fake_env) -> None:
-    from fedoraglass import __main__ as cli
-    from fedoraglass.settings import Settings
+    from everglass import __main__ as cli
+    from everglass.settings import Settings
     monkeypatch.setattr(cli, "_auto_settings", lambda: Settings())
     eng = _SwitchEngine(fake_env)
     w = cli.Watcher(eng)
@@ -204,8 +204,8 @@ def test_the_watcher_writes_the_gtk_file_again_when_the_glass_is_switched(monkey
 
 
 def test_at_login_see_through_menus_left_while_the_glass_was_off_go(monkeypatch, fake_env) -> None:
-    from fedoraglass import __main__ as cli
-    from fedoraglass.settings import Settings
+    from everglass import __main__ as cli
+    from everglass.settings import Settings
     monkeypatch.setattr(cli, "_auto_settings", lambda: Settings())
     css = fake_env.config / "gtk-4.0" / "gtk.css"
     css.parent.mkdir(parents=True, exist_ok=True)

@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import BLACK, WHITE, Color
-from fedoraglass.engine import Engine
-from fedoraglass.render import glass as rg
-from fedoraglass.render import shell as rs
-from fedoraglass.render.kvantum import over
-from fedoraglass.settings import Settings, apply_preset
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import GReset, GSet, ListEdit, WriteFile
+from everglass import palette
+from everglass.color import BLACK, WHITE, Color
+from everglass.engine import Engine
+from everglass.render import glass as rg
+from everglass.render import shell as rs
+from everglass.render.kvantum import over
+from everglass.settings import Settings, apply_preset
+from everglass.targets import shell as ts
+from everglass.targets.base import GReset, GSet, ListEdit, WriteFile
 
 GRID = [(f, d) for f in (0.0, 0.5, 1.0) for d in (True, False)]
 
@@ -184,7 +184,7 @@ def test_paused_stylesheet_makes_the_theme_surfaces_solid_in_its_own_colours(fro
     # Every fill is nearly solid, but the snap preview: it marks where a dragged window will
     # go, over the windows there, so it is a half see-through tinted box (as GNOME's own).
     tile = sels.pop("#uiGroup .tile-preview")
-    sels.pop("#uiGroup .tile-preview.fedora-glass-tile")
+    sels.pop("#uiGroup .tile-preview.everglass-tile")
     assert re.search(r"background-color: rgba\(\d+,\d+,\d+,0\.350\)", tile)
     for body in sels.values():
         for m in re.finditer(r"rgba\(\d+,\d+,\d+,([\d.]+)\)", body):
@@ -284,7 +284,7 @@ def install(env, *uuids, refraction=True, on=True):
 
 
 def switch_on(env, *uuids):
-    from fedoraglass.engine import format_strv, parse_strv
+    from everglass.engine import format_strv, parse_strv
     gs = env.gs.setdefault(("org.gnome.shell", None), {})
     have = parse_strv(gs.get("enabled-extensions"))
     gs["enabled-extensions"] = format_strv(have + [u for u in uuids if u not in have])
@@ -431,7 +431,7 @@ def test_window_glass_has_a_lens_and_no_bleed(fake_env):
 
 
 def test_content_views_let_a_little_glass_through():
-    from fedoraglass.render.gtk4 import view_color
+    from everglass.render.gtk4 import view_color
     for dark in (True, False):
         for f in (0.0, 0.45, 1.0):
             t = palette.build(Settings(frost=f), dark=dark)
@@ -612,7 +612,7 @@ def test_template_has_no_hardcoded_colours_outside_neutral_ones():
 
 
 def test_glass_running_reads_the_shell_state(fake_env, monkeypatch):
-    from fedoraglass.env import RunResult
+    from everglass.env import RunResult
     for out, code, want in (("({'uuid': <'x'>, 'state': <1.0>, 'path': <'/p'>},)", 0, True),
                             ("({'uuid': <'x'>, 'state': <6.0>},)", 0, False),   # initialized, not running yet
                             ("({},)", 0, False), ("", 1, False)):
@@ -796,7 +796,7 @@ def test_start_on_desktop_keeps_dash_to_panel_and_just_perfection_in_step(fake_e
 def test_the_extension_keeps_the_roundest_window_corners_python_writes(fake_env):
     """At the top of the Corner roundness slider the windows get 43 px corners. The extension
     cut the radius it read at 40, so their glass and the solid backdrop were less round."""
-    from fedoraglass.radius import scale
+    from everglass.radius import scale
     cfg = json.loads(rg.render_config(Settings(radius=32), tokens(0.5, True, radius=32)))
     assert cfg["windows"]["radius"] == scale(32)["l"] == 43
     own = Settings(parts={"windows": {"radius": 32}}).normalized()     # the windows' own Corners
@@ -869,7 +869,7 @@ def test_a_change_made_in_their_settings_while_ours_is_on_is_kept(fake_env):
 
 
 def engine_backup_keys(env):
-    from fedoraglass.engine import Backup
+    from everglass.engine import Backup
     return list(Backup(env).data["gsettings"])
 
 

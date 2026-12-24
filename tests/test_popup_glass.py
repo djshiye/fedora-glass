@@ -8,8 +8,8 @@ import re
 import pytest
 from pathlib import Path
 
-QML = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml"
-LG = QML / "FedoraGlass"
+QML = Path(__file__).resolve().parents[1] / "everglass/gui/qml"
+LG = QML / "Everglass"
 
 
 def _src(name: str) -> str:

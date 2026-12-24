@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-const DIR = new URL('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/', import.meta.url).href;
+const DIR = new URL('../../everglass/data/extension/liquid-glass@djshiye.github.io/', import.meta.url).href;
 let n = 0;
 
 async function wordsFor(languages) {

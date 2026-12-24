@@ -36,7 +36,7 @@ const stage = new Emitter();
 const display = new Emitter();
 globalThis.global = {stage, display, get_window_actors: () => []};
 const SPEED = '/home/u/.cache/liquid-glass/speed.json';
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {Speed} = await import(`${EXT}/speed.js`);
 const {menuWatch} = await import(`${EXT}/common.js`);
 

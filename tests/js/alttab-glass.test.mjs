@@ -123,7 +123,7 @@ globalThis.global = {
 globalThis.logError = () => {};
 
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {SwitcherPopup} = await import('resource:///org/gnome/shell/ui/switcherPopup.js');
 // GNOME's AppSwitcherPopup as far as this goes: it adds its window previews as a child.
 class AppSwitcherPopup extends SwitcherPopup {

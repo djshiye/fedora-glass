@@ -9,7 +9,7 @@
 set -euo pipefail
 out="$(realpath "$1")"
 src="$(cd "$(dirname "$0")/../.." && pwd)"
-ver="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$src/fedoraglass/__init__.py")"
+ver="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$src/everglass/__init__.py")"
 [ -n "$ver" ] || { echo "no version found" >&2; exit 1; }
 OLD_SHA256=8e0296fdc0a8f95995f350b445aee2e21388ec25611087c6f99ba8bc6b6b6b56
 work="$(mktemp -d)"

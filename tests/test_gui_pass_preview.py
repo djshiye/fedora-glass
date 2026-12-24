@@ -16,9 +16,9 @@ import pytest
 pytest.importorskip("PySide6.QtGui")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes back as a QQuickWindow
 
-from fedoraglass import palette  # noqa: E402
-from fedoraglass.render import glass as render_glass  # noqa: E402
-from fedoraglass.settings import Settings  # noqa: E402
+from everglass import palette  # noqa: E402
+from everglass.render import glass as render_glass  # noqa: E402
+from everglass.settings import Settings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +27,7 @@ def _component(qml, source: bytes, name: str):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml)
     comp.setData(source, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / name)))
     assert comp.status() == QQmlComponent.Status.Ready, comp.errorString()
@@ -69,7 +69,7 @@ class Ui(QObject):     # what Theme reads from the app
 
 app = QGuiApplication([])
 ui = Ui()
-register_singleton(Ui, "FedoraGlass.Core", 1, 0, "Backend", ui)
+register_singleton(Ui, "Everglass.Core", 1, 0, "Backend", ui)
 engine = QQmlApplicationEngine()
 engine.addImportPath(sys.argv[1])
 engine.loadData(sys.argv[2].encode(), QUrl.fromLocalFile(sys.argv[1] + "/draw-test.qml"))
@@ -91,7 +91,7 @@ def _draw(source: str, *points: tuple[int, int]) -> list[str]:
     """The colours at `points` of a window drawn from `source`, with real shaders."""
     if not shutil.which("xvfb-run"):
         pytest.skip("needs xvfb-run to draw the glass shader")
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     env = {k: v for k, v in os.environ.items() if not k.startswith(("QT_", "DISPLAY", "WAYLAND"))}
     env.update(QT_QPA_PLATFORM="xcb", LIBGL_ALWAYS_SOFTWARE="1")
     out = subprocess.run(["xvfb-run", "-a", sys.executable, "-c", DRAW, str(gui_app.QML_DIR), source,
@@ -110,7 +110,7 @@ def test_an_accent_button_on_bleeding_glass_keeps_its_own_colour():
     source = """
 import QtQuick
 import QtQuick.Window
-import FedoraGlass
+import Everglass
 Window {
     width: 240; height: 160; visible: true; color: "black"
     Item {
@@ -136,8 +136,8 @@ Window {
 def preview(qml):
     pv = _component(qml, b"""
 import QtQuick
-import FedoraGlass
-import FedoraGlass.Core
+import Everglass
+import Everglass.Core
 PreviewDesktop {
     width: 960; height: 540
     t: Backend.tokens
@@ -207,7 +207,7 @@ def test_dark_glass_over_a_white_wallpaper_is_the_desktops_calm_smoke():
     source = f"""
 import QtQuick
 import QtQuick.Window
-import FedoraGlass
+import Everglass
 Window {{
     width: 240; height: 160; visible: true; color: "black"
     Item {{
@@ -274,8 +274,8 @@ def _texts(qml, kind: str, **props) -> list[str]:
     extra = "".join(f"; {k}: {v!r}".replace("'", '"') for k, v in props.items())
     obj = _component(qml, f"""
 import QtQuick
-import FedoraGlass
-import FedoraGlass.Core
+import Everglass
+import Everglass.Core
 {kind} {{ width: 960; height: 540; now: new Date(2026, 10, 28, 14, 6){extra} }}
 """.encode(), f"{kind}-test.qml")
     try:
@@ -359,7 +359,7 @@ def test_the_preview_blurs_as_wide_as_the_desktop(preview):
         r = it.property("blurRadius")
         if r >= 4:
             assert 1.8 * r < it.property("_qtBlur") < 3.2 * r, (it.property("part"), r, it.property("_qtBlur"))
-    qml = ROOT / "fedoraglass/gui/qml/FedoraGlass"
+    qml = ROOT / "everglass/gui/qml/Everglass"
     on = [f.name for f in qml.glob("*.qml") if "desktopBlur: true" in f.read_text()]
     assert on == ["LookGlass.qml"]
     import itertools
@@ -375,7 +375,7 @@ def test_the_preview_blurs_each_part_as_much_as_the_desktop_does(preview):
     """The extension blurs behind the panel with 0.35 of the part's frost and behind the menus
     with 1.2 of it (render/glass.py FROST_SCALE): at Frosted the preview showed a milky panel
     that Apply then made much clearer."""
-    from fedoraglass.render import glass
+    from everglass.render import glass
     b = preview.property("be")
     frost = b.property("frost")
     try:
@@ -403,7 +403,7 @@ def test_the_preview_blurs_each_part_as_much_as_the_desktop_does(preview):
 
 
 def test_the_previews_blur_factors_are_the_desktops(preview):
-    from fedoraglass.render import glass
+    from everglass.render import glass
     scale = preview.property("frostScale")
     scale = scale.toVariant() if hasattr(scale, "toVariant") else scale
     assert scale == glass.FROST_SCALE

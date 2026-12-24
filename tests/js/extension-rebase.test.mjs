@@ -71,11 +71,11 @@ globalThis.logError = () => {};
 const errors = [];
 console.error = m => errors.push(String(m));
 
-const {default: FedoraGlassExtension} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
+const {default: EverglassExtension} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
 
 function start(soon = false) {
     clock += soon ? 0.2e6 : 60e6;      // a quick return, or a login / a switch-on by hand
-    const ext = Object.create(FedoraGlassExtension.prototype);
+    const ext = Object.create(EverglassExtension.prototype);
     ext.path = '/ext';
     ext.enable();
     return ext;

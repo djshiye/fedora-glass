@@ -6,15 +6,18 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-from fedoraglass.engine import Backup, Engine, is_legacy
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import Target, WriteFile
+from everglass.engine import Backup, Engine, is_legacy
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import Target, WriteFile
 
 from test_shell import seeded_env
 
@@ -158,7 +161,7 @@ def test_nothing_is_undone_only_while_everglass_takes_over(tmp_path, helper, not
             os.utime(run, (run.stat().st_mtime - 7200,) * 2)
     if there:
         lib.touch()
-    path = PKG / helper if helper.endswith(".sh") else PKG.parent / "fedoraglass" / helper
+    path = PKG / helper if helper.endswith(".sh") else PKG.parent / "everglass" / helper
     text = path.read_text().replace("/run/everglass/replacing", str(run)).replace("/usr/lib/everglass/main-package", str(lib))
     if helper.endswith(".sh"):
         head = text[:text.index("exit 0; fi\n") + len("exit 0; fi\n")]
@@ -196,5 +199,30 @@ def test_repository_is_signed_with_a_key_from_the_package():
 
 def test_extension_shows_the_new_name():
     root = Path(__file__).resolve().parents[1]
-    meta = json.loads((root / "fedoraglass/data/extension/liquid-glass@djshiye.github.io/metadata.json").read_text())
+    meta = json.loads((root / "everglass/data/extension/liquid-glass@djshiye.github.io/metadata.json").read_text())
     assert meta["name"] == "Everglass" and "Fedora Glass" not in meta["description"]
+
+
+OLD_CODE = Path(__file__).resolve().parents[1] / "packaging/old-name/fedoraglass/__init__.py"
+
+
+def test_the_old_code_folder_names_this_version():
+    """A watcher of 1.9.2 that runs across the update reads it there, and starts anew."""
+    from everglass import __version__
+    assert re.search(r"__version__\s*=\s*['\"]([^'\"]+)", OLD_CODE.read_text()).group(1) == __version__
+
+
+def test_programs_that_import_the_old_name_get_the_new_code(tmp_path):
+    """Elite 0.9 imports fedoraglass.gui.backend out of the installed code folder."""
+    root = OLD_CODE.parents[3]
+    (tmp_path / "everglass").symlink_to(root / "everglass")
+    shutil.copytree(OLD_CODE.parent, tmp_path / "fedoraglass")
+    code = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+            "from fedoraglass.settings import Settings\n"
+            "from fedoraglass import engine\n"
+            "print(engine.__version__, Settings.__module__, engine.__file__)")
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(tmp_path)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    from everglass import __version__
+    assert p.stdout.split()[:2] == [__version__, "fedoraglass.settings"]
+    assert p.stdout.split()[2].endswith("everglass/engine.py")

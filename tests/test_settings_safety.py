@@ -6,8 +6,8 @@ import json
 import os
 import stat
 
-from fedoraglass import settings as sm
-from fedoraglass.settings import Settings
+from everglass import settings as sm
+from everglass.settings import Settings
 
 
 def _path(tmp_path):
@@ -151,8 +151,8 @@ class _Counting:
 
 
 def test_the_upgrade_step_never_applies_defaults_from_a_damaged_file(fake_env, capsys):
-    from fedoraglass import __main__ as cli
-    from fedoraglass.engine import applied_version_path
+    from everglass import __main__ as cli
+    from everglass.engine import applied_version_path
     eng = _Counting(_applied_desktop(fake_env))
     applied_version_path(fake_env).write_text("1.0.0\n")
     sm.settings_path().write_text("")                  # damaged, and no good copy
@@ -164,8 +164,8 @@ def test_the_upgrade_step_never_applies_defaults_from_a_damaged_file(fake_env, c
 
 
 def test_the_upgrade_step_uses_the_last_good_copy(fake_env):
-    from fedoraglass import __main__ as cli
-    from fedoraglass.engine import applied_version_path
+    from everglass import __main__ as cli
+    from everglass.engine import applied_version_path
     eng = _Counting(_applied_desktop(fake_env))
     sm.save(Settings(frost=0.8, targets={"glass": False}))     # the 0.9 file becomes the .bak
     applied_version_path(fake_env).write_text("1.0.0\n")
@@ -175,8 +175,8 @@ def test_the_upgrade_step_uses_the_last_good_copy(fake_env):
 
 
 def test_finish_pending_waits_for_a_good_file(fake_env, monkeypatch):
-    from fedoraglass import __main__ as cli
-    from fedoraglass import engine as engine_mod
+    from everglass import __main__ as cli
+    from everglass import engine as engine_mod
     eng = _Counting(_applied_desktop(fake_env))
     monkeypatch.setattr(engine_mod, "read_pending", lambda: {"shell"})
     sm.settings_path().write_text("{")
@@ -200,7 +200,7 @@ def test_remove_only_is_kept_beside_a_damaged_file_and_it_stays_unusable(tmp_pat
 
 
 def test_on_remove_reads_the_choice_kept_beside_a_damaged_file(fake_env, monkeypatch, capsys):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     p = sm.settings_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("{")
@@ -272,7 +272,7 @@ def test_the_move_aside_waits_for_a_save_in_progress(tmp_path):
 
 
 def test_looking_moves_and_writes_nothing(fake_env, monkeypatch, capsys):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     sm.save(Settings(frost=0.8))
     sm.save(Settings(frost=0.9))
     p = sm.settings_path()

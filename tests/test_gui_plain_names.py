@@ -15,14 +15,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-QML = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass"
+QML = Path(__file__).resolve().parents[1] / "everglass/gui/qml/Everglass"
 NAME = "<b>BIG</b> <font color=red>x</font>"
 PLAIN_TEXT = 1      # Text.PlainText
 
 
 _WALK = """
 import QtQuick
-import FedoraGlass
+import Everglass
 Item {
     property var made: %s
     // Whether every Text under `made` (a Popup's content too) that shows the name is plain text.

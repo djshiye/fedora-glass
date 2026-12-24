@@ -21,7 +21,7 @@ def test_a_code_folder_an_update_dropped_goes_with_the_removal(tree):  # noqa: F
     code, script = tree
     _retag(code, OTHER)
     shipped = _snapshot(code)
-    gone = code / "fedoraglass/oldpart"
+    gone = code / "everglass/oldpart"
     (gone / "__pycache__").mkdir(parents=True)
     (gone / "__pycache__/thing.cpython-388.pyc").write_bytes(b"made by fit for an older version")
     _run(script, "fit", str(code))          # %posttrans of the update
@@ -75,7 +75,7 @@ def test_drop_leaves_an_empty_folder_the_package_ships(tree):  # noqa: F811
     install and update, so an empty folder the package shipped would have gone too."""
     code, script = tree
     _retag(code, OTHER)
-    shipped = code / "fedoraglass/data/empty"
+    shipped = code / "everglass/data/empty"
     shipped.mkdir(parents=True)
     _run(script, "drop", str(code))
     assert shipped.is_dir()

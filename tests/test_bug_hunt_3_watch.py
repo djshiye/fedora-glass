@@ -2,8 +2,8 @@
 back (a dual-boot PC whose clock is put right after login, or a hand-set time)."""
 from __future__ import annotations
 
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
+from everglass import settings as settings_mod
+from everglass import wallcolour
 from tests.test_slideshow_follow import slideshow  # noqa: F401 - the fixture
 from tests.test_watch_wallpaper import BLUE, RED
 

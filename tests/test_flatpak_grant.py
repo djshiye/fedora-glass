@@ -7,11 +7,11 @@ import inspect
 
 import pytest
 
-from fedoraglass import engine as engine_mod
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import FlatpakOverride
-from fedoraglass.targets.gtk import Flatpak, Gtk3
+from everglass import engine as engine_mod
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.base import FlatpakOverride
+from everglass.targets.gtk import Flatpak, Gtk3
 
 OLD = "xdg-config/gtk-3.0:ro"
 

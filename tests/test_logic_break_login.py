@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_glass as lg
-from fedoraglass import login_screen as ls
+from everglass import login_glass as lg
+from everglass import login_screen as ls
 from tests import test_login_glass as tl
 from tests.test_login_glass import BOOT_A, BOOT_B, JPEG, PROFILES, UUID, effective, make_system, on, snapshot
 

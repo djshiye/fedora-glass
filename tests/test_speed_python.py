@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import engine as eng_mod, palette
-from fedoraglass.engine import Backup
-from fedoraglass.render import terminal as rt
-from fedoraglass.settings import Settings
+from everglass import engine as eng_mod, palette
+from everglass.engine import Backup
+from everglass.render import terminal as rt
+from everglass.settings import Settings
 
 
 # ---- Backup.save ----------------------------------------------------------------------------
@@ -151,8 +151,8 @@ def test_other_colours_give_another_palette():
 
 # ---- the parts, loaded when first needed ----------------------------------------------------
 def test_an_engine_has_every_part_once_asked(fake_env):
-    from fedoraglass.engine import Engine
-    from fedoraglass.targets import all_targets
+    from everglass.engine import Engine
+    from everglass.targets import all_targets
     e = Engine(fake_env)
     assert [t.id for t in e.targets] == [t.id for t in all_targets()]
     assert e.targets is e.targets
@@ -169,17 +169,17 @@ def test_before_login_with_nothing_to_do_loads_no_part(tmp_path):
     home.mkdir()
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
            "XDG_STATE_HOME": str(home / ".local/state"), "XDG_DATA_HOME": str(home / ".local/share")}
-    code = ("import sys; from fedoraglass import __main__ as m; m._is_root = lambda: False; "
-            "m.main(['before-login']); print(sorted(n for n in sys.modules if n.startswith('fedoraglass.targets.')))")
+    code = ("import sys; from everglass import __main__ as m; m._is_root = lambda: False; "
+            "m.main(['before-login']); print(sorted(n for n in sys.modules if n.startswith('everglass.targets.')))")
     r = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "['fedoraglass.targets.base', 'fedoraglass.targets.shell']"
+    assert r.stdout.strip() == "['everglass.targets.base', 'everglass.targets.shell']"
 
 
 # ---- reading the po files -------------------------------------------------------------------
 def test_po_strings_read_as_with_the_old_pattern():
     import re
-    from fedoraglass import i18n
+    from everglass import i18n
     old = re.compile(r'"((?:[^"\\]|\\.)*)"')
     texts = [p.read_text(encoding="utf-8") for p in sorted(i18n.PO_DIR.glob("*.po*"))]
     texts.append('msgid "a\\\\"\nmsgstr "b\\"c\\n\\q"\n\nmsgid "x"\nmsgstr "\\\\\\\\ \\t"\n')
@@ -217,7 +217,7 @@ def test_a_pointer_file_read_in_parts_gives_what_reading_it_whole_gives(tmp_path
     # The plain-file way (header, table and one frame) against the whole-file one, which
     # still reads anything that is not a plain file: also on damaged files.
     import random
-    from fedoraglass import cursors
+    from everglass import cursors
     p = tmp_path / "left_ptr"
     files = [_xcursor((24, 32, 48)), _xcursor((24, 30, 32, 36, 48, 64), frames=6), _xcursor((32,))]
     rng = random.Random(7)
@@ -239,7 +239,7 @@ def test_a_pointer_file_read_in_parts_gives_what_reading_it_whole_gives(tmp_path
 
 def test_the_pointer_box_is_found_as_pixel_by_pixel(app_qt):
     from PySide6.QtGui import QColor, QImage
-    from fedoraglass.gui import cursor_picker as cp
+    from everglass.gui import cursor_picker as cp
 
     def by_pixel(img):
         a = img.convertToFormat(QImage.Format.Format_ARGB32)

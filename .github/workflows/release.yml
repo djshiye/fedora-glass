@@ -85,7 +85,7 @@ jobs:
         # The tests run in %check; glib2-devel (installed above) has the GLib tools the login
         # screen tests need, and a test that needs one must fail here, not skip.
         env:
-          FEDORAGLASS_REQUIRE: glib
+          EVERGLASS_REQUIRE: glib
         run: |
           mkdir -p ~/rpmbuild/SOURCES
           git archive --format=tar.gz --prefix="everglass-$VER/" -o ~/rpmbuild/SOURCES/"everglass-$VER.tar.gz" HEAD

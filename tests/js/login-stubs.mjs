@@ -122,7 +122,7 @@ const STUBS = {
 };
 
 // Modules the package copies from the desktop extension into the add-on's folder.
-const SHARED = new URL('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/', import.meta.url);
+const SHARED = new URL('../../everglass/data/extension/liquid-glass@djshiye.github.io/', import.meta.url);
 
 export async function resolve(specifier, context, next) {
     if (specifier === 'stub:gi/GioBase')

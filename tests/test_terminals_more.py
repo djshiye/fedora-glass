@@ -8,12 +8,12 @@ import tomllib
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.engine import Engine
-from fedoraglass.render import terminal as rt
-from fedoraglass.settings import Settings
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Context, WriteFile
+from everglass import palette
+from everglass.engine import Engine
+from everglass.render import terminal as rt
+from everglass.settings import Settings
+from everglass.targets import terminal as tt
+from everglass.targets.base import Context, WriteFile
 
 ALL = [tt.Kitty, tt.Ghostty, tt.Alacritty, tt.Foot]
 MAIN = {"kitty": "kitty/kitty.conf", "ghostty": "ghostty/config", "alacritty": "alacritty/alacritty.toml",
@@ -240,7 +240,7 @@ def test_alacritty_general_table_is_found_however_its_header_is_written(header):
     assert data["font"]["size"] == 12 and data["window"]["opacity"] == 1.0
     assert out.count("general") == text.count("general"), "a second general table was added"
     # Taking our block out again gives the user's file back, byte for byte.
-    from fedoraglass.render.apps import without_block
+    from everglass.render.apps import without_block
     assert without_block(out, rt.BLOCK_BEGIN, rt.BLOCK_END) == text
     assert rt.alacritty_with_import(out, "/home/u/.config/alacritty/fedora-glass.toml") == out
 
@@ -275,7 +275,7 @@ def test_alacritty_edit_never_breaks_a_valid_file(name):
     assert out is not None, "this file can take the import"
     after = tomllib.loads(out.removeprefix("\ufeff"))
     assert after == {**before, "general": {**before.get("general", {}), "import": [ALA_PATH]}}
-    from fedoraglass.render.apps import without_block
+    from everglass.render.apps import without_block
     assert without_block(out, rt.BLOCK_BEGIN, rt.BLOCK_END) == text         # Restore: byte for byte
     assert rt.alacritty_with_import(out, ALA_PATH) == out                   # a second Apply: the same
 

@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import looks
-from fedoraglass import settings as sm
+from everglass import looks
+from everglass import settings as sm
 
-ROOT = Path(__file__).resolve().parent.parent / "fedoraglass"
+ROOT = Path(__file__).resolve().parent.parent / "everglass"
 JS = (ROOT / "data/extension/liquid-glass@djshiye.github.io/locklook.js").read_text()
-QML = (ROOT / "gui/qml/FedoraGlass/LockPreview.qml").read_text()
+QML = (ROOT / "gui/qml/Everglass/LockPreview.qml").read_text()
 
 
 def _js(name: str) -> float:
@@ -116,7 +116,7 @@ def backend(tmp_path, monkeypatch):
     # No application object here: these two only read files and a name, and a QCoreApplication left
     # behind makes the next window test in the same process stop hard (Qt wants its own kind).
     pytest.importorskip("PySide6")
-    from fedoraglass.gui import backend as bk
+    from everglass.gui import backend as bk
     monkeypatch.setattr(bk, "USER_PICTURES", tmp_path / "icons")
 
     class Env:

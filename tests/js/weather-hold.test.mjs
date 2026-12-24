@@ -7,7 +7,7 @@ globalThis.fake = {panel: {statusArea: {}}};
 globalThis.global = {};
 
 const {WeatherHold, plan, showsForecast} = await import(
-    '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/weatherhold.js');
+    '../../everglass/data/extension/liquid-glass@djshiye.github.io/weatherhold.js');
 
 class Grid {
     constructor() {

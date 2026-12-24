@@ -10,12 +10,12 @@ import zipfile
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import myapps
-from fedoraglass.targets.base import Command, Context, WriteFile
+from everglass import palette
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import myapps
+from everglass.targets.base import Command, Context, WriteFile
 
 CASES = [(d, f) for d in (True, False) for f in (0.0, 1.0)]
 HEX = re.compile(r"#[0-9a-f]{6}(?:[0-9a-f]{2})?")
@@ -317,7 +317,7 @@ def test_browsers_plan_and_note(fake_env):
 def test_the_browsers_first_note_is_translated_like_the_other_two(fake_env):
     """The one step the user does by hand for Brave and Helium was a plain string, so it showed in
     English in every language, above two translated notes."""
-    from fedoraglass import i18n
+    from everglass import i18n
     t = next(t for t in ta.TARGETS if t.id == "browsers")
     folder = str(t.theme_dir(fake_env))
     english = t.live_notes(ctx_for(fake_env))

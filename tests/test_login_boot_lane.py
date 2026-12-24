@@ -991,7 +991,7 @@ def _place_line(top=306, wanted=306, stuck=False, again=0, first=None):
 
 def test_the_prompts_place_is_read_from_the_lines_the_addon_writes():
     js_test = (ROOT / "tests" / "js" / "login-prompt-place.test.mjs").read_text()
-    login_js = (ROOT / "fedoraglass" / "data" / "login-extension" / lb.UUID / "login.js").read_text()
+    login_js = (ROOT / "everglass" / "data" / "login-extension" / lb.UUID / "login.js").read_text()
 
     def pinned(begins):                                    # a line the JS test asserts, put together again
         at = js_test.index(begins)

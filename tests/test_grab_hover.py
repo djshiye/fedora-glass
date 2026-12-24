@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.render import glass as rg
+from everglass.render import glass as rg
 
 NODE = shutil.which("node")
 ROOT = Path(__file__).resolve().parents[1]
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 def test_grab_hover_ships_and_both_panel_effects_use_it():

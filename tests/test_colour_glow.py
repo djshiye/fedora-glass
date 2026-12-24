@@ -12,14 +12,14 @@ from pathlib import Path
 import pytest
 from test_glass_draw_pass_1712 import func, main_body
 
-from fedoraglass import palette
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
+from everglass import palette
+from everglass.render import glass as rg
+from everglass.settings import Settings
 
 np = pytest.importorskip("numpy")
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAG = (ROOT / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag").read_text()
+FRAG = (ROOT / "everglass/gui/qml/Everglass/shaders/glass.frag").read_text()
 W, H = 300, 200                     # the lower left of a start menu, logical px
 SIGMA = 15.0                        # the copy of the content: a 30 px blur
 BLEED = 0.492                       # the look as it comes (Colour glow 60 %)
@@ -159,7 +159,7 @@ def test_the_preview_draws_the_desktops_light():
     # Half the mirrored light: Qt's blur has a sharper middle, which would show as a second icon.
     assert got == want | {"mirrored": want["mirrored"] / 2}
     # The preview's panes and the look tiles are LookGlass: one recipe for both.
-    qml = (ROOT / "fedoraglass/gui/qml/FedoraGlass/LookGlass.qml").read_text()
+    qml = (ROOT / "everglass/gui/qml/Everglass/LookGlass.qml").read_text()
     assert 'bleed: glass ? Recipe.look(t, part, "bleed", 0) : 0' in qml
-    assert "component ShellGlass: LookGlass {" in (ROOT / "fedoraglass/gui/qml/FedoraGlass/PreviewDesktop.qml").read_text()
+    assert "component ShellGlass: LookGlass {" in (ROOT / "everglass/gui/qml/Everglass/PreviewDesktop.qml").read_text()
     assert "bleedGlobal" not in qml

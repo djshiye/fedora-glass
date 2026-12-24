@@ -15,11 +15,11 @@ pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401
 
-from fedoraglass import settings as settings_mod  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
 from tests.test_gui_backend import app, home, make_backend  # noqa: E402,F401 - fixtures
 from tests.test_gui_ux_keys import _backend, _find, _goto, _spin, win  # noqa: E402,F401 - win is a fixture
 
-QML = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml"
+QML = Path(__file__).resolve().parents[1] / "everglass/gui/qml"
 
 
 # ---- 1. the frost slider and the presets -----------------------------------------------
@@ -81,10 +81,10 @@ def test_reset_pill_of_how_much_glass_covers_the_whole_family(make_backend):
     b.applyPreset("Solid")
     b.resetSettings(family)
     assert not set(b.property("changedFromDefault")) & set(family)
-    page = (QML / "FedoraGlass/GlassPage.qml").read_text()
+    page = (QML / "Everglass/GlassPage.qml").read_text()
     assert 'resetKeys: ["frost", "blur", "opacity", "highlight", "tint_strength"]' in page
     for name in ("GlassPage", "HomePage"):
-        assert "Backend.frost = v" not in (QML / f"FedoraGlass/{name}.qml").read_text()
+        assert "Backend.frost = v" not in (QML / f"Everglass/{name}.qml").read_text()
 
 
 # ---- 2. error toasts -----------------------------------------------------------------------
@@ -166,7 +166,7 @@ def test_info_toast_still_goes_by_itself(qml, win):
 
 
 def test_toast_source_has_alert_role_and_a_close_button():
-    src = (QML / "FedoraGlass/Toast.qml").read_text()
+    src = (QML / "Everglass/Toast.qml").read_text()
     assert "Accessible.AlertMessage" in src and 'Accessible.name: qsTr("Close")' in src
     assert "toast.showError(message)" in (QML / "Main.qml").read_text()
 
@@ -298,7 +298,7 @@ def test_put_back_offer_goes_when_something_changes(qml, win):
 
 # ---- 6. one set of weather names -----------------------------------------------------------
 def test_weather_uses_cool_cold_freezing_everywhere():
-    src = (QML / "FedoraGlass/WeatherFrostCard.qml").read_text()
+    src = (QML / "Everglass/WeatherFrostCard.qml").read_text()
     for gone in ('"Icy', 'icy below', 'qsTr("Frosted")', 'qsTr("Misty")', "Icy below"):
         assert gone not in src, gone
     for word in ('qsTr("Freezing below")', 'qsTr("Freezing")', 'qsTr("Cold")', 'qsTr("Cool")'):
@@ -308,20 +308,20 @@ def test_weather_uses_cool_cold_freezing_everywhere():
 # ---- 7. sidebar ------------------------------------------------------------------------------
 def test_sidebar_is_wider_and_says_the_full_name_when_cut():
     assert "width: 248" in (QML / "Main.qml").read_text()
-    side = (QML / "FedoraGlass/Sidebar.qml").read_text()
+    side = (QML / "Everglass/Sidebar.qml").read_text()
     assert "navLabel.truncated" in side
 
 
 # ---- 8, 9: Home captions ----------------------------------------------------------------------
 def test_look_caption_is_whole_or_gone():
-    src = (QML / "FedoraGlass/HomePage.qml").read_text()
+    src = (QML / "Everglass/HomePage.qml").read_text()
     assert "Pick one to start. Everything else follows it." in src
     block = src.split('qsTr("Pick one to start.')[0].rsplit("Text {", 1)[1]
     assert "elide" not in block and "implicitWidth <=" in block
 
 
 def test_day_night_caption_names_what_the_user_sees():
-    src = (QML / "FedoraGlass/DayNightCard.qml").read_text()
+    src = (QML / "Everglass/DayNightCard.qml").read_text()
     assert "Works only when the style is set to Auto (under Colour)" in src
     assert "Works only when Style is Auto" not in src
 
@@ -346,7 +346,7 @@ def test_fahrenheit_is_read_once(make_backend):
 
 # ---- 11. disabled red buttons -------------------------------------------------------------------
 def test_disabled_destructive_buttons_are_grey_not_red():
-    src = (QML / "FedoraGlass/LgButton.qml").read_text()
+    src = (QML / "Everglass/LgButton.qml").read_text()
     assert "_redOff" in src and "Theme.textFaint" in src
 
 

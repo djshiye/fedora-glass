@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import cursors
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.cursor import Cursor
+from everglass import cursors
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.cursor import Cursor
 
 REPO = Path(__file__).resolve().parents[1]
 TARS = REPO / "data/cursors"
@@ -308,7 +308,7 @@ def test_picker_pictures_and_trying_a_style(fake_env, qml):
     from PySide6.QtCore import QSize
     from PySide6.QtGui import QGuiApplication
 
-    from fedoraglass.gui.cursor_picker import CursorImages, CursorPicker
+    from everglass.gui.cursor_picker import CursorImages, CursorPicker
 
     install(fake_env, "fedora-glass-light")
     images = CursorImages(fake_env)

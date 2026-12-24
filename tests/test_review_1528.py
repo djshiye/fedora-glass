@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Backup, BackupUnreadable, Engine, read_applied_version
-from fedoraglass.settings import Settings
-from fedoraglass import __version__
+from everglass import settings as settings_mod
+from everglass.engine import Backup, BackupUnreadable, Engine, read_applied_version
+from everglass.settings import Settings
+from everglass import __version__
 
 DEEP = b"[" * 100_000 + b"]" * 100_000
 

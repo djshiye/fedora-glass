@@ -9,7 +9,7 @@ name: Quick tests
 on:
   pull_request:
     paths:
-      - "fedoraglass/**"
+      - "everglass/**"
       - "tests/**"
       - "packaging/**"
       - "data/**"
@@ -26,7 +26,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "fedoraglass/**"
+      - "everglass/**"
       - "tests/**"
       - "packaging/**"
       - "data/**"
@@ -77,7 +77,7 @@ jobs:
       - name: Python tests
         # These tools are installed above: a test that needs one must fail, not skip.
         env:
-          FEDORAGLASS_REQUIRE: glib yaml dconf pyflakes gdkpixbuf
+          EVERGLASS_REQUIRE: glib yaml dconf pyflakes gdkpixbuf
         run: /usr/bin/python3 -m pytest -q -p no:cacheprovider tests
 
       - name: The release signer keeps itself up to date only from a release it has checked
@@ -93,7 +93,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       # PySide6 is installed below: a test that can't load it must fail, not skip.
-      FEDORAGLASS_REQUIRE: pyside6
+      EVERGLASS_REQUIRE: pyside6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

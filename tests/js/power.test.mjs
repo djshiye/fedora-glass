@@ -77,8 +77,8 @@ globalThis.fake = {Actor: class {}, ui: {}, layoutManager: new Emitter()};
 globalThis.global = {stage: new Emitter(), display: new Emitter(), get_window_actors: () => []};
 globalThis.logError = () => {};
 const SPEED = '/home/u/.cache/liquid-glass/speed.json';
-const {Speed} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/speed.js');
-const {parse} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {Speed} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/speed.js');
+const {parse} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 const UPOWER = 'org.freedesktop.UPower';
 const PROFILES = 'org.freedesktop.UPower.PowerProfiles';
@@ -336,7 +336,7 @@ test('auto keeps the level it settled on across a lock, and forgets it when Ever
 // lock must hold until each service has answered (1.7.4 drew full glass, then lighter).
 for (const order of [[0, 1, 2], [1, 0, 2], [2, 1, 0]]) {
     test(`unlocking in Power Saver: no other state is told while the proxies answer (order ${order})`, async () => {
-        const {PowerWatch} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/power.js');
+        const {PowerWatch} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/power.js');
         bus.run(UPOWER, {OnBattery: false});
         bus.run(PROFILES, {ActiveProfile: 'power-saver'});
         const told = [];
@@ -355,7 +355,7 @@ for (const order of [[0, 1, 2], [1, 0, 2], [2, 1, 0]]) {
 }
 
 test('a service that failed counts as answered with off, as before', async () => {
-    const {PowerWatch} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/power.js');
+    const {PowerWatch} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/power.js');
     const real = bus.new_for_bus.bind(bus);
     // UPower's proxy fails to be made; the profile services answer with nothing running.
     bus.new_for_bus = (b, f, i, name, p, iface, c, cb) =>

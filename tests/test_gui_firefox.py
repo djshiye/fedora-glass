@@ -10,13 +10,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 
 from test_gui_backend import FakeEngine, FakeEnv, _KEEP, app  # noqa: E402,F401
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.targets import apps as ta  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.targets import apps as ta  # noqa: E402
 
 
 @pytest.fixture
 def backend(app, tmp_path, monkeypatch):  # noqa: F811
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     for var, sub in (("XDG_CONFIG_HOME", "config"), ("XDG_STATE_HOME", "state"), ("XDG_DATA_HOME", "data")):
         monkeypatch.setenv(var, str(tmp_path / sub))
     prof = tmp_path / ".mozilla/firefox/p.default"
@@ -81,7 +81,7 @@ def _row(qml, item):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass\nTargetRow { width: 800 }", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass\nTargetRow { width: 800 }", QUrl())
     row = comp.createWithInitialProperties({"item": item})
     assert row is not None, comp.errorString()
     _KEEP.append(comp)
@@ -100,7 +100,7 @@ def test_optional_part_off_is_calm_and_a_part_switched_off_is_not(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     b = probe.create().property("b")
     saved = dict(b._s.targets)
     try:

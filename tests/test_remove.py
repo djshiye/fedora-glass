@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import Context, Target, WriteFile
+from everglass import __main__ as cli
+from everglass import settings as settings_mod
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.base import Context, Target, WriteFile
 
 ROOT = Path(__file__).resolve().parent.parent
 

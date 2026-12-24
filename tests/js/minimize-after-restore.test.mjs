@@ -7,8 +7,8 @@ import {makeFake, windowActor} from './anim-fake.mjs';
 
 const {fake, shellwm, log, advance} = makeFake();
 fake.fs = new Map();
-const {Animations} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
-const {cleanMotion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+const {Animations} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
+const {cleanMotion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
 
 const anims = preset => new Animations({
     animations: cleanMotion({open: {preset: 'spring'}, minimize: {preset}, close: {preset: 'spring'}}),

@@ -149,7 +149,7 @@ globalThis.global = {
 };
 const cursor = new Obj();
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io/';
 const {Animations} = await import(`${EXT}animations.js`);
 const {GlassManager} = await import(`${EXT}surfaces.js`);
 const common = await import(`${EXT}common.js`);

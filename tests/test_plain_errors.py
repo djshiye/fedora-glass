@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import errno
 
-from fedoraglass.engine import Engine, plain_error
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk3, Gtk4
+from everglass.engine import Engine, plain_error
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk3, Gtk4
 
 
 def test_a_file_where_a_folder_should_be_and_the_other_way_round(fake_env, capsys):

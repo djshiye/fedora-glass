@@ -8,10 +8,10 @@ import os
 import shutil
 from pathlib import Path
 
-from fedoraglass import __main__ as cli
-from fedoraglass.engine import Backup, Engine, applied_version_path, restored_path
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import GSet, Target, WriteFile
+from everglass import __main__ as cli
+from everglass.engine import Backup, Engine, applied_version_path, restored_path
+from everglass.settings import Settings
+from everglass.targets.base import GSet, Target, WriteFile
 from test_linked_folders import gtk4, link_config, orchis
 
 

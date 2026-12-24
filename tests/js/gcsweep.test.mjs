@@ -36,7 +36,7 @@ const manager = new Manager();
 let gcs = 0;
 globalThis.fake = {timeouts: idles, extensionManager: manager, gc: () => gcs++};
 const realWarn = console.warn;
-const {SettingsSweep, collect, _forget} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/gcsweep.js');
+const {SettingsSweep, collect, _forget} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/gcsweep.js');
 
 beforeEach(() => {
     _forget();

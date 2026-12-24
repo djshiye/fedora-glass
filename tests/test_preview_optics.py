@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.palette import build
-from fedoraglass.render import glass as render_glass
-from fedoraglass.settings import Settings
+from everglass.palette import build
+from everglass.render import glass as render_glass
+from everglass.settings import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
-SHADERS = ROOT / "fedoraglass/gui/qml/FedoraGlass/shaders"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
+SHADERS = ROOT / "everglass/gui/qml/Everglass/shaders"
 FRAG = SHADERS / "glass.frag"
 
 

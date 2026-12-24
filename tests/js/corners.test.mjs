@@ -135,7 +135,7 @@ globalThis.global = {
         remove: id => laters.delete(id)})},
 };
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {Windows} = await import(`${EXT}/windows.js`);
 const {parse} = await import(`${EXT}/config.js`);
 const {windowWatch} = await import(`${EXT}/common.js`);
@@ -156,7 +156,7 @@ function windowAt({room = GTK3, wmClass = 'org.gnome.gedit', rect = {x: 500, y: 
     display.focus_window = win;
     return a;
 }
-const pieces = a => a.get_children().filter(c => c.name === 'fedora-glass-corner');
+const pieces = a => a.get_children().filter(c => c.name === 'everglass-corner');
 const moveTo = (a, rect) => {
     const w = a.meta_window;
     const was = w.rect;
@@ -205,7 +205,7 @@ test('a GTK 3 window: its picture is masked, white but for two round corners, an
     // The two pieces of shadow: lowest of all, below the glass, where the mask has its corners.
     const [left, right] = pieces(a);
     assert.deepEqual(a.get_children().slice(0, 2), [left, right]);
-    assert.ok(a.get_children()[2].name === 'fedora-glass-holder' || !a.get_children()[2].name?.includes('corner'));
+    assert.ok(a.get_children()[2].name === 'everglass-holder' || !a.get_children()[2].name?.includes('corner'));
     assert.ok(left.x < 126 && left.x + left.width > 126 + 24, 'over the left corner');
     assert.ok(right.x + right.width > 126 + 420 && right.x < 126 + 420 - 24, 'over the right one');
     assert.ok(left.y + left.height > 108 + 468 && left.y + left.height < 108 + 468 + 4);
@@ -268,7 +268,7 @@ test('only those: not GTK 4\'s, not one in GNOME\'s frame, not an app\'s own bod
     const v = new Windows(config({skip: ['firefox', 'org.gnome.gedit']}));
     runLaters();
     assert.equal(a.picture.masks, 1, 'a solid window');
-    assert.deepEqual(a.get_children().map(c => c.name), ['fedora-glass-corner', 'fedora-glass-corner', 'fedora-glass-solid', 'surface']);
+    assert.deepEqual(a.get_children().map(c => c.name), ['everglass-corner', 'everglass-corner', 'everglass-solid', 'surface']);
     v.destroy();
 });
 

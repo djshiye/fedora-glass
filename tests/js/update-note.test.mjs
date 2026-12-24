@@ -18,7 +18,7 @@ const fake = {
 };
 globalThis.fake = fake;
 
-const {UpdateNote, decide, newer, forget} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/updatenote.js');
+const {UpdateNote, decide, newer, forget} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/updatenote.js');
 
 const FILE = '/home/u/.cache/liquid-glass/extension-version.json';
 const seen = () => (fake.fs.has(FILE) ? JSON.parse(fake.fs.get(FILE).text).version : null);

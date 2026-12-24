@@ -44,11 +44,11 @@ class FakeDtp {
 
 globalThis.global = {stage: {}};
 globalThis.fake = {fs: new Map(), themeContext: new Context(), Actor: class {}, Widget: class {}, timeouts: new Timeouts()};
-const DIR = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const DIR = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {PausedStyle, liftPanel} = await import(`${DIR}/paused.js`);
 const {PopupStyle} = await import(`${DIR}/popupstyle.js`);
 const {parse} = await import(`${DIR}/config.js`);
-const FILE = '/run/user/1000/fedora-glass/paused.css';
+const FILE = '/run/user/1000/everglass/paused.css';
 const DARK = '#uiGroup #panel {\n  background-color: rgba(41,42,48,0.960) !important; }\n';
 const LIGHT = '#uiGroup #panel {\n  background-color: rgba(244,245,249,0.960) !important; }\n';
 

@@ -3,8 +3,8 @@
 ## AndroidLiquidGlass (Backdrop)
 
 The glass lens in the GNOME Shell extension
-(`fedoraglass/data/extension/liquid-glass@djshiye.github.io/glass.js`) and in the app's preview
-(`fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag`) builds on Kyant's
+(`everglass/data/extension/liquid-glass@djshiye.github.io/glass.js`) and in the app's preview
+(`everglass/gui/qml/Everglass/shaders/glass.frag`) builds on Kyant's
 [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): the rounded-rectangle
 distance field and its gradient and the circular edge profile come from it. They were rewritten
 from AGSL to GLSL and changed to fit GNOME Shell and Qt Quick, and the light transport (Snell
@@ -17,7 +17,7 @@ Copyright 2025 Kyant. Licensed under the Apache License, Version 2.0. See
 
 The press light ("Light where you press") and the melting menus ("Menus melt out of the panel")
 in the GNOME Shell extension (`motion.js`, `follower.js` and `glass.js` in
-`fedoraglass/data/extension/liquid-glass@djshiye.github.io/`) follow
+`everglass/data/extension/liquid-glass@djshiye.github.io/`) follow
 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) by Bilal Abdullah Gürşen: the
 press light's gain on the glass's own lightness (L to L^(1/(1+g)), g falling off as a Gaussian
 away from the press), with its strength, reach, spread and timings, and the melting neck's
@@ -34,8 +34,8 @@ see [LICENSE](LICENSE).
 ## Glisse
 
 The thin line of light along the glass's edge (`rimLine` in
-`fedoraglass/data/extension/liquid-glass@djshiye.github.io/optics.js` and in
-`fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag`) uses the formula and the 1.22 px width of
+`everglass/data/extension/liquid-glass@djshiye.github.io/optics.js` and in
+`everglass/gui/qml/Everglass/shaders/glass.frag`) uses the formula and the 1.22 px width of
 the rim light in [Glisse](https://github.com/0kzh/glisse), which measured them on iOS 26. It was
 rewritten from TypeScript to GLSL and changed to follow our own light. The grey of our dark
 smoked glass is Glisse's too.
@@ -46,8 +46,8 @@ Fedora Glass itself: see [LICENSE](LICENSE).
 ## Hash without Sine
 
 The noise under the weather frost (`iceHash` in
-`fedoraglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js` and in
-`fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag`) uses the `hash12` function of
+`everglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js` and in
+`everglass/gui/qml/Everglass/shaders/glass.frag`) uses the `hash12` function of
 [Hash without Sine](https://www.shadertoy.com/view/4djSRW) by David Hoskins.
 
 Copyright (c) 2014 David Hoskins. Licensed under the MIT License, the same permission notice as

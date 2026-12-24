@@ -7,7 +7,7 @@ import {test, beforeEach} from 'node:test';
 globalThis.fake = {};
 const STATE = '/home/u/.cache/liquid-glass/paused.json';
 const RESUME = '/home/u/.config/liquid-glass/resume-glass.json';
-const {PauseState} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/pausestate.js');
+const {PauseState} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/pausestate.js');
 
 let resumed;
 beforeEach(() => {

@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette, unmerge
-from fedoraglass.engine import Engine
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets.base import Context, WriteFile
+from everglass import palette, unmerge
+from everglass.engine import Engine
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets.base import Context, WriteFile
 
 ON = Settings(targets={"firefox-theme": True})
 
@@ -295,7 +295,7 @@ def test_notes_say_restart_firefox():
 
 @pytest.mark.parametrize("dark", [True, False])
 def test_text_readable_on_toolbar(dark):
-    from fedoraglass.color import Color
+    from everglass.color import Color
     v = ra._firefox_vars(toks(dark))
 
     def c(s):

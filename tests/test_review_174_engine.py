@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli, engine
-from fedoraglass.engine import Engine
-from fedoraglass.render import terminal as rt
-from fedoraglass.settings import Settings
-from fedoraglass.targets import terminal as tt
+from everglass import __main__ as cli, engine
+from everglass.engine import Engine
+from everglass.render import terminal as rt
+from everglass.settings import Settings
+from everglass.targets import terminal as tt
 
 
 # ---- E1. alacritty.toml with general keys but no [general] header ------------------------
@@ -59,7 +59,7 @@ def test_alacritty_inline_general_table_is_left_to_the_manual_step():
 # ---- helpers: a target that writes one file of ours -----------------------------------------
 from dataclasses import dataclass, field          # noqa: E402
 
-from fedoraglass.targets.base import Target, WriteFile      # noqa: E402
+from everglass.targets.base import Target, WriteFile      # noqa: E402
 
 
 @dataclass
@@ -93,10 +93,10 @@ def test_deleting_our_file_then_applying_keeps_the_users_original(fake_env):
 
 # ---- E3. an update with no stamp (the only full Apply had a failing part) ---------------
 def test_update_applies_the_other_parts_when_the_look_was_never_stamped(fake_env):
-    from fedoraglass.engine import applied_version_path, failed_parts_path
+    from everglass.engine import applied_version_path, failed_parts_path
     from test_wait_for_glass import desktop
-    from fedoraglass import settings as settings_mod
-    from fedoraglass.settings import config_dir
+    from everglass import settings as settings_mod
+    from everglass.settings import config_dir
     eng = desktop(fake_env)
     s = Settings()
     settings_mod.save(s)
@@ -121,7 +121,7 @@ def test_update_applies_the_other_parts_when_the_look_was_never_stamped(fake_env
 
 # ---- E4. AppImage folders are listed once per Apply ---------------------------------------
 def test_appimage_folders_are_listed_once_per_apply(fake_env, monkeypatch):
-    from fedoraglass.targets import apps
+    from everglass.targets import apps
     dl = fake_env.home / "Downloads"
     dl.mkdir()
     for i in range(50):
@@ -192,7 +192,7 @@ def test_a_killed_write_does_not_keep_the_folder_after_restore(fake_env, monkeyp
 
 # ---- E5b. the Flatpak override file Apply made is taken away again -----------------------
 def _flatpak_engine(env):
-    from fedoraglass.targets.base import FlatpakOverride
+    from everglass.targets.base import FlatpakOverride
 
     @dataclass
     class Grant(Target):
@@ -275,7 +275,7 @@ def test_restore_still_swaps_a_link_for_the_original_file(fake_env):
 
 # ---- E7. a newer version's per-app glass choices survive an older save --------------------
 def test_an_unknown_app_glass_value_is_kept_when_this_version_saves(tmp_path):
-    from fedoraglass import settings as S
+    from everglass import settings as S
     p = tmp_path / "settings.json"
     p.write_text(json.dumps({"app_glass": {"org.gnome.Nautilus": "dim", "kitty": "solid", "gimp": "dim"}}))
     s = S.load(p)

@@ -9,14 +9,14 @@ and did nothing, GNOME failed to import gcsweep.js, and the glass stopped until 
 
 from __future__ import annotations
 
-from fedoraglass import __main__ as cli
-from fedoraglass import __version__, engine as engine_mod
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import applied_version_path
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import Context, WriteFile
+from everglass import __main__ as cli
+from everglass import __version__, engine as engine_mod
+from everglass import settings as settings_mod
+from everglass.engine import applied_version_path
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import Context, WriteFile
 from test_wait_for_glass import desktop
 
 

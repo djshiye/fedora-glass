@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
+from everglass.render import glass as rg
+from everglass.settings import Settings
 
 NODE = shutil.which("node")
 ROOT = Path(__file__).resolve().parents[1]
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
-QML = ROOT / "fedoraglass/gui/qml/FedoraGlass"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
+QML = ROOT / "everglass/gui/qml/Everglass"
 
 
 def test_glass_switches_to_moving_only_once_a_window_really_moves():
@@ -47,7 +47,7 @@ def test_liquid_strength_is_cleaned_and_reaches_the_shell():
     s = Settings(liquid_strength=float("nan")).normalized()
     assert s.liquid_strength == 0.4
     assert Settings(liquid_strength=3).normalized().liquid_strength == 1.0
-    from fedoraglass import palette
+    from everglass import palette
     cfg = rg.config(Settings(liquid_strength=1.0), palette.build(Settings(), dark=True))
     assert cfg["look"]["liquid"] == 2.5
     cfg = rg.config(Settings(), palette.build(Settings(), dark=True))

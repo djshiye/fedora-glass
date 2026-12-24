@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.render import glass as rg
+from everglass.render import glass as rg
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
-QML = ROOT / "fedoraglass/gui/qml"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
+QML = ROOT / "everglass/gui/qml"
 
 
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
@@ -38,7 +38,7 @@ def test_the_pause_state_is_installed_and_wired_in():
 
 def test_safe_mode_and_a_pause_are_said_apart():
     """"Paused" is the user's own pause; safe mode is the glass turning itself off."""
-    backend = (ROOT / "fedoraglass/gui/backend.py").read_text()
+    backend = (ROOT / "everglass/gui/backend.py").read_text()
     assert "Glass is paused because" not in backend
     assert "Glass turned itself off because" in backend
     assert "pauses itself" not in (QML / "Main.qml").read_text()
@@ -51,8 +51,8 @@ def backend(tmp_path, monkeypatch):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtGui import QGuiApplication
 
-    from fedoraglass.env import Env
-    from fedoraglass.gui.backend import Backend
+    from everglass.env import Env
+    from everglass.gui.backend import Backend
     QGuiApplication.instance() or QGuiApplication([])
     for k in ("CONFIG", "CACHE", "STATE", "DATA"):
         monkeypatch.setenv(f"XDG_{k}_HOME", str(tmp_path / k.lower()))
@@ -147,7 +147,7 @@ def _probe(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     return probe.create().property("b")
 
 
@@ -155,7 +155,7 @@ def test_the_banner_shows_the_pause_and_resume_asks_the_extension(qml, tmp_path,
     from PySide6.QtCore import QObject, QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     b = _probe(qml)
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
@@ -185,12 +185,12 @@ def test_check_speed_and_results_say_the_glass_is_paused(qml):
     from PySide6.QtCore import QObject, QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     b = _probe(qml)
-    speed = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "FedoraGlass/SpeedCard.qml")))
+    speed = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Everglass/SpeedCard.qml")))
     card = speed.create()
     assert card is not None, speed.errorString()
-    results = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "FedoraGlass/ResultsSheet.qml")))
+    results = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Everglass/ResultsSheet.qml")))
     sheet = results.create()
     assert sheet is not None, results.errorString()
     was_live = b._glass_live

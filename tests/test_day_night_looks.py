@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import looks
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.settings import Settings
+from everglass import __main__ as cli
+from everglass import looks
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 IFACE = ("org.gnome.desktop.interface", None)
@@ -257,12 +257,12 @@ def test_a_night_look_that_follows_the_wallpaper_takes_the_dark_pictures_colour(
 
 def test_the_watcher_still_imports_without_pyside6():
     code = ("import sys; sys.modules['PySide6'] = None\n"
-            "import fedoraglass.__main__, fedoraglass.looks\n"
+            "import everglass.__main__, everglass.looks\n"
             "assert not any(m.startswith('PySide6') and sys.modules[m] for m in sys.modules)\n")
     r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
 
 
 def test_the_app_uses_the_same_looks_module():
-    from fedoraglass.gui import looks as gui_looks
+    from everglass.gui import looks as gui_looks
     assert gui_looks is looks

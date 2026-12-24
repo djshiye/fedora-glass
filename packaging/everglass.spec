@@ -137,7 +137,8 @@ package name, with the repository file for the new name, so the next
 
 %install
 install -d %{buildroot}%{_datadir}/fedora-glass
-cp -r fedoraglass %{buildroot}%{_datadir}/fedora-glass/
+cp -r everglass %{buildroot}%{_datadir}/fedora-glass/
+cp -r packaging/old-name/fedoraglass %{buildroot}%{_datadir}/fedora-glass/
 # Stray byte code from a working copy is dropped, and ours is made fresh: nobody can write
 # next to the code under /usr/share, so without it every start would compile the app again
 # in memory. (Fedora byte-compiles only the system Python folders by itself.)
@@ -151,7 +152,7 @@ find %{buildroot}%{_datadir}/fedora-glass -name '__pycache__' -prune -exec rm -r
 install -d %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/everglass <<'LAUNCHER'
 #!/bin/sh
-exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, "/usr/share/fedora-glass"); from fedoraglass.__main__ import main; sys.exit(main())' "$@"
+exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, "/usr/share/fedora-glass"); from everglass.__main__ import main; sys.exit(main())' "$@"
 LAUNCHER
 chmod 755 %{buildroot}%{_bindir}/everglass
 # The old command names keep working (older copies of the Shell extension call them).
@@ -169,22 +170,22 @@ python3 -I packaging/cursors/unpack.py . %{buildroot}%{_datadir}/icons
 
 # Opt-in glass on the login screen: the only part that runs as root, through pkexec
 # after your password. Standard library only, run with python3 -I -S.
-install -Dm755 fedoraglass/login_screen.py %{buildroot}%{_libexecdir}/liquid-glass-login-screen
+install -Dm755 everglass/login_screen.py %{buildroot}%{_libexecdir}/liquid-glass-login-screen
 install -Dm644 data/io.github.djshiye.LiquidGlass.policy %{buildroot}%{_datadir}/polkit-1/actions/io.github.djshiye.LiquidGlass.policy
 
 # The glass login screen (opt-in). The root helper, run by pkexec, by the boot-time guard and
 # by `sudo everglass login-screen`.
-install -Dm755 fedoraglass/login_glass.py %{buildroot}%{_libexecdir}/fedora-glass-login
+install -Dm755 everglass/login_glass.py %{buildroot}%{_libexecdir}/fedora-glass-login
 
 # The add-on the login screen's own GNOME Shell loads (GDM puts /usr/share/gdm/greeter
 # first in the greeter's data folders, so normal sessions never see it).
 login_ext=fedora-glass-login@djshiye.github.io
 login_dir=%{buildroot}%{_datadir}/gdm/greeter/gnome-shell/extensions/$login_ext
 install -d "$login_dir"
-cp -r "fedoraglass/data/login-extension/$login_ext/." "$login_dir/"
+cp -r "everglass/data/login-extension/$login_ext/." "$login_dir/"
 # Files it shares with the desktop extension are copied in, one name per line in the list
 # (blank lines and # comments ignored). A missing name stops the build.
-shared_dir=fedoraglass/data/extension/liquid-glass@djshiye.github.io
+shared_dir=everglass/data/extension/liquid-glass@djshiye.github.io
 shared_count=0
 while IFS= read -r name; do
     [ -n "$name" ] || continue
@@ -193,7 +194,7 @@ while IFS= read -r name; do
     install -m644 "$shared_dir/$name" "$login_dir/$name"
     shared_count=$((shared_count + 1))
 done <<LIST
-$(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' fedoraglass/data/login-extension/shared-modules.txt)
+$(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' everglass/data/login-extension/shared-modules.txt)
 LIST
 [ "$shared_count" -gt 0 ] || { echo "shared-modules.txt lists nothing" >&2; exit 1; }
 find "$login_dir" -name '__pycache__' -prune -exec rm -rf {} +

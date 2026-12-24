@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from fedoraglass import palette
-from fedoraglass.render import gtk4
-from fedoraglass.settings import Settings
+from everglass import palette
+from everglass.render import gtk4
+from everglass.settings import Settings
 
-CSS = (Path(__file__).resolve().parents[1] / "fedoraglass/data/gtk/gtk4.css.tpl").read_text()
+CSS = (Path(__file__).resolve().parents[1] / "everglass/data/gtk/gtk4.css.tpl").read_text()
 
 
 def _rules() -> list[tuple[list[str], str]]:

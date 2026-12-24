@@ -28,7 +28,7 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/liquid-glass-login-screen</annotate>
   </action>
   <!-- The glass login screen: turns the login screen add-on on or off, or changes its look. -->
-  <action id="io.github.djshiye.FedoraGlass.login-glass">
+  <action id="io.github.djshiye.Everglass.login-glass">
     <description>Turn the glass login screen on or off</description>
     <description xml:lang="de">Den Glas-Anmeldebildschirm ein- oder ausschalten</description>
     <description xml:lang="es">Activar o desactivar la pantalla de inicio de sesión de cristal</description>

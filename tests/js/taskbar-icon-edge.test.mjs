@@ -12,8 +12,8 @@ fake.layoutManager.monitors = [MON];
 const app = {id: 'files', state: 2};
 fake.windowTracker.get_window_app = () => app;
 
-const {Animations} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
-const C = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+const {Animations} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
+const C = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
 
 // A Dash to Panel panel along one edge of the screen, with one app icon in it.
 // At the bottom or top the icon sits at the far left of the panel (a corner of the screen).

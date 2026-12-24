@@ -6,8 +6,8 @@ from __future__ import annotations
 import argparse
 import json
 
-from fedoraglass import __main__ as cli
-from fedoraglass.engine import Engine
+from everglass import __main__ as cli
+from everglass.engine import Engine
 
 ESC = "\x1b]0;owned\x07\x1b[2J\x9b31m"
 
@@ -29,7 +29,7 @@ def test_on_remove_says_on_stderr_without_control_characters(fake_env, monkeypat
     """The technical line of a failed step (plain_error) names the file as it is."""
     from pathlib import Path
 
-    from fedoraglass.engine import plain_error
+    from everglass.engine import plain_error
 
     class Eng:
         def is_applied(self):

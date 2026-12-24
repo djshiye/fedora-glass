@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from fedoraglass.render import glass as rg
+from everglass.render import glass as rg
 from tests.test_glass_paused import backend  # noqa: F401 (the fixture)
 
 

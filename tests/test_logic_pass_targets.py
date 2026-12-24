@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Command, Context, WriteFile
+from everglass import palette
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import terminal as tt
+from everglass.targets.base import Command, Context, WriteFile
 
 
 def ctx_for(env):

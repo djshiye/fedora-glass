@@ -13,7 +13,7 @@ globalThis.fake = {
 };
 globalThis.global = {stage: {}};
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io/';
 const M = await import(`${EXT}frostmath.js`);
 const {Follower, shadeGone} = await import(`${EXT}follower.js`);
 

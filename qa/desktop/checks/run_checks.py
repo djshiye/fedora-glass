@@ -819,7 +819,7 @@ PROBE_JS = """(() => { const GLib = imports.gi.GLib; const S = global.stage; con
  return 1; })()"""
 STOP_JS = ("(() => { const p = globalThis._lgqaProbe; global.stage.disconnect(p.a); global.stage.disconnect(p.b);"
            " return JSON.stringify(p.frames); })()")
-PANES_JS = ("const r = []; const w = a => { for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'FedoraGlassEffect'"
+PANES_JS = ("const r = []; const w = a => { for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'EverglassEffect'"
             " && a.mapped) { const [x, y] = a.get_transformed_position(); const [W, H] = a.get_transformed_size();"
             " r.push({x, y, w: W, h: H, renders: e.renders ?? 0, name: a.name || a.constructor.name}); }"
             " for (const c of a.get_children()) w(c); }; w(global.stage); return r;")
@@ -851,7 +851,7 @@ def pointer_near_panel(ctx: Ctx, x: float, y: float) -> dict:
     worst = 0.0
     for p in sh.json(PANES_JS):
         before = next((q for q in panes0 if abs(q["x"] - p["x"]) < 1 and abs(q["y"] - p["y"]) < 1 and q["name"] == p["name"]), None)
-        if p["name"] != "fedora-glass-reflections":    # the panel's own content may light up under the pointer
+        if p["name"] != "everglass-reflections":    # the panel's own content may light up under the pointer
             worst = max(worst, (p["renders"] - (before["renders"] if before else 0)) / wall)
     return {"rate": worst, "seconds": wall}
 
@@ -889,7 +889,7 @@ def set_glass(ctx: Ctx, on: bool) -> bool:
     sh = ctx.sh
     lgqa.subprocess.run(["gnome-extensions", "enable" if on else "disable", LG], env=lgqa.ENV, check=False)
     return sh.wait_for(f"return Main.extensionManager.lookup('{LG}').state === {1 if on else 2};", 20) and \
-        (not on or sh.wait_for("let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane') n++;"
+        (not on or sh.wait_for("let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane') n++;"
                                " for (const c of a.get_children()) w(c); }; w(global.stage); return n > 0;", 15))
 
 
@@ -1030,7 +1030,7 @@ def lock_mask(ctx: Ctx, shape) -> np.ndarray:
 # A prompt GNOME has not laid out yet does not count: it says the size it would like.
 LOCK_CARD_JS = """
  const d = Main.screenShield._dialog; const p = d._promptBox.get_first_child();
- const card = d.get_children().find(k => k.constructor.name === 'FedoraGlassPane' && k.name !== 'fedora-glass-lock-sheet');
+ const card = d.get_children().find(k => k.constructor.name === 'EverglassPane' && k.name !== 'everglass-lock-sheet');
  const round = v => v.map(n => Math.round(n));
  const box = a => { const [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size(); return [x, y, w, h]; };
  const picture = p?.visible && p.has_allocation() ? p._userWell?.get_child()?._avatar : null;
@@ -1133,7 +1133,7 @@ def check_lock(ctx: Ctx) -> Check:
         if cycle == 1:
             now = lgqa.load(sh.shot("lock-screen"))
             against_reference(ctx, c, "lock", "Lock screen", now, lock_mask(ctx, now.shape), LIMITS["lock"])
-            bad = sh.json("const g = []; const w = a => { if (/FedoraGlass/.test(a.constructor.name) && (a.reactive || a.can_focus))"
+            bad = sh.json("const g = []; const w = a => { if (/Everglass/.test(a.constructor.name) && (a.reactive || a.can_focus))"
                           " g.push(a.constructor.name); a.get_children().forEach(w); }; w(global.stage); return g;")
             c.add(not bad, "The lock screen glass never takes clicks or keyboard focus." if not bad else
                   f"{len(bad)} glass pieces on the lock screen can take clicks or focus.")
@@ -1249,8 +1249,8 @@ for i, ((conn, *_), modes, _mp) in enumerate(sorted(monitors, key=lambda m: m[0]
 call("ApplyMonitorsConfig", GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (serial, 1, layout, {})))
 """
 
-PANEL_GLASS_JS = """(() => { let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane' && a.mapped
-  && a.name === 'fedora-glass-glass' && a.height < 200 && a.width > 400) n++; a.get_children().forEach(w); };
+PANEL_GLASS_JS = """(() => { let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane' && a.mapped
+  && a.name === 'everglass-glass' && a.height < 200 && a.width > 400) n++; a.get_children().forEach(w); };
   w(global.stage); return JSON.stringify({screens: global.display.get_n_monitors(),
   panels: global.dashToPanel?.panels?.length ?? 0, glass: n}); })()"""
 
@@ -1286,7 +1286,7 @@ def screen_unplugged(ctx: Ctx, c: Check) -> None:
 
 LOCK_SHEETS_JS = """
 const d = Main.screenShield._dialog;
-const sheets = (d ? d.get_children() : []).filter(a => a.name === 'fedora-glass-lock-sheet').map(a => {
+const sheets = (d ? d.get_children() : []).filter(a => a.name === 'everglass-lock-sheet').map(a => {
     const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size();
     return [x, y, w, h].map(Math.round); });
 return {monitors: Main.layoutManager.monitors.map(m => [m.x, m.y, m.width, m.height]), sheets};
@@ -1359,7 +1359,7 @@ def login_backdrop(ctx: Ctx, c: Check) -> None:
     """
     sh = ctx.sh
     sys.path.insert(0, "/src")
-    from fedoraglass import login_screen
+    from everglass import login_screen
     css = Path("/tmp/lgqa-login.css")
     css.write_text(login_screen.css("#3584e4", "#6a3fb5", 0.4, shared=True))
     css.chmod(0o644)
@@ -1438,7 +1438,7 @@ def login_prompt(ctx: Ctx, c: Check) -> None:
     """
     sh = ctx.sh
     sys.path.insert(0, "/src")
-    from fedoraglass import login_screen
+    from everglass import login_screen
     css = Path("/tmp/lgqa-login.css")
     css.write_text(login_screen.css("#3584e4", "#6a3fb5", 0.4, shared=True))
     css.chmod(0o644)
@@ -1489,7 +1489,7 @@ HEALTH_JS = """const m = Main.extensionManager, o = {};
  const arc = m.lookup('arcmenu@arcmenu.com')?.stateObj?.menuControllers;
  o.arcmenu_ok = !!(arc && arc.length && arc[0]._menuButton && arc[0]._menuButton.get_parent());
  o.panels = global.dashToPanel?.panels?.length ?? 0;
- let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane') n++; for (const c of a.get_children()) w(c); }; w(global.stage);
+ let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane') n++; for (const c of a.get_children()) w(c); }; w(global.stage);
  o.panes = n; return o;"""
 
 
@@ -1555,7 +1555,7 @@ def wait_healthy(ctx: Ctx, expected: list[str], glass: bool, seconds: float) -> 
 
 
 def run_lg(*args: str) -> tuple[int, str]:
-    p = lgqa.subprocess.run(["python3", "-m", "fedoraglass", *args], cwd=str(lgqa.HOME / "fedora-glass-src"),
+    p = lgqa.subprocess.run(["python3", "-m", "everglass", *args], cwd=str(lgqa.HOME / "everglass-src"),
                             env=lgqa.ENV, capture_output=True, text=True, timeout=180)
     return p.returncode, (p.stdout + p.stderr).strip()
 
@@ -1775,7 +1775,7 @@ def shell_parts_done(c: Check, when: str) -> None:
 # (covers at least 90 % of it and reaches at most 60 px past each side, which leaves out other glass).
 SURFACE_JS = """const a = %s; if (!a || !a.mapped) return null;
  const [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size();
- let glass = false; const walk = b => { if (!b.visible) return; if (b.constructor.name === 'FedoraGlassPane' && b.mapped && b.opacity > 0) {
+ let glass = false; const walk = b => { if (!b.visible) return; if (b.constructor.name === 'EverglassPane' && b.mapped && b.opacity > 0) {
    const [px, py] = b.get_transformed_position(), [pw, ph] = b.get_transformed_size();
    const ix = Math.max(0, Math.min(x + w, px + pw) - Math.max(x, px)), iy = Math.max(0, Math.min(y + h, py + ph) - Math.max(y, py));
    if (ix * iy >= 0.9 * w * h && pw <= w + 120 && ph <= h + 120) glass = true; } b.get_children().forEach(walk); };
@@ -2007,8 +2007,8 @@ def check_safe(ctx: Ctx) -> Check:
 # 8. Upgrade from the last release (only with run.sh --from)
 # ---------------------------------------------------------------------------------------------
 def _code_dir(tree: Path) -> Path:
-    """The app's code folder in a source tree: fedoraglass, or liquidglass up to 1.5.10."""
-    return tree / "fedoraglass" if (tree / "fedoraglass").is_dir() else tree / "liquidglass"
+    """The app's code folder in a source tree: everglass, fedoraglass up to 1.9.2, liquidglass up to 1.5.10."""
+    return next((tree / n for n in ("everglass", "fedoraglass") if (tree / n).is_dir()), tree / "liquidglass")
 
 
 def _version_of(tree: Path) -> str:
@@ -2327,7 +2327,7 @@ def check_titlebars(ctx: Ctx) -> Check:
               "built-in list counts it." if w["wm_class"].lower() == "slack" else
               f"The stand-in's WM class is {w['wm_class']!r}, not Slack: the check can't test the built-in list.")
         holders = sh.json("const a = global.get_window_actors().find(a => a.meta_window.get_id() == %d);"
-                          " return a ? a.get_children().filter(k => k.name === 'fedora-glass-holder' && k.visible)"
+                          " return a ? a.get_children().filter(k => k.name === 'everglass-holder' && k.visible)"
                           ".map(k => [k.width, k.height]) : [];" % w["id"])
         fx, fy, fw, fh = w["frame"]
         tall = max((h for _, h in holders), default=0)
@@ -2364,8 +2364,8 @@ def check_titlebars(ctx: Ctx) -> Check:
 SNAP_JS = """const p = Main.wm._tilePreview; if (!p || !p.mapped || p.opacity < 250) return null;
  const [x, y] = p.get_transformed_position(), [w, h] = p.get_transformed_size();
  const kids = p.get_parent().get_children(), i = kids.indexOf(p);
- const glass = kids.slice(0, i).filter(k => k.constructor.name === 'FedoraGlassPane' && k.visible).length;
- return {box: [x, y, w, h], glass, marked: p.has_style_class_name('fedora-glass-tile')};"""
+ const glass = kids.slice(0, i).filter(k => k.constructor.name === 'EverglassPane' && k.visible).length;
+ return {box: [x, y, w, h], glass, marked: p.has_style_class_name('everglass-tile')};"""
 
 _MOVE_BEGIN_JS = """const {Clutter, Meta, GLib} = imports.gi; const be = global.stage.context.get_backend();
  const v = globalThis._lgqaVp || (globalThis._lgqaVp = be.get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE));
@@ -2489,7 +2489,7 @@ def check_snap(ctx: Ctx) -> Check:
         m0 = mons[0]
         _snap(ctx, c, term["id"], (m0[0] + 1, m0[1] + m0[3] / 2), "Left edge of the first screen", "snap-left")
         gone = sh.wait_for("const p = Main.wm._tilePreview; const kids = p?.get_parent()?.get_children() ?? [];"
-                           " return !kids.some(k => k.constructor.name === 'FedoraGlassPane' && k.visible);", 6)
+                           " return !kids.some(k => k.constructor.name === 'EverglassPane' && k.visible);", 6)
         c.add(gone, "Let go, the snap preview's glass is gone with it." if gone else
               "Let go, the snap preview's glass is still showing.")
         _snapped_edge(ctx, c, term["id"])
@@ -2901,7 +2901,7 @@ GLASS_CALL_JS = """(() => { globalThis._lgqaCall = null;
 # How many panes may read the screen now, how many times the glass has read it so far, and how
 # many shown panes show a picture they read (their last render was a read).
 READS_JS = """let panes = 0, reads = 0, shown = 0; const walk = a => { if (a._reads === true) panes++;
- for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'FedoraGlassEffect') { reads += e.reads ?? 0;
+ for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'EverglassEffect') { reads += e.reads ?? 0;
    if (a._reads === true && a.mapped && e._readAt !== undefined && e._readAt === e._renderedAt) shown++; }
  for (const c of a.get_children()) walk(c); }; walk(global.stage); return {panes, reads, shown};"""
 QS_MENU = "Main.panel.statusArea.quickSettings.menu"
@@ -3232,7 +3232,7 @@ def main() -> int:
         return 2
     ctx = Ctx(sh, args.update_references)
     version = args.version or re.search(r"__version__\s*=\s*['\"]([^'\"]+)",
-                                        Path("/src/fedoraglass/__init__.py").read_text()).group(1)
+                                        Path("/src/everglass/__init__.py").read_text()).group(1)
     meta = {"version": version, "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
             "desktop": f"GNOME {GNOME}{shell_versions()} on Wayland, {sh.scale * 100:.0f} % scaling, Orchis Dark, "
                        "Dino's extensions, overview off"}

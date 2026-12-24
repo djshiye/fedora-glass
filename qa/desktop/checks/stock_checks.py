@@ -36,9 +36,9 @@ DASH_JS = """const d = Main.overview.dash; const kids = d._box.get_children().fi
          favorites: global.settings.get_strv('favorite-apps').length};"""
 # Glass panes on screen and the stage rectangle of each.
 PANES_JS = """const all = [];
- const walk = a => { for (const c of a.get_children()) { if (c.name === 'fedora-glass-glass' && c.visible && c.mapped) {
+ const walk = a => { for (const c of a.get_children()) { if (c.name === 'everglass-glass' && c.visible && c.mapped) {
      const [x, y] = c.get_transformed_position(); const [w, h] = c.get_transformed_size(); all.push([x, y, w, h]); }
-   if (c.name !== 'fedora-glass-glass' && c.get_n_children?.()) walk(c); } };
+   if (c.name !== 'everglass-glass' && c.get_n_children?.()) walk(c); } };
  walk(Main.uiGroup); return all;"""
 BOX_JS = """const a = @ACTOR@; if (!a || !a.mapped) return null;
  const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size(); return [x, y, w, h];"""
@@ -216,7 +216,7 @@ def main() -> int:
         print(f"The test desktop did not start: {e}", file=sys.stderr)
         return 2
     ctx = Ctx(sh, False)
-    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/fedoraglass/__init__.py").read_text()).group(1)
+    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/everglass/__init__.py").read_text()).group(1)
     shell = lgqa.subprocess.run(["gnome-shell", "--version"], capture_output=True, text=True).stdout.split()[-1]
     meta = {"version": version, "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
             "desktop": f"stock GNOME Shell {shell}" + (" with Dash to Dock" if WITH_DOCK else ", no extensions")}

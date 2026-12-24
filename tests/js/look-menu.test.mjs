@@ -154,8 +154,8 @@ globalThis.fake = {
     },
 };
 globalThis.logError = () => {};
-const {GlassSwitch, subtitleFor} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js');
-const L = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lookmenu.js');
+const {GlassSwitch, subtitleFor} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js');
+const L = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lookmenu.js');
 
 const CHECK = 2, NONE = 0;
 

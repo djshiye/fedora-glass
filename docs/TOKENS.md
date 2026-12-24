@@ -89,7 +89,7 @@ button is lit, and buttons get lighter towards the top. So when the text on the 
 0.005) until white has 5.2 to 1 on it. An accent with black text on it (yellow, orange) stays as it
 is. `accent_picked` is always the accent as picked.
 
-Every button Everglass draws takes its numbers from one table (`fedoraglass/render/buttons.py`):
+Every button Everglass draws takes its numbers from one table (`everglass/render/buttons.py`):
 for each state (at rest, pointed at, pressed, can't be used) a fill at the top and at the bottom,
 and a thin light on the edge that faces the top left. A button that is on, or the main one in a
 dialog, is filled with `accent`. The three styles of `button_style` share their shapes and differ

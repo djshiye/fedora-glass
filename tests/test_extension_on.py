@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import WriteFile
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import WriteFile
 from test_shell import install, switch_on
 
 NODE = shutil.which("node")

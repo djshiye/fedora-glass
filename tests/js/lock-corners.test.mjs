@@ -12,8 +12,8 @@ class Actor {
     disconnect(id) { this._h.delete(id); }
     emit(sig, ...a) { for (const [s, fn] of [...this._h.values()]) if (s === sig) fn(this, ...a); }
 }
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/';
-const OWN = '/run/user/1000/fedora-glass/lock.css';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io/';
+const OWN = '/run/user/1000/everglass/lock.css';
 const same = (a, b) => (a.path ?? a.uri) === (b.path ?? b.uri);
 
 // A theme of GNOME's: it reads a sheet as it takes it in, and a new one gets the old one's sheets.

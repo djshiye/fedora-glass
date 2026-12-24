@@ -20,7 +20,7 @@ from tests.test_gui_reliability import _apply, _backend, _spin  # noqa: E402
 def _hold_check(monkeypatch, problems=None):
     """The background system check waits on the returned event; it reports `problems` in turn
     (then nothing). Returns (event, number of checks run)."""
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     gate = threading.Event()
     gate.set()
     runs = [0]
@@ -46,7 +46,7 @@ def _wait(cond, ms=10000):
 # ---------------------------------------------------------------- B1: Remove during the check
 
 def test_remove_while_the_background_check_runs_waits_then_removes(qml, fake_env, tmp_path, monkeypatch):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     pkexec = tmp_path / "pkexec"
     pkexec.write_text("#!/bin/sh\nexit 0\n")
     pkexec.chmod(0o755)
@@ -133,7 +133,7 @@ def test_a_new_gnome_accent_is_followed_while_the_app_is_open(qml, fake_env, tmp
 
 
 def test_a_new_gnome_accent_tells_the_login_card_it_is_behind(qml, fake_env, tmp_path, monkeypatch):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     b = _backend(fake_env, tmp_path)
     b._system_accent = "blue"
     assert b._saved.accent == "system"
@@ -197,9 +197,9 @@ def _js(v):
 
 def _uncached(b) -> dict:
     """The values as they were worked out before they were kept: every read from scratch."""
-    from fedoraglass.gui import backend as bm
-    from fedoraglass.gui import changes, looks
-    from fedoraglass.settings import Settings
+    from everglass.gui import backend as bm
+    from everglass.gui import changes, looks
+    from everglass.settings import Settings
     dtp = b.hasDashToPanel
     dirty = bm._effective(b._s, dtp) != bm._effective(b._saved.normalized(), dtp)
     names = {t["id"]: t["name"] for t in b._targets}
@@ -269,8 +269,8 @@ def test_kept_values_are_always_what_working_them_out_gives(qml, fake_env, tmp_p
 
 
 def test_one_change_is_worked_out_once_however_often_it_is_read(qml, fake_env, tmp_path, monkeypatch):
-    from fedoraglass.gui import backend as bm
-    from fedoraglass.gui import looks
+    from everglass.gui import backend as bm
+    from everglass.gui import looks
     b = _backend(fake_env, tmp_path)
     for n in range(5):
         b.setProperty("frost", 0.1 * (n + 1))
@@ -306,7 +306,7 @@ def test_bindings_on_every_tick_work_the_changes_out_once(qml, fake_env, tmp_pat
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import backend as bm
+    from everglass.gui import backend as bm
     from tests.test_gui_reliability import _probe
     b = _probe(qml)
     calls = [0]
@@ -317,7 +317,7 @@ def test_bindings_on_every_tick_work_the_changes_out_once(qml, fake_env, tmp_pat
         return rows(*a, **k)
     monkeypatch.setattr(bm.changes_mod, "change_rows", counted)
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nItem {\n"
+    comp.setData(b"import QtQuick\nimport Everglass.Core\nItem {\n"
                  b"  Repeater { model: 10; Item { property bool a: Backend.changedPages.indexOf('glass') >= 0 } }\n"
                  b"  property int n: Backend.changeCount\n  property bool d: Backend.dirty\n}", QUrl())
     obj = comp.create()
@@ -358,8 +358,8 @@ def test_closed_changes_sheet_reads_no_changes_and_open_shows_them(qml):
 
 
 def test_saved_look_tiles_read_the_active_look_once(qml):
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     from pathlib import Path
-    text = (Path(gui_app.QML_DIR) / "FedoraGlass/SavedLooks.qml").read_text()
+    text = (Path(gui_app.QML_DIR) / "Everglass/SavedLooks.qml").read_text()
     assert text.count("Backend.activeLook") == 1
     assert "selected: root.activeLook === modelData.id" in text

@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli, engine, login_screen
-from fedoraglass.engine import Backup, BackupUnreadable, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import FlatpakOverride
-from fedoraglass.targets.qt import QtKvantum
-from fedoraglass.targets.terminal import Btop, Kitty
+from everglass import __main__ as cli, engine, login_screen
+from everglass.engine import Backup, BackupUnreadable, Engine
+from everglass.settings import Settings
+from everglass.targets.base import FlatpakOverride
+from everglass.targets.qt import QtKvantum
+from everglass.targets.terminal import Btop, Kitty
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -169,7 +169,7 @@ def test_restore_does_not_recreate_a_merged_file_whose_folder_stays(fake_env):
 def test_restore_still_puts_back_the_original_of_a_file_only_we_removed(fake_env):
     """A whole file of ours over the user's own, its folder still there: the original returns."""
     css = _seed(fake_env, ".config/gtk-3.0/gtk.css", "/* mine */\n")
-    from fedoraglass.engine import Backup as B
+    from everglass.engine import Backup as B
     b = B(fake_env)
     b.record_file("t", css)
     css.write_text("/* Everglass */\n")      # what Apply wrote
@@ -228,7 +228,7 @@ def test_the_manifest_the_engine_writes_is_valid(fake_env):
 
 # ---- 5. CRLF -------------------------------------------------------------------------
 def test_crlf_app_configs_keep_their_line_endings(fake_env):
-    from fedoraglass.render import apps as ra
+    from everglass.render import apps as ra
     q = fake_env.config / "qBittorrent/qBittorrent.conf"
     q.parent.mkdir(parents=True)
     q.write_bytes(b"[Preferences]\r\nGeneral\\Locale=de\r\n")
@@ -240,7 +240,7 @@ def test_crlf_app_configs_keep_their_line_endings(fake_env):
 
 
 def test_qbittorrent_crlf_through_apply_and_restore(fake_env):
-    from fedoraglass.targets.apps import QBittorrent
+    from everglass.targets.apps import QBittorrent
     q = _seed(fake_env, ".config/qBittorrent/qBittorrent.conf", "")
     q.write_bytes(b"[Preferences]\r\nGeneral\\Locale=de\r\n")
     eng = Engine(fake_env, [QBittorrent()])
@@ -305,7 +305,7 @@ def test_a_non_utf8_login_sheet_is_a_clean_error(monkeypatch, tmp_path):
 
 # ---- 6c. the CLI says a damaged settings file ----------------------------------------
 def test_apply_says_when_the_settings_file_was_damaged(fake_env, monkeypatch, capsys):
-    from fedoraglass import settings as S
+    from everglass import settings as S
     path = S.settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{ not json")

@@ -88,8 +88,8 @@ const ORIGINAL = {select: AppSwitcherPopup.prototype._select, timeout: AppSwitch
     initial: AppSwitcherPopup.prototype._initialSelection, keys: AppSwitcherPopup.prototype._keyPressHandler};
 globalThis.fake = {AppSwitcherPopup, Actor: class {}};
 
-const {AltTabApps, _state, appSwitcherHidesPreviews} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/alttab.js');
-const {DEFAULTS} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {AltTabApps, _state, appSwitcherHidesPreviews} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/alttab.js');
+const {DEFAULTS} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 const ON = {desktop: {altTabApps: true}};
 const OFF = {desktop: {altTabApps: false}};

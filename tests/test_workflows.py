@@ -77,7 +77,7 @@ def test_quick_tests_on_every_pull_request_and_push_to_main():
     text = _text("quick-tests.yml")
     assert "pull_request:" in text and "push:\n    branches: [main]" in text
     # pages/ and the notices too: the page and licence tests read them
-    for path in ("fedoraglass/**", "tests/**", "packaging/**", "pages/**", "THIRD-PARTY-NOTICES.md", "LICENSE*"):
+    for path in ("everglass/**", "tests/**", "packaging/**", "pages/**", "THIRD-PARTY-NOTICES.md", "LICENSE*"):
         assert text.count(f'"{path}"') == 2, path        # in both triggers
     assert "pull_request_target" not in text
     assert "cancel-in-progress: true" in text and "group: quick-tests-${{ github.ref }}" in text
@@ -95,7 +95,7 @@ def test_the_settings_app_tests_run_in_a_job_of_their_own_with_pinned_qt():
     gui = jobs["gui"]
     assert "timeout-minutes:" in gui and "QT_QPA_PLATFORM: offscreen" in gui
     assert "-n auto --dist loadfile" in gui and "python3-pytest-xdist" in gui    # about 2 minutes, not 6
-    assert "FEDORAGLASS_REQUIRE: pyside6" in gui          # a missing Qt fails, it does not skip
+    assert "EVERGLASS_REQUIRE: pyside6" in gui          # a missing Qt fails, it does not skip
     assert "--require-hashes" in gui and "--only-binary=:all:" in gui and ".github/gui-tests-requirements.txt" in gui
     reqs = (ROOT / ".github/gui-tests-requirements.txt").read_text()
     pins = re.findall(r"^([A-Za-z0-9_.-]+)==([\d.]+) \\\n\s+--hash=sha256:[0-9a-f]{64}$", reqs, re.M)
@@ -407,7 +407,7 @@ def test_gnome_next_workflow_is_weekly_read_only_and_runs_the_tests():
 
 
 def _gnome_check(version: str, meta: Path | None = None):
-    meta = meta or ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io/metadata.json"
+    meta = meta or ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io/metadata.json"
     return subprocess.run(["sh", str(PKG / "check-gnome-next.sh"), str(meta), version], capture_output=True, text=True, timeout=30)
 
 
@@ -435,30 +435,30 @@ def test_gnome_next_follows_metadata_json(tmp_path):
 
 def test_every_place_that_runs_the_tests_has_the_glib_tools_and_refuses_to_skip():
     """The login screen tests skip without gresource and glib-compile-resources. Every place
-    that runs the tests installs the packages that have them and sets FEDORAGLASS_REQUIRE, so
+    that runs the tests installs the packages that have them and sets EVERGLASS_REQUIRE, so
     a missing tool fails there instead of skipping 16 tests unseen."""
     quick = _jobs(_text("quick-tests.yml"))["tests"]
-    assert "libglib2.0-bin" in quick and "libglib2.0-dev-bin" in quick and "FEDORAGLASS_REQUIRE: glib yaml" in quick
+    assert "libglib2.0-bin" in quick and "libglib2.0-dev-bin" in quick and "EVERGLASS_REQUIRE: glib yaml" in quick
     assert "python3-yaml" in quick                                   # the workflow tests read the YAML
     rawhide = _text("gnome-next.yml")
-    assert "glib2-devel" in rawhide and "python3-pyyaml" in rawhide and "FEDORAGLASS_REQUIRE: glib yaml" in rawhide
+    assert "glib2-devel" in rawhide and "python3-pyyaml" in rawhide and "EVERGLASS_REQUIRE: glib yaml" in rawhide
     # The rpm builds run the tests in %check: the spec asks for the tools, the jobs install them.
     spec = (PKG / "everglass.spec").read_text()
     for tool in ("gresource", "glib-compile-resources"):
         assert f"BuildRequires:  /usr/bin/{tool}\n" in spec
     for wf, job in (("release.yml", "rpm"), ("packages.yml", "rpm")):
         block = _jobs(_text(wf))[job]
-        assert "glib2-devel" in block and "FEDORAGLASS_REQUIRE: glib" in block, wf
+        assert "glib2-devel" in block and "EVERGLASS_REQUIRE: glib" in block, wf
     # And the guard itself: it sits next to the tests that need the tools.
     assert 'required("glib")' in (ROOT / "tests/test_login_screen.py").read_text()
 
 
-def test_the_guard_reads_fedoraglass_require(monkeypatch):
-    monkeypatch.delenv("FEDORAGLASS_REQUIRE", raising=False)
+def test_the_guard_reads_everglass_require(monkeypatch):
+    monkeypatch.delenv("EVERGLASS_REQUIRE", raising=False)
     assert not required("glib")
-    monkeypatch.setenv("FEDORAGLASS_REQUIRE", "glib yaml")
+    monkeypatch.setenv("EVERGLASS_REQUIRE", "glib yaml")
     assert required("glib") and required("yaml") and not required("other")
-    monkeypatch.setenv("FEDORAGLASS_REQUIRE", "yaml,glib")
+    monkeypatch.setenv("EVERGLASS_REQUIRE", "yaml,glib")
     assert required("glib")
 
 
@@ -651,7 +651,7 @@ def test_run_sh_gnome_52_needs_a_digest_pinned_ubuntu_base_and_borrows_the_51_ha
     assert 'shell-version": [\\1, "52"]' in run and 'SRC=$PRE_SRC' in run
     assert "disable-extension-version-validation" in (ROOT / "qa/desktop/Dockerfile").read_text()
     # The extension on disk is not changed by the lane.
-    meta = (ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io/metadata.json").read_text()
+    meta = (ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io/metadata.json").read_text()
     assert '"52"' not in meta
 
 
@@ -711,19 +711,19 @@ def test_install_tree_ships_unchecked_hash_byte_code_and_the_metainfo(tmp_path):
     work.mkdir()
     # A copy of what the tree needs, with a stray .pyc from "another machine" in the code.
     import shutil
-    for name in ("fedoraglass", "data", "packaging", "LICENSE", "LICENSES", "THIRD-PARTY-NOTICES.md"):
+    for name in ("everglass", "data", "packaging", "LICENSE", "LICENSES", "THIRD-PARTY-NOTICES.md"):
         src = ROOT / name
         if src.is_dir():
             shutil.copytree(src, work / name, ignore=shutil.ignore_patterns("__pycache__"))
         else:
             shutil.copy(src, work / name)
-    stray = work / "fedoraglass/__pycache__"
+    stray = work / "everglass/__pycache__"
     stray.mkdir()
     (stray / "stray.cpython-312.pyc").write_bytes(b"not ours")
     dest = tmp_path / "dest"
     r = subprocess.run(["sh", str(PKG / "install-tree.sh"), str(work), str(dest)], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
-    code = dest / "usr/share/fedora-glass/fedoraglass"
+    code = dest / "usr/share/fedora-glass/everglass"
     assert not list(code.rglob("stray*.pyc"))
     pycs = list(code.rglob("*.pyc"))
     assert len(pycs) > 20
@@ -737,7 +737,7 @@ def test_install_tree_ships_unchecked_hash_byte_code_and_the_metainfo(tmp_path):
     assert all(stat.S_IMODE(p.stat().st_mode) == 0o644 for p in pycs)
     # The path inside is the installed one, not the build folder.
     main_pyc = next(p for p in pycs if p.name.startswith("__main__."))
-    assert b"/usr/share/fedora-glass/fedoraglass/__main__.py" in main_pyc.read_bytes()
+    assert b"/usr/share/fedora-glass/everglass/__main__.py" in main_pyc.read_bytes()
     assert str(dest).encode() not in main_pyc.read_bytes()
     meta = dest / "usr/share/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml"
     assert meta.read_text() == (ROOT / "data/io.github.djshiye.LiquidGlass.metainfo.xml").read_text()

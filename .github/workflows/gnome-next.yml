@@ -37,13 +37,13 @@ jobs:
       - name: Which GNOME is coming
         run: |
           shell="$(dnf repoquery -q --latest-limit=1 --queryformat '%{version}\n' gnome-shell | sort -V | tail -n 1)"
-          sh packaging/check-gnome-next.sh fedoraglass/data/extension/liquid-glass@djshiye.github.io/metadata.json "$shell"
+          sh packaging/check-gnome-next.sh everglass/data/extension/liquid-glass@djshiye.github.io/metadata.json "$shell"
 
       # Both run even when the version check failed, so one red run says everything.
       - name: Python tests
         if: ${{ !cancelled() }}
         env:
-          FEDORAGLASS_REQUIRE: glib yaml     # installed above: a test that needs one must fail, not skip
+          EVERGLASS_REQUIRE: glib yaml     # installed above: a test that needs one must fail, not skip
         run: python3 -m pytest -q -p no:cacheprovider tests
 
       - name: JavaScript tests

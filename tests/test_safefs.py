@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import safefs
-from fedoraglass.safefs import Box, LinkInside, box_root
+from everglass import safefs
+from everglass.safefs import Box, LinkInside, box_root
 
 
 @pytest.fixture
@@ -195,7 +195,7 @@ def test_the_temp_file_has_the_shape_the_sweep_knows(box, monkeypatch):
         return real(src, dst, **kw)
     monkeypatch.setattr(safefs.os, "replace", spy)
     b.write(root / "config/app/settings.json", b"{}")
-    from fedoraglass.engine import _temp_of
+    from everglass.engine import _temp_of
     assert len(seen) == 1 and _temp_of(seen[0], {"settings.json"})
 
 

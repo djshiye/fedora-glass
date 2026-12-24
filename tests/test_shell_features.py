@@ -13,14 +13,14 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette, settings as sm
-from fedoraglass.color import Color
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
+from everglass import palette, settings as sm
+from everglass.color import Color
+from everglass.render import glass as rg
+from everglass.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
-EXT = ROOT / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = ROOT / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 def cfg(**kw) -> dict:

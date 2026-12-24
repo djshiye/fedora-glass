@@ -46,7 +46,7 @@ def test_home_switch_tiles_show_a_switch_and_every_tile_opens_by_keyboard(qml):
 
 def test_the_follows_the_main_setting_chip_has_one_name_and_the_slider_does_not_look_off():
     from pathlib import Path
-    qml = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass"
+    qml = Path(__file__).resolve().parents[1] / "everglass/gui/qml/Everglass"
     for name in ("AdvancedPage.qml", "HeaderBarCard.qml"):
         text = (qml / name).read_text()
         assert "autoText" not in text, name              # every chip says "Auto"
@@ -247,7 +247,7 @@ def test_apply_is_calm_when_only_a_log_out_is_missing(qml, monkeypatch):
 
 def test_apply_up_to_date_branch_keeps_the_button_enabled_and_explains_itself():
     from pathlib import Path
-    src = (Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/Main.qml").read_text()
+    src = (Path(__file__).resolve().parents[1] / "everglass/gui/qml/Main.qml").read_text()
     block = src.split('id: applyButton')[1].split("onClicked: Backend.apply()")[0]
     assert 'footerStatus.phase === "done"' in block
     assert "enabled: !Backend.busy" in block              # still usable

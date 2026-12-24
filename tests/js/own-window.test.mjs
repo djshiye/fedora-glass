@@ -87,7 +87,7 @@ globalThis.global = {
         remove: id => laters.delete(id)})},
 };
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {Windows, windowKind, allSolid} = await import(`${EXT}/windows.js`);
 const {parse, cleanSkip} = await import(`${EXT}/config.js`);
 const {windowWatch} = await import(`${EXT}/common.js`);
@@ -99,7 +99,7 @@ function config(own, color = '#1d1e23') {
         solidColor: color, radius: 12}}));
 }
 
-const solidOf = a => a.get_children().find(c => c.name === 'fedora-glass-solid') ?? null;
+const solidOf = a => a.get_children().find(c => c.name === 'everglass-solid') ?? null;
 const STATE = '/home/u/.cache/liquid-glass/own-window.json';
 const APP = 'io.github.djshiye.LiquidGlass';
 

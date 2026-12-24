@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets.base import Target, WriteFile
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets import gtk as tg
+from everglass.targets.base import Target, WriteFile
 
 
 def gtk4():

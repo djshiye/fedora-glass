@@ -16,7 +16,7 @@ globalThis.fake = {Actor, ui: new Actor(), overview: {visible: false}, Notificat
 globalThis.global = {window_group: {}};
 
 const {peek, stackOf, StackClip} = await import(
-    '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/stackclip.js');
+    '../../everglass/data/extension/liquid-glass@djshiye.github.io/stackclip.js');
 
 test('a card behind keeps only the strip under the front card', () => {
     // Front card 0..109, the card behind 7..117 (GNOME lays it a few px lower).

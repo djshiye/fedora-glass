@@ -146,10 +146,10 @@ test('Clutter keeps the finished glass, unless that costs too much at a fraction
     stage.emit('notify::width');
     const pane = shown();              // 400 x 300: a window-sized pane would be larger still
     const names = () => pane.effects.map(e => e.name);
-    const kept = () => names().includes('fedora-glass-keep');
-    assert.deepEqual(names(), ['fedora-glass-lens'], 'a menu or the panel keeps nothing');
+    const kept = () => names().includes('everglass-keep');
+    assert.deepEqual(names(), ['everglass-lens'], 'a menu or the panel keeps nothing');
     pane.setKeep(true);
-    assert.deepEqual(names(), ['fedora-glass-keep', 'fedora-glass-lens'],
+    assert.deepEqual(names(), ['everglass-keep', 'everglass-lens'],
         'the keeper comes first: Clutter then never calls the lens for a pane at rest');
     assert.equal(pane._glass.get_actor(), pane, 'the lens is still the pane\'s');
     assert.equal(pane._glass.keep, false, 'not kept twice');
@@ -191,7 +191,7 @@ test('Clutter keeps the finished glass, unless that costs too much at a fraction
     assert.equal(pane._glass._target, null);
     pane.mapped = true;
     pane.emit('notify::mapped');
-    assert.deepEqual(names(), ['fedora-glass-keep', 'fedora-glass-lens']);
+    assert.deepEqual(names(), ['everglass-keep', 'everglass-lens']);
     pane.destroy();
 });
 

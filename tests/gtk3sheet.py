@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from fedoraglass.color import BLACK, WHITE, Color
+from everglass.color import BLACK, WHITE, Color
 
 
 def _parts(selector: str) -> list[tuple[str, str]]:

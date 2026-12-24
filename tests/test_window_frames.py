@@ -8,11 +8,11 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import headerbar
-from fedoraglass.settings import Settings
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets.base import Context, WriteFile
+from everglass import palette
+from everglass.render import headerbar
+from everglass.settings import Settings
+from everglass.targets import gtk as tg
+from everglass.targets.base import Context, WriteFile
 
 
 def _ctx(env, **kw):
@@ -80,7 +80,7 @@ def _main_window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()

@@ -35,8 +35,8 @@ const added = [];
 const quickSettings = {addExternalIndicator: i => added.push(i)};
 globalThis.fake = {QuickToggle, SystemIndicator, panel: {statusArea: {quickSettings}}, fs: new Map(), Actor: class {}};
 globalThis.logError = () => {};
-const {GlassSwitch, subtitleFor, isOn, ICON} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js');
-const {parse} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {GlassSwitch, subtitleFor, isOn, ICON} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js');
+const {parse} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 beforeEach(() => {
     made.length = 0;

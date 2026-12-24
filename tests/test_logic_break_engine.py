@@ -7,13 +7,13 @@ import json
 
 import pytest
 
-from fedoraglass import engine as engine_mod, looks, palette
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Backup, Engine, pending_path
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
+from everglass import engine as engine_mod, looks, palette
+from everglass import settings as settings_mod
+from everglass.engine import Backup, Engine, pending_path
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 
 IFACE = "org.gnome.desktop.interface"
 SHELL = "org.gnome.shell"

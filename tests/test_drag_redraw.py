@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-EXT = Path(__file__).resolve().parents[1] / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = Path(__file__).resolve().parents[1] / "everglass/data/extension/liquid-glass@djshiye.github.io"
 GLASS = (EXT / "glass.js").read_text()
 
 
@@ -21,7 +21,7 @@ def test_copies_report_only_their_clip_to_clutter():
     # every window behind were repainted on every frame.
     assert "new Clutter.Clone(" not in GLASS
     assert "new GlassClone({source: src})" in body("setSources")
-    cls = re.search(r"class FedoraGlassClone extends Clutter\.Clone \{(.*?)\n\}\);", GLASS, re.S)
+    cls = re.search(r"class EverglassClone extends Clutter\.Clone \{(.*?)\n\}\);", GLASS, re.S)
     assert cls, "the glass copy class is gone"
     vol = re.search(r"vfunc_get_paint_volume\([^)]*\) \{\n(.*?)\n    \}\n", cls.group(1) + "\n", re.S).group(1)
     assert "this.get_clip()" in vol and "return true;" in vol
@@ -41,8 +41,8 @@ def test_copies_draw_through_clutter_own_paint():
     # window's glass can leave out what the windows above it cover there. Marked from the
     # copies instead (a Clutter.Clone subclass with its own vfunc_paint), the wallpaper came
     # out dark in every pane: the panel glass lost its light in the release checks.
-    for cls in ("FedoraGlassClone extends Clutter.Clone", "FedoraGlassWindowCopy extends Clutter.Clone"):
+    for cls in ("EverglassClone extends Clutter.Clone", "EverglassWindowCopy extends Clutter.Clone"):
         body_ = re.search(rf"class {cls} \{{(.*?)\n\}}\);", GLASS, re.S).group(1)
         assert "vfunc_paint(" not in body_
-    pane = re.search(r"class FedoraGlassPane extends Clutter\.Actor \{(.*?)\n\}\);", GLASS, re.S).group(1)
+    pane = re.search(r"class EverglassPane extends Clutter\.Actor \{(.*?)\n\}\);", GLASS, re.S).group(1)
     assert "copying.pane = this;" in pane and "copying.pane = was;" in pane

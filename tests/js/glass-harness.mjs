@@ -94,5 +94,5 @@ export async function load(u, c, next) {
         return {format: 'module', source: EXTRA[u.slice(17)], shortCircuit: true};
     return next(u, c);
 }`));
-    return import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/glass.js');
+    return import('../../everglass/data/extension/liquid-glass@djshiye.github.io/glass.js');
 }

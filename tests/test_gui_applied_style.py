@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtGui")
 
-from fedoraglass.gui.backend import Backend
+from everglass.gui.backend import Backend
 from tests.conftest import FakeEnv
 from tests.test_gui_backend import _KEEP, FakeEngine, FakeTarget, app  # noqa: F401 (a fixture)
 

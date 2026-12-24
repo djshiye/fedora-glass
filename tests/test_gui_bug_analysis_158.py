@@ -10,14 +10,14 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 
-from fedoraglass import settings as settings_mod  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
 
 from test_gui_backend import _KEEP, FakeEnv, FakeEngine, FakeTarget, app, home  # noqa: E402,F401
 
 
 @pytest.fixture
 def backend(app, home):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     env = FakeEnv(home=home)
     targets = [FakeTarget("alpha", "Desktop", path=home / "out/alpha.css"),
                FakeTarget("beta", "Apps", path=home / "out/beta.css")]
@@ -69,7 +69,7 @@ def test_queued_apply_shows_busy(backend):
 
 
 def test_refresh_weather_updates(backend, monkeypatch):
-    from fedoraglass.gui import backend as bmod
+    from everglass.gui import backend as bmod
     from PySide6.QtCore import QCoreApplication, QElapsedTimer
     states = iter(["no-app", "ready"])
     monkeypatch.setattr(bmod, "_weather_state", lambda env: next(states))

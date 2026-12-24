@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.render import glass as rg
+from everglass.render import glass as rg
 
 NODE = shutil.which("node")
 ROOT = Path(__file__).resolve().parent.parent
-CSS = ROOT / "fedoraglass/data/shell/glass.css.tpl"
+CSS = ROOT / "everglass/data/shell/glass.css.tpl"
 
 
 def test_spawn_box_pointer_paints_no_second_frame():

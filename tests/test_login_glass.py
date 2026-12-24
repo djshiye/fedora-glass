@@ -1,4 +1,4 @@
-"""The glass login screen's root helper (fedoraglass/login_glass.py).
+"""The glass login screen's root helper (everglass/login_glass.py).
 
 Every test builds a small system in a temporary folder (Fedora, Ubuntu or Arch shaped: the
 dconf profile, dbs, the add-on, GDM's working folder) and points the helper at it with
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_glass as lg
+from everglass import login_glass as lg
 from tests.ci_guard import required
 
 DCONF = "/usr/bin/dconf"
@@ -32,7 +32,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 64
 
 
 def test_ci_has_dconf_so_the_tests_below_do_not_skip():
-    """Where CI says dconf is installed (FEDORAGLASS_REQUIRE=dconf), its absence is a failure."""
+    """Where CI says dconf is installed (EVERGLASS_REQUIRE=dconf), its absence is a failure."""
     if not required("dconf"):
         pytest.skip("not a CI run that installs dconf")
     assert os.access(DCONF, os.X_OK), "dconf is missing: install dconf-cli / dconf"
@@ -1932,7 +1932,7 @@ def test_an_off_that_worked_says_so_at_a_text_console(main_root, monkeypatch, ca
 
 @needs_dconf
 def test_status_after_an_off_that_did_not_finish_says_not_fully_off(main_root, monkeypatch, capsys):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     assert on(main_root)[0] == 0
     (Path(main_root.root) / "etc/dconf/db/gdm.d/50-broken").write_text("not a keyfile\n")
     assert any(p.startswith("still there") for p in lg.turn_off(main_root))
@@ -1978,7 +1978,7 @@ def test_the_helper_runs_isolated_and_on_its_own():
 
 
 def test_the_cli_login_screen_off_needs_root_and_runs_the_helper(monkeypatch, capsys):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     monkeypatch.setattr(os, "geteuid", lambda: 1000)
     assert cli.main(["login-screen", "off"]) == 1
     assert "Run: sudo everglass login-screen off" in capsys.readouterr().out
@@ -1998,7 +1998,7 @@ def test_the_cli_login_screen_off_needs_root_and_runs_the_helper(monkeypatch, ca
     ({"available": True, "why": "", "state": "trial", "stopped": "", "values": {}, "leaving": True}, "not fully off"),
 ])
 def test_the_cli_login_screen_status_summary(monkeypatch, capsys, st, words):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     monkeypatch.setattr(lg, "status", lambda paths: {"version": 1, "picture_sha256": "", **st})
     assert cli.main(["login-screen", "status"]) == 0
     out = capsys.readouterr().out

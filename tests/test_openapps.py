@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from fedoraglass import openapps
+from everglass import openapps
 
 FILES = "org.gnome.Nautilus"
 EDITOR = "org.gnome.TextEditor"
@@ -153,7 +153,7 @@ def test_apps_without_windows_gtk_or_sight_of_the_file_are_left_out(fake_env, pr
 
 
 def test_other_users_processes_and_our_own_app_are_left_out(fake_env, proc, css, monkeypatch):
-    from fedoraglass import APP_ID
+    from everglass import APP_ID
     bus = FakeBus()
     bus.names = {APP_ID: 10, EDITOR: 11}
     bus.windows = {EDITOR: 1, APP_ID: 1}
@@ -264,9 +264,9 @@ def test_the_note_is_never_read_or_written_through_a_link(fake_env, proc, css, t
 
 def test_the_engine_notes_what_it_writes(fake_env):
     """So the dark and light watcher's writes are known too, not only those this app looked at."""
-    from fedoraglass.engine import Engine
-    from fedoraglass.settings import Settings
-    from fedoraglass.targets.gtk import Gtk4
+    from everglass.engine import Engine
+    from everglass.settings import Settings
+    from everglass.targets.gtk import Gtk4
     engine = Engine(fake_env, [Gtk4()])
     engine.apply(Settings(frost=0.2))
     engine.apply(Settings(frost=0.9))

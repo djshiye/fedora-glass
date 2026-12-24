@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import settings as settings_mod
-from fedoraglass.palette import build
-from fedoraglass.render import glass
-from fedoraglass.settings import PRESETS, Settings
+from everglass import settings as settings_mod
+from everglass.palette import build
+from everglass.render import glass
+from everglass.settings import PRESETS, Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
@@ -103,7 +103,7 @@ def test_only_the_shell_glass_changes_not_the_app_themes():
 
 
 def test_see_changes_says_it_in_words_and_reset_all_keeps_it():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     rows = changes.change_rows(Settings(app_glass={"gimp": "solid", "kitty": "clearer"}), Settings())
     row = next(r for r in rows if r["key"] == "app_glass")
     assert row["label"] == "Glass strength for apps" and row["page"] == "windows"
@@ -119,7 +119,7 @@ def _gimp(i):
 
 
 def test_see_changes_counts_apps_not_window_ids():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     now = Settings(no_glass_apps=["org.gimp.GIMP", "gimp"])
     row = next(r for r in changes.change_rows(now, Settings(), app_of=_gimp) if r["key"] == "no_glass_apps")
     assert row["before"] == "None" and row["after"] == "1 app"
@@ -130,7 +130,7 @@ def test_see_changes_counts_apps_not_window_ids():
 
 
 def test_see_changes_names_a_swapped_app_instead_of_showing_a_list():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     rows = changes.change_rows(Settings(no_glass_apps=["org.gimp.GIMP", "gimp"]), Settings(no_glass_apps=["steam"]),
                                app_of=_gimp)
     row = next(r for r in rows if r["key"] == "no_glass_apps")
@@ -138,7 +138,7 @@ def test_see_changes_names_a_swapped_app_instead_of_showing_a_list():
 
 
 def test_see_changes_never_shows_python_text_for_apps_that_read_the_same():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     was = Settings(app_glass={"a": "solid", "b": "solid", "c": "solid", "d": "solid"})
     now = Settings(app_glass={"a": "solid", "b": "solid", "c": "solid", "e": "solid"})
     row = next(r for r in changes.change_rows(now, was) if r["key"] == "app_glass")
@@ -148,7 +148,7 @@ def test_see_changes_never_shows_python_text_for_apps_that_read_the_same():
 
 
 def test_see_changes_shows_only_the_app_that_was_swapped_in_a_long_list():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     was = Settings(no_glass_apps=["steam", "code", "firefox"])
     now = Settings(no_glass_apps=["steam", "code", "gimp"])
     row = next(r for r in changes.change_rows(now, was) if r["key"] == "no_glass_apps")
@@ -160,7 +160,7 @@ def test_see_changes_shows_only_the_app_that_was_swapped_in_a_long_list():
 
 
 def test_see_changes_shows_at_most_three_of_the_apps_that_differ():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     was = Settings(no_glass_apps=["a", "b", "c", "d", "e"])
     now = Settings(no_glass_apps=["f", "g", "h", "i", "j"])
     row = next(r for r in changes.change_rows(now, was) if r["key"] == "no_glass_apps")
@@ -168,7 +168,7 @@ def test_see_changes_shows_at_most_three_of_the_apps_that_differ():
 
 
 def test_see_changes_falls_back_to_the_ids_when_the_same_apps_have_other_ids():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     for key, was, now in (("no_glass_apps", ["gimp"], ["gimp", "org.gimp.GIMP"]),
                           ("app_glass", {"gimp": "solid"}, {"gimp": "solid", "org.gimp.GIMP": "solid"})):
         row = next(r for r in changes.change_rows(Settings(**{key: now}), Settings(**{key: was}), app_of=_gimp)
@@ -177,7 +177,7 @@ def test_see_changes_falls_back_to_the_ids_when_the_same_apps_have_other_ids():
 
 
 def test_see_changes_shows_app_names_three_at_a_time():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     now = Settings(app_glass={"gimp": "solid", "org.gimp.GIMP": "solid", "a": "solid", "b": "solid", "c": "solid"})
     row = next(r for r in changes.change_rows(now, Settings(), app_of=_gimp) if r["key"] == "app_glass")
     assert row["after"] == "More solid: GIMP, a, b …"
@@ -186,7 +186,7 @@ def test_see_changes_shows_app_names_three_at_a_time():
 def test_saved_looks_do_not_carry_it():
     """Like the no-glass list, the apps picked are this PC's own: a look exported and
     imported elsewhere never brings them along."""
-    from fedoraglass.gui import looks
+    from everglass.gui import looks
     assert "app_glass" not in looks.LOOK_KEYS and "no_glass_apps" not in looks.LOOK_KEYS
     assert "app_glass" not in looks.pick(Settings(app_glass={"gimp": "solid"}))
 

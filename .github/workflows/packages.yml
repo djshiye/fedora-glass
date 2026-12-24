@@ -137,7 +137,7 @@ jobs:
         # switch back with (here with Fedora's own dconf); a test that needs one must fail
         # here, not skip.
         env:
-          FEDORAGLASS_REQUIRE: glib dconf
+          EVERGLASS_REQUIRE: glib dconf
         run: |
           git config --global --add safe.directory "$PWD"
           ver="$(awk '/^Version:/ { print $2; exit }' packaging/everglass.spec)"

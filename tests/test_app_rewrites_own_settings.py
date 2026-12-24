@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import json
 
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.unmerge import ours_written, still_ours
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.unmerge import ours_written, still_ours
 
 
 def _discord(fake_env):

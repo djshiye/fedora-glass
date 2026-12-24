@@ -8,8 +8,8 @@ import {makeFake, windowActor} from './anim-fake.mjs';
 const {fake, shellwm, log, advance} = makeFake();
 fake.fs = new Map();
 fake.logs = [];
-const {Animations, qaGenie} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
-const {cleanMotion, SCALE_MIN} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+const {Animations, qaGenie} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
+const {cleanMotion, SCALE_MIN} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
 
 for (const [preset, intensity] of [['spring', 0.5], ['spring', 1], ['jelly', 0.5], ['jelly', 1], ['bounce', 1]]) {
     test(`${preset} (${intensity}): minimizing into a small icon is not held back as a bad value`, () => {

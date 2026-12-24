@@ -17,9 +17,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass import looks  # noqa: E402
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.settings import Settings  # noqa: E402
+from everglass import looks  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.settings import Settings  # noqa: E402
 from tests.test_gui_features_looks import _apply, _backend, _cfg, _spin  # noqa: E402
 from tests.words import said
 
@@ -321,7 +321,7 @@ def test_day_and_night_card_hint_picks_and_forced_style(qml):
 # ---------------------------------------------------------------- Edge reflections
 
 def test_edge_reflections_slider_moves_the_highlight_and_the_preview(qml):
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     from tests.test_gui_polish import _goto
     from tests.test_gui_reliability import _find, _probe, _window
     b = _probe(qml)
@@ -350,11 +350,11 @@ def test_edge_reflections_slider_moves_the_highlight_and_the_preview(qml):
 
 
 def test_percentages_read_one_way_everywhere():
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     assert changes.pct(0.45) == "45%"
     rows = changes.change_rows(Settings(frost=0.454), Settings(frost=0.452))
     assert [(r["before"], r["after"]) for r in rows] == [("45.2%", "45.4%")]
-    root = Path(__file__).resolve().parents[1] / "fedoraglass/gui"
+    root = Path(__file__).resolve().parents[1] / "everglass/gui"
     for p in [*root.glob("*.py"), *(root / "qml").rglob("*.qml"), *(root / "qml").rglob("*.js")]:
         for line in p.read_text(encoding="utf-8").splitlines():
             code = line.split("//")[0] if p.suffix != ".py" else line.split("#")[0]

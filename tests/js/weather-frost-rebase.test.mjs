@@ -56,7 +56,7 @@ globalThis.fakeMods = {
     'Extension': {},
 };
 
-const {default: Ext} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
+const {default: Ext} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
 
 function client(temp) {
     return {available: true, hasLocation: true, loading: false, handlers: new Map(), n: 0,

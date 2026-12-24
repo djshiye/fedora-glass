@@ -14,7 +14,7 @@ pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: F401 - the window comes back as a QQuickWindow
 
-QML = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass"
+QML = Path(__file__).resolve().parents[1] / "everglass/gui/qml/Everglass"
 LOOK = QML / "GlassPage.qml"
 
 
@@ -22,7 +22,7 @@ def _backend(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     return probe.create().property("b")
 
 
@@ -33,7 +33,7 @@ def _window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()
@@ -262,7 +262,7 @@ def test_search_finds_a_setting_and_lights_it_up(qml, win):
 
 def test_f1_and_question_mark_open_about_and_ctrl_z_undoes(qml, win):
     from PySide6.QtCore import Qt
-    from fedoraglass import __version__
+    from everglass import __version__
     b = _backend(qml)
     about = _find(win, "aboutSheet")
     assert b.property("version") == __version__

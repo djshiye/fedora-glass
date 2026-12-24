@@ -8,9 +8,9 @@ import {makeGreeter, note, ours, registerStubs} from './login-fake.mjs';
 globalThis.fakeNoGnomeDesktop = true;
 makeGreeter();
 registerStubs();
-const {default: FedoraGlassLogin} =
-    await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
-const LOGIN_JS = '../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
+const {default: EverglassLogin} =
+    await import('../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
+const LOGIN_JS = '../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
 await import(LOGIN_JS);
 
 const RealDate = Date;
@@ -26,12 +26,12 @@ console.warn = (...a) => logged.push(a.join(' '));
 
 test('no GNOME wall clock: the glass still comes up, and the clock ticks by its own timer', async () => {
     const fake = makeGreeter();
-    const ext = new FedoraGlassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
+    const ext = new EverglassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
     ext.enable();
     await import(LOGIN_JS);
     for (let i = 0; i < 8; i++)
         await new Promise(r => setTimeout(r, 0));
-    assert.ok(ours().some(a => a.name === 'fedora-glass-login-card'), 'the glass is drawn');
+    assert.ok(ours().some(a => a.name === 'everglass-login-card'), 'the glass is drawn');
     assert.equal(fake.wallClocks, undefined, 'no wall clock was made');
     const time = ext._glass._time;
     assert.equal(time.text, '09:41');

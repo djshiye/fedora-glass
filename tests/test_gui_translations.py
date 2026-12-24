@@ -16,7 +16,7 @@ sys.path.insert(0, sys.argv[1])
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from fedoraglass import i18n
+from everglass import i18n
 app = QGuiApplication([])
 i18n.reset(sys.argv[2])
 i18n.install_qt(app)

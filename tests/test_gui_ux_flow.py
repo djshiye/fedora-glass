@@ -15,9 +15,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass.engine import WAITING, Engine  # noqa: E402
-from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
-from fedoraglass.targets.shell import GlassEffects  # noqa: E402
+from everglass.engine import WAITING, Engine  # noqa: E402
+from everglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from everglass.targets.shell import GlassEffects  # noqa: E402
 
 _keep: list = []
 
@@ -39,7 +39,7 @@ class _Part(Target):
 
 
 def _backend(fake_env, targets, tmp_path):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     b = Backend(env=fake_env, engine_factory=lambda: Engine(fake_env, targets),
                 settings_path=tmp_path / "cfg/liquid-glass/settings.json", ui_dark=True, start=False)
     _keep.append(b)
@@ -94,7 +94,7 @@ def test_no_restart_needed_with_the_glass_off(qml, fake_env, tmp_path):
 
 
 def test_parts_waiting_for_the_glass_need_a_restart(qml, fake_env, tmp_path):
-    from fedoraglass.engine import pending_path
+    from everglass.engine import pending_path
     fake_env.glass_loaded = True
     b = _backend(fake_env, [GlassEffects(), _Part("alpha", fake_env.home)], tmp_path)
     _apply(b)
@@ -162,7 +162,7 @@ def _probe(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     obj = comp.create()
     _keep.append((comp, obj))
     return obj.property("b")
@@ -172,7 +172,7 @@ def _create(qml, *parts):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR).joinpath(*parts))))
     obj = comp.create()
     assert obj is not None, comp.errorString()
@@ -420,7 +420,7 @@ def test_welcome_says_what_it_found(qml, fake_env, tmp_path):
             (d / "metadata.json").write_text("{}")
         fake_env.gs.setdefault(("org.gnome.shell", None), {})["enabled-extensions"] = repr(list(uuids))
 
-    from fedoraglass.targets.shell import DashToPanel
+    from everglass.targets.shell import DashToPanel
     b = _backend(fake_env, [DashToPanel()], tmp_path)
     assert b.property("foundSummary") == ""             # nothing said before the check
     b.refreshTargets()
@@ -514,8 +514,8 @@ def test_plan_carries_a_plain_sentence_per_part(qml, fake_env, tmp_path):
 
 
 def test_every_part_says_in_plain_words_what_apply_changes():
-    from fedoraglass.targets import all_targets
-    from fedoraglass.targets.shell import GnomeShell
+    from everglass.targets import all_targets
+    from everglass.targets.shell import GnomeShell
     for t in all_targets():
         assert t.plain.strip(), t.id
         assert t.plain.endswith("."), t.id

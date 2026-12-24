@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import GLASS_QUALITIES, Settings
+from everglass import palette
+from everglass.render import glass as rg
+from everglass.settings import GLASS_QUALITIES, Settings
 
 
 def test_glass_quality_is_normalized():
@@ -32,7 +32,7 @@ def test_render_config_carries_speed_quality():
 
 
 def test_env_cache_honours_xdg(monkeypatch, tmp_path):
-    from fedoraglass.env import Env
+    from everglass.env import Env
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
     assert Env(home=tmp_path).cache == tmp_path / ".cache"
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "c"))
@@ -41,7 +41,7 @@ def test_env_cache_honours_xdg(monkeypatch, tmp_path):
 
 def test_speed_card_is_registered_and_placed():
     from pathlib import Path
-    qml = Path(rg.__file__).resolve().parent.parent / "gui/qml/FedoraGlass"
+    qml = Path(rg.__file__).resolve().parent.parent / "gui/qml/Everglass"
     assert re.search(r"^SpeedCard 1\.0 SpeedCard\.qml$", (qml / "qmldir").read_text(), re.M)
     assert "SpeedCard {" in (qml / "GlassPage.qml").read_text()      # on the Glass page
     card = (qml / "SpeedCard.qml").read_text()

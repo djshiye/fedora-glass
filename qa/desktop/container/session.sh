@@ -16,7 +16,7 @@ EXT=$HOME/.local/share/gnome-shell/extensions; mkdir -p "$EXT" "$HOME/.themes" "
 cp -r /opt/lgqa/ext/. "$EXT"/
 cp -a /opt/lgqa/themes/Orchis-Dark "$HOME/.themes/"
 ln -sfn "$HOME/.themes/Orchis-Dark/gtk-4.0" "$HOME/.config/gtk-4.0"
-cp -r /src "$HOME/fedora-glass-src"      # the version under test (read-only mount)
+cp -r /src "$HOME/everglass-src"      # the version under test (read-only mount)
 
 # GNOME settings
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
@@ -80,18 +80,18 @@ PY
 # Dino's settings before Everglass ever ran: Restore original must bring these back
 # (the restore check compares them).
 dconf dump / > "$OUT/dconf-before.ini"
-# The last release's code folder: fedoraglass, or liquidglass up to 1.5.10.
-OLD_PKG=fedoraglass; [ -d /from/fedoraglass ] || OLD_PKG=liquidglass
+# The last release's code folder: everglass, fedoraglass up to 1.9.2, liquidglass up to 1.5.10.
+for OLD_PKG in everglass fedoraglass liquidglass; do [ ! -d "/from/$OLD_PKG" ] || break; done
 if [ -d "/from/$OLD_PKG" ]; then
     # The upgrade check: Dino's PC on the last release, then `dnf upgrade` and a restart.
     # The older version is applied and runs for one session; then the new app arrives
     # (nobody presses Apply) and the PC restarts twice: at the first login the new login
     # helper brings the look up to date, at the second GNOME Shell loads the new glass.
-    cp -r /from "$HOME/.fedora-glass-old"      # hidden, so Files shows the same home folder
-    (cd "$HOME/.fedora-glass-old" && python3 -m "$OLD_PKG" apply) > "$OUT/apply-old.txt" 2>&1
+    cp -r /from "$HOME/.everglass-old"      # hidden, so Files shows the same home folder
+    (cd "$HOME/.everglass-old" && python3 -m "$OLD_PKG" apply) > "$OUT/apply-old.txt" 2>&1
     echo "apply exit $?" >> "$OUT/apply-old.txt"
     start_shell shell-old.log
-    (cd "$HOME/.fedora-glass-old" && exec python3 -m "$OLD_PKG" watch) > "$OUT/watch-old.txt" 2>&1 &
+    (cd "$HOME/.everglass-old" && exec python3 -m "$OLD_PKG" watch) > "$OUT/watch-old.txt" 2>&1 &
     WATCH_PID=$!
     for _ in $(seq 60); do [ -e "$HOME/.config/liquid-glass/pending-shell.json" ] || break; sleep 1; done
     sleep 5
@@ -107,9 +107,9 @@ if [ -d "/from/$OLD_PKG" ]; then
     # Before GNOME Shell starts, the fedora-glass-before-login user service brings the glass
     # extension up to the new version (an update installed while logged out, as GNOME
     # Software does it, must not need a second restart).
-    (cd "$HOME/fedora-glass-src" && python3 -m fedoraglass before-login) > "$OUT/before-login.txt" 2>&1
+    (cd "$HOME/everglass-src" && python3 -m everglass before-login) > "$OUT/before-login.txt" 2>&1
     start_shell shell-upgrade.log
-    (cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) > "$OUT/watch-upgrade.txt" 2>&1 &
+    (cd "$HOME/everglass-src" && exec python3 -m everglass watch) > "$OUT/watch-upgrade.txt" 2>&1 &
     WATCH_PID=$!
     for _ in $(seq 90); do grep -q "updating the applied look" "$OUT/watch-upgrade.txt" 2>/dev/null && break; sleep 1; done
     # Which glass GNOME Shell runs at this first login after the update.
@@ -129,7 +129,7 @@ if [ -d "/from/$OLD_PKG" ]; then
         echo "apply exit 1 (the login helper did not bring the look up to date)" > "$OUT/apply.txt"
     fi
 else
-    (cd "$HOME/fedora-glass-src" && python3 -m fedoraglass apply) > "$OUT/apply.txt" 2>&1
+    (cd "$HOME/everglass-src" && python3 -m everglass apply) > "$OUT/apply.txt" 2>&1
     echo "apply exit $?" >> "$OUT/apply.txt"
 fi
 
@@ -153,7 +153,7 @@ echo "$quick" > "$OUT/quick-restarts.txt"
 
 # The fresh login: GNOME Shell, then the Everglass login helper (finishes held parts).
 start_shell
-(cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) > "$OUT/watch.txt" 2>&1 &
+(cd "$HOME/everglass-src" && exec python3 -m everglass watch) > "$OUT/watch.txt" 2>&1 &
 WATCH_PID=$!
 python3 /opt/lgqa/suite/checks/scale.py "${LGQA_SCALE:-1.25}" > "$OUT/scale.txt" 2>&1
 echo READY

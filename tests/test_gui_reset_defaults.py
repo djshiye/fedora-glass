@@ -18,7 +18,7 @@ pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes back as a QQuickWindow
 
-from fedoraglass.settings import Settings  # noqa: E402
+from everglass.settings import Settings  # noqa: E402
 from tests.test_gui_backend import app, home, make_backend  # noqa: E402,F401 - fixtures
 from tests.test_gui_polish import _backend, _spin, _visit_all, _window  # noqa: E402
 
@@ -93,7 +93,7 @@ def test_every_setting_can_be_put_back(make_backend):
         # Not look settings: the apps that get the look, the remove switch and the day and
         # night looks (saved at once), and bookkeeping that follows another setting (what
         # the wallpaper match put back or used).
-        from fedoraglass.gui.backend import _BOOKKEEPING, _SAVED_AT_ONCE
+        from everglass.gui.backend import _BOOKKEEPING, _SAVED_AT_ONCE
         if f.name in ("targets", *_SAVED_AT_ONCE, *_BOOKKEEPING):
             continue
         b.resetDefaults()

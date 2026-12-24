@@ -61,9 +61,9 @@ globalThis.global = {compositor: {get_laters: () => laters}, stage: Object.assig
     workspace_manager: {get_active_workspace: () => ({})}, get_window_actors: () => []};
 
 const {BoxPointer} = await import('resource:///org/gnome/shell/ui/boxpointer.js');
-const {Popups} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
-const {motion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
-const {Motion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/motion.js');
+const {Popups} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
+const {motion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+const {Motion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/motion.js');
 
 test('glass back on with the Quick Settings menu already open: the menu keeps its size', () => {
     // The Quick Settings menu, open on screen: a wrapper in the UI group with a BoxPointer whose bin holds the box.

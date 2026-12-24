@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from fedoraglass.engine import Engine
-from fedoraglass.env import Env, RunResult
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import GReset, GSet, Target
+from everglass.engine import Engine
+from everglass.env import Env, RunResult
+from everglass.settings import Settings
+from everglass.targets.base import GReset, GSet, Target
 
 
 class Dconf:
@@ -315,7 +315,7 @@ class Listing(Panelish):
     """Panelish plus an extension on GNOME's list, like the glass extension."""
 
     def plan(self, ctx):
-        from fedoraglass.targets.base import ListEdit
+        from everglass.targets.base import ListEdit
         return super().plan(ctx) + [ListEdit("org.gnome.shell", "enabled-extensions", add=("glass@x",))]
 
 

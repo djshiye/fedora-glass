@@ -7,13 +7,13 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fedoraglass import unmerge
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.render import apps as ra
-from fedoraglass.render import glass as rg
-from fedoraglass import palette
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import Command, Target, WriteFile
+from everglass import unmerge
+from everglass.engine import Backup, Engine
+from everglass.render import apps as ra
+from everglass.render import glass as rg
+from everglass import palette
+from everglass.settings import Settings
+from everglass.targets.base import Command, Target, WriteFile
 
 
 @dataclass
@@ -121,7 +121,7 @@ def test_cut_short_restore_can_run_again(fake_env):
 
 def test_a_restore_that_cannot_write_a_changed_settings_file_can_run_again(fake_env, monkeypatch):
     import errno
-    from fedoraglass import engine
+    from everglass import engine
     sp = fake_env.config / "Code/User/settings.json"
     sp.parent.mkdir(parents=True)
     sp.write_text(json.dumps({"theme": "Old", "fontSize": 12}))
@@ -169,8 +169,8 @@ def test_glass_config_carries_the_marker():
 
 
 def test_turning_terminal_colours_off_puts_the_palette_back(fake_env):
-    from fedoraglass.targets.terminal import Ptyxis
-    from fedoraglass.targets.base import GReset
+    from everglass.targets.terminal import Ptyxis
+    from everglass.targets.base import GReset
     t = Ptyxis()
     eng = Engine(fake_env, [t])
     ctx = eng.context(Settings(terminal_colors=False))

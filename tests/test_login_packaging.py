@@ -19,9 +19,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PKG = ROOT / "packaging"
 UUID = "fedora-glass-login@djshiye.github.io"
-ADDON_SRC = Path("fedoraglass/data/login-extension") / UUID
-SHARED_LIST = Path("fedoraglass/data/login-extension/shared-modules.txt")
-EXT_SRC = Path("fedoraglass/data/extension/liquid-glass@djshiye.github.io")
+ADDON_SRC = Path("everglass/data/login-extension") / UUID
+SHARED_LIST = Path("everglass/data/login-extension/shared-modules.txt")
+EXT_SRC = Path("everglass/data/extension/liquid-glass@djshiye.github.io")
 UNITS = ("fedora-glass-login-guard.service", "fedora-glass-login-guard-check.path",
          "fedora-glass-login-guard-check.service")
 LINKED = ("fedora-glass-login-guard.service", "fedora-glass-login-guard-check.path")
@@ -35,7 +35,7 @@ MACROS = {"%{_libexecdir}": "/usr/libexec", "%{_datadir}": "/usr/share", "%{_uni
 
 def _copy_tree(work: Path):
     """A copy of what install-tree.sh needs. Returns the list of sources that were stubbed."""
-    for name in ("fedoraglass", "data", "packaging", "LICENSE", "LICENSES", "THIRD-PARTY-NOTICES.md"):
+    for name in ("everglass", "data", "packaging", "LICENSE", "LICENSES", "THIRD-PARTY-NOTICES.md"):
         src = ROOT / name
         if src.is_dir():
             shutil.copytree(src, work / name, ignore=shutil.ignore_patterns("__pycache__"))
@@ -50,7 +50,7 @@ def _copy_tree(work: Path):
             path.write_text(text)
             stubbed.append(str(rel))
 
-    stub("fedoraglass/login_glass.py", "#!/usr/bin/python3 -I -S\n")
+    stub("everglass/login_glass.py", "#!/usr/bin/python3 -I -S\n")
     stub(ADDON_SRC / "metadata.json", "{}\n")
     stub(ADDON_SRC / "extension.js", "// stub\n")
     stub(ADDON_SRC / "sub/more.js", "// stub\n")
@@ -92,7 +92,7 @@ def _shared_names(work: Path):
 
 def test_the_real_sources_exist():
     """The package names these; if one is missing the build above only worked on a stub."""
-    assert (ROOT / "fedoraglass/login_glass.py").is_file()
+    assert (ROOT / "everglass/login_glass.py").is_file()
     assert (ROOT / ADDON_SRC / "metadata.json").is_file()
     assert (ROOT / ADDON_SRC / "extension.js").is_file()
     assert (ROOT / SHARED_LIST).is_file()
@@ -250,10 +250,10 @@ def test_both_rpm_packages_list_the_same_login_files():
 def test_the_rpm_install_makes_every_file_the_tree_makes():
     inst = _expand(_section(spec := _spec(), "%install"))
     assert spec.count("%install\n") == 1
-    assert "install -Dm755 fedoraglass/login_glass.py /usr/libexec/fedora-glass-login" in inst
+    assert "install -Dm755 everglass/login_glass.py /usr/libexec/fedora-glass-login" in inst
     assert "/usr/share/gdm/greeter/gnome-shell/extensions/$login_ext" in inst and f"login_ext={UUID}" in inst
-    assert "fedoraglass/data/login-extension/shared-modules.txt" in inst
-    assert "fedoraglass/data/extension/liquid-glass@djshiye.github.io" in inst
+    assert "everglass/data/login-extension/shared-modules.txt" in inst
+    assert "everglass/data/extension/liquid-glass@djshiye.github.io" in inst
     assert "shared module missing" in inst, "the build fails on a missing module"
     for u in UNITS:
         assert u in inst
@@ -265,7 +265,7 @@ def test_the_rpm_install_makes_every_file_the_tree_makes():
     for needle in ("install -d \"$login_dir\"", "-name '__pycache__'", "chmod 755 {}", "chmod 644 {}",
                    "shared module missing", "bad name in shared-modules.txt", "lists nothing"):
         assert needle in tree
-    assert 'install -Dm755 "$src/fedoraglass/login_glass.py" "$dest/usr/libexec/fedora-glass-login"' in tree
+    assert 'install -Dm755 "$src/everglass/login_glass.py" "$dest/usr/libexec/fedora-glass-login"' in tree
     # The byte code step, at the same place in both.
     assert "install -Dm755 packaging/bytecode.sh /usr/libexec/fedora-glass-bytecode" in inst
     assert 'install -Dm755 "$src/packaging/bytecode.sh" "$dest/usr/libexec/fedora-glass-bytecode"' in tree
@@ -284,7 +284,7 @@ def test_the_rpm_tree_has_no_enable_scriptlet_for_the_guard():
 def test_the_policy_names_both_helpers():
     policy = (ROOT / "data/io.github.djshiye.LiquidGlass.policy").read_text()
     assert "/usr/libexec/liquid-glass-login-screen" in policy
-    if "io.github.djshiye.FedoraGlass.login-glass" in policy:
+    if "io.github.djshiye.Everglass.login-glass" in policy:
         assert "/usr/libexec/fedora-glass-login" in policy
 
 

@@ -11,8 +11,8 @@ fake.fs = new Map();
 // The genie's shader effect, as far as the genie uses it.
 const Clutter = (await import('gi://Clutter')).default;
 Object.assign(Clutter.ShaderEffect.prototype, {set_uniform_float() {}, queue_repaint() {}});
-const {Animations} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
-const {cleanMotion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+const {Animations} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
+const {cleanMotion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
 
 for (const [what, signal, preset, completed] of [
     ['closed', 'destroy', 'scalefade', 'completed_destroy'],

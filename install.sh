@@ -92,15 +92,19 @@ fi
 
 # ---- the app ------------------------------------------------------------------
 say "Installing Everglass to $prefix"
-rm -rf "$prefix/fedoraglass.new"
+rm -rf "$prefix/everglass.new"
 mkdir -p "$prefix" "$bin"
-cp -r "$here/fedoraglass" "$prefix/fedoraglass.new"
-find "$prefix/fedoraglass.new" -name '__pycache__' -prune -exec rm -rf {} +
-rm -rf "$prefix/fedoraglass"
-mv "$prefix/fedoraglass.new" "$prefix/fedoraglass"
+cp -r "$here/everglass" "$prefix/everglass.new"
+find "$prefix/everglass.new" -name '__pycache__' -prune -exec rm -rf {} +
+rm -rf "$prefix/everglass"
+mv "$prefix/everglass.new" "$prefix/everglass"
 rm -rf "$prefix/liquidglass"      # the code folder's name up to 1.5.10
+# Its name up to 1.9.2: a watcher still running from it reads the new version there.
+rm -rf "$prefix/fedoraglass"
+cp -r "$here/packaging/old-name/fedoraglass" "$prefix/fedoraglass"
+rm -rf "$prefix/fedoraglass/__pycache__"
 # Next to the package on purpose: the package takes an old source install's command, menu
-# entry and watcher away at every login (fedoraglass/leftovers.py), and this mark tells it
+# entry and watcher away at every login (everglass/leftovers.py), and this mark tells it
 # that this copy is meant to stay. ./uninstall.sh removes it with the folder.
 rm -rf "$prefix/alongside-package"      # first: the mark is never written through a link
 if [[ -n "$pkg" && $alongside -eq 1 ]]; then
@@ -112,7 +116,7 @@ cat > "$bin/everglass" <<EOF
 #!/bin/sh
 # Everglass launcher. -I keeps Python from importing anything from the
 # current folder or PYTHONPATH.
-exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "$prefix"); from fedoraglass.__main__ import main; sys.exit(main())' "\$@"
+exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "$prefix"); from everglass.__main__ import main; sys.exit(main())' "\$@"
 EOF
 chmod 755 "$bin/everglass"
 # The old command names keep working.

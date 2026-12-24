@@ -10,11 +10,11 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import Color, from_hsl, hsl
-from fedoraglass.render import glass as rg
-from fedoraglass.render import shell
-from fedoraglass.settings import Settings
+from everglass import palette
+from everglass.color import Color, from_hsl, hsl
+from everglass.render import glass as rg
+from everglass.render import shell
+from everglass.settings import Settings
 
 EXT = rg.SOURCE
 BLUE = palette.build(Settings(), dark=True).accent_picked
@@ -68,7 +68,7 @@ def test_the_lock_screen_follows_the_corner_roundness_slider(base):
 
 
 def test_the_previews_small_panes_have_those_corners_too():
-    qml = (EXT.parents[2] / "gui/qml/FedoraGlass/LockPreview.qml").read_text()
+    qml = (EXT.parents[2] / "gui/qml/Everglass/LockPreview.qml").read_text()
     m = int(re.search(r"export const LADDER = \{xs: 8, s: 12, m: (\d+), l: 24\};", (EXT / "locklook.js").read_text())[1])
     assert f'corner: screen === "lock" && glass ? Math.round({m} * Backend.tokens.menu_radius / 18) : {m}' in qml
 
@@ -223,6 +223,6 @@ def test_nothing_shines_through_what_comes_over_the_clock_and_the_messages():
     """No pane of blurred glass is behind these on the lock and login screen: the messages stood
     sharp in the volume display. A question is see-through only while nothing is behind it."""
     # A menu that opens over them is marked for that (solidMenus in promptcard.js).
-    for sel in (".osd-window", ".switcher-list", ".screenshot-ui-panel", ".modal-dialog", ".popup-menu-content.fedora-glass-solid"):
+    for sel in (".osd-window", ".switcher-list", ".screenshot-ui-panel", ".modal-dialog", ".popup-menu-content.everglass-solid"):
         assert colour(lock()[sel]["background-color"]).a == 1, sel
     assert colour(lock()[".popup-menu-content"]["background-color"]).a < 0.5, "over the soft sky alone it is glass"

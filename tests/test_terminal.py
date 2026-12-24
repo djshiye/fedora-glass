@@ -6,12 +6,12 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import apps as ra
-from fedoraglass.render import terminal as rt
-from fedoraglass.settings import Settings
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Context, GSet, WriteFile
+from everglass import palette
+from everglass.render import apps as ra
+from everglass.render import terminal as rt
+from everglass.settings import Settings
+from everglass.targets import terminal as tt
+from everglass.targets.base import Context, GSet, WriteFile
 
 CASES = [(d, f) for d in (True, False) for f in (0.0, 0.5, 1.0)]
 
@@ -206,7 +206,7 @@ def test_detect_missing(fake_env, monkeypatch):
 
 
 def test_ptyxis_follows_light_and_dark_only_when_asked(fake_env):
-    from fedoraglass.engine import Engine
+    from everglass.engine import Engine
     fake_env.gs[("org.gnome.Ptyxis", None)] = {"profile-uuids": "['abcdef0123456789']",
                                                "default-profile-uuid": "'abcdef0123456789'",
                                                "interface-style": "'dark'"}

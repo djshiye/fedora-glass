@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 from dataclasses import dataclass
 
-import fedoraglass
-from fedoraglass import palette, settings
-from fedoraglass.color import Color
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import Command, Context, GSet, Target, WriteFile
+import everglass
+from everglass import palette, settings
+from everglass.color import Color
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.base import Command, Context, GSet, Target, WriteFile
 
 
 @dataclass
@@ -84,7 +84,7 @@ def test_accent_text_reads_on_every_window_glass():
 def test_ensure_contrast_goes_dark_on_a_mid_grey():
     """White and black read the same at a luminance of about 0.18: above it the colour
     has to get darker, even though the background is not light."""
-    from fedoraglass.color import ensure_contrast
+    from everglass.color import ensure_contrast
     bg = Color.hex("#9b9fa6")
     assert ensure_contrast(Color.hex("#2b6cbb"), bg, 4.5).contrast(bg) >= 4.5
     assert ensure_contrast(Color.hex("#ffd0d0"), bg, 4.5).contrast(bg) >= 4.5
@@ -229,7 +229,7 @@ def test_backups_of_same_named_files_never_collide(fake_env):
 
 
 def test_flatpak_override_is_undone_item_by_item(fake_env):
-    from fedoraglass.targets.base import FlatpakOverride
+    from everglass.targets.base import FlatpakOverride
 
     @dataclass
     class Fp(Target):
@@ -302,7 +302,7 @@ def test_revert_keeps_current_file_when_backup_copy_is_lost(fake_env):
 
 
 def test_untouched_list_is_not_recorded_as_a_change(fake_env):
-    from fedoraglass.targets.base import ListEdit
+    from everglass.targets.base import ListEdit
 
     @dataclass
     class Ext(Target):
@@ -316,7 +316,7 @@ def test_untouched_list_is_not_recorded_as_a_change(fake_env):
 
 
 def test_gui_subcommand_passes_its_options_through(monkeypatch):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     seen = {}
     monkeypatch.setattr(cli, "cmd_gui", lambda a: seen.setdefault("args", a.qt_args) and 0)
     cli.main(["gui", "--screenshot", "out.png", "--page", "1"])
@@ -412,14 +412,14 @@ def test_version_is_the_same_everywhere():
     # The app, the RPM and the Shell extension must ship one version.
     root = Path(__file__).resolve().parent.parent
     spec = re.search(r"^Version:\s*(\S+)", (root / "packaging/everglass.spec").read_text(), re.M).group(1)
-    meta = json.loads((root / "fedoraglass/data/extension/liquid-glass@djshiye.github.io/metadata.json").read_text())
-    assert fedoraglass.__version__ == spec == meta["version-name"]
+    meta = json.loads((root / "everglass/data/extension/liquid-glass@djshiye.github.io/metadata.json").read_text())
+    assert everglass.__version__ == spec == meta["version-name"]
 
 
 def test_one_damaged_value_costs_only_that_setting(tmp_path):
     """A bad value used to reset every setting to the defaults (and the next Apply saved them)."""
     import json
-    from fedoraglass import settings as settings_mod
+    from everglass import settings as settings_mod
     p = tmp_path / "settings.json"
     p.write_text(json.dumps({"frost": "lots", "radius": 9, "overview_off": True, "lock_dim": None,
                              "targets": {"terminal": False}}))

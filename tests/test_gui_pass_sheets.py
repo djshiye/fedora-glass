@@ -22,7 +22,7 @@ LANGS = ["de", "es", "fr", "it", "pt_BR"]
 @pytest.fixture(params=LANGS)
 def lang(request, app):
     """The app in each translated language, put back after."""
-    from fedoraglass import i18n
+    from everglass import i18n
     i18n.reset(request.param)
     i18n.install_qt(app)
     yield request.param
@@ -205,7 +205,7 @@ def _close_list(win):
 def test_the_list_grows_to_show_a_long_name_whole_and_stops_at_its_widest(qml, win):
     """A saved look's name may be 40 characters. The list was 210 px wide whatever stood in it, so such
     a name was cut after about 25 of them although the window had all the room."""
-    from fedoraglass.looks import NAME_MAX
+    from everglass.looks import NAME_MAX
     name = "Evening at the desk with the warm lamp on"[:NAME_MAX]
     assert len(name) == NAME_MAX
     dd = _dropdown(win, [])

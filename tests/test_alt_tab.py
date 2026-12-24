@@ -6,11 +6,11 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from fedoraglass.engine import Engine, parse_strv
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import ListEdit
+from everglass.engine import Engine, parse_strv
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import ListEdit
 
 from test_shell import context, install, switch_on
 

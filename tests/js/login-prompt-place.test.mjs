@@ -9,14 +9,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {CARD_FOOT, CLOCK_GAP, PORTRAIT} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
+import {CARD_FOOT, CLOCK_GAP, PORTRAIT} from '../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
 import {CSS_PATH, makeGreeter, ours, registerStubs} from './login-fake.mjs';
 
 makeGreeter();
 registerStubs();
-const {default: FedoraGlassLogin} =
-    await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
-const LOGIN_JS = '../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
+const {default: EverglassLogin} =
+    await import('../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
+const LOGIN_JS = '../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
 await import(LOGIN_JS);
 
 // A fixed time of day, well away from the minute's end (see login-extension.test.mjs).
@@ -73,14 +73,14 @@ async function started({screen = 1080, textScale = 1, ...opts} = {}) {
     fake.layoutManager.monitors = [{x: 0, y: 0, width: 2048, height: screen}];
     fake.gsettings['org.gnome.desktop.interface']['text-scaling-factor'] = textScale;
     const d = fake.screenShield._dialog;
-    const ext = new FedoraGlassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
+    const ext = new EverglassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
     ext.enable();
     await settle();
     fake.laters.run();
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const card = ours().find(a => a.name === 'everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
-    const top = ours().find(a => a.name === 'fedora-glass-login-top');
+    const top = ours().find(a => a.name === 'everglass-login-top');
     const settleCard = () => {
         fake.laters.run();
         fake.now = (fake.now ?? 0) + 300000;

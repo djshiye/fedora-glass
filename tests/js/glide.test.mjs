@@ -156,7 +156,7 @@ const laters = new Laters();
 let dtp = new Actor({panels: []});
 globalThis.global = {compositor: {get_laters: () => laters}, dashToPanel: dtp};
 
-const {HoverGlide} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/glide.js');
+const {HoverGlide} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/glide.js');
 
 const LOOK = {enabled: true, color: 'rgba(255,255,255,0.08)', radius: 8};
 
@@ -185,7 +185,7 @@ function hover(icon, on) {
 }
 
 function tileOf(panel) {
-    return panel.get_children().find(c => c.name === 'fedora-glass-hover-glide');
+    return panel.get_children().find(c => c.name === 'everglass-hover-glide');
 }
 
 test('one tile per panel, under the icons, styled from the config', () => {
@@ -297,7 +297,7 @@ test('turning it off or a panel rebuild leaves no tile, timer or handler behind'
 });
 
 test('config: only plain colours reach the style string', async () => {
-    const {cleanGlide} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+    const {cleanGlide} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
     assert.equal(cleanGlide({enabled: true, color: 'rgba(0,0,0,0.05)', radius: 8}).color, 'rgba(0,0,0,0.05)');
     assert.equal(cleanGlide({enabled: true, color: '#11223344'}).color, '#11223344');
     assert.equal(cleanGlide({color: 'red; background-image: url(x)'}).color, 'rgba(255,255,255,0.08)');
@@ -306,7 +306,7 @@ test('config: only plain colours reach the style string', async () => {
 });
 
 test('the shared spring settles on its target with a small overshoot, also over long frames', async () => {
-    const {springStep} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+    const {springStep} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
     let [x, v, peak] = [0, 0, 0];
     for (let i = 0; i < 60; i++) {
         [x, v] = springStep(x, v, 1, 700, 46, 0.016);
@@ -360,7 +360,7 @@ function dispose(actor) {
 
 // The 1.7.5 bug from a Dash to Panel user's log: after Dash to Panel rebuilt its panels,
 // its list still held the destroyed ones, and the glide put a new tile on each (touching
-// a disposed panel), which left "fedora-glass-hover-glide" actors outside the stage.
+// a disposed panel), which left "everglass-hover-glide" actors outside the stage.
 test('Dash to Panel rebuilding its panels many times: no dead panel touched, no tile left loose', () => {
     fake.warnings.length = 0;
     const {panel: first} = scene();
@@ -428,7 +428,7 @@ test('a panel destroyed without telling the glide, and a panel off the stage, ge
 });
 
 test('the shared Dash to Panel list leaves out disposed panels, and plain objects are never disposed', async () => {
-    const {dtpPanels, disposed} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+    const {dtpPanels, disposed} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
     const live = new Actor({panelBox: new Actor()});
     const deadBox = new Actor({panelBox: dispose(new Actor())});
     dtp.panels = [live, dispose(new Actor()), deadBox, null];
@@ -538,7 +538,7 @@ test('a taskbar that was destroyed is never touched, and the glide switched off 
 fake.fs = new Map();
 fake.themeContext = {get_theme: () => ({get_custom_stylesheets: () => [], load_stylesheet() {}, unload_stylesheet() {}}),
     connect: () => 1, disconnect() {}};
-const {PausedStyle} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/paused.js');
+const {PausedStyle} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/paused.js');
 const PAUSED = {pausedCss: '', pausedAlpha: 0.96};
 
 function nothingLeft(panel, icons) {

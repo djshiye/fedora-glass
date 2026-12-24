@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import looks, palette
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
+from everglass import looks, palette
+from everglass.render import glass as rg
+from everglass.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
-QML = ROOT / "fedoraglass/gui/qml/FedoraGlass"
+QML = ROOT / "everglass/gui/qml/Everglass"
 
 
 def _cfg(**kw):

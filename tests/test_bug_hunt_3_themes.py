@@ -6,11 +6,11 @@ import json
 
 import pytest
 
-from fedoraglass import unmerge
-from fedoraglass.engine import Engine
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
+from everglass import unmerge
+from everglass.engine import Engine
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import apps as ta
 from tests.gtk3sheet import LIGHT_HALF, written_out
 
 
@@ -77,7 +77,7 @@ def test_a_flatpak_override_file_kept_as_a_link_stays_a_link(fake_env):
     own file there. Apply and Restore never swap the link for a plain file. Since bug hunt 3
     the file it leads to (theirs, in their home) gets the look and gives it back, so Flatpak
     apps match too; up to then the part was left out."""
-    from fedoraglass.targets.gtk import Flatpak, Gtk3
+    from everglass.targets.gtk import Flatpak, Gtk3
     repo = fake_env.home / "dotfiles/flatpak/global"
     repo.parent.mkdir(parents=True)
     mine = "[Context]\nfilesystems=xdg-download:ro;\n"
@@ -110,7 +110,7 @@ def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_d
     the person kept. After they switch that theme to one of the other darkness, the next
     Apply must give gedit the scheme for it: up to now it took a second Apply, the first one
     left the other style's scheme (dark syntax colours on a light theme, or the reverse)."""
-    from fedoraglass.targets.gtk import Gtk3, find_adw_gtk3
+    from everglass.targets.gtk import Gtk3, find_adw_gtk3
     if find_adw_gtk3(fake_env) is not None:
         pytest.skip("adw-gtk3 is installed here: the theme is not kept")
     (paper := fake_env.home / ".themes/Paper/gtk-3.0").mkdir(parents=True)
@@ -141,9 +141,9 @@ def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_d
 def test_plan_lists_only_the_blur_my_shell_switches_this_version_has(fake_env, parts):
     """Apply leaves out a Blur my Shell switch its version doesn't have, so the plan (and
     "Show changes") must not list it as a change either."""
-    from fedoraglass import __main__ as cli
-    from fedoraglass.targets import shell as ts
-    from fedoraglass.targets.base import GSet
+    from everglass import __main__ as cli
+    from everglass.targets import shell as ts
+    from everglass.targets.base import GSet
     from test_shell import install
     install(fake_env, ts.BLUR)
     schema = ts.GlassEffects.BLUR_SCHEMA
@@ -170,7 +170,7 @@ def test_dots_stay_grey_on_a_window_that_is_not_focused_in_gtk4():
     a grey made from the image's own colour (currentColor) is transparent too: every window
     that isn't focused showed no window buttons at all. They must be grey dots, as in GTK 3
     (the header bar's text colour at 25 %)."""
-    from fedoraglass.render import headerbar
+    from everglass.render import headerbar
     css = headerbar.window_buttons_css(Settings(window_buttons="dots"))
     for cls in headerbar.DOT_COLOURS:
         assert _decls(css, f"windowcontrols > button.{cls} > image")["color"] == "transparent"
@@ -190,8 +190,8 @@ def test_a_gtk3_theme_picked_after_apply_gets_a_sheet_of_its_darkness_at_a_switc
     sets adw-gtk3 again), so the GTK 3 sheet must match that theme's darkness, as it does
     for a theme kept without adw-gtk3. It was written for the desktop's style instead: a
     light glass sheet with dark text over Orchis-Dark's dark tabs and entries."""
-    from fedoraglass.render import gtk3
-    from fedoraglass.targets import gtk as tg
+    from everglass.render import gtk3
+    from everglass.targets import gtk as tg
     iface = ("org.gnome.desktop.interface", None)
     (fake_env.data / "themes/adw-gtk3/gtk-3.0").mkdir(parents=True)
     mine = fake_env.home / ".themes/Mine/gtk-3.0"

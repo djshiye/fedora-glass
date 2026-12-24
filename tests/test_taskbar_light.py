@@ -10,10 +10,10 @@ import math
 import re
 from pathlib import Path
 
-EXT = Path(__file__).resolve().parents[1] / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = Path(__file__).resolve().parents[1] / "everglass/data/extension/liquid-glass@djshiye.github.io"
 GLASS = EXT / "glass.js"
 OPTICS = EXT / "optics.js"      # lightDir() is shared with the app's preview from here
-FRAG = Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass/shaders/glass.frag"
+FRAG = Path(__file__).resolve().parents[1] / "everglass/gui/qml/Everglass/shaders/glass.frag"
 
 ROOM = (math.cos(math.radians(-125)), math.sin(math.radians(-125)))   # DEFAULT_LOOK lightAngle
 

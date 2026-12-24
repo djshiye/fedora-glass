@@ -20,7 +20,7 @@ def test_no_unused_imports_or_variables_in_the_code():
         if required("pyflakes"):
             pytest.fail("pyflakes is missing, but CI installs it")
         pytest.skip("needs pyflakes")
-    r = subprocess.run([sys.executable, "-m", "pyflakes", "fedoraglass", "packaging", "qa"], cwd=ROOT,
+    r = subprocess.run([sys.executable, "-m", "pyflakes", "everglass", "packaging", "qa"], cwd=ROOT,
                        capture_output=True, text=True, timeout=120)
     problems = []
     for line in (r.stdout + r.stderr).splitlines():

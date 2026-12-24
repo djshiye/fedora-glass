@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import engine as engine_mod
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.render import apps as ra, gtk4, headerbar, shell as rs, terminal as rt
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta, gtk as tg, shell as ts, terminal as tt
-from fedoraglass.targets.base import Target, WriteFile
+from everglass import engine as engine_mod
+from everglass.engine import Backup, Engine
+from everglass.render import apps as ra, gtk4, headerbar, shell as rs, terminal as rt
+from everglass.settings import Settings
+from everglass.targets import apps as ta, gtk as tg, shell as ts, terminal as tt
+from everglass.targets.base import Target, WriteFile
 
 from test_firefox import make_profile
 
@@ -281,7 +281,7 @@ def test_the_theme_file_is_read_again_once_it_changes(tmp_path):
 
 
 def test_render_css_high_contrast_changes_only_the_import():
-    from fedoraglass import palette
+    from everglass import palette
     t = palette.build(Settings(), dark=True)
     plain, hc = rs.render_css(t), rs.render_css(t, high_contrast=True)
     assert hc == plain.replace("gnome-shell-dark.css", "gnome-shell-high-contrast.css")

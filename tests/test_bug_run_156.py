@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 
-from fedoraglass import unmerge
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.apps import QBittorrent
-from fedoraglass.env import RunResult
+from everglass import unmerge
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.apps import QBittorrent
+from everglass.env import RunResult
 
 from test_restore_safety import edit_engine
 from test_shell import seeded_env

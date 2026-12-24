@@ -11,10 +11,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass import looks  # noqa: E402
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.engine import Engine  # noqa: E402
-from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from everglass import looks  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.engine import Engine  # noqa: E402
+from everglass.targets.base import Detection, Target, WriteFile  # noqa: E402
 from tests.test_gui_day_night import _bump  # noqa: E402
 from tests.test_gui_features_looks import _apply, _cfg  # noqa: E402
 
@@ -36,7 +36,7 @@ class _Part(Target):
 
 
 def _backend(fake_env, tmp_path, *parts):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     eng = Engine(fake_env, list(parts) or [_Part("alpha", fake_env.home)])
     b = Backend(env=fake_env, engine_factory=lambda: eng, settings_path=_cfg(tmp_path), ui_dark=True, start=False)
     _keep.append(b)
@@ -76,7 +76,7 @@ def _probe(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     obj = comp.create()
     _keep.append((comp, obj))
     return obj.property("b")
@@ -88,7 +88,7 @@ def _window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()
@@ -279,8 +279,8 @@ def test_the_bug_report_takes_out_the_wallpaper_however_a_log_spells_it(fake_env
     import json
     import socket
 
-    from fedoraglass import report
-    from fedoraglass.env import RunResult
+    from everglass import report
+    from everglass.env import RunResult
     home = fake_env.home
     monkeypatch.setattr(report, "_user_name", lambda: "zelda")
     monkeypatch.setattr(socket, "gethostname", lambda: "hyrule-pc")
@@ -299,7 +299,7 @@ def test_the_bug_report_takes_out_the_wallpaper_however_a_log_spells_it(fake_env
 # ---------------------------------------------------------------- the list of changes, once per tick
 
 def _counting_rows(monkeypatch):
-    from fedoraglass.gui import backend as bm
+    from everglass.gui import backend as bm
     calls = [0]
     rows = bm.changes_mod.change_rows
 
@@ -320,7 +320,7 @@ def test_a_slider_tick_works_the_changes_out_once_with_the_list_of_changes_on_sc
     from PySide6.QtQml import QQmlComponent
     b = _probe(qml)
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nItem {\n"
+    comp.setData(b"import QtQuick\nimport Everglass.Core\nItem {\n"
                  b"  property bool a: Backend.changedPages.indexOf('glass') >= 0\n"
                  b"  property int n: Backend.changeCount\n"
                  b"  property int m: Backend.changeList.length\n}", QUrl())

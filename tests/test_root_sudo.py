@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from fedoraglass import __main__ as cli
+from everglass import __main__ as cli
 
 REAL_IS_ROOT = cli._is_root        # conftest's _not_root swaps it out for every test
 

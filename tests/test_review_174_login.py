@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_glass as lg
-from fedoraglass import login_screen as ls
+from everglass import login_glass as lg
+from everglass import login_screen as ls
 
 ROOT = Path(__file__).resolve().parent.parent
 UNIT = lg.GUARD_UNIT

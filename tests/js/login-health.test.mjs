@@ -7,7 +7,7 @@ import {BOOT, LOOK, LOOK_PATH, NOTE_PATH, TOKEN, makeGreeter, note, registerStub
 
 makeGreeter();
 registerStubs();
-const H = await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/health.js');
+const H = await import('../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/health.js');
 
 const OTHER = 'fedcba9876543210fedcba9876543210';
 const OTHER_BOOT = '99999999-8888-7777-6666-555555555555';

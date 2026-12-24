@@ -198,7 +198,7 @@ def main() -> int:
         print(f"The test desktop did not start: {e}", file=sys.stderr)
         return 2
     ctx = Ctx(sh, False)
-    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/fedoraglass/__init__.py").read_text()).group(1)
+    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/everglass/__init__.py").read_text()).group(1)
     shell = lgqa.subprocess.run(["gnome-shell", "--version"], capture_output=True, text=True).stdout.split()[-1]
     os_name = next((l.split("=", 1)[1].strip('"') for l in Path("/etc/os-release").read_text().splitlines()
                     if l.startswith("PRETTY_NAME=")), "Ubuntu")

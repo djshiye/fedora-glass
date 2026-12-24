@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import distro, login_screen
-from fedoraglass.targets import gtk as tg
+from everglass import distro, login_screen
+from everglass.targets import gtk as tg
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "packaging"
@@ -64,7 +64,7 @@ def test_no_fedora_only_commands_left_in_messages():
     """Every "sudo dnf ..." a user can see goes through distro (the RPM-only spec and the
     Fedora list in distro.py are the exceptions)."""
     hits = []
-    for p in (ROOT / "fedoraglass").rglob("*"):
+    for p in (ROOT / "everglass").rglob("*"):
         if p.suffix in (".py", ".qml", ".js") and p.name != "distro.py" and "/tests/" not in str(p):
             for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
                 if "sudo dnf" in line and not line.lstrip().startswith(("#", "//", "return \"sudo dnf reinstall")):

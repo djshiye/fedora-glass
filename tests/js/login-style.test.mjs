@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {menuRules} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
+import {menuRules} from '../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
 import {rulesOf} from './css-rules.mjs';
 import {registerStubs} from './login-fake.mjs';
 
 registerStubs();    // style.js takes its shared look from the add-on's folder, where the package puts it
-const S = await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/style.js');
+const S = await import('../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/style.js');
 
 const GOOD = Object.freeze({version: 1, token: '0123456789abcdef0123456789abcdef', accent: '#3584e4', tint: '#1e1e2a',
     tint_amount: 0.2, frost: 0.35, blur: 60, dim: 0.28, card: true, clock: 'bold', picture: 'wallpaper',
@@ -161,8 +161,8 @@ test('on the card a user is a quiet row that lights up; without the card each us
     // Chosen (GNOME gives the first user the focus): a white light and a clear white
     // rim, and GNOME's accent ring is taken off. No accent colour on a row at all.
     // The picked one too, while GNOME's picture of the list fades.
-    assert.ok(card.includes(`${ROW}:selected,\n${ROW}:focus,\n${ROW}.fedora-glass-picked {`));
-    const chosen = rule(card, `${ROW}.fedora-glass-picked`);
+    assert.ok(card.includes(`${ROW}:selected,\n${ROW}:focus,\n${ROW}.everglass-picked {`));
+    const chosen = rule(card, `${ROW}.everglass-picked`);
     assert.match(chosen, /background-color: rgba\(255, 255, 255, 0\.120\);/);
     assert.match(chosen, /box-shadow: none !important;/);
     // The row that has the keyboard is never mistaken for one that is only pointed at:
@@ -461,12 +461,12 @@ test('the only user\'s row is bare, and no rule names it twice in one list of se
     // St gives a rule that names the same thing twice the weight of the last name, and a rule
     // for the focused row then lost against GNOME's.
     const rules = rulesOf(S.stylesheet({...GOOD}));
-    const only = rules.filter(r => r.selectors.some(s => s.includes('.fedora-glass-only')));
+    const only = rules.filter(r => r.selectors.some(s => s.includes('.everglass-only')));
     assert.ok(only.length >= 3);
     for (const {selectors} of only)
         assert.equal(new Set(selectors).size, selectors.length, selectors.join());
-    const bare = only.find(r => r.selectors.some(s => s.endsWith('.fedora-glass-only:focus')));
+    const bare = only.find(r => r.selectors.some(s => s.endsWith('.everglass-only:focus')));
     assert.deepEqual([bare.decls['background-color'], bare.decls['border-color'], bare.decls.padding], ['transparent', 'transparent', '0']);
     // Without the card there is no dressed row to style.
-    assert.ok(!S.stylesheet({...GOOD, card: false}).includes('fedora-glass-only'));
+    assert.ok(!S.stylesheet({...GOOD, card: false}).includes('everglass-only'));
 });

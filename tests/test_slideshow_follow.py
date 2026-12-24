@@ -8,10 +8,10 @@ import types
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.settings import Settings
+from everglass import __main__ as cli
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.settings import Settings
 from tests.test_watch_wallpaper import BLUE, RED, Eng, _pic, _reader
 
 START = (2020, 1, 1, 0, 0, 0)

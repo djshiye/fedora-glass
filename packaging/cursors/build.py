@@ -5,7 +5,7 @@
     python3 packaging/cursors/build.py --check    # rebuild in a temp folder, compare checksums
 
 Not part of the app or the packages: the output is committed (data/cursors/*.tar.xz, with
-SHA256SUMS, and the preview pictures in fedoraglass/data/cursors/), so building a package
+SHA256SUMS, and the preview pictures in everglass/data/cursors/), so building a package
 needs no network and no browser. This script exists so anyone can see exactly where those
 files come from and rebuild them.
 
@@ -46,7 +46,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 OUT_TARS = REPO / "data/cursors"
-OUT_PREVIEWS = REPO / "fedoraglass/data/cursors"
+OUT_PREVIEWS = REPO / "everglass/data/cursors"
 
 SOURCES = {
     "bibata": ("https://github.com/ful1e5/Bibata_Cursor", "ddb09273cde49faeb6a32282660ff4293f52d6e0"),

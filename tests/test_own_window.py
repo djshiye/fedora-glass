@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import APP_ID
-from fedoraglass.render import glass as rg
+from everglass import APP_ID
+from everglass.render import glass as rg
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,12 +27,12 @@ def test_the_glass_card_has_the_numbers_the_app_draws():
     src = (rg.SOURCE / "windows.js").read_text()
     m = re.search(r"\{app: OWN_APP, margin: (\d+), radius: (\d+)\}", src)
     assert m, "windows.js lost the app's own card"
-    qml = ROOT / "fedoraglass/gui/qml"
+    qml = ROOT / "everglass/gui/qml"
     main = (qml / "Main.qml").read_text()
     # Both stay their size on the screen under Large Text, which draws the rest of the app larger.
     margin = re.search(r"property real margin: maximized \? 0 : (\d+) / Backend\.textScale$", main, re.M)
     assert re.search(r"property real cornerRadius: maximized \? 0 : Theme\.rL / Backend\.textScale$", main, re.M)
-    radius = re.search(r"property int rL: (\d+)$", (qml / "FedoraGlass/Theme.qml").read_text(), re.M)
+    radius = re.search(r"property int rL: (\d+)$", (qml / "Everglass/Theme.qml").read_text(), re.M)
     assert m.groups() == (margin[1], radius[1])
 
 

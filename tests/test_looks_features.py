@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import settings as sm
-from fedoraglass.gui import changes, looks, wallcolour
-from fedoraglass.settings import Settings
+from everglass import settings as sm
+from everglass.gui import changes, looks, wallcolour
+from everglass.settings import Settings
 
 
 # ---------------------------------------------------------------- 1. saved and shared looks
