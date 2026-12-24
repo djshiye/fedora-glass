@@ -107,7 +107,7 @@ class Ctx:
         return our_errors_in(self.log.read_text(errors="replace").splitlines()[since:], also)
 
 
-ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
+ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Everglass|(Liquid|Fedora) Glass):.*(fail|error)", re.I)
 
 
 def ours(line: str) -> bool:
