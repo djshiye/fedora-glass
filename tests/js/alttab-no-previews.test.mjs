@@ -1,6 +1,8 @@
 // Alt+Tab without window previews (alttab.js): the same as the separate
 // "Alt-Tab: No Window Previews" extension, switched on and off from the app, and safe
 // next to that extension whichever of the two starts or stops first.
+// The AppSwitcherPopup stand-in follows GNOME Shell's js/ui/altTab.js (GPL-2.0-or-later, see
+// THIRD-PARTY-NOTICES.md).
 import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';
 
