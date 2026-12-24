@@ -3,6 +3,8 @@
 // steps into the windows of an app that has more than one: _select(app, 0) going down,
 // _select(app, last window) going up. Ours turns those into the app itself, so the
 // selection stayed on that app: the wheel could never pass an app with two windows.
+// The AppSwitcherPopup stand-in follows GNOME Shell's js/ui/altTab.js (GPL-2.0-or-later, see
+// THIRD-PARTY-NOTICES.md).
 import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';
 
