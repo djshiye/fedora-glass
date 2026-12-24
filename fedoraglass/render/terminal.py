@@ -110,7 +110,7 @@ def _derive(dark: bool, bg: Color, fg: Color, accent: Color, accent_text: Color)
 
 
 # ---- Ptyxis ---------------------------------------------------------------
-PTYXIS_PALETTE_NAME = "Fedora Glass"
+PTYXIS_PALETTE_NAME = "Everglass"
 
 
 def _ptyxis_section(name: str, p: TermPalette, titlebar: Color | None = None) -> str:
@@ -178,7 +178,7 @@ def btop_theme(t: Tokens) -> str:
     for k, (a, b, c) in grads.items():
         rows += [(f"{k}_start", a.hex6), (f"{k}_mid", b.hex6), (f"{k}_end", c.hex6)]
     body = "\n".join(f'theme[{k}]="{v}"' for k, v in rows)
-    return f"# Fedora Glass for btop\n{body}\n"
+    return f"# Everglass for btop\n{body}\n"
 
 
 # ---- micro --------------------------------------------------------------------
@@ -236,16 +236,16 @@ def micro_colorscheme(t: Tokens) -> str:
         ("selection", fb(p.selection_fg, p.selection_bg)),
     ]
     body = "\n".join(f"color-link {k} {v}" for k, v in links)
-    return f"# Fedora Glass for micro\n{body}\n"
+    return f"# Everglass for micro\n{body}\n"
 
 
 # ---- terminals with an include line (Kitty, Ghostty, Alacritty, Foot, WezTerm) --------------
 # Each gets a file of its own with the colours and opacity, and (except WezTerm) one marked
 # block in the user's own settings that points at it. Restore takes exactly that block away.
-BLOCK_BEGIN = "Fedora Glass: begin"
-BLOCK_END = "Fedora Glass: end"
-_BLOCK_NOTE = " (Restore original in Fedora Glass takes these lines away)"
-_HEAD = "# Fedora Glass colours for {name}. Written by Fedora Glass; Restore original takes it away.\n"
+BLOCK_BEGIN = "Everglass: begin"
+BLOCK_END = "Everglass: end"
+_BLOCK_NOTE = " (Restore original in Everglass takes these lines away)"
+_HEAD = "# Everglass colours for {name}. Written by Everglass; Restore original takes it away.\n"
 
 
 def _fmt_opacity(o: float) -> str:
@@ -297,10 +297,10 @@ def foot_ini(p: TermPalette, opacity: float) -> str:
             + f"\n[cursor]\ncolor={h(p.cursor_fg)} {h(p.cursor)}\n")
 
 
-WEZTERM_SCHEME_NAME = "Fedora Glass"
+WEZTERM_SCHEME_NAME = "Everglass"
 
 
-def wezterm_scheme(p: TermPalette) -> str:
+def wezterm_scheme(p: TermPalette, name: str = WEZTERM_SCHEME_NAME) -> str:
     def lst(cs) -> str:
         return "[" + ", ".join(f'"{c.hex6}"' for c in cs) + "]"
 
@@ -309,7 +309,7 @@ def wezterm_scheme(p: TermPalette) -> str:
             f'cursor_bg = "{p.cursor.hex6}"\ncursor_fg = "{p.cursor_fg.hex6}"\ncursor_border = "{p.cursor.hex6}"\n'
             f'selection_fg = "{p.selection_fg.hex6}"\nselection_bg = "{p.selection_bg.hex6}"\n'
             f"ansi = {lst(p.ansi[:8])}\nbrights = {lst(p.ansi[8:])}\n\n"
-            f'[metadata]\nname = "{WEZTERM_SCHEME_NAME}"\n')
+            f'[metadata]\nname = "{name}"\n')
 
 
 def with_block(text: str, body: list[str], where: str = "top") -> str:

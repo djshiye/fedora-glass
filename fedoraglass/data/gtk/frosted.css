@@ -1,9 +1,9 @@
-/* Fedora Glass: frosted dialogs. Generated files import this one; do not edit.
+/* Everglass: frosted dialogs. Generated files import this one; do not edit.
 
    Dialogs, sheets and toasts inside an app let what lies behind them in the window show through,
    softly blurred by GTK itself (backdrop-filter). GTK up to 4.24 can leave old pixels behind such
-   a blur when the window's content changes under it (GTK issue 8502, fixed for 4.26), so Fedora
-   Glass imports this file only where GTK 4.26 or newer is installed (see menuglass.py).
+   a blur when the window's content changes under it (GTK issue 8502, fixed for 4.26), so Everglass
+   imports this file only where GTK 4.26 or newer is installed (see menuglass.py).
 
    Like asks.css, it lives where sandboxed (Flatpak) apps can't open it: they may carry an older
    GTK, and GTK skips an import it can't open, so their dialogs stay solid. The selectors carry

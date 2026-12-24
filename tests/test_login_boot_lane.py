@@ -353,7 +353,7 @@ def test_guest_setup_script_parses_and_builds_like_the_package_workflow():
     text = (VM / "guest/setup.sh").read_text()
     assert "rpmbuild -bb --nocheck" in text
     assert "sh packaging/deb/build-deb.sh" in text and "sh packaging/arch/build-pkg.sh" in text
-    assert 'dnf -y -q install "$rpm"' in text and "apt_get install -y -qq \"$tree/out/fedora-glass_" in text
+    assert 'dnf -y -q install "$rpm"' in text and "apt_get install -y -qq \"$tree/out/everglass_" in text
     assert "pacman -U --noconfirm" in text
     assert "gnome-initial-setup-done" in text and "set-default graphical.target" in text
     assert "gnome-initial-setup" not in re.sub(r"#.*|gnome-initial-setup-done", "", text)    # never installed
@@ -457,7 +457,7 @@ class _FakeGuest:
                  shell_journal=(), gdm_retries=0, leaves_a_lock=False, guard_condition="yes", prompt_says=None,
                  journal_exit=0, clock=True, greeter_helpers="skipped", user_helpers="both", helpers_after=0,
                  manager_journal_exit=0, manager_journal_cut=False, helpers_ran_before=False, said_after=0):
-        # What each service manager (systemd --user) says about Fedora Glass's two helpers: the
+        # What each service manager (systemd --user) says about Everglass's two helpers: the
         # login screen's own ("skipped" by the units' ExecCondition, "ran" as before the fix,
         # "silent": no line of its own at all), and the person's after a login ("both",
         # "watch-only", "none"); the watcher starts helpers_after seconds after the login.
@@ -610,7 +610,7 @@ class _FakeGuest:
                 self.state, self.token, self.stopped, self.boots = "trial", f"{self.n:032x}", "", 0
                 self.guard_trial = False
             self.values = values
-        elif cmd in (f"sudo {lb.HELPER} off", "sudo fedora-glass login-screen off"):
+        elif cmd in (f"sudo {lb.HELPER} off", "sudo everglass login-screen off"):
             self.state, self.values = "off", None
         elif cmd in ("sudo systemctl restart gdm.service", "sudo systemctl start gdm.service"):
             self.logged_in = False
@@ -973,18 +973,18 @@ def test_parse_show_blocks_by_unit_id():
 # The lines as the add-on writes them (tests/js/login-prompt-place.test.mjs asserts these very
 # lines, so the add-on and this lane cannot drift apart unseen): GNOME 51.1 at 1080 px, a layout
 # that takes no notice of the margin, and a prompt that got GNOME's own place back.
-PLACE_LINE = ("Fedora Glass login: the prompt stands 480 px down the screen, wanted 480 "
+PLACE_LINE = ("Everglass login: the prompt stands 480 px down the screen, wanted 480 "
               "(247 px tall, margin 330, set again: 0, at first: 0 px off, way: offset, screen: 1080 px, scale: 1, text: 1)")
-STUCK_LINE = ("Fedora Glass login: the prompt stands 315 px down the screen, wanted 480, and does not follow the margin "
+STUCK_LINE = ("Everglass login: the prompt stands 315 px down the screen, wanted 480, and does not follow the margin "
               "(247 px tall, margin 330, set again: 4, at first: -165 px off, way: offset, screen: 1080 px, scale: 1, text: 1)")
-OWN_LINE = ("Fedora Glass login: the prompt has GNOME's own place: with ours it would end below the screen "
+OWN_LINE = ("Everglass login: the prompt has GNOME's own place: with ours it would end below the screen "
             "(margin 306, set again: 0, at first: 0 px off, screen: 864 px)")
 LOGIN = ["baseline", "on", "glass", "login"]
 
 
 def _place_line(top=306, wanted=306, stuck=False, again=0, first=None):
     first = top - wanted if first is None else first
-    return (f"Fedora Glass login: the prompt stands {top} px down the screen, wanted {wanted}"
+    return (f"Everglass login: the prompt stands {top} px down the screen, wanted {wanted}"
             f"{', and does not follow the margin' if stuck else ''} (262 px tall, margin 256, set again: {again}, "
             f"at first: {first} px off, way: offset, screen: 800 px, scale: 1, text: 1.25)")
 
@@ -996,16 +996,16 @@ def test_the_prompts_place_is_read_from_the_lines_the_addon_writes():
     def pinned(begins):                                    # a line the JS test asserts, put together again
         at = js_test.index(begins)
         return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", js_test[at - 1:at + 400])[:2])
-    assert pinned("Fedora Glass login: the prompt stands 480") == PLACE_LINE
-    assert pinned("Fedora Glass login: the prompt stands 315") == STUCK_LINE
-    assert pinned("Fedora Glass login: the prompt has GNOME\\'s own place: with ours it would end below the screen ' +\n"
+    assert pinned("Everglass login: the prompt stands 480") == PLACE_LINE
+    assert pinned("Everglass login: the prompt stands 315") == STUCK_LINE
+    assert pinned("Everglass login: the prompt has GNOME\\'s own place: with ours it would end below the screen ' +\n"
                   "        '(margin 306").replace("\\'", "'") == OWN_LINE
-    assert ("console.log('Fedora Glass login: the prompt has GNOME\\'s own place: with ours it would end below the screen ' +\n"
+    assert ("console.log('Everglass login: the prompt has GNOME\\'s own place: with ours it would end below the screen ' +\n"
             "            `(margin ${margin}, set again: ${this._placeTries}, at first: ${first}, screen: ${m.height} px)`);") in login_js
     assert "the prompt stands ${top} px down the screen, wanted ${wanted}" in login_js
     # Every line of the add-on on the prompt begins as the lane expects, so none can be missed.
-    assert set(re.findall(r"console\.log\([`'](Fedora Glass login: the prompt )", login_js)) == {lb._PROMPT_SAID}
-    assert len(re.findall(r"console\.log\([`']Fedora Glass login: the prompt ", login_js)) == 2
+    assert set(re.findall(r"console\.log\([`'](Everglass login: the prompt )", login_js)) == {lb._PROMPT_SAID}
+    assert len(re.findall(r"console\.log\([`']Everglass login: the prompt ", login_js)) == 2
 
     journal = "\n".join(["GNOME Shell started at Sat Nov 28 2026", PLACE_LINE, "something else", STUCK_LINE,
                          "GNOME Shell-Message: 03:49:23.725: " + _place_line(320, 306, stuck=True, again=4, first=30),
@@ -1022,8 +1022,8 @@ def test_the_prompts_place_is_read_from_the_lines_the_addon_writes():
     assert lb.prompt_places("") == ([], [])
     # A line of the add-on's that this cannot read is never taken for nothing said.
     old = PLACE_LINE.replace(", at first: 0 px off", "")
-    assert lb.prompt_places(f"one\n{old}\nFedora Glass login: the prompt stands somewhere\n{PLACE_LINE}") == (
-        [first], [old, "Fedora Glass login: the prompt stands somewhere"])
+    assert lb.prompt_places(f"one\n{old}\nEverglass login: the prompt stands somewhere\n{PLACE_LINE}") == (
+        [first], [old, "Everglass login: the prompt stands somewhere"])
 
 
 def test_the_lane_says_in_words_where_the_addon_aims():
@@ -1477,7 +1477,7 @@ def test_retries_seen_with_the_glass_off_are_counted_as_off(monkeypatch, tmp_pat
 
 
 
-# ---- Fedora Glass's two helpers and the login screen's own session -----------------------------
+# ---- Everglass's two helpers and the login screen's own session -----------------------------
 def test_which_helpers_ran_is_read_from_systemds_own_words():
     watch, before = "liquid-glass-watch.service", "fedora-glass-before-login.service"
     lines = _HELPER_LINES
@@ -1496,7 +1496,7 @@ def test_which_helpers_ran_is_read_from_systemds_own_words():
 
 def test_the_helpers_named_here_are_the_units_the_packages_ship():
     """A changed file name or description would blind the check without anyone seeing it."""
-    for script in ("packaging/install-tree.sh", "packaging/fedora-glass.spec"):
+    for script in ("packaging/install-tree.sh", "packaging/everglass.spec"):
         text = (ROOT / script).read_text()
         for unit, description in lb.HELPERS.items():
             assert f"/{unit}" in text and f"Description={description}\n" in text, (script, unit)
@@ -1509,7 +1509,7 @@ def test_helpers_that_run_for_the_login_screens_own_user_fail_the_first_step(mon
         assert not lane.run(["baseline"])
         assert lane.results == {"baseline": "FAIL"}
         out = capsys.readouterr().out
-        assert "FAIL Fedora Glass's helpers stay out of the login screen's own session" in out
+        assert "FAIL Everglass's helpers stay out of the login screen's own session" in out
         assert "fedora-glass-before-login.service and liquid-glass-watch.service ran as gdm-greeter" in out
     lane = _lane(monkeypatch, tmp_path, _FakeGuest(greeter_helpers="failed"))      # it ran into its time limit there
     assert not lane.run(["baseline"])
@@ -1522,7 +1522,7 @@ def test_the_glass_step_looks_at_the_helpers_of_the_login_screen_built_again(mon
     assert lane.run(["baseline", "on", "glass"])
     guest.greeter_helpers = "ran"
     assert not lane.run(["glass"]) and lane.results["glass"] == "FAIL"
-    assert "ok   Fedora Glass's helpers stay out of the login screen's own session (none ran as gdm-greeter)" in capsys.readouterr().out
+    assert "ok   Everglass's helpers stay out of the login screen's own session (none ran as gdm-greeter)" in capsys.readouterr().out
 
 
 def test_a_login_screen_whose_journal_says_nothing_or_cannot_be_read_does_not_pass_for_a_clean_one(monkeypatch, tmp_path, capsys):
@@ -1534,7 +1534,7 @@ def test_a_login_screen_whose_journal_says_nothing_or_cannot_be_read_does_not_pa
         assert not lane.run(["baseline"])
         out = capsys.readouterr().out
         assert f"FAIL the journal of the login screen's own (gdm-greeter) service manager could be read ({said})" in out
-        assert "Fedora Glass's helpers stay out" not in out, "no verdict from a journal that was not read"
+        assert "Everglass's helpers stay out" not in out, "no verdict from a journal that was not read"
 
 
 @pytest.mark.parametrize("ran, missing", [("watch-only", "fedora-glass-before-login.service did not"),
@@ -1549,7 +1549,7 @@ def test_helpers_that_do_not_run_for_the_person_who_logged_in_fail_the_login_ste
 def test_helpers_that_start_a_little_after_the_login_are_waited_for(monkeypatch, tmp_path, capsys):
     lane = _lane(monkeypatch, tmp_path, _FakeGuest(helpers_after=lb.HELPERS_WITHIN - 4))
     assert lane.run(lb.plan(["login"]))
-    assert f"ok   both of Fedora Glass's helpers ran for {lb.USER} at this login (both ran)" in capsys.readouterr().out
+    assert f"ok   both of Everglass's helpers ran for {lb.USER} at this login (both ran)" in capsys.readouterr().out
     lane = _lane(monkeypatch, tmp_path, _FakeGuest(helpers_after=lb.HELPERS_WITHIN + 60))
     assert not lane.run(lb.plan(["login"]))
 
@@ -1573,4 +1573,4 @@ def test_the_helpers_of_the_person_are_not_looked_at_when_the_login_did_not_work
     lane = _lane(monkeypatch, tmp_path, guest)
     assert not lane.run(LOGIN)
     assert lane.notes["login"].startswith("the real login did not start a wayland session for tester")
-    assert "helpers" not in lane.notes["login"] and "both of Fedora Glass's helpers" not in capsys.readouterr().out
+    assert "helpers" not in lane.notes["login"] and "both of Everglass's helpers" not in capsys.readouterr().out

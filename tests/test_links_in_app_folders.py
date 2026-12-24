@@ -1,5 +1,5 @@
 """A Flatpak app (or a Snap, or whatever arrives in an Obsidian vault) can change its own
-folder at any moment. Fedora Glass writes theme files there with all of the person's
+folder at any moment. Everglass writes theme files there with all of the person's
 rights, so a folder swapped for a link must never lead Apply or Restore out of it: not into
 ~/.bashrc.d with the app's own bytes, not over the person's VS Code settings, and no secret
 of theirs may be copied in."""

@@ -129,9 +129,9 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
 
 
 @pytest.mark.parametrize("doing, result, state, words", [
-    (None, "unknown", "unknown", "Fedora Glass can't tell whether Files is still copying, so it only closed its "
+    (None, "unknown", "unknown", "Everglass can't tell whether Files is still copying, so it only closed its "
                                  "windows. Files takes the new look once it is done."),
-    ("", "unknown", "unknown", "Fedora Glass can't tell"),
+    ("", "unknown", "unknown", "Everglass can't tell"),
     ("", "stuck", "failed", "Could not restart Files. Close all its windows instead."),
 ])
 def test_files_that_cannot_be_restarted_says_so(qml, b, world, doing, result, state, words):

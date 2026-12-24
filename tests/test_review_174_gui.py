@@ -92,7 +92,7 @@ def test_undo_clears_a_step(make_backend):
 def test_remove_whose_restore_fails_keeps_glass_live(make_backend, monkeypatch):
     b = make_backend()
     b.waitIdle()
-    b._remove_package = "fedora-glass"
+    b._remove_package = "everglass"
     b._glass_live = True
     seen = []
     b.refreshTargets = lambda: seen.append(1)

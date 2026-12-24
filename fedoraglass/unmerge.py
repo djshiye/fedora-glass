@@ -1,4 +1,4 @@
-"""Take Fedora Glass's own keys back out of another app's settings file.
+"""Take Everglass's own keys back out of another app's settings file.
 
 Some targets don't own a whole file: they set a few keys in an app's own settings
 (VS Code's settings.json, qBittorrent.conf, btop.conf, ...). Restore normally puts the
@@ -72,11 +72,12 @@ def conf_del(text: str, key: str) -> str:
                    if not ((m := _CONF.match(ln.rstrip("\r\n"))) and m.group(1) == key))
 
 
-# The values Apply sets in another app's settings, now and under the old name (Liquid Glass):
-# VS Code's "Fedora Glass Dark" and "Fedora Glass Light", Ptyxis's palette "Fedora Glass",
-# Kvantum's FedoraGlass, the fedora-glass of btop, micro and Prism, Vencord's
+# The values Apply sets in another app's settings, now and under the old names (Fedora Glass,
+# Liquid Glass):
+# VS Code's "Everglass Dark" and "Everglass Light", Ptyxis's palette "Everglass",
+# Kvantum's Everglass, the everglass of btop and micro, Prism's liquid-glass, Vencord's
 # liquid-glass.theme.css, and qBittorrent's theme in our own folder.
-_OURS = re.compile(r"(fedora|liquid)[- ]?glass( dark| light)?(\.theme)?(\.css)?", re.IGNORECASE)
+_OURS = re.compile(r"(everglass|(?:fedora|liquid)[- ]?glass)( dark| light)?(\.theme)?(\.css)?", re.IGNORECASE)
 _OUR_FILE = re.compile(r".*/(fedora|liquid)-glass/qbittorrent/config\.json")
 
 

@@ -71,7 +71,7 @@ jobs:
       - name: Version
         id: version
         run: |
-          spec="$(rpmspec -q --qf '%{version}\n' --srpm packaging/fedora-glass.spec)"
+          spec="$(rpmspec -q --qf '%{version}\n' --srpm packaging/everglass.spec)"
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             test "${GITHUB_REF_NAME#v}" = "$spec" || { echo "tag $GITHUB_REF_NAME but spec says $spec"; exit 1; }
           fi
@@ -88,11 +88,12 @@ jobs:
           FEDORAGLASS_REQUIRE: glib
         run: |
           mkdir -p ~/rpmbuild/SOURCES
-          git archive --format=tar.gz --prefix="fedora-glass-$VER/" -o ~/rpmbuild/SOURCES/"fedora-glass-$VER.tar.gz" HEAD
-          rpmbuild -bb packaging/fedora-glass.spec
+          git archive --format=tar.gz --prefix="everglass-$VER/" -o ~/rpmbuild/SOURCES/"everglass-$VER.tar.gz" HEAD
+          rpmbuild -bb packaging/everglass.spec
           mkdir out
+          cp ~/rpmbuild/RPMS/noarch/everglass-"$VER"-*.noarch.rpm out/
+          # The same app under its old names, which move an older install to everglass.
           cp ~/rpmbuild/RPMS/noarch/fedora-glass-"$VER"-*.noarch.rpm out/
-          # The same app under the old name, which moves a Liquid Glass install to fedora-glass.
           cp ~/rpmbuild/RPMS/noarch/liquid-glass-"$VER"-*.noarch.rpm out/
 
       # The release job compares the packages with these before it uses them: a job's output can't be
@@ -112,7 +113,7 @@ jobs:
 
       - name: Install, upgrade and remove on Fedora
         # The built package on a clean Fedora (with the smoke check), the upgrade from the
-        # previous release's package, and the move from Liquid Glass 1.4.4 to fedora-glass.
+        # previous release's package, and the move from Liquid Glass 1.4.4.
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash packaging/rpm-install-test.sh out "$VER" "$GITHUB_REPOSITORY"
@@ -172,11 +173,16 @@ jobs:
         run: |
           case "$VER" in ''|*[!0-9.]*) echo "bad version: $VER"; exit 1 ;; esac
           cd out
-          # Fixed names, so .../releases/latest/download/fedora-glass.noarch.rpm always works
-          # (and the old liquid-glass.noarch.rpm link still leads to the current version).
+          # Fixed names, so .../releases/latest/download/everglass.noarch.rpm always works (and
+          # the links under the old names still lead to the current version). fedora-glass-sign
+          # takes the packages by these names.
+          cp everglass-"$VER"-*.noarch.rpm everglass.noarch.rpm
           cp fedora-glass-"$VER"-*.noarch.rpm fedora-glass.noarch.rpm
           cp liquid-glass-"$VER"-*.noarch.rpm liquid-glass.noarch.rpm
-          cp fedora-glass_"$VER"-1_all.deb fedora-glass.deb
+          cp everglass_"$VER"-1_all.deb everglass.deb
+          cp fedora-glass_"$VER"-0_all.deb fedora-glass.deb
+          cp fedora-glass_"$VER"-1_all.deb fedora-glass-moves.deb
+          cp everglass-"$VER"-1-any.pkg.tar.xz everglass.pkg.tar.xz
           cp fedora-glass-"$VER"-1-any.pkg.tar.xz fedora-glass.pkg.tar.xz
           sha256sum -- *.rpm *.deb *.pkg.tar.xz > SHA256SUMS
           cat SHA256SUMS
@@ -210,5 +216,5 @@ jobs:
           packages=()
           for f in out/*; do [ "$f" = out/SHA256SUMS ] || packages+=("$f"); done
           gh release create "$TAG" "${packages[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "Fedora Glass $VER" --notes "How to install on Fedora, Ubuntu and Arch: https://github.com/djshiye/fedora-glass#install. After that, your normal system update (dnf upgrade, apt upgrade or pacman -Syu) brings each new version."
+            --title "Everglass $VER" --notes "How to install on Fedora, Ubuntu and Arch: https://github.com/djshiye/fedora-glass#install. After that, your normal system update (dnf upgrade, apt upgrade or pacman -Syu) brings each new version."
           gh release upload "$TAG" out/SHA256SUMS --repo "$GITHUB_REPOSITORY"

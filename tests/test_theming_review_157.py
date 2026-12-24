@@ -6,7 +6,7 @@ Each test here failed before its fix:
 - After a Restore that couldn't put everything back, a dark/light switch, an upgrade or
   the next login brought the glass look back.
 - A slider moved in the app (shown live on the desktop) made the app say "Another app
-  replaced the Fedora Glass look", which wasn't true.
+  replaced the Everglass look", which wasn't true.
 - With the backup lost (the state folder wiped), the next Apply saved our own files as
   "your original", so Restore put the glass back instead of taking it away.
 """
@@ -25,7 +25,7 @@ from tests.test_linked_folders import gtk4, link_config, orchis
 
 
 class Writes(Target):
-    def __init__(self, path: Path, text: str = "/* Fedora Glass, generated */\n", tid: str = "probe",
+    def __init__(self, path: Path, text: str = "/* Everglass, generated */\n", tid: str = "probe",
                  edits: tuple = ()):
         super().__init__(id=tid, name="Probe")
         self.path, self.text, self.edits = path, text, edits
@@ -132,13 +132,13 @@ def test_lost_backup_does_not_keep_our_file_as_the_original(fake_env):
 
 
 def test_lost_backup_keeps_a_settings_file_that_names_us(fake_env):
-    """An app's own settings file can mention Fedora Glass near the top (VS Code's theme
+    """An app's own settings file can mention Everglass near the top (VS Code's theme
     name): it is still the user's file and must survive Restore."""
     import shutil
     path = fake_env.config / "Code/User/settings.json"
     path.parent.mkdir(parents=True)
-    path.write_text('{"workbench.colorTheme": "Fedora Glass Dark", "editor.fontSize": 15}\n')
-    new = json.dumps({"workbench.colorTheme": "Fedora Glass Dark", "editor.fontSize": 15}, indent=2) + "\n"
+    path.write_text('{"workbench.colorTheme": "Everglass Dark", "editor.fontSize": 15}\n')
+    new = json.dumps({"workbench.colorTheme": "Everglass Dark", "editor.fontSize": 15}, indent=2) + "\n"
     eng = Engine(fake_env, targets=[Writes(path, new, "vscode", ("json", ("workbench.colorTheme",)))])
     shutil.rmtree(fake_env.state / "liquid-glass", ignore_errors=True)
     eng.apply(Settings())

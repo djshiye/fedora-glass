@@ -243,7 +243,7 @@ def test_the_results_say_restart_only_when_a_restart_helps(qml, kind, title):
         b._glass_live = False
         b._problem = (kind, ts.UPDATE_WAITS if kind == "old" else ts.GLASS_BLOCKED.get(kind, ""), "")
         b.targetsChanged.emit()
-        sheet.setProperty("results", [{"id": "glass", "name": "Fedora Glass effects", "status": "applied", "message": ""},
+        sheet.setProperty("results", [{"id": "glass", "name": "Everglass effects", "status": "applied", "message": ""},
                                       {"id": "shell", "name": "GNOME Shell", "status": "skipped",
                                        "message": ts.GLASS_BLOCKED_PART.get(kind, "")}])
         assert sheet.property("title") == title

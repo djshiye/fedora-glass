@@ -1,5 +1,5 @@
 """Which Linux this is (Fedora, Ubuntu/Debian or Arch), for the right install, remove and
-repair commands. Everything else in Fedora Glass works the same on all three.
+repair commands. Everything else in Everglass works the same on all three.
 
 Read from /etc/os-release (ID, then ID_LIKE). Anything unknown is treated like Fedora's
 upstream GNOME, with commands left generic.
@@ -29,10 +29,10 @@ class Distro:
         name = self.packages.get(need, "")
         return f"{self.install} {name}" if name else ""
 
-    def remove_command(self, package: str = "fedora-glass") -> str:
+    def remove_command(self, package: str = "everglass") -> str:
         return {"fedora": f"sudo dnf remove {package}",
                 "debian": f"sudo apt purge {package}",
-                "arch": f"sudo pacman -R {package}"}.get(self.family) or _("remove the {package} package").format(package=package)
+                "arch": f"sudo pacman -Rc {package}"}.get(self.family) or _("remove the {package} package").format(package=package)
 
     @property
     def tool_name(self) -> str:
@@ -54,8 +54,10 @@ DEBIAN = Distro(
                 "qml6-module-qtquick-effects qml6-module-qtquick-shapes qml6-module-qtquick-window qml6-module-qtquick-dialogs",
      "kvantum": "qt6-style-kvantum", "adw-gtk3": "",
      "user-theme": "gnome-shell-extension-user-theme", "gnome-shell": "gnome-shell"})
+# -Rc also takes what depends on it: a PC that came from Fedora Glass still has the empty
+# fedora-glass package, which plain -R would stop at.
 ARCH = Distro(
-    "arch", "sudo pacman -S", "/usr/bin/pacman", ("-R", "--noconfirm"),
+    "arch", "sudo pacman -S", "/usr/bin/pacman", ("-Rc", "--noconfirm"),
     ("pacman", "-Qqo"),
     {"pyside6": "pyside6", "kvantum": "kvantum", "adw-gtk3": "adw-gtk-theme",
      "user-theme": "gnome-shell-extensions", "gnome-shell": "gnome-shell"})

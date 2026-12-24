@@ -93,12 +93,12 @@ Card {
                 width: parent.width
                 spacing: 12
                 // Terminal draws its top bar from its colour palette, so the glass only reaches it
-                // with the Fedora Glass palette. Never switched without the user asking.
+                // with the Everglass palette. Never switched without the user asking.
                 Rectangle {
                     objectName: "terminalColors"
                     readonly property string pal: Backend.terminalPalette
                     readonly property bool own: pal !== "" && pal !== Backend.fedoraGlassPalette
-                    // Shown too once Terminal is on the Fedora Glass colours by this switch: up to
+                    // Shown too once Terminal is on the Everglass colours by this switch: up to
                     // 1.7.8 the box went away after Apply, with the only way to switch them off again.
                     visible: pal !== ""
                     width: parent.width
@@ -124,9 +124,9 @@ Card {
                                 lineHeight: 1.15
                                 textFormat: Text.PlainText
                                 text: Theme.tidy(termCol.chosen && !termCol.parent.own
-                                      ? qsTr("Terminal uses the Fedora Glass colours, so its top bar is glass.")
+                                      ? qsTr("Terminal uses the Everglass colours, so its top bar is glass.")
                                       : termCol.chosen
-                                      ? qsTr("Terminal switches to Fedora Glass colours when you Apply, and its top bar turns to glass.")
+                                      ? qsTr("Terminal switches to Everglass colours when you Apply, and its top bar turns to glass.")
                                       : !termCol.parent.own
                                       ? qsTr("Terminal gets the colours it had before back when you Apply. Its top bar turns solid again.")
                                       : qsTr("Terminal uses its own colours (%1), so its top bar stays solid.").arg(termCol.palName))
@@ -140,12 +140,12 @@ Card {
                             leftPadding: 14; rightPadding: 14
                             tipBelow: true
                             text: termCol.chosen && !termCol.parent.own ? qsTr("Go back to my own colours")
-                                  : termCol.chosen ? qsTr("Keep my colours") : qsTr("Use Fedora Glass terminal colours")
+                                  : termCol.chosen ? qsTr("Keep my colours") : qsTr("Use Everglass terminal colours")
                             tip: termCol.chosen && !termCol.parent.own
                                  ? qsTr("Terminal gets the colours it had before back when you Apply. Its top bar turns solid again.")
                                  : termCol.chosen
                                  ? qsTr("Leaves Terminal on %1. Its top bar stays solid.").arg(termCol.palName)
-                                 : qsTr("Changes Terminal's text and background colours to the Fedora Glass palette, which also turns its top bar to glass. Restore original brings your own colours back.")
+                                 : qsTr("Changes Terminal's text and background colours to the Everglass palette, which also turns its top bar to glass. Restore original brings your own colours back.")
                             onClicked: Backend.terminalColors = !termCol.chosen
                         }
                     }

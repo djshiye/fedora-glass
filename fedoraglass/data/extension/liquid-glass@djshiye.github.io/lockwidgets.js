@@ -1,6 +1,6 @@
 // Widgets on the lock screen: a greeting above GNOME's clock, and under it the
 // battery, the weather and a message of the owner's choosing, each on a small
-// glass chip. Set in the Lock screen tab of the Fedora Glass app.
+// glass chip. Set in the Lock screen tab of the Everglass app.
 //
 // Privacy and safety:
 // - Everything here is off by default except the battery, which says nothing about
@@ -144,7 +144,7 @@ export class LockWidgets {
         try {
             fn();
         } catch (e) {
-            console.error(`Fedora Glass: lock screen widgets turned off: ${e}`);
+            console.error(`Everglass: lock screen widgets turned off: ${e}`);
             // The widgets go; hidden notifications stay hidden (fail closed).
             this._detach({keepHidden: true});
             this._keepNotificationsHidden();
@@ -160,7 +160,7 @@ export class LockWidgets {
             if (dialog)
                 this._hideNotifications(dialog);
         } catch (e) {
-            console.error(`Fedora Glass: hiding the lock screen notifications: ${e}`);
+            console.error(`Everglass: hiding the lock screen notifications: ${e}`);
         }
     }
 

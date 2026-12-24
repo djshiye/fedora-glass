@@ -5,10 +5,12 @@
 # workflow only checks every signature against packaging/RPM-GPG-KEY-fedora-glass on
 # main and publishes; it has no key and can't sign anything. Users add it
 # once with the README's install commands, which check the key's fingerprint and
-# install fedora-glass from this repository (the package carries fedora-glass.repo
+# install everglass from this repository (the package carries everglass.repo
 # and the key). The site serves RPM-GPG-KEY-fedora-glass for that. Older Liquid Glass installs added
-# liquid-glass.repo by hand, which only lets through the liquid-glass package:
-# from 1.5.0 each release also has a liquid-glass package that moves them over.
+# liquid-glass.repo by hand, and those from 1.5.0 to 1.9.2 have fedora-glass.repo: each lets
+# through only the package of that name. So each release also has a liquid-glass and a
+# fedora-glass package that move them over. (The site's address and the key's file name are
+# still fedora-glass: PCs out there ask for exactly those.)
 #
 # The site serves the release and the two before it (so `dnf downgrade` can roll
 # back), and never goes back to an older version than the one it serves.
@@ -54,16 +56,22 @@ jobs:
           case "$TAG" in v[0-9]*) ;; *) echo "not a release tag: $TAG"; exit 1 ;; esac
           apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
           curl -fsSLo bundle.tar.gz "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/dnf-repo.tar.gz"
-          if ! tar -tzf bundle.tar.gz | grep -qx 'apt/'; then echo "::warning::no apt/ in the bundle (old fedora-glass-sign): nothing to check"; exit 0; fi
-          mkdir -p /srv/site && tar -xzf bundle.tar.gz -C /srv/site --no-same-owner apt
+          mkdir -p /srv/site && tar -xzf bundle.tar.gz -C /srv/site --no-same-owner apt deb
           chmod -R a+rX /srv/site   # the signer packs owner-only files; apt reads them as _apt
           install -Dm644 packaging/RPM-GPG-KEY-fedora-glass /usr/share/keyrings/fedora-glass.asc
-          # The same source line the package installs, pointed at the files from the bundle.
-          sed 's|https://djshiye.github.io/fedora-glass/apt/|file:///srv/site/apt/|' packaging/deb/fedora-glass.sources > /etc/apt/sources.list.d/fedora-glass.sources
-          apt-get update -o APT::Update::Error-Mode=any 2>&1 | tee update.log
-          grep -qiE '^(W|E):' update.log && { echo "apt did not accept the repository"; exit 1; }
-          cd /tmp && apt-get download "fedora-glass=${TAG#v}-1"   # checks the hash from the signed index
-          ls -l /tmp/fedora-glass_*.deb
+          # The same source lines the packages install, pointed at the files from the bundle: the
+          # one in use, and the one of the old name, for PCs that have not moved yet.
+          cp packaging/deb/old-name/fedora-glass.sources packaging/deb/everglass.sources /tmp/
+          for want in "everglass deb everglass=${TAG#v}-1" "everglass deb fedora-glass=${TAG#v}-1" "fedora-glass apt fedora-glass=${TAG#v}-0"; do
+            read -r name part pkg <<< "$want"
+            rm -f /etc/apt/sources.list.d/*glass.sources
+            sed "s|https://djshiye.github.io/fedora-glass/$part/|file:///srv/site/$part/|" "/tmp/$name.sources" > "/etc/apt/sources.list.d/$name.sources"
+            apt-get update -o APT::Update::Error-Mode=any 2>&1 | tee update.log
+            if grep -qiE '^(W|E):' update.log; then echo "apt did not accept the repository $part"; exit 1; fi
+            (cd /tmp && apt-get download "$pkg")   # checks the hash from the signed index
+          done
+          ls -l /tmp/*glass_*.deb
+        shell: bash
 
   pacman:
     if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
@@ -82,17 +90,21 @@ jobs:
         run: |
           case "$TAG" in v[0-9]*) ;; *) echo "not a release tag: $TAG"; exit 1 ;; esac
           curl -fsSLo bundle.tar.gz "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/dnf-repo.tar.gz"
-          if ! tar -tzf bundle.tar.gz | grep -qx 'arch/'; then echo "::warning::no arch/ in the bundle (old fedora-glass-sign): nothing to check"; exit 0; fi
           mkdir -p /srv/site && tar -xzf bundle.tar.gz -C /srv/site --no-same-owner arch
           chmod -R a+rX /srv/site
           pacman-key --init >/dev/null
           pacman-key --add packaging/RPM-GPG-KEY-fedora-glass
           fpr="$(gpg --batch --with-colons --show-keys packaging/RPM-GPG-KEY-fedora-glass | awk -F: '$1 == "fpr" { print $10; exit }')"
           pacman-key --lsign-key "$fpr"
-          printf '\n[fedora-glass]\nSigLevel = Required DatabaseRequired\nServer = file:///srv/site/arch\n' >> /etc/pacman.conf
-          pacman -Sy
-          pacman -Swdd --noconfirm fedora-glass        # checks the package signature too
-          pacman -Si fedora-glass | grep -E "^Version +: ${TAG#v}-"
+          # Under the name in use, and the section older installs have in their pacman.conf.
+          cp /etc/pacman.conf /tmp/pacman.conf
+          for name in everglass fedora-glass; do
+            cp /tmp/pacman.conf /etc/pacman.conf
+            printf '\n[%s]\nSigLevel = Required DatabaseRequired\nServer = file:///srv/site/arch\n' "$name" >> /etc/pacman.conf
+            pacman -Sy
+            pacman -Swdd --noconfirm "$name/everglass" "$name/fedora-glass"        # checks the package signatures too
+            pacman -Si "$name/everglass" | grep -E "^Version +: ${TAG#v}-"
+          done
 
   publish:
     needs: [apt, pacman]
@@ -140,7 +152,7 @@ jobs:
           # Only plain files and folders under rpms/, with plain names.
           tar -tvzf bundle.tar.gz > list.txt
           awk '{ print substr($1, 1, 1) }' list.txt | grep -qv '^[-d]$' && { echo "refusing: links or devices in the bundle"; exit 1; }
-          tar -tzf bundle.tar.gz | grep -Evx 'rpms/?|rpms/repodata/?|rpms/[A-Za-z0-9._+~^-]+\.rpm|rpms/repodata/[A-Za-z0-9._-]+|apt/?|apt/[A-Za-z0-9._+~-]+|arch/?|arch/[A-Za-z0-9._+~-]+' \
+          tar -tzf bundle.tar.gz | grep -Evx 'rpms/?|rpms/repodata/?|rpms/[A-Za-z0-9._+~^-]+\.rpm|rpms/repodata/[A-Za-z0-9._-]+|apt/?|apt/[A-Za-z0-9._+~-]+|deb/?|deb/[A-Za-z0-9._+~-]+|arch/?|arch/[A-Za-z0-9._+~-]+' \
             && { echo "refusing: unexpected paths in the bundle"; exit 1; }
           mkdir -p site
           tar -xzf bundle.tar.gz -C site --no-same-owner --no-same-permissions
@@ -152,23 +164,29 @@ jobs:
           rpmkeys --root "$PWD/vroot" --import "$key"
           for p in site/rpms/*.rpm; do
             rpmkeys --root "$PWD/vroot" --define '_pkgverify_level all' --checksig "$p"
-            case "$(rpm -qp --nosignature --qf '%{name}' "$p")" in fedora-glass|liquid-glass) ;; *) echo "refusing: $p"; exit 1 ;; esac
+            case "$(rpm -qp --nosignature --qf '%{name}' "$p")" in everglass|fedora-glass|liquid-glass) ;; *) echo "refusing: $p"; exit 1 ;; esac
           done
-          # Ubuntu (apt) and Arch (pacman). A signer from before 1.5.16 makes only rpms/: then
-          # Fedora still gets its update, and the warning says to update fedora-glass-sign.
-          if ! [ -d site/apt ] || ! [ -d site/arch ]; then
-            echo "::warning::$TAG was signed without the Ubuntu and Arch repositories. Update fedora-glass-sign on Dino's PC (docs/SIGNING.md) and sign $TAG again."
-          else
-          gpgv --keyring ./key.gpg site/apt/InRelease
-          gpgv --keyring ./key.gpg site/apt/Release.gpg site/apt/Release
-          for f in site/arch/*.pkg.tar.xz site/arch/fedora-glass.db site/arch/fedora-glass.db.tar.gz; do
+          # Ubuntu (apt) and Arch (pacman).
+          if ! [ -d site/apt ] || ! [ -d site/deb ] || ! [ -d site/arch ]; then
+            echo "$TAG was signed without all of the Ubuntu and Arch repositories. Update fedora-glass-sign on Dino's PC (docs/SIGNING.md) and sign $TAG again."
+            exit 1
+          fi
+          for d in site/apt site/deb; do
+            gpgv --keyring ./key.gpg "$d/InRelease"
+            gpgv --keyring ./key.gpg "$d/Release.gpg" "$d/Release"
+          done
+          for f in site/arch/*.pkg.tar.xz site/arch/everglass.db site/arch/everglass.db.tar.gz site/arch/fedora-glass.db site/arch/fedora-glass.db.tar.gz; do
             gpgv --keyring ./key.gpg "$f.sig" "$f"
           done
-          ls site/apt/fedora-glass_"${TAG#v}"-*_all.deb site/arch/fedora-glass-"${TAG#v}"-*-any.pkg.tar.xz >/dev/null \
-            || { echo "the bundle has no Ubuntu or Arch package for $TAG"; exit 1; }
-          fi
-          main="$(ls site/rpms/fedora-glass-"${TAG#v}"-*.noarch.rpm 2>/dev/null | head -1)"
-          [ -n "$main" ] || { echo "the bundle has no fedora-glass ${TAG#v}"; exit 1; }
+          # Every package, those that move a PC over from the old name too: without them it would
+          # stay on the old version without a word.
+          v="${TAG#v}"
+          ls "site/deb/everglass_$v-1_all.deb" "site/deb/fedora-glass_$v-1_all.deb" "site/apt/fedora-glass_$v-0_all.deb" \
+             "site/arch/everglass-$v-1-any.pkg.tar.xz" "site/arch/fedora-glass-$v-1-any.pkg.tar.xz" \
+             site/rpms/fedora-glass-"$v"-0*.noarch.rpm site/rpms/liquid-glass-"$v"-0*.noarch.rpm >/dev/null \
+            || { echo "the bundle has not every package for $TAG"; exit 1; }
+          main="$(ls site/rpms/everglass-"$v"-*.noarch.rpm 2>/dev/null | head -1)"
+          [ -n "$main" ] || { echo "the bundle has no everglass $v"; exit 1; }
           echo "EVR=$(rpm -qp --nosignature --qf '%{evr}' "$main")" >> "$GITHUB_ENV"
           ls -l site/rpms
 
@@ -192,7 +210,7 @@ jobs:
 
       - name: Build the site
         run: |
-          cp packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/
+          cp packaging/everglass.repo packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/
           echo "$EVR" > site/version.txt
           # The project page (pages/): never replaces the files above or the signed repositories.
           sh packaging/build-pages.sh site "${TAG#v}"

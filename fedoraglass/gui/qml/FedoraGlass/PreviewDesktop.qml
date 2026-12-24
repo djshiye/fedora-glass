@@ -301,7 +301,7 @@ Item {
         const p = tt.parts ? tt.parts.terminal : undefined
         return p && p[key] !== undefined ? p[key] : fallback
     }
-    // GNOME's stock terminal colours, which Ptyxis keeps unless Fedora Glass colours are on.
+    // GNOME's stock terminal colours, which Ptyxis keeps unless Everglass colours are on.
     readonly property var gnomeTerm: termDark
         ? { bg: "#1e1e1e", fg: "#ffffff", green: "#2ec27e", blue: "#51a1ff", yellow: "#f5c211" }
         : { bg: "#ffffff", fg: "#1f1f21", green: "#26a269", blue: "#1c71d8", yellow: "#c88800" }
@@ -641,7 +641,7 @@ Item {
         }
 
         // ---------------------------------------------------------------- Ptyxis
-        // Drawn in Ptyxis's own style (dark unless it follows GNOME's), with Fedora Glass's
+        // Drawn in Ptyxis's own style (dark unless it follows GNOME's), with Everglass's
         // colours when they are on and GNOME's stock colours otherwise.
         WindowGlass {
             id: term
@@ -718,7 +718,7 @@ Item {
                 function row(mark, sign, name, status) {     // the CLI's own output, English like the real thing
                     return "<font color='" + mark + "'>" + sign + "</font> " + name.replace(/ /g, "&nbsp;") + "<font color='" + dim + "'>" + status + "</font>"
                 }
-                Line { text: lines.prompt + "fedora-glass apply" }
+                Line { text: lines.prompt + "everglass apply" }
                 Line { text: lines.row(lines.green, "✓", "GNOME Shell           ", "applied") }
                 Line { text: lines.row(lines.green, "✓", "GTK 4 and libadwaita  ", "applied") }
                 Line { text: lines.row(lines.green, "✓", (root.topBar ? "Glass effects  " : "Dash to Panel  ") + "       ", "applied") }
@@ -1338,7 +1338,7 @@ Item {
             visible: false
             live: true
         }
-        MultiEffect {   // Fedora Glass: the blurred wallpaper
+        MultiEffect {   // Everglass: the blurred wallpaper
             anchors.fill: parent
             visible: root.overviewGlass
             source: ovWall

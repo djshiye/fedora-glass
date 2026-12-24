@@ -23,9 +23,8 @@ SHELL_PARTS = {"shell", "dash-to-panel", "arcmenu", "spawn"}
 
 def _older(v: str) -> str:
     parts = [int(p) for p in v.split(".")]
-    parts[-1] -= 1
-    if parts[-1] < 0:
-        parts[-2], parts[-1] = parts[-2] - 1, 0
+    last = max(i for i, p in enumerate(parts) if p)      # 2.0.0 comes after 1.0.0
+    parts[last] -= 1
     return ".".join(map(str, parts))
 
 

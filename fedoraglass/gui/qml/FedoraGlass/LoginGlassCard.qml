@@ -309,7 +309,7 @@ Card {
                     fit: true
                     value: Backend.loginPicture
                     model: [{ value: "wallpaper", label: qsTr("My wallpaper"), tip: qsTr("A copy of your dark-style wallpaper, under the glass") },
-                            { value: "system", label: qsTr("System picture"), tip: qsTr("The picture the login screen has without Fedora Glass, under the glass") },
+                            { value: "system", label: qsTr("System picture"), tip: qsTr("The picture the login screen has without Everglass, under the glass") },
                             { value: "glow", label: qsTr("Glow"), tip: qsTr("A soft glow in your tint and accent colours") }]
                     onPicked: (v) => { Backend.loginPicture = v; root.touched() }
                 }
@@ -333,7 +333,7 @@ Card {
                 Repeater {
                     model: [qsTr("It is on trial until you log in once with it."),
                             qsTr("If the login screen ever has trouble with it, it turns itself off at the next start."),
-                            qsTr("You can always turn it off from a text console (Ctrl+Alt+F3) with: sudo fedora-glass login-screen off")]
+                            qsTr("You can always turn it off from a text console (Ctrl+Alt+F3) with: sudo everglass login-screen off")]
                     delegate: Row {
                         required property string modelData
                         width: parent.width

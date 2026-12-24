@@ -1,5 +1,5 @@
 """An extension the user switched off in GNOME's Extensions app (or Extension List, Extension
-Manager, `gnome-extensions disable`) stays off when Fedora Glass applies by itself: the
+Manager, `gnome-extensions disable`) stays off when Everglass applies by itself: the
 watcher at a dark/light, accent or High Contrast switch, the update step at login, the step
 before login. Only the user's own Apply switches it on again. GNOME switches one off by
 taking it off enabled-extensions and putting it on disabled-extensions."""
@@ -74,7 +74,7 @@ def applied(env, s: Settings | None = None):
 
 
 def automatic(env, eng, what: str) -> None:
-    """What makes Fedora Glass apply by itself."""
+    """What makes Everglass apply by itself."""
     if what == "scheme":
         env.gs[IFACE]["color-scheme"] = "'default'"
         cli.Watcher(eng).changed({cli.SCHEME})
@@ -184,7 +184,7 @@ def test_a_record_from_an_older_version_still_says_the_glass_was_added(env):
 
 
 def test_something_new_a_part_needs_is_still_switched_on_by_itself(env):
-    """Missing, never added by Fedora Glass and not switched off: added as before (a part
+    """Missing, never added by Everglass and not switched off: added as before (a part
     that needs one more extension after an update)."""
     eng, s = applied(env)
     b = Backup(env)

@@ -172,7 +172,7 @@ def test_restore_still_puts_back_the_original_of_a_file_only_we_removed(fake_env
     from fedoraglass.engine import Backup as B
     b = B(fake_env)
     b.record_file("t", css)
-    css.write_text("/* Fedora Glass */\n")      # what Apply wrote
+    css.write_text("/* Everglass */\n")      # what Apply wrote
     b.data["files"][str(css)]["wrote"] = "x"
     b.save()
     css.unlink()
@@ -270,7 +270,7 @@ def test_kvantum_main_config_as_a_link_is_left_alone(fake_env):
     t = QtKvantum()
     paths = [getattr(a, "path", None) for a in t.plan(ctx)]
     assert kv / "kvantum.kvconfig" not in paths
-    assert kv / "FedoraGlass/FedoraGlass.kvconfig" in paths
+    assert kv / "Everglass/Everglass.kvconfig" in paths
     assert any("kvantum.kvconfig" in n for n in t.live_notes(ctx))
     assert other.read_text() == "[General]\ntheme=Mine\n"
 
@@ -324,7 +324,7 @@ def test_apply_with_good_settings_prints_nothing_on_stderr(fake_env, monkeypatch
 
 # ---- 6d. user units are not for system users -----------------------------------------
 @pytest.mark.parametrize("name", ["liquid-glass-watch.service", "fedora-glass-before-login.service"])
-@pytest.mark.parametrize("script", ["packaging/fedora-glass.spec", "packaging/install-tree.sh"])
+@pytest.mark.parametrize("script", ["packaging/everglass.spec", "packaging/install-tree.sh"])
 def test_user_units_skip_system_users(script, name):
     text = (ROOT / script).read_text()
     unit = text.split(f"{name} <<'UNIT'\n", 1)[1].split("\nUNIT\n", 1)[0] if f"{name} <<'UNIT'" in text \
@@ -333,7 +333,7 @@ def test_user_units_skip_system_users(script, name):
 
 
 USER_UNITS = ("liquid-glass-watch.service", "fedora-glass-before-login.service")
-UNIT_SCRIPTS = ("packaging/fedora-glass.spec", "packaging/install-tree.sh")
+UNIT_SCRIPTS = ("packaging/everglass.spec", "packaging/install-tree.sh")
 
 
 def _user_unit(script, name):
@@ -387,7 +387,7 @@ def test_systemd_reads_the_user_units_without_a_complaint(tmp_path, name):
     for script in UNIT_SCRIPTS:
         # The launcher of the package is not on this machine: the unit points at a stand-in.
         f = units / name
-        f.write_text(_user_unit(script, name).replace("=/usr/bin/fedora-glass ", f"={launcher} ") + "\n")
+        f.write_text(_user_unit(script, name).replace("=/usr/bin/everglass ", f"={launcher} ") + "\n")
         runtime = tmp_path / "run"
         runtime.mkdir(mode=0o700, exist_ok=True)
         r = subprocess.run(["systemd-analyze", "verify", "--user", "--man=no", str(f)],

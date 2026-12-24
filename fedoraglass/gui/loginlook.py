@@ -175,10 +175,10 @@ def parse_status(text: str) -> dict | None:
 WHY_TEXT = {
     "no-gdm": N_("it needs GDM, GNOME's own login screen"),
     "not-gdm": N_("this PC uses a different login screen"),
-    "no-addon": N_("a part of Fedora Glass is missing (installing Fedora Glass again brings it back)"),
+    "no-addon": N_("a part of Everglass is missing (installing Everglass again brings it back)"),
     "no-dconf": N_("a system part it needs (dconf) is missing"),
     "gnome-version": N_("this GNOME version is not supported yet"),
-    "policy": N_("the permission it needs is missing (installing Fedora Glass again brings it back)"),
+    "policy": N_("the permission it needs is missing (installing Everglass again brings it back)"),
     "error": N_("it could not check this PC"),
 }
 STOPPED_TEXT = {

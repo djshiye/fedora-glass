@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic as C
 import FedoraGlass.Core
 
-// Taking Fedora Glass off the PC: whether removing the package (dnf, apt or pacman) puts the original look back first,
+// Taking Everglass off the PC: whether removing the package (dnf, apt or pacman) puts the original look back first,
 // and a button that does both (Restore original, then removes the app after your password).
 Card {
     id: root
@@ -13,12 +13,12 @@ Card {
     Column {
         width: parent.width
         spacing: 6
-        SectionTitle { text: qsTr("Removing Fedora Glass") }
+        SectionTitle { text: qsTr("Removing Everglass") }
         SwitchRow {
             objectName: "undoOnRemove"
             label: qsTr("Put my original look back")
-            caption: qsTr("When Fedora Glass is removed, your desktop goes back to how it was before")
-            tip: qsTr("For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Fedora Glass… here always restores first. Saved straight away.").arg(Backend.removeCommand)
+            caption: qsTr("When Everglass is removed, your desktop goes back to how it was before")
+            tip: qsTr("For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Everglass… here always restores first. Saved straight away.").arg(Backend.removeCommand)
             checked: Backend.undoOnRemove
             onToggled: (on) => Backend.undoOnRemove = on
         }
@@ -27,7 +27,7 @@ Card {
             objectName: "removeApp"
             visible: Backend.canRemoveApp
             kind: "danger"
-            text: root.busy ? qsTr("Removing Fedora Glass…") : qsTr("Remove Fedora Glass…")
+            text: root.busy ? qsTr("Removing Everglass…") : qsTr("Remove Everglass…")
             iconName: "trash"
             leftPadding: 14
             busy: root.busy
@@ -41,8 +41,8 @@ Card {
 
     Sheet {
         id: removeSheet
-        title: qsTr("Remove Fedora Glass?")
-        subtitle: qsTr("Your original look comes back first, exactly as Restore original does. Then Fedora Glass is removed from your PC, which needs your password. Your Fedora Glass settings are kept, in case you install it again.")
+        title: qsTr("Remove Everglass?")
+        subtitle: qsTr("Your original look comes back first, exactly as Restore original does. Then Everglass is removed from your PC, which needs your password. Your Everglass settings are kept, in case you install it again.")
         iconName: "trash"
         iconColor: Theme.bad
         width: Math.min(520, (parent ? parent.width : 800) - 64)
@@ -62,7 +62,7 @@ Card {
     Sheet {
         id: removedSheet
         objectName: "removedSheet"
-        title: qsTr("Fedora Glass is removed")
+        title: qsTr("Everglass is removed")
         subtitle: qsTr("Your original look is back.")
         iconName: "okCircle"
         iconColor: Theme.good
@@ -82,7 +82,7 @@ Card {
                 tipBelow: true
                 onClicked: Backend.logOut()
             },
-            LgButton { text: qsTr("Close Fedora Glass"); kind: "primary"; onClicked: Qt.quit() }
+            LgButton { text: qsTr("Close Everglass"); kind: "primary"; onClicked: Qt.quit() }
         ]
         Item { width: 1; height: 1 }
     }

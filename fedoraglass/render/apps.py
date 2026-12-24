@@ -130,7 +130,7 @@ VSCODE_PUBLISHER = "djshiye"
 VSCODE_NAME = "liquid-glass-theme"
 VSCODE_ID = f"{VSCODE_PUBLISHER}.{VSCODE_NAME}"
 VSCODE_VERSION = "1.0.0"
-VSCODE_LABELS = {True: "Fedora Glass Dark", False: "Fedora Glass Light"}
+VSCODE_LABELS = {True: "Everglass Dark", False: "Everglass Light"}
 
 
 def vscode_theme(t: Tokens) -> dict:
@@ -298,7 +298,7 @@ def vsix_bytes(dark: Tokens, light: Tokens) -> bytes:
     """A VSIX is a zip with a manifest, content types and the extension folder.
     Timestamps are fixed so identical tokens give identical bytes."""
     pkg = {
-        "name": VSCODE_NAME, "displayName": "Fedora Glass", "publisher": VSCODE_PUBLISHER,
+        "name": VSCODE_NAME, "displayName": "Everglass", "publisher": VSCODE_PUBLISHER,
         "version": VSCODE_VERSION, "description": "Glass-matched colour themes.",
         "engines": {"vscode": "^1.60.0"}, "categories": ["Themes"], "license": "MIT",
         "contributes": {"themes": [
@@ -317,7 +317,7 @@ def vsix_bytes(dark: Tokens, light: Tokens) -> bytes:
         '<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">'
         f'<Metadata><Identity Language="en-US" Id="{VSCODE_NAME}" Version="{VSCODE_VERSION}" '
         f'Publisher="{VSCODE_PUBLISHER}"/>'
-        '<DisplayName>Fedora Glass</DisplayName><Description xml:space="preserve">'
+        '<DisplayName>Everglass</DisplayName><Description xml:space="preserve">'
         'Glass-matched colour themes.</Description><Tags>theme</Tags>'
         '<Categories>Themes</Categories><GalleryFlags>Public</GalleryFlags>'
         '<Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.60.0"/></Properties>'
@@ -366,10 +366,10 @@ def discord_css(dark: Tokens, light: Tokens, shown: Tokens | None = None) -> str
     the desktop now (day and night looks can differ in them)."""
     sc = scale((shown or dark).radius)
     return f"""/**
- * @name Fedora Glass
- * @description Translucent glass surfaces that follow the Fedora Glass settings.
- * @author Fedora Glass
- * @version 1.0.0
+ * @name Everglass
+ *@description Translucent glass surfaces that follow the Everglass settings.
+ * @author Everglass
+ *@version 1.0.0
  */
 
 .theme-dark {{
@@ -492,8 +492,8 @@ html, body, #app-mount, .appAsidePanelWrapper_a3002d, .app_a3002d {{
 
 # ---- Obsidian ---------------------------------------------------------------------
 def obsidian_manifest() -> str:
-    return json.dumps({"name": "Fedora Glass", "version": "1.0.0", "minAppVersion": "1.0.0",
-                       "author": "Fedora Glass"}, indent=2) + "\n"
+    return json.dumps({"name": "Everglass", "version": "1.0.0", "minAppVersion": "1.0.0",
+                       "author": "Everglass"}, indent=2) + "\n"
 
 
 def _obsidian_vars(t: Tokens) -> str:
@@ -524,7 +524,7 @@ def obsidian_css(dark: Tokens, light: Tokens, shown: Tokens | None = None) -> st
     # One accent hue for the body, and, when the day and night looks differ in it, each style's own.
     hues = [_hsl_h(dark.accent), _hsl_h(light.accent)]
     dark_hue, light_hue = [f"  --accent-h: {h};\n" if hues[0] != hues[1] else "" for h in hues]
-    return f"""/* Fedora Glass for Obsidian. Colours come from the Fedora Glass tokens. */
+    return f"""/* Everglass for Obsidian. Colours come from the Everglass tokens. */
 body {{
   --radius-s: {sc["xs"]}px;
   --radius-m: {sc["s"]}px;
@@ -656,7 +656,7 @@ def qt_qss(t: Tokens) -> str:
     sc = scale(t.window_radius)
     xs, rs, rm = sc["xs"], sc["s"], sc["m"]     # menu items and tabs / buttons and fields / menus and panes
     dim = _o(t.fg.mix(win, 0.35))
-    return f"""/* Fedora Glass */
+    return f"""/* Everglass */
 QWidget {{ color: {t.fg.hex6}; }}
 QMainWindow, QDialog {{ background: {win.hex6}; }}
 QMenuBar {{ background: {chrome.hex6}; }}
@@ -724,7 +724,7 @@ def prism_theme_json(t: Tokens) -> str:
                                 "Highlight", "HighlightedText")}
     colors["fadeColor"] = _o(t.window).hex6
     colors["fadeAmount"] = 0.5
-    return json.dumps({"name": "Fedora Glass", "widgets": "Fusion", "qssFilePath": "themeStyle.css",
+    return json.dumps({"name": "Everglass", "widgets": "Fusion", "qssFilePath": "themeStyle.css",
                        "colors": colors}, indent=2) + "\n"
 
 
@@ -745,8 +745,8 @@ def chromium_manifest(t: Tokens) -> str:
         "omnibox_background": _rgb(_o(frame.mix(t.fg, 0.08))), "omnibox_text": _rgb(t.fg),
     }
     return json.dumps({
-        "manifest_version": 3, "name": "Fedora Glass", "version": "1.0",
-        "description": "Browser colours that follow the Fedora Glass settings.",
+        "manifest_version": 3, "name": "Everglass", "version": "1.0",
+        "description": "Browser colours that follow the Everglass settings.",
         "theme": {"colors": colors, "properties": {"ntp_background_alignment": "center"}},
     }, indent=2) + "\n"
 
@@ -768,8 +768,8 @@ def slack_theme(t: Tokens) -> str:
 FIREFOX_CHROME_FILE = "fedora-glass.css"
 FIREFOX_CONTENT_FILE = "fedora-glass-content.css"
 FIREFOX_PREF = "toolkit.legacyUserProfileCustomizations.stylesheets"
-FIREFOX_BEGIN = "Fedora Glass: begin"
-FIREFOX_END = "Fedora Glass: end"
+FIREFOX_BEGIN = "Everglass: begin"
+FIREFOX_END = "Everglass: end"
 
 
 def _firefox_vars(t: Tokens) -> dict[str, str]:
@@ -832,8 +832,8 @@ def _decls(v: dict[str, str], indent: str = "    ") -> str:
 def firefox_chrome_css(dark: Tokens, light: Tokens) -> str:
     """Both palettes; Firefox picks one with the same light or dark it draws itself in
     (System theme follows GNOME's style), so a switch needs no new Apply."""
-    out = ["/* Fedora Glass for Firefox: the Fedora Glass colours on Firefox's own toolbars, tabs and menus.",
-           " * Written by Fedora Glass; Restore original takes it away. */", ""]
+    out = ["/* Everglass for Firefox: the Everglass colours on Firefox's own toolbars, tabs and menus.",
+           " * Written by Everglass; Restore original takes it away. */", ""]
     for t, scheme in ((dark, "dark"), (light, "light")):
         # menupopup and panel set their own menu colours, so they get ours too.
         out += [f"@media (prefers-color-scheme: {scheme}) {{",
@@ -844,8 +844,8 @@ def firefox_chrome_css(dark: Tokens, light: Tokens) -> str:
 
 def firefox_content_css(dark: Tokens, light: Tokens) -> str:
     """The new tab page in the same colours (only that page: websites keep their own look)."""
-    out = ["/* Fedora Glass for Firefox: the new tab page in the Fedora Glass colours.",
-           " * Written by Fedora Glass; Restore original takes it away. */", "",
+    out = ["/* Everglass for Firefox: the new tab page in the Everglass colours.",
+           " * Written by Everglass; Restore original takes it away. */", "",
            '@-moz-document url("about:home"), url("about:newtab") {']
     for t, scheme in ((dark, "dark"), (light, "light")):
         v = {"--newtab-background-color": _o(t.view).css,
@@ -856,24 +856,36 @@ def firefox_content_css(dark: Tokens, light: Tokens) -> str:
     return "\n".join(out)
 
 
-# The lines Fedora Glass writes between its markers. When the end marker is gone (the user
+# The lines Everglass writes between its markers. When the end marker is gone (the user
 # deleted it), only these go, so every rule the user wrote after our begin line stays.
 _OUR_LINE = re.compile(r"""^\s*(?:@import\s+url\(\s*["']fedora-glass[\w-]*\.css["']\s*\)\s*;"""
                        r"""|user_pref\(\s*["']""" + re.escape(FIREFOX_PREF) + r"""["']\s*,\s*true\s*\)\s*;)\s*$""")
+
+
+def _block_names(marker: str) -> tuple[str, ...]:
+    """A marker line's text under this name and the one before it: a block written as "Fedora
+    Glass: begin" (up to 1.9.2) is still ours, or an Apply would put a second one beside it."""
+    return tuple(dict.fromkeys((marker, marker.replace("Everglass", "Fedora Glass"),
+                                marker.replace("Fedora Glass", "Everglass"))))
+
+
+def has_block(text: str, begin: str) -> bool:
+    return any(b in text for b in _block_names(begin))
 
 
 def without_block(text: str, begin: str, end: str) -> str:
     """`text` with every line from a `begin` marker line to the next `end` marker line taken out.
     A `begin` line with no `end` after it loses only itself and our own lines right under it."""
     lines = text.splitlines(keepends=True)
+    begins, ends = _block_names(begin), _block_names(end)
     out, i = [], 0
     while i < len(lines):
         ln = lines[i]
-        if begin not in ln:
+        if not any(b in ln for b in begins):
             out.append(ln)
             i += 1
             continue
-        stop = next((j for j in range(i + 1, len(lines)) if end in lines[j]), None)
+        stop = next((j for j in range(i + 1, len(lines)) if any(e in lines[j] for e in ends)), None)
         if stop is not None:
             i = stop + 1
             continue
@@ -888,7 +900,7 @@ def css_import_block(text: str | None, sheet: str) -> str:
     only counts before every other rule, so it goes first (after a @charset line)."""
     rest = without_block(text or "", FIREFOX_BEGIN, FIREFOX_END)
     nl = "\r\n" if "\r\n" in rest else "\n"
-    block = (f"/* {FIREFOX_BEGIN} (Restore original in Fedora Glass takes these lines away) */{nl}"
+    block = (f"/* {FIREFOX_BEGIN} (Restore original in Everglass takes these lines away) */{nl}"
              f'@import url("{sheet}");{nl}'
              f"/* {FIREFOX_END} */{nl}")
     lines = rest.splitlines(keepends=True)
@@ -917,6 +929,6 @@ def userjs_block(text: str | None) -> str:
     nl = "\r\n" if "\r\n" in rest else "\n"
     if rest and not rest.endswith(("\n", "\r")):
         rest += nl
-    return (rest + f"// {FIREFOX_BEGIN} (Restore original in Fedora Glass takes these lines away){nl}"
+    return (rest + f"// {FIREFOX_BEGIN} (Restore original in Everglass takes these lines away){nl}"
             f'user_pref("{FIREFOX_PREF}", true);{nl}'
             f"// {FIREFOX_END}{nl}")

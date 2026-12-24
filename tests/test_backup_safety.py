@@ -22,8 +22,8 @@ class Killed(BaseException):
 
 class GtkTarget(Target):
     def plan(self, ctx):
-        return [WriteFile(ctx.env.config / "gtk-4.0/gtk.css", "/* Fedora Glass */\nwindow {}\n"),
-                WriteFile(ctx.env.config / "gtk-3.0/gtk.css", "/* Fedora Glass */\nwindow {}\n"),
+        return [WriteFile(ctx.env.config / "gtk-4.0/gtk.css", "/* Everglass */\nwindow {}\n"),
+                WriteFile(ctx.env.config / "gtk-3.0/gtk.css", "/* Everglass */\nwindow {}\n"),
                 GSet(IFACE, "gtk-theme", "'adw-gtk3-dark'"),
                 GSet(IFACE, "accent-color", "'slate'")]
 
@@ -62,7 +62,7 @@ def test_killed_apply_keeps_the_originals(fake_env, monkeypatch):
         with pytest.raises(Killed):
             eng.apply(Settings())
     # The kill left the glass behind with no save after it.
-    assert "Fedora Glass" in g4.read_text()
+    assert "Everglass" in g4.read_text()
     assert fake_env.gs[(IFACE, None)]["gtk-theme"] == "'adw-gtk3-dark'"
     # The next Apply must not take that glass for the user's own look.
     assert all(r.status == "applied" for r in eng.apply(Settings()))
@@ -94,7 +94,7 @@ def test_stored_copy_without_a_record_is_the_original(fake_env):
     g4, _ = user_files(fake_env)
     b = Backup(fake_env)
     b.record_file("t", g4, generated=True)       # the copy is stored, the record never saved
-    g4.write_text("/* Fedora Glass for GTK 4 and libadwaita. Generated, edits are overwritten. */\nwindow {}\n")
+    g4.write_text("/* Everglass for GTK 4 and libadwaita. Generated, edits are overwritten. */\nwindow {}\n")
     eng = gtk_engine(fake_env)
     eng.apply(Settings())
     assert eng.revert() == []
@@ -134,7 +134,7 @@ def test_unreadable_manifest_stops_apply_and_restore(fake_env, junk):
     # Nothing was changed, and the damaged backup was never written over.
     assert b.manifest_path.read_bytes() == before
     assert not b.last_good_path.exists()
-    assert "Fedora Glass" in g4.read_text()
+    assert "Everglass" in g4.read_text()
     assert fake_env.gs[(IFACE, None)]["gtk-theme"] == "'adw-gtk3-dark'"
     # Still "applied" (so removing the app tries Restore and says why), but the watcher waits.
     assert eng.is_applied() and not eng.look_on()
@@ -157,7 +157,7 @@ def test_lost_copy_does_not_block_restore(fake_env):
     # The rest came back, and the file without a copy is left as it is.
     assert g3.read_text() == "/* my own gtk3 */\n"
     assert fake_env.gs[(IFACE, None)]["gtk-theme"] == "'Adwaita'"
-    assert "Fedora Glass" in g4.read_text()
+    assert "Everglass" in g4.read_text()
     # The next Restore finishes.
     assert eng.revert() == []
     assert not eng.is_applied()

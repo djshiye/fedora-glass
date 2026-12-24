@@ -84,7 +84,7 @@ export function stylesheetWith(corners = LADDER) {
             Gio.FileCreateFlags.PRIVATE | Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         return OWN_SHEET;
     } catch (e) {
-        console.error(`Fedora Glass: the lock screen keeps the usual corners: ${e}`);
+        console.error(`Everglass: the lock screen keeps the usual corners: ${e}`);
         return STYLESHEET;
     }
 }
@@ -230,7 +230,7 @@ export class LockGlass {
         try {
             fn();
         } catch (e) {
-            console.error(`Fedora Glass: lock screen glass turned off: ${e}`);
+            console.error(`Everglass: lock screen glass turned off: ${e}`);
             this._detach();
         }
     }

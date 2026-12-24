@@ -81,7 +81,7 @@ class QtKvantum(Target):
         out = list(self.notes)
         main = ctx.env.config / "Kvantum/kvantum.kvconfig"
         if main.is_symlink() or (main.exists() and ra.read_text(main) is None):
-            out.insert(0, _("Left alone because kvantum.kvconfig is a link or not text: select the FedoraGlass theme in Kvantum Manager."))
+            out.insert(0, _("Left alone because kvantum.kvconfig is a link or not text: select the Everglass theme in Kvantum Manager."))
         return out
 
 

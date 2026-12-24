@@ -113,7 +113,7 @@ export class AltTabApps {
             if (ours || install())
                 on = true;
             else
-                console.warn('Fedora Glass: this GNOME\'s Alt+Tab is not the one we know; it keeps its window previews');
+                console.warn('Everglass: this GNOME\'s Alt+Tab is not the one we know; it keeps its window previews');
         } else {
             uninstall();
         }

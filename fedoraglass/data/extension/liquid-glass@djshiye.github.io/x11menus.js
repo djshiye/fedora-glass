@@ -51,7 +51,7 @@ export function withGtk4(pid, done) {
             try {
                 f(has);
             } catch (e) {
-                console.warn(`Fedora Glass: ${e}`);
+                console.warn(`Everglass: ${e}`);
             }
         });
     };
@@ -174,12 +174,12 @@ export function findBody(actor, done) {
                     found = r && {x: r.x * kx, y: r.y * ky, width: r.width * kx, height: r.height * ky};
                 }
             } catch (e) {
-                console.warn(`Fedora Glass: an X11 menu keeps no glass: ${e}`);
+                console.warn(`Everglass: an X11 menu keeps no glass: ${e}`);
             }
             done(found);
         });
     } catch (e) {
-        console.warn(`Fedora Glass: an X11 menu keeps no glass: ${e}`);
+        console.warn(`Everglass: an X11 menu keeps no glass: ${e}`);
         done(null);
     }
 }

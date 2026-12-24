@@ -307,7 +307,7 @@ test('unlocking on battery starts at the lighter glass at once (1.7.1 drew full,
     s.destroy();
 });
 
-test('auto keeps the level it settled on across a lock, and forgets it when Fedora Glass is switched off', () => {
+test('auto keeps the level it settled on across a lock, and forgets it when Everglass is switched off', () => {
     let s = speed({speed: {quality: 'auto'}});
     bus.answer();
     const view = {get_refresh_rate: () => 60};

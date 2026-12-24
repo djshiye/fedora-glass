@@ -51,9 +51,9 @@ def test_quick_toggle_is_on_and_reads_a_hand_edit_as_meant():
 def test_app_ids_are_cleaned():
     assert Settings().no_glass_apps == []
     raw = [" org.gnome.Nautilus ", "org.gnome.Nautilus", "", "a" * 200, "a" * 199, "bad\nid", "x\x00",
-           7, None, ["Code"], "Code", "Fedora Glass"]
+           7, None, ["Code"], "Code", "Everglass"]
     assert Settings(no_glass_apps=raw).normalized().no_glass_apps == \
-        ["org.gnome.Nautilus", "a" * 199, "Code", "Fedora Glass"]
+        ["org.gnome.Nautilus", "a" * 199, "Code", "Everglass"]
     assert Settings(no_glass_apps="org.gnome.Nautilus").normalized().no_glass_apps == []
     assert Settings(no_glass_apps={"a": 1}).normalized().no_glass_apps == []
     many = [f"app.{i}" for i in range(400)]

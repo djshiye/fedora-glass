@@ -1,5 +1,5 @@
 // Weather frost: the glass frosts over when it is cold where you are (set in the
-// Fedora Glass app, off until you turn it on). frostmath.js says how frosty for a
+// Everglass app, off until you turn it on). frostmath.js says how frosty for a
 // temperature; this reads the temperature and hands the frost to the glass.
 //
 // Where the temperature comes from, and privacy:
@@ -82,7 +82,7 @@ export function readWeather(client) {
 let kept = null;
 
 export class WeatherFrost {
-    /** Fedora Glass switched off (not a lock): the next start reads the weather afresh. */
+    /** Everglass switched off (not a lock): the next start reads the weather afresh. */
     static forget() {
         kept = null;
     }
@@ -167,7 +167,7 @@ export class WeatherFrost {
         try {
             fn();
         } catch (e) {
-            console.error(`Fedora Glass: weather frost: ${e}`);
+            console.error(`Everglass: weather frost: ${e}`);
         }
     }
 
@@ -255,7 +255,7 @@ export class WeatherFrost {
                 GLib.FileSetContentsFlags.CONSISTENT, 0o600);
             this._written = text;
         } catch (e) {
-            console.warn(`Fedora Glass: could not say the weather frost for the app: ${e}`);
+            console.warn(`Everglass: could not say the weather frost for the app: ${e}`);
         }
     }
 

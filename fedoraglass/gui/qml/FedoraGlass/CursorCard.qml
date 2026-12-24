@@ -35,7 +35,7 @@ Card {
         LgToolTip {
             shown: tile.hovered && tile.modelData.credit !== ""
             text: tile.usable ? tile.modelData.credit
-                              : qsTr("%1. Not installed with this copy of Fedora Glass.").arg(tile.modelData.credit)
+                              : qsTr("%1. Not installed with this copy of Everglass.").arg(tile.modelData.credit)
         }
 
         background: SoftFill {

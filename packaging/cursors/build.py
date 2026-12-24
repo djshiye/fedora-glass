@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the cursor themes that ship with Fedora Glass, from pinned upstream sources.
+"""Builds the cursor themes that ship with Everglass, from pinned upstream sources.
 
     python3 packaging/cursors/build.py            # rebuild data/cursors/ and the previews
     python3 packaging/cursors/build.py --check    # rebuild in a temp folder, compare checksums
@@ -10,7 +10,7 @@ needs no network and no browser. This script exists so anyone can see exactly wh
 files come from and rebuild them.
 
 Sources (free licences, see THIRD-PARTY-NOTICES.md):
-  * Bibata Cursor by Abdulkaiz Khatri (GPL-3.0-only): the shapes for Fedora Glass
+  * Bibata Cursor by Abdulkaiz Khatri (GPL-3.0-only): the shapes for Everglass
     Light/Dark (recoloured), Bibata Modern Ice/Classic and Original Ice/Classic (its own colours) and
     Amber (its orange with a dark rim, so it reads on white too). Rendered from its SVGs with
     Chromium (as Bibata's own build does), packed into Xcursor files here, with its hotspots
@@ -58,15 +58,15 @@ SOURCES = {
 }
 
 # Bibata's SVGs use three placeholder colours: #00FF00 the body, #0000FF the outline,
-# #FF0000 the busy ring. Fedora Glass Light/Dark make the body see-through glass.
+# #FF0000 the busy ring. Everglass Light/Dark make the body see-through glass.
 BIBATA_THEMES = {
     "fedora-glass-light": {
-        "name": "Fedora Glass Light", "comment": "Frosted glass cursors, based on Bibata Modern",
+        "name": "Everglass Light", "comment": "Frosted glass cursors, based on Bibata Modern",
         "colors": [("#00FF00", "#F2F6FC\" fill-opacity=\"0.9"), ("#0000FF", "#0E1420"),
                    ("#FF0000", "#7FA6D6")],
     },
     "fedora-glass-dark": {
-        "name": "Fedora Glass Dark", "comment": "Smoked glass cursors, based on Bibata Modern",
+        "name": "Everglass Dark", "comment": "Smoked glass cursors, based on Bibata Modern",
         "colors": [("#00FF00", "#121722\" fill-opacity=\"0.86"), ("#0000FF", "#F4F7FB"),
                    ("#FF0000", "#7FA6D6")],
     },
@@ -90,7 +90,7 @@ BIBATA_THEMES = {
     },
     # Bibata's own Amber has a white rim, which vanishes on white pages: a dark rim instead.
     "fedora-glass-amber": {
-        "name": "Fedora Glass Amber", "comment": "Amber cursors, based on Bibata Modern Amber",
+        "name": "Everglass Amber", "comment": "Amber cursors, based on Bibata Modern Amber",
         "colors": [("#00FF00", "#FF8300"), ("#0000FF", "#001524"), ("#FF0000", "#001524")],
     },
 }

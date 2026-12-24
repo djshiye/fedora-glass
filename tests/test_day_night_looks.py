@@ -1,5 +1,5 @@
 """Day and night looks, without Qt: a saved look for GNOME's light style and one for its dark
-style. The settings that name them, the merge (looks.day_night) and `fedora-glass watch`,
+style. The settings that name them, the merge (looks.day_night) and `everglass watch`,
 which puts the matching look on the desktop when GNOME switches. Plus the saved look
 library's update / same-name helpers the app uses."""
 from __future__ import annotations

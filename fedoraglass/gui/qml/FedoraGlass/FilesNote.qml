@@ -53,7 +53,7 @@ Rectangle {
                 text: Theme.tidy(note.phase === "waiting" ? qsTr("Files is still busy: %1. It restarts by itself as soon as that is done. Keep this window open until then.").arg(Backend.filesDoing)
                     : note.phase === "restarting" ? qsTr("Restarting Files…")
                     : note.phase === "done" ? qsTr("Files is back with the new look, at the same folders.")
-                    : note.phase === "unknown" ? qsTr("Fedora Glass can't tell whether Files is still copying, so it only closed its windows. Files takes the new look once it is done.")
+                    : note.phase === "unknown" ? qsTr("Everglass can't tell whether Files is still copying, so it only closed its windows. Files takes the new look once it is done.")
                     : note.phase === "failed" ? qsTr("Could not restart Files. Close all its windows instead.")
                     : Backend.staleApps.length > 0 ? Backend.staleAppsText
                     : qsTr("Open apps keep the old bars until reopened. Terminal updates once all its windows are closed. Files keeps running in the background, so restart it here."))

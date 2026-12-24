@@ -1,4 +1,4 @@
-"""Fedora Glass customizer: a Qt Quick window over the engine.
+"""Everglass customizer: a Qt Quick window over the engine.
 
 `python3 -m fedoraglass gui` lands here. `--screenshot PATH` renders the
 window to a PNG once it has settled (for docs and tests) and quits.
@@ -36,7 +36,7 @@ def find_icon() -> Path | None:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    ap = argparse.ArgumentParser(prog="fedora-glass gui", description="Fedora Glass customizer")
+    ap = argparse.ArgumentParser(prog="everglass gui", description="Everglass customizer")
     shot = ap.add_argument_group("screenshots")
     shot.add_argument("--screenshot", metavar="PATH", help="render the window to a PNG, then quit")
     shot.add_argument("--page", default="home", help="page to show: " + ", ".join(PAGE_IDS))
@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
         from PySide6.QtQuickControls2 import QQuickStyle
     except ImportError:
         from .. import distro
-        print(f"The Fedora Glass app needs PySide6: {distro.hint('pyside6', 'install PySide6')}", file=sys.stderr)
+        print(f"The Everglass app needs PySide6: {distro.hint('pyside6', 'install PySide6')}", file=sys.stderr)
         return 1
 
     from ..env import Env
@@ -138,8 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     from .icons import IconProvider
     from .textsize import app_scale
 
-    QGuiApplication.setApplicationName("Fedora Glass")
-    QGuiApplication.setApplicationDisplayName("Fedora Glass")
+    QGuiApplication.setApplicationName("Everglass")
+    QGuiApplication.setApplicationDisplayName("Everglass")
     QGuiApplication.setOrganizationDomain("djshiye.github.io")
     QGuiApplication.setDesktopFileName(APP_ID)
     env = Env()

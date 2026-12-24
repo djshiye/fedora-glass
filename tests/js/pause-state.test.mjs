@@ -1,4 +1,4 @@
-// The pause said for the Fedora Glass app (pausestate.js): written as the user pauses and
+// The pause said for the Everglass app (pausestate.js): written as the user pauses and
 // resumes, put right at every start (a pause lasts one session) and at turning off, and
 // the app's Resume request brings the glass back only when it is new.
 import assert from 'node:assert/strict';

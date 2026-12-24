@@ -1,17 +1,17 @@
-Name:           fedora-glass
-Version:        1.9.2
+Name:           everglass
+Version:        2.0.0
 Release:        1%{?dist}
-# This package's version-release, fixed here: the liquid-glass package below has its own.
-%global fg_evr  %{version}-%{release}
+# This package's version-release, fixed here: the packages under the old names below have their own.
+%global eg_evr  %{version}-%{release}
 # The steps of a removal (not an upgrade), run by %%preun of this package and, when no
-# fedora-glass package is there to take over, by %%preun of the liquid-glass package: both
+# everglass package is there to take over, by %%preun of the packages under the old names: all
 # must do exactly the same. Written once, so they cannot differ.
 %define fg_remove_steps \
 %{_libexecdir}/fedora-glass-undo-for-users || : \
 %{_libexecdir}/liquid-glass-login-screen undo >/dev/null 2>&1 || : \
 if ! %{_libexecdir}/fedora-glass-login off >/dev/null; then \
-    echo "fedora-glass: the glass login screen could not be switched off completely." >&2 || : \
-    echo "fedora-glass: to finish by hand, delete /etc/dconf/db/*.d/90-fedora-glass-login, /etc/dconf/db/*.d/locks/90-fedora-glass-login, /etc/dconf/db/fedora-glass-login (if there) and /etc/fedora-glass, take the line system-db:fedora-glass-login out of /etc/dconf/profile/gdm (if there), then run: dconf update" >&2 || : \
+    echo "everglass: the glass login screen could not be switched off completely." >&2 || : \
+    echo "everglass: to finish by hand, delete /etc/dconf/db/*.d/90-fedora-glass-login, /etc/dconf/db/*.d/locks/90-fedora-glass-login, /etc/dconf/db/fedora-glass-login (if there) and /etc/fedora-glass, take the line system-db:fedora-glass-login out of /etc/dconf/profile/gdm (if there), then run: dconf update" >&2 || : \
 else \
     rm -f /var/lib/fedora-glass/login/.lock || : \
     rmdir /var/lib/fedora-glass/login /var/lib/fedora-glass 2>/dev/null || : \
@@ -22,10 +22,10 @@ fi \
 %define fg_remove_tidy \
 rmdir %{_sharedstatedir}/liquid-glass 2>/dev/null || : \
 %{nil}
-Summary:        Glass theme for Fedora GNOME, with a customizer
+Summary:        Glass theme for GNOME, with a customizer
 License:        MIT AND Apache-2.0 AND GPL-3.0-only AND GPL-2.0-only AND CC-BY-SA-4.0
 URL:            https://github.com/djshiye/fedora-glass
-Source0:        %{url}/archive/v%{version}/fedora-glass-%{version}.tar.gz
+Source0:        %{url}/archive/v%{version}/everglass-%{version}.tar.gz
 BuildArch:      noarch
 
 BuildRequires:  systemd-rpm-macros
@@ -65,25 +65,52 @@ Recommends:     kvantum
 # Without it the app says "not available" by itself, so this is only a recommendation.
 Recommends:     dconf
 
-# Fedora Glass was called Liquid Glass up to 1.4.4: this package replaces it, and
-# `dnf upgrade` swaps one for the other with the settings kept.
-Provides:       liquid-glass = %{fg_evr}
-Obsoletes:      liquid-glass < %{fg_evr}
+# Everglass was called Liquid Glass up to 1.4.4 and Fedora Glass up to 1.9.2: this package
+# replaces both, and `dnf upgrade` swaps one for the other with the settings kept.
+Provides:       fedora-glass = %{eg_evr}
+Obsoletes:      fedora-glass < %{eg_evr}
+Provides:       liquid-glass = %{eg_evr}
+Obsoletes:      liquid-glass < %{eg_evr}
 
 %description
 A glass look for GNOME Shell, GTK and Qt apps, Dash to Panel, ArcMenu and Spawn,
 drawn by its own GNOME Shell extension, with a Qt app to tune it from clear
 liquid glass to calm frost. The app changes only your own user settings and
-can restore your original look at any time. Formerly called Liquid Glass.
+can restore your original look at any time. Formerly called Fedora Glass.
 
-# A PC set up for Liquid Glass has a dnf repository file that only lets through
-# packages named liquid-glass, so it can't see fedora-glass yet. This package
-# carries the same app under the old name, plus the new repository file: the
-# first `dnf upgrade` installs it, and the next one replaces it with fedora-glass.
+# A PC set up under an old name has a dnf repository file that only lets through packages
+# of that name, so it can't see everglass yet. These two packages carry the same app under
+# the old names, plus the new repository file: the first `dnf upgrade` installs one of them,
+# and the next one replaces it with everglass.
+%package -n fedora-glass
+Version:        %{version}
+Release:        0%{?dist}
+Summary:        Everglass under its old name, Fedora Glass (moves you to everglass)
+# A PC still on a liquid-glass package may see this one before everglass.
+Provides:       liquid-glass = %{version}-0%{?dist}
+Obsoletes:      liquid-glass < %{version}-0%{?dist}
+Requires:       python3
+Requires:       python3-gobject
+Requires:       python3-pyside6
+Requires:       gnome-shell >= 50~
+Requires:       gnome-shell-extension-user-theme
+Requires:       /usr/bin/gresource
+Requires:       /usr/bin/glib-compile-resources
+Requires:       polkit
+Requires:       util-linux-core
+Requires:       /usr/bin/setsid
+Requires:       /usr/bin/dbus-run-session
+Recommends:     dconf
+
+%description -n fedora-glass
+Fedora Glass is now called Everglass. This is the same app under the old
+package name, with the repository file for the new name, so the next
+`dnf upgrade` moves to the everglass package. Your settings stay as they are.
+
 %package -n liquid-glass
 Version:        %{version}
 Release:        0%{?dist}
-Summary:        Fedora Glass under its old name, Liquid Glass (moves you to fedora-glass)
+Summary:        Everglass under its old name, Liquid Glass (moves you to everglass)
 Requires:       python3
 Requires:       python3-gobject
 Requires:       python3-pyside6
@@ -98,12 +125,12 @@ Requires:       /usr/bin/dbus-run-session
 Recommends:     dconf
 
 %description -n liquid-glass
-Liquid Glass is now called Fedora Glass. This is the same app under the old
+Liquid Glass is now called Everglass. This is the same app under the old
 package name, with the repository file for the new name, so the next
-`dnf upgrade` moves to the fedora-glass package. Your settings stay as they are.
+`dnf upgrade` moves to the everglass package. Your settings stay as they are.
 
 %prep
-%autosetup -n fedora-glass-%{version}
+%autosetup -n everglass-%{version}
 
 %build
 # Pure Python and QML: nothing to build.
@@ -122,16 +149,17 @@ find %{buildroot}%{_datadir}/fedora-glass -name '__pycache__' -prune -exec rm -r
 # -I keeps Python from importing anything from the current folder or PYTHONPATH; -B keeps a
 # run as root from writing byte code next to the code that no package owns.
 install -d %{buildroot}%{_bindir}
-cat > %{buildroot}%{_bindir}/fedora-glass <<'LAUNCHER'
+cat > %{buildroot}%{_bindir}/everglass <<'LAUNCHER'
 #!/bin/sh
 exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, "/usr/share/fedora-glass"); from fedoraglass.__main__ import main; sys.exit(main())' "$@"
 LAUNCHER
-chmod 755 %{buildroot}%{_bindir}/fedora-glass
-# The old command name keeps working (older copies of the Shell extension call it).
-ln -s fedora-glass %{buildroot}%{_bindir}/liquid-glass
+chmod 755 %{buildroot}%{_bindir}/everglass
+# The old command names keep working (older copies of the Shell extension call them).
+ln -s everglass %{buildroot}%{_bindir}/fedora-glass
+ln -s everglass %{buildroot}%{_bindir}/liquid-glass
 
 install -Dm644 data/io.github.djshiye.LiquidGlass.desktop %{buildroot}%{_datadir}/applications/io.github.djshiye.LiquidGlass.desktop
-sed -i 's|^Exec=.*|Exec=fedora-glass gui|' %{buildroot}%{_datadir}/applications/io.github.djshiye.LiquidGlass.desktop
+sed -i 's|^Exec=.*|Exec=everglass gui|' %{buildroot}%{_datadir}/applications/io.github.djshiye.LiquidGlass.desktop
 install -Dm644 data/icons/io.github.djshiye.LiquidGlass.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.djshiye.LiquidGlass.svg
 install -Dm644 data/io.github.djshiye.LiquidGlass.metainfo.xml %{buildroot}%{_datadir}/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml
 
@@ -145,7 +173,7 @@ install -Dm755 fedoraglass/login_screen.py %{buildroot}%{_libexecdir}/liquid-gla
 install -Dm644 data/io.github.djshiye.LiquidGlass.policy %{buildroot}%{_datadir}/polkit-1/actions/io.github.djshiye.LiquidGlass.policy
 
 # The glass login screen (opt-in). The root helper, run by pkexec, by the boot-time guard and
-# by `sudo fedora-glass login-screen`.
+# by `sudo everglass login-screen`.
 install -Dm755 fedoraglass/login_glass.py %{buildroot}%{_libexecdir}/fedora-glass-login
 
 # The add-on the login screen's own GNOME Shell loads (GDM puts /usr/share/gdm/greeter
@@ -192,7 +220,7 @@ install -Dm755 packaging/bytecode.sh %{buildroot}%{_libexecdir}/fedora-glass-byt
 install -d %{buildroot}%{_userunitdir}
 cat > %{buildroot}%{_userunitdir}/liquid-glass-watch.service <<'UNIT'
 [Unit]
-Description=Fedora Glass: follow GNOME dark and light style
+Description=Everglass: follow GNOME dark and light style
 # Not for system users (the gdm greeter has a user manager too, and no look of its own).
 ConditionUser=!@system
 PartOf=graphical-session.target
@@ -202,7 +230,7 @@ After=graphical-session.target
 # GDM 49 and later run the login screen as throwaway users (gdm-greeter, gdm-greeter-2, ...)
 # that are not system users: they are skipped by name (exit 1 skips without failing).
 ExecCondition=/bin/sh -c 'case "$$USER" in gdm-greeter*) exit 1 ;; esac'
-ExecStart=/usr/bin/fedora-glass watch
+ExecStart=/usr/bin/everglass watch
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -215,11 +243,11 @@ UNIT
 # on too: the unit has no [Install] section to enable.
 cat > %{buildroot}%{_userunitdir}/fedora-glass-before-login.service <<'UNIT'
 [Unit]
-Description=Fedora Glass: bring the glass up to date before GNOME Shell starts
+Description=Everglass: bring the glass up to date before GNOME Shell starts
 # Not for system users (the gdm greeter has a user manager too, and no look of its own).
 ConditionUser=!@system
 # An update installed while logged out would otherwise need a second restart (see
-# `fedora-glass before-login`). GNOME's session manager, and with it GNOME Shell, starts
+# `everglass before-login`). GNOME's session manager, and with it GNOME Shell, starts
 # after gnome-session-pre.target; outside GNOME nothing pulls this in.
 Before=gnome-session-pre.target
 
@@ -228,7 +256,7 @@ Type=oneshot
 # GDM 49 and later run the login screen as throwaway users (gdm-greeter, gdm-greeter-2, ...)
 # that are not system users: they are skipped by name (exit 1 skips without failing).
 ExecCondition=/bin/sh -c 'case "$$USER" in gdm-greeter*) exit 1 ;; esac'
-ExecStart=/usr/bin/fedora-glass before-login
+ExecStart=/usr/bin/everglass before-login
 TimeoutStartSec=20
 NoNewPrivileges=true
 UNIT
@@ -239,16 +267,20 @@ install -Dm644 /dev/stdin %{buildroot}%{_userpresetdir}/80-liquid-glass.preset <
 enable liquid-glass-watch.service
 PRESET
 
-# Only this package ships this file. When fedora-glass replaces liquid-glass, the new files
-# are in place before the old package's %%preun runs, so that %%preun can tell a replacement
-# (the file is there) from a removal of liquid-glass alone (it is not).
+# When everglass replaces a package under an old name, the new files are in place before the
+# old package's %%preun runs, so that %%preun can tell a replacement (the file is there) from
+# a removal (it is not). Only everglass ships the first. The second is what a liquid-glass
+# package from before 2.0.0 looks for: both everglass and the fedora-glass package have it.
+install -Dm644 /dev/stdin %{buildroot}%{_prefix}/lib/everglass/main-package <<'MARKER'
+This file is shipped by the everglass package only (the packages under its old names do not
+have it): it tells their removal step that everglass has taken their place.
+MARKER
 install -Dm644 /dev/stdin %{buildroot}%{_prefix}/lib/fedora-glass/main-package <<'MARKER'
-This file is shipped by the fedora-glass package only (the old liquid-glass package does not
-have it): it tells liquid-glass's removal step that fedora-glass has taken its place.
+This file tells the removal step of an old liquid-glass package that a newer one took its place.
 MARKER
 
 # Where `dnf upgrade` finds new versions.
-install -Dm644 packaging/fedora-glass.repo %{buildroot}%{_sysconfdir}/yum.repos.d/fedora-glass.repo
+install -Dm644 packaging/everglass.repo %{buildroot}%{_sysconfdir}/yum.repos.d/everglass.repo
 # The public key that the packages in that repository are signed with.
 install -Dm644 packaging/RPM-GPG-KEY-fedora-glass %{buildroot}%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
@@ -258,6 +290,15 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.djshiye.Liq
 appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml
 # The same tests a GitHub release runs: a build that fails them never reaches dnf.
 python3 -m pytest -q tests
+
+%pre
+# Straight from fedora-glass 1.9.2 or older to this package (`dnf install everglass` on a PC
+# that has the old one): that version's removal step would take everyone's look off. The
+# three helpers it runs are this package's by then, and do nothing while this note is there
+# (%%posttrans takes it away).
+if [ $1 -eq 1 ] && [ -d %{_datadir}/fedora-glass ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then
+    mkdir -p -m 755 /run/everglass && : > /run/everglass/replacing || :
+fi
 
 %post
 %systemd_user_post liquid-glass-watch.service
@@ -284,8 +325,10 @@ if [ $1 -eq 0 ]; then
 fi
 
 %posttrans
+rm -f /run/everglass/replacing || :
+rmdir /run/everglass 2>/dev/null || :
 # The old repository file (added by hand from the Liquid Glass instructions) only lets
-# through the old name, and fedora-glass.repo now does its job: set it aside, but only
+# through the old name, and everglass.repo now does its job: set it aside, but only
 # if it is exactly ours.
 old=%{_sysconfdir}/yum.repos.d/liquid-glass.repo
 if [ -f "$old" ] && ! [ -L "$old" ] && grep -qxE 'baseurl=https://djshiye.github.io/(fedora-liquid-glass|fedora-glass)/rpms/' "$old" \
@@ -294,7 +337,7 @@ if [ -f "$old" ] && ! [ -L "$old" ] && grep -qxE 'baseurl=https://djshiye.github
 fi
 # Glass on the login screen (only if a user turned it on): bring it up to this version's
 # rules with the colours of their last Apply, so no Apply or password is needed after an
-# update. Each user's own desktop parts follow at their next login (fedora-glass watch).
+# update. Each user's own desktop parts follow at their next login (everglass watch).
 %{_libexecdir}/liquid-glass-login-screen refresh >/dev/null 2>&1 || :
 # Byte code for this PC's own Python when it is not the one the package was built with.
 %{_libexecdir}/fedora-glass-bytecode fit >/dev/null 2>&1 || :
@@ -303,31 +346,65 @@ fi
 %transfiletriggerin -- %{_bindir}/python3
 # A new Python came in (a Fedora upgrade, 44 to 45): byte code for it, as %%posttrans makes
 # at an update of this package, or the app and the watcher compile in memory at every start
-# until the next Fedora Glass release. Does nothing while the shipped byte code fits.
+# until the next Everglass release. Does nothing while the shipped byte code fits.
 %{_libexecdir}/fedora-glass-bytecode fit >/dev/null 2>&1 || :
 
-%triggerpostun -- liquid-glass < %{fg_evr}
-# The watcher unit kept its name, so removing liquid-glass (when fedora-glass replaces
-# it) turns the unit off after fedora-glass has turned it on: turn it on again, the same
-# way a first install does.
+%triggerpostun -- liquid-glass < %{eg_evr}, fedora-glass < %{eg_evr}
+# The watcher unit kept its name, so removing the package under an old name (when this one
+# replaces it) turns the unit off after this one has turned it on: turn it on again, the
+# same way a first install does.
 if [ $2 -eq 0 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then
     /usr/lib/systemd/systemd-update-helper install-user-units liquid-glass-watch.service || :
+fi
+
+%triggerpostun -n fedora-glass -- liquid-glass < %{version}-0%{?dist}
+# The watcher unit kept its name, so removing the package under an old name (when this one
+# replaces it) turns the unit off after this one has turned it on: turn it on again, the
+# same way a first install does.
+if [ $2 -eq 0 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then
+    /usr/lib/systemd/systemd-update-helper install-user-units liquid-glass-watch.service || :
+fi
+
+%post -n fedora-glass
+%systemd_user_post liquid-glass-watch.service
+
+%preun -n fedora-glass
+# When everglass replaces this package, nothing is taken off: the look, the login
+# screen glass and the watcher stay (systemd's step would turn the watcher off for everyone
+# and stop it in every running session, and nothing starts it again before a log out).
+# The file below is only in the everglass package, whose files are installed before
+# this runs. Without it, this package is simply being removed, and it undoes everything
+# the same way everglass does.
+if [ ! -e %{_prefix}/lib/everglass/main-package ]; then
+%systemd_user_preun liquid-glass-watch.service
+fi
+if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then
+%{fg_remove_steps}
+fi
+
+%posttrans -n fedora-glass
+# Byte code for this PC's own Python when it is not the one the package was built with.
+%{_libexecdir}/fedora-glass-bytecode fit >/dev/null 2>&1 || :
+
+%postun -n fedora-glass
+if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then
+%{fg_remove_tidy}
 fi
 
 %post -n liquid-glass
 %systemd_user_post liquid-glass-watch.service
 
 %preun -n liquid-glass
-# When fedora-glass replaces this package, nothing is taken off: the look, the login
+# When everglass replaces this package, nothing is taken off: the look, the login
 # screen glass and the watcher stay (systemd's step would turn the watcher off for everyone
 # and stop it in every running session, and nothing starts it again before a log out).
-# The file below is only in the fedora-glass package, whose files are installed before
+# The file below is only in the everglass package, whose files are installed before
 # this runs. Without it, this package is simply being removed, and it undoes everything
-# the same way fedora-glass does.
-if [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then
+# the same way everglass does.
+if [ ! -e %{_prefix}/lib/everglass/main-package ]; then
 %systemd_user_preun liquid-glass-watch.service
 fi
-if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then
+if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then
 %{fg_remove_steps}
 fi
 
@@ -336,13 +413,52 @@ fi
 %{_libexecdir}/fedora-glass-bytecode fit >/dev/null 2>&1 || :
 
 %postun -n liquid-glass
-if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then
+if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then
 %{fg_remove_tidy}
 fi
 
 %files
 %license LICENSE LICENSES/Apache-2.0.txt LICENSES/GPL-3.0.txt LICENSES/GPL-2.0.txt LICENSES/CC-BY-SA-4.0.txt THIRD-PARTY-NOTICES.md
 %doc README.md
+%{_bindir}/everglass
+%{_bindir}/fedora-glass
+%{_bindir}/liquid-glass
+%{_datadir}/fedora-glass/
+%{_datadir}/applications/io.github.djshiye.LiquidGlass.desktop
+%{_datadir}/icons/hicolor/scalable/apps/io.github.djshiye.LiquidGlass.svg
+%{_datadir}/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml
+%{_datadir}/icons/fedora-glass-*/
+%{_userunitdir}/liquid-glass-watch.service
+%{_userunitdir}/fedora-glass-before-login.service
+%dir %{_userunitdir}/gnome-session-pre.target.wants
+%{_userunitdir}/gnome-session-pre.target.wants/fedora-glass-before-login.service
+%{_userpresetdir}/80-liquid-glass.preset
+%{_libexecdir}/liquid-glass-login-screen
+%{_libexecdir}/fedora-glass-undo-for-users
+%{_libexecdir}/fedora-glass-bytecode
+%dir %{_prefix}/lib/everglass
+%{_prefix}/lib/everglass/main-package
+%dir %{_prefix}/lib/fedora-glass
+%{_prefix}/lib/fedora-glass/main-package
+%{_libexecdir}/fedora-glass-login
+%dir %{_datadir}/gdm
+%dir %{_datadir}/gdm/greeter
+%dir %{_datadir}/gdm/greeter/gnome-shell
+%dir %{_datadir}/gdm/greeter/gnome-shell/extensions
+%{_datadir}/gdm/greeter/gnome-shell/extensions/fedora-glass-login@djshiye.github.io/
+%{_unitdir}/fedora-glass-login-guard.service
+%{_unitdir}/fedora-glass-login-guard-check.path
+%{_unitdir}/fedora-glass-login-guard-check.service
+%{_unitdir}/graphical.target.wants/fedora-glass-login-guard.service
+%{_unitdir}/graphical.target.wants/fedora-glass-login-guard-check.path
+%{_datadir}/polkit-1/actions/io.github.djshiye.LiquidGlass.policy
+%config(noreplace) %{_sysconfdir}/yum.repos.d/everglass.repo
+%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
+
+%files -n fedora-glass
+%license LICENSE LICENSES/Apache-2.0.txt LICENSES/GPL-3.0.txt LICENSES/GPL-2.0.txt LICENSES/CC-BY-SA-4.0.txt THIRD-PARTY-NOTICES.md
+%doc README.md
+%{_bindir}/everglass
 %{_bindir}/fedora-glass
 %{_bindir}/liquid-glass
 %{_datadir}/fedora-glass/
@@ -372,12 +488,13 @@ fi
 %{_unitdir}/graphical.target.wants/fedora-glass-login-guard.service
 %{_unitdir}/graphical.target.wants/fedora-glass-login-guard-check.path
 %{_datadir}/polkit-1/actions/io.github.djshiye.LiquidGlass.policy
-%config(noreplace) %{_sysconfdir}/yum.repos.d/fedora-glass.repo
+%config(noreplace) %{_sysconfdir}/yum.repos.d/everglass.repo
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %files -n liquid-glass
 %license LICENSE LICENSES/Apache-2.0.txt LICENSES/GPL-3.0.txt LICENSES/GPL-2.0.txt LICENSES/CC-BY-SA-4.0.txt THIRD-PARTY-NOTICES.md
 %doc README.md
+%{_bindir}/everglass
 %{_bindir}/fedora-glass
 %{_bindir}/liquid-glass
 %{_datadir}/fedora-glass/
@@ -405,10 +522,15 @@ fi
 %{_unitdir}/graphical.target.wants/fedora-glass-login-guard.service
 %{_unitdir}/graphical.target.wants/fedora-glass-login-guard-check.path
 %{_datadir}/polkit-1/actions/io.github.djshiye.LiquidGlass.policy
-%config(noreplace) %{_sysconfdir}/yum.repos.d/fedora-glass.repo
+%config(noreplace) %{_sysconfdir}/yum.repos.d/everglass.repo
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Thu Dec 24 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.0-1
+- Fedora Glass is now called Everglass: it was never only for Fedora. Your look and settings stay as they are
+- The command is everglass; fedora-glass keeps working
+- The package is everglass. Your normal system update moves you over: on Fedora and Ubuntu that takes two updates
+
 * Wed Dec 23 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.9.2-1
 - No more "Another app replaced the look" note for Discord after Vencord was removed
 - Vesktop gets the Fedora Glass theme too

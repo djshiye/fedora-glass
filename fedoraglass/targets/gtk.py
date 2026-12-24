@@ -27,7 +27,7 @@ class Gtk4(Target):
             id="gtk4", name=N_("GNOME apps (GTK 4)"), group="Desktop",
             summary=N_("Glass windows, header bars, sidebars, menus and controls in Files, Settings and "
                     "other GTK 4 apps. They follow GNOME's light and dark style."),
-            plain=N_("Adds a Fedora Glass style file that GTK 4 apps, such as Files and Settings, "
+            plain=N_("Adds an Everglass style file that GTK 4 apps, such as Files and Settings, "
                   "read when they open."),
             # The file switches by itself (prefers-color-scheme), or holds the one style the
             # user picked: the same for GNOME's dark and light.
@@ -120,7 +120,7 @@ _GTK_THEME = "org.gnome.desktop.interface||gtk-theme"
 def _picked_since_apply(env: Env) -> bool:
     """Whether the GTK 3 theme in use is one the user picked (in Tweaks) after an Apply set
     adw-gtk3. An automatic Apply leaves it (own_apply_only, see Gtk3.plan), as the engine
-    tells: the theme differs from the one Fedora Glass set last."""
+    tells: the theme differs from the one Everglass set last."""
     from ..engine import Backup, BackupUnreadable     # not at the top: the engine loads the targets
     try:
         e = Backup(env).data["gsettings"].get(_GTK_THEME)
@@ -226,7 +226,7 @@ class Gtk3(Target):
             id="gtk3", name=N_("Older apps (GTK 3)"), group="Desktop",
             summary=N_("Glass for older GTK 3 apps, on top of your GTK 3 theme. "
                     "They get the light or dark style in use when you press Apply."),
-            plain=N_("Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, "
+            plain=N_("Adds an Everglass style file for older GTK 3 apps. Your GTK 3 theme stays, "
                   "unless adw-gtk3 is installed: then its light or dark version is picked."),
             see_through=True,
         )
@@ -275,8 +275,8 @@ class Flatpak(Target):
     def __init__(self) -> None:
         super().__init__(
             id="flatpak", name=N_("Flatpak apps"), group="Desktop",
-            summary=N_("Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."),
-            plain=N_("Lets Flatpak apps read the Fedora Glass style files, so they get the same look. "
+            summary=N_("Lets sandboxed GTK apps read the Everglass GTK 3 and 4 style files."),
+            plain=N_("Lets Flatpak apps read the Everglass style files, so they get the same look. "
                   "They can read them, not change them."),
             scheme_dependent=False,     # the same grants in dark and light
             notes=[N_("GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: "
@@ -297,7 +297,7 @@ class Flatpak(Target):
     OLD_GRANTS = ("xdg-config/gtk-3.0:ro",)
 
     def plan(self, ctx: Context) -> list[Action]:
-        # Read-only access to the Fedora Glass GTK style files for every Flatpak app.
+        # Read-only access to the Everglass GTK style files for every Flatpak app.
         return [FlatpakOverride(filesystems=("xdg-config/gtk-4.0:ro", *self.GTK3_FILES), drop=self.OLD_GRANTS)]
 
 

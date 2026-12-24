@@ -1,14 +1,14 @@
 #!/bin/bash
-# Fedora Glass release checks on a test desktop that matches Dino's PC as closely as a
+# Everglass release checks on a test desktop that matches Dino's PC as closely as a
 # container can: GNOME 50 on Wayland, 125 % scaling, Orchis Dark, Dino's extensions and
 # settings, the overview off, a terminal, Files and an Electron window.
 #
 #   qa/desktop/run.sh [--source DIR] [--only looks,leftovers,resize,speed,lock,restart,log,spawn]
 #                     [--update-references] [--out DIR] [--keep] [--start-only] [--screen WxH]
 #
-# --source              the Fedora Glass tree to test (default: this checkout). Lets you run
+# --source              the Everglass tree to test (default: this checkout). Lets you run
 #                       today's checks against an older release.
-# --from DIR            also check the upgrade from an older tree (Fedora Glass before 1.5.0) (the last
+# --from DIR            also check the upgrade from an older tree (Everglass before 1.5.0) (the last
 #                       release): it is applied first, then this version arrives the way
 #                       dnf upgrade brings it, with two restarts and no Apply.
 # --update-references   save this run's pictures as the new reference pictures.
@@ -33,7 +33,7 @@
 #                       checks (Apply, the overview's dash and search, Restore original).
 # --with-dock           with --stock-desktop: Dash to Dock on, as many stock users add it.
 # --login-screen        instead of a desktop: the GDM login screen (GNOME Shell in gdm mode, one screen,
-#                       1920x1080 unless --screen says otherwise) with the Fedora Glass login add-on, and
+#                       1920x1080 unless --screen says otherwise) with the Everglass login add-on, and
 #                       the login checks (checks/login_checks.py). Goes with --gnome 50 or 51. Its reference
 #                       pictures are in references/login/gnomeN/, and full-size pictures of each look are
 #                       saved in the report folder's pictures/.

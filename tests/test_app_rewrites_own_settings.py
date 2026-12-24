@@ -1,6 +1,6 @@
 """Apps rewrite their own settings files (Vencord from what it holds in memory, with its own
 4-space indent, on every setting it stores; qBittorrent on every exit). Before, any byte
-change there made the app say "Another app replaced the Fedora Glass look for Discord" for
+change there made the app say "Another app replaced the Everglass look for Discord" for
 good, even right after Apply. Only our keys count now."""
 from __future__ import annotations
 
@@ -86,12 +86,12 @@ def test_still_ours_formats():
     assert still_ours("[Other]\nx=1\n[Preferences]\nfoo=2\nGeneral\\UseCustomUITheme=true\n", spec, wrote)
     assert not still_ours("[Preferences]\nGeneral\\UseCustomUITheme=false\n", spec, wrote)
     conf = ("conf", ("color_theme",))
-    w = ours_written('color_theme = "fedora-glass"\n', conf)
-    assert still_ours('a = 1\ncolor_theme = "fedora-glass"\n', conf, w)
+    w = ours_written('color_theme = "everglass"\n', conf)
+    assert still_ours('a = 1\ncolor_theme = "everglass"\n', conf, w)
     assert not still_ours('color_theme = "Default"\n', conf, w)
     # VS Code settings with comments can't be read: nothing says our keys are gone.
     js = ("json", ("workbench.colorTheme",))
-    assert still_ours('// mine\n{"workbench.colorTheme": "Dracula"}', js, {"workbench.colorTheme": "Fedora Glass Dark"})
+    assert still_ours('// mine\n{"workbench.colorTheme": "Dracula"}', js, {"workbench.colorTheme": "Everglass Dark"})
 
 
 # ---- Vencord removed, Vesktop in its place (Dino's PC, 2026-12-23) ---------------------------

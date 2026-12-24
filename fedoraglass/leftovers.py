@@ -10,7 +10,7 @@ Only those exact files are ever touched, and only when their content says they a
 install.sh's and point at its copy. Nothing else in the home folder is.
 
 A copy put next to the package on purpose (`./install.sh --alongside-package`, for working
-on Fedora Glass itself) is no leftover: install.sh marks it, and it stays until
+on Everglass itself) is no leftover: install.sh marks it, and it stays until
 ./uninstall.sh. The mark alone says nothing: it counts only while the copy and its own
 command are still there (kept_on_purpose), and the copy runs the desktop only while its
 own watcher is too (in_charge).
@@ -26,7 +26,7 @@ from .env import Env
 APP_DIR = Path("/usr/share/fedora-glass")
 UNIT = "liquid-glass-watch.service"
 DESKTOP = "io.github.djshiye.LiquidGlass.desktop"
-NAMES = ("Fedora Glass", "Liquid Glass")     # the app was called Liquid Glass up to 1.4.4
+NAMES = ("Everglass", "Fedora Glass", "Liquid Glass")     # its names: now, up to 1.9.2, up to 1.4.4
 MAX_BYTES = 8 * 1024
 ALONGSIDE = "alongside-package"              # install.sh's mark, in the copy's own folder
 
@@ -49,7 +49,7 @@ def kept_on_purpose(env: Env) -> bool:
     mark = base / ALONGSIDE
     try:
         return not mark.is_symlink() and mark.is_file() and (base / "fedoraglass/__main__.py").is_file() \
-            and _launcher_is_ours(env, _launchers(env)[0])
+            and any(_launcher_is_ours(env, p) for p in _launchers(env)[:2])
     except OSError:
         return False
 
@@ -61,10 +61,10 @@ def in_charge(env: Env) -> bool:
     return kept_on_purpose(env) and _unit_is_ours(env, env.config / "systemd/user" / UNIT)
 
 
-def _launchers(env: Env) -> tuple[Path, Path]:
+def _launchers(env: Env) -> tuple[Path, ...]:
     # install.sh uses $HOME/.local/bin, whatever XDG says.
     b = env.home / ".local/bin"
-    return b / "fedora-glass", b / "liquid-glass"
+    return b / "everglass", b / "fedora-glass", b / "liquid-glass"
 
 
 def _small_text(p: Path) -> str | None:
@@ -136,13 +136,18 @@ def find(env: Env) -> list[Path]:
     desktop = env.data / "applications" / DESKTOP
     if _desktop_is_ours(env, desktop):
         out.append(desktop)
-    launcher, old_name = _launchers(env)
-    if _launcher_is_ours(env, launcher):
-        try:
-            if old_name.is_symlink() and os.readlink(old_name) == "fedora-glass":
-                out.append(old_name)
-        except OSError:
-            pass
+    # The command is a file under the name of its time (everglass, or fedora-glass up to 1.9.2),
+    # and the names before it are links to it.
+    names = _launchers(env)
+    for i, launcher in enumerate(names[:2]):
+        if not _launcher_is_ours(env, launcher):
+            continue
+        for old_name in names[i + 1:]:
+            try:
+                if old_name.is_symlink() and os.readlink(old_name) == launcher.name:
+                    out.append(old_name)
+            except OSError:
+                pass
         out.append(launcher)
     return out
 
@@ -150,7 +155,7 @@ def find(env: Env) -> list[Path]:
 def clean_up(env: Env, *, restart: bool = True) -> list[str]:
     """Take the leftovers away, then let systemd start the package's own watcher.
     Returns problems, in plain words (empty when all went). restart=False before the session
-    is up (`fedora-glass before-login`): the watcher has not started yet, and systemd then
+    is up (`everglass before-login`): the watcher has not started yet, and systemd then
     starts the package's own by itself; waiting for it there would hold up the login."""
     problems: list[str] = []
     gone_unit = False

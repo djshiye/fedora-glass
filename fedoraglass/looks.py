@@ -10,7 +10,7 @@ Saved looks live in ~/.config/liquid-glass/looks/<slug>.json, private, written a
 A look file from somewhere else is untrusted: it is read only up to LOOK_MAX bytes, must be
 a JSON object of this format, and only known keys are taken, each through
 Settings.normalized(), so nothing in it can do more than moving a slider can.
-No Qt in here: the app's Backend calls it, and so does the `fedora-glass watch` service
+No Qt in here: the app's Backend calls it, and so does the `everglass watch` service
 (day and night looks), which must run without PySide6.
 """
 
@@ -282,7 +282,7 @@ def parse(raw: bytes) -> tuple[str, dict]:
     if not isinstance(data, dict):
         raise LookError(_("This file isn't a look: it holds no settings."))
     if data.get("format") != FORMAT:
-        raise LookError(_("This file isn't a Fedora Glass look."))
+        raise LookError(_("This file isn't an Everglass look."))
     version = data.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or version < 1:
         raise LookError(_("This look file has no version, so it can't be read safely."))

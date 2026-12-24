@@ -254,7 +254,7 @@ test('a reading kept over a lock still goes stale, and none is kept with the fro
     f = new WeatherFrost(frostOn);
     assert.deepEqual(globalThis.fake.frosts.at(-1), [0, 0], 'too old: your own look');
     f.destroy();
-    // Fresh weather again, then Fedora Glass switched off and on: read afresh.
+    // Fresh weather again, then Everglass switched off and on: read afresh.
     weather.client.info.is_valid = () => true;
     f = new WeatherFrost(frostOn);
     f.destroy();

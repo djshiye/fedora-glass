@@ -476,7 +476,7 @@ window.nautilus .nautilus-progress-indicator row:hover:not(:selected) { backgrou
 /* The top edge's light is the Shell's real reflection; no painted line here. */
 revealer.top-bar > windowhandle { box-shadow: inset 0 -1px 0 var(--lg-divider); }
 /* Ptyxis paints its menus from a style sheet that outranks this one: its top bar colour
-   at the terminal's opacity, with the words in its palette's colour. Fedora Glass makes that
+   at the terminal's opacity, with the words in its palette's colour. Everglass makes that
    top bar colour clear so the bar is glass, which leaves the menus without a fill of their
    own. Ptyxis sets only the fill colour, so a layer of menu glass goes on top, in the colour
    its words read on: the rules are with the colours, at the top (gtk4.terminal_menus).

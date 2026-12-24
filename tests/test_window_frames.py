@@ -1,5 +1,5 @@
 """Every app window gets the same title bar: GNOME's own frames for X11 apps get the normal
-bar size, and the Fedora Glass app's own window buttons are drawn like GNOME's."""
+bar size, and the Everglass app's own window buttons are drawn like GNOME's."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_frame_rules_leave_dialogs_and_other_bars_alone():
     assert selectors and all(sel.startswith(BAR) for sel in selectors)
 
 
-# ---- the Fedora Glass app's own window buttons -----------------------------------------------
+# ---- the Everglass app's own window buttons -----------------------------------------------
 
 def _main_window(qml):
     from pathlib import Path
@@ -106,7 +106,7 @@ def _spin(ms=40):
 
 
 def test_app_window_buttons_are_flat_until_hovered(qml):
-    """Like GNOME's title bar buttons with Fedora Glass: no tile at rest, the same 34 px
+    """Like GNOME's title bar buttons with Everglass: no tile at rest, the same 34 px
     size, and all three in the window's top-right corner."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6.QtQuick")

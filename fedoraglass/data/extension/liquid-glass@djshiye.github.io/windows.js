@@ -35,11 +35,11 @@ const NO_GLASS = /^(steam_app_\d+|steam_proton|gamescope|mpv|vlc|celluloid|io\.g
 // Built-in apps without glass that have no title bar of their own to show: a dock, a
 // desktop widget, and Steam (its games come and go with it). The other built-in ones
 // (Electron and Chromium apps, Firefox, LibreOffice) paint their own solid window body,
-// but many draw their title bar from the GTK theme, which Fedora Glass makes see-through
+// but many draw their title bar from the GTK theme, which Everglass makes see-through
 // for the glass behind it: with no glass there, the bar showed the desktop sharp
 // (Slack's, 1.5.23 to 1.5.27). They get glass behind their top band only (see 'title').
 const NO_TITLE = /^(plank|conky|steam)$/i;
-// How tall that band is, in logical px: the tallest title bar Fedora Glass sets (64) and
+// How tall that band is, in logical px: the tallest title bar Everglass sets (64) and
 // a browser's tab strip, with room to spare. Below the bar the app's own body covers it.
 const TITLE_BAND = 88;
 // Its edge line runs out over the lower half of that: the title bar has it in full.
@@ -58,16 +58,16 @@ const ASK_TRIES = 6;
 // A window you are not using sees the windows behind it too, but follows them at most this often
 // (2 new pictures a second), and not at all under a video (GlassPane.setSlow).
 const OTHERS_EVERY_US = 500e3;
-// Fedora Glass's own window. It gets glass like the other frameless apps below, and is told
+// Everglass's own window. It gets glass like the other frameless apps below, and is told
 // whether it has it (ownwindow.js). On the user's list, or while the glass is off, it gets
 // nothing at all: it paints itself solid then.
-const OWN_APP = /^(io\.github\.djshiye\.LiquidGlass|fedora-glass|Fedora Glass)$/;
+const OWN_APP = /^(io\.github\.djshiye\.LiquidGlass|everglass|Everglass|fedora-glass|Fedora Glass)$/;
 // The brightest that dark glass gets behind it (linear), whatever other windows allow. Its sidebar
 // lies on the glass with hardly more over it than a menu has, so the glass stays as dark as a
 // menu's (render/glass.py CLEAR_CEILING): over a white window the sidebar was a pale grey slab.
 const OWN_CEILING = 0.15;
 // Frameless Qt apps that draw their own window: a rounded card inside a clear margin
-// for their own shadow (RGBeast, Wheelguard, Fedora Glass). Mutter counts that margin as
+// for their own shadow (RGBeast, Wheelguard, Everglass). Mutter counts that margin as
 // part of the window (a Qt window can't say where its frame really is), so glass on the
 // window's rectangle drew a second, larger frame around the card, plain to see over
 // anything bright. Their glass
@@ -127,7 +127,7 @@ function skipSet(skip) {
 }
 
 /**
- * Whether an app's windows get no glass: one the user listed in the Fedora Glass app
+ * Whether an app's windows get no glass: one the user listed in the Everglass app
  * (skip, from shell-glass.json: desktop ids, WM classes, app ids), or a built-in game or
  * video player. ids: the window's, as appIds gives them; any of
  * them matching a listed id, whatever its case, counts.
@@ -153,11 +153,11 @@ function builtInSet(skip, solid) {
 
 /**
  * What goes behind an app's windows: 'glass'; 'none' for games, video players, docks and
- * desktop widgets (NO_GLASS, NO_TITLE), and for Fedora Glass on the user's list; 'title' for the other
+ * desktop widgets (NO_GLASS, NO_TITLE), and for Everglass on the user's list; 'title' for the other
  * built-in apps without glass, which paint their own solid body: glass behind their
  * title bar only (TITLE_BAND); 'solid' for an app on the user's own list (solid, the
  * tail of skip, see config.js).
- * Fedora Glass's GTK and Qt themes paint a window's background partly see-through, for
+ * Everglass's GTK and Qt themes paint a window's background partly see-through, for
  * the glass behind it to blur what lies under it: without the glass that showed the
  * desktop sharp through the window. A solid backdrop makes it look like a plain window.
  * An app the built-in list has too goes by the built-in list.
@@ -198,7 +198,7 @@ export function lookFor(ids, s) {
  * The settings for app windows while the glass is paused or in safe mode (extension.js):
  * every window that would get glass, or glass behind its title bar, gets a solid backdrop
  * in the theme's window colour instead (see WindowGlass._showSolid). Games, video players
- * and Fedora Glass itself (which then paints itself solid) stay as they are. With the glass behind windows turned off, nothing.
+ * and Everglass itself (which then paints itself solid) stay as they are. With the glass behind windows turned off, nothing.
  */
 export function allSolid(cfg) {
     const w = cfg?.windows;
@@ -880,7 +880,7 @@ class WindowGlass {
         return this._ownFrame;
     }
 
-    // Tells the Fedora Glass app whether glass is behind its window (ownwindow.js). Only its
+    // Tells the Everglass app whether glass is behind its window (ownwindow.js). Only its
     // going for good counts: not a window covered, minimised or on another workspace.
     _tellApp(on) {
         if (on === !!this._toldPid || (on && !this._isOwnApp()))

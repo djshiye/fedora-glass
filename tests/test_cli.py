@@ -54,7 +54,7 @@ def test_apply_only_does_not_save_the_settings(fake_env, monkeypatch):
     assert settings_mod.load().frost == 0.9
 
 
-# ---- `fedora-glass plan` ---------------------------------------------------------------------
+# ---- `everglass plan` ---------------------------------------------------------------------
 def _plan(capsys, home) -> tuple[int, list[str]]:
     code = cli.main(["plan"])
     return code, capsys.readouterr().out.replace(str(home), "~").splitlines()
@@ -81,16 +81,16 @@ def test_plan_says_unchanged_for_a_setting_that_already_holds_its_value(fake_env
     from fedoraglass.targets import shell as ts
     from tests.test_shell import install
     install(fake_env, ts.USER_THEME)
-    fake_env.gs[("org.gnome.shell.extensions.user-theme", None)] = {"name": "'FedoraGlass'"}
+    fake_env.gs[("org.gnome.shell.extensions.user-theme", None)] = {"name": "'Everglass'"}
     monkeypatch.setattr(cli, "_engine", lambda: Engine(fake_env, [ts.GnomeShell()]))
     code, lines = _plan(capsys, fake_env.home)
     assert code == 0
     # The theme file is new, so User Themes is bounced to read it: a real change, said as one.
     assert "  set org.gnome.shell.extensions.user-theme name = ''" in lines
-    assert "  set org.gnome.shell.extensions.user-theme name = 'FedoraGlass'" in lines
+    assert "  set org.gnome.shell.extensions.user-theme name = 'Everglass'" in lines
     fake_env.gs[("org.gnome.shell.extensions.user-theme", None)]["name"] = "''"
     _code, lines = _plan(capsys, fake_env.home)
-    assert "  set org.gnome.shell.extensions.user-theme name = 'FedoraGlass'" in lines
+    assert "  set org.gnome.shell.extensions.user-theme name = 'Everglass'" in lines
     cli.main(["apply"])
     capsys.readouterr()
     _code, lines = _plan(capsys, fake_env.home)
@@ -193,7 +193,7 @@ def test_help_lists_only_the_commands_people_type(capsys):
     for cmd in ("watch", "before-login", "on-remove"):
         assert cmd not in listed and cmd not in out.splitlines()[0]
     assert "Used by the system, not typed by you: watch, before-login, on-remove." in out
-    assert "fedora-glass apply --preset Frosted" in out and "{" not in out
+    assert "everglass apply --preset Frosted" in out and "{" not in out
 
 
 @pytest.mark.parametrize("cmd, func", [("watch", "cmd_watch"), ("before-login", "cmd_before_login"),

@@ -1,6 +1,6 @@
 """A pleasant colour from the wallpaper, for "Match my wallpaper".
 
-Shared by the app and the `fedora-glass watch` service, so it never needs Qt: the app reads
+Shared by the app and the `everglass watch` service, so it never needs Qt: the app reads
 pictures with Qt (gui/wallcolour.py, on a worker thread), the watcher with GdkPixbuf
 (pixbuf_pixels, in a helper process: pixbuf_pixels_apart). The picture is read small (64 px). Near-black, near-white and grey
 pixels say nothing about the picture's colour, so they are skipped; the rest are put in
@@ -260,7 +260,7 @@ def _helped(code: str, *args: str) -> bytes | None:
     import sys
     here = str(Path(__file__).resolve().parent.parent)
     try:
-        # -I: the helper imports only this Fedora Glass and the system's own modules.
+        # -I: the helper imports only this Everglass and the system's own modules.
         p = subprocess.run([sys.executable, "-I", "-c", code, here, *args], capture_output=True,
                            stdin=subprocess.DEVNULL, timeout=HELPER_TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired):
@@ -344,7 +344,7 @@ def colours_of(path: str, read: Callable[[str], list[tuple[int, int, int]] | Non
     return {"key": key, "tint": as_tint(rgb), "accent": as_accent(rgb), "unreadable": False}
 
 
-# ---- following the wallpaper without the app (fedora-glass watch) -------------------------
+# ---- following the wallpaper without the app (everglass watch) -------------------------
 BACKGROUND = "org.gnome.desktop.background"
 PICTURE_KEYS = {"light": "picture-uri", "dark": "picture-uri-dark"}
 

@@ -3,7 +3,7 @@ import QtQuick.Window
 import FedoraGlass.Core
 
 // About and restore: the version and what's new, the keyboard shortcuts, putting the
-// original look back, and taking Fedora Glass off the PC.
+// original look back, and taking Everglass off the PC.
 SettingsPage {
     id: page
     objectName: "aboutPage"
@@ -38,7 +38,7 @@ SettingsPage {
                 anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
-                Text { text: "Fedora Glass"; color: Theme.text; font.pixelSize: 20; font.weight: Font.DemiBold }
+                Text { text: "Everglass"; color: Theme.text; font.pixelSize: 20; font.weight: Font.DemiBold }
                 Text {
                     objectName: "aboutVersion"
                     text: qsTr("Version %1").arg(Backend.version)
@@ -166,8 +166,8 @@ SettingsPage {
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
                     text: Theme.tidy(Backend.hasBackup
-                          ? qsTr("Every file and setting Fedora Glass changed goes back to how it was before your first Apply. Your Fedora Glass settings are kept.")
-                          : qsTr("Nothing to restore yet: Fedora Glass hasn't changed anything on your desktop."))
+                          ? qsTr("Every file and setting Everglass changed goes back to how it was before your first Apply. Your Everglass settings are kept.")
+                          : qsTr("Nothing to restore yet: Everglass hasn't changed anything on your desktop."))
                     color: Theme.textFaint
                     font.pixelSize: Theme.fsSmall
                 }
@@ -183,8 +183,8 @@ SettingsPage {
                 text: qsTr("Restore original…")
                 iconName: "undo"
                 enabled: !Backend.busy && Backend.hasBackup
-                tip: Backend.hasBackup ? qsTr("Put back every file and setting as it was before Fedora Glass")
-                                       : qsTr("Nothing to restore: Fedora Glass hasn't changed anything yet")
+                tip: Backend.hasBackup ? qsTr("Put back every file and setting as it was before Everglass")
+                                       : qsTr("Nothing to restore: Everglass hasn't changed anything yet")
                 onClicked: if (Window.window) Window.window.openRestore()
             }
         }

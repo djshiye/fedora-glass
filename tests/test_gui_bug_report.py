@@ -1,4 +1,4 @@
-"""About > Copy bug report: the same text as `fedora-glass report`, on the clipboard, with a toast."""
+"""About > Copy bug report: the same text as `everglass report`, on the clipboard, with a toast."""
 from __future__ import annotations
 
 import os

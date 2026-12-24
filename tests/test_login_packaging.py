@@ -190,7 +190,7 @@ def test_an_empty_shared_list_stops_the_build(tmp_path):
 def _spec():
     """The spec with its own multi-line macros (%define NAME \\ ... %{nil}) written out where
     they are used, one line per line, as rpm puts them into a scriptlet."""
-    text = (PKG / "fedora-glass.spec").read_text()
+    text = (PKG / "everglass.spec").read_text()
     for name, body in re.findall(r"^%define (\w+) \\\n(.*?)^%\{nil\}\n", text, re.M | re.S):
         lines = [re.sub(r" \\$", "", x) for x in body.splitlines()]
         text = text.replace("%{" + name + "}", "\n".join(lines))
@@ -198,7 +198,7 @@ def _spec():
 
 
 def _raw_spec():
-    return (PKG / "fedora-glass.spec").read_text()
+    return (PKG / "everglass.spec").read_text()
 
 
 def _expand(text: str) -> str:
@@ -323,7 +323,7 @@ def test_deb_turns_the_login_screen_off_only_on_removal():
 
 
 def test_arch_turns_the_login_screen_off_only_on_removal():
-    text = (PKG / "arch/fedora-glass.install").read_text()
+    text = (PKG / "arch/everglass.install").read_text()
     funcs = dict(re.findall(r"^(\w+)\(\) \{\n(.*?)^\}", text, re.M | re.S))
     assert f"if ! {OFF} {QUIET}; then" in funcs["pre_remove"]
     assert "/usr/libexec/liquid-glass-login-screen undo >/dev/null 2>&1 || :" in funcs["pre_remove"]
@@ -335,8 +335,8 @@ def test_arch_turns_the_login_screen_off_only_on_removal():
 
 
 HAND_LINES = (
-    "fedora-glass: the glass login screen could not be switched off completely.",
-    "fedora-glass: to finish by hand, delete /etc/dconf/db/*.d/90-fedora-glass-login, "
+    "everglass: the glass login screen could not be switched off completely.",
+    "everglass: to finish by hand, delete /etc/dconf/db/*.d/90-fedora-glass-login, "
     "/etc/dconf/db/*.d/locks/90-fedora-glass-login, /etc/dconf/db/fedora-glass-login (if there) and "
     "/etc/fedora-glass, take the line system-db:fedora-glass-login out of /etc/dconf/profile/gdm (if there), "
     "then run: dconf update",
@@ -347,7 +347,7 @@ def _off_blocks():
     """The `if ! ... off ...; then ... fi` step of each removal scriptlet, as written."""
     spec = _section(_spec(), "%preun")
     deb = (PKG / "deb/prerm").read_text()
-    arch = (PKG / "arch/fedora-glass.install").read_text()
+    arch = (PKG / "arch/everglass.install").read_text()
     out = {}
     for name, text in (("rpm", spec), ("deb", deb), ("arch", arch)):
         m = re.search(r"^( *)if ! \S*fedora-glass-login off .*?\n\1fi\n", text, re.M | re.S)
@@ -460,7 +460,7 @@ def test_the_check_has_no_start_limit_and_waits_a_second_with_the_same_sandbox()
 
 
 def test_no_scriptlet_enables_or_starts_the_guard():
-    for f in (PKG / "deb/postinst", PKG / "deb/prerm", PKG / "arch/fedora-glass.install"):
+    for f in (PKG / "deb/postinst", PKG / "deb/prerm", PKG / "arch/everglass.install"):
         assert "login-guard" not in f.read_text(), f
 
 
@@ -468,7 +468,7 @@ def test_no_scriptlet_enables_or_starts_the_guard():
 
 def test_dconf_is_recommended_in_every_format():
     spec = _spec()
-    assert spec.count("Recommends:     dconf\n") == 2          # fedora-glass and the old-name package
+    assert spec.count("Recommends:     dconf\n") == 3          # everglass and the two old-name packages
     control = (PKG / "deb/control.in").read_text()
     assert re.search(r"^Recommends:.*\bdconf-cli\b", control, re.M)
     assert not re.search(r"^Depends:.*dconf", control, re.M)
@@ -497,7 +497,7 @@ def test_the_boot_guard_starts_the_watcher_again_for_a_trial_it_began():
 
 # ---- removing the old-name package alone -----------------------------------------------
 
-MARKER = "%{_prefix}/lib/fedora-glass/main-package"
+MARKER = "%{_prefix}/lib/everglass/main-package"
 
 
 def test_the_marker_is_in_the_main_file_list_only():
@@ -535,20 +535,21 @@ def test_both_preun_blocks_run_the_same_steps():
 
     main = steps("%preun", "if [ $1 -eq 0 ]; then")
     bridge = steps("%preun -n liquid-glass",
-                   "if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then")
+                   "if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then")
     assert main == bridge and "fedora-glass-login off" in main and "undo-for-users" in main
     assert "fedora-glass-bytecode drop" in main
     assert steps("%postun", "if [ $1 -eq 0 ]; then") == steps(
-        "%postun -n liquid-glass", "if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then")
+        "%postun -n liquid-glass", "if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then")
 
 
-@pytest.mark.parametrize("arg, marker, runs", [("0", False, True),    # liquid-glass removed alone
-                                               ("0", True, False),    # fedora-glass replaced it
-                                               ("1", False, False)])  # an upgrade of liquid-glass
-def test_the_old_name_package_undoes_only_when_it_is_removed_alone(tmp_path, arg, marker, runs):
+@pytest.mark.parametrize("package", ["fedora-glass", "liquid-glass"])
+@pytest.mark.parametrize("arg, marker, runs", [("0", False, True),    # removed alone
+                                               ("0", True, False),    # everglass replaced it
+                                               ("1", False, False)])  # an upgrade of it
+def test_the_old_name_package_undoes_only_when_it_is_removed_alone(tmp_path, package, arg, marker, runs):
     spec = _spec()
     bodies = []
-    for header in ("%preun -n liquid-glass", "%postun -n liquid-glass"):
+    for header in (f"%preun -n {package}", f"%postun -n {package}"):
         # systemd's macros stand as a no-op (tests/test_bug_hunt_2_packaging.py runs them)
         text = "\n".join(":" if x.startswith("%systemd") else x for x in _section(spec, header).splitlines()
                          if not x.startswith("#"))
@@ -566,7 +567,7 @@ def test_the_old_name_package_undoes_only_when_it_is_removed_alone(tmp_path, arg
         mark.parent.mkdir()
         mark.write_text("x\n")
     for body in bodies:
-        body = (body.replace("/usr/libexec", str(libexec)).replace("/usr/lib/fedora-glass/main-package", str(mark))
+        body = (body.replace("/usr/libexec", str(libexec)).replace("/usr/lib/everglass/main-package", str(mark))
                 .replace("/var/lib", str(var)))
         assert "/usr/" not in body, body
         r = subprocess.run(["sh", "-e", "-c", body, "sh", arg], capture_output=True, text=True, timeout=30)
@@ -594,7 +595,7 @@ def test_the_package_tests_see_every_login_screen_leftover():
     script = (PKG / "rpm-install-test.sh").read_text()
     assert 'bash "$src/qa/package-smoke.sh" --removed' in script
     # both directions of the old-name package: replaced keeps the look, removed alone undoes it
-    assert script.count("the_look_is_still_applied\n") >= 2 and "dnf_remove liquid-glass\n    the_look_is_undone\n    gone" in script
+    assert script.count("the_look_is_still_applied\n") >= 2 and "dnf_remove \"$name\"\n    the_look_is_undone\n    gone" in script
 
 
 def test_the_removal_check_knows_the_ubuntu_marks_from_a_leftover(tmp_path):
@@ -645,10 +646,10 @@ def test_the_rpm_install_test_does_not_lean_on_what_an_old_release_brings():
         tools = next(ln for ln in (ROOT / ".github/workflows" / wf).read_text().splitlines()
                      if "dnf install" in ln and "rpm-build" in ln)
         assert " shadow-utils" in tools and " util-linux-core" in tools, wf
-    # Only the look that 1.4.4 itself applies may be left out, and that is said; the looks
+    # Only the look that an old version itself applies may be left out, and that is said; the looks
     # this version applies must always work.
-    assert script.count("a_look_is_applied || ") == 1
-    soft = script.split("a_look_is_applied || ", 1)[1].split("\n", 1)[0]
-    assert "1.4.4 could not apply a look here" in soft
-    assert script.count("\n    a_look_is_applied\n") == 2
-    assert script.count('[ -z "$look" ] || the_look_is_') == 2
+    soft = [x.split("\n", 1)[0] for x in script.split("a_look_is_applied || ")[1:]]
+    assert len(soft) == 2 and all("$name $from could not apply a look here" in x for x in soft)
+    # The package under the old name applies its own look, always, and so does the PC that had none.
+    assert 'dnf_install "$bridge"\n    a_look_is_applied\n' in script and '[ -n "$look" ] || a_look_is_applied\n' in script
+    assert script.count('[ -z "$look" ] || the_look_is_') == 3

@@ -1,5 +1,5 @@
-"""The command line under the Glass menu in Quick Settings: `fedora-glass apply --look NAME`,
-`--back` and `--forward`, and `fedora-glass looks`. They use the app's own rules (saved looks,
+"""The command line under the Glass menu in Quick Settings: `everglass apply --look NAME`,
+`--back` and `--forward`, and `everglass looks`. They use the app's own rules (saved looks,
 the way back, which look is on the desktop), so the menu and the app never disagree."""
 from __future__ import annotations
 
@@ -237,7 +237,7 @@ def test_looks_marks_the_one_on_the_desktop_and_where_go_back_leads(fake_env, mo
     # For a person: the same, readable.
     assert cli.main(["looks"]) == 0
     text = capsys.readouterr().out
-    assert "✓ Abend Violett ✨" in text and "fedora-glass apply --forward" in text
+    assert "✓ Abend Violett ✨" in text and "everglass apply --forward" in text
 
 
 def test_looks_marks_nothing_before_a_look_is_applied_or_after_restore(fake_env, monkeypatch, capsys):

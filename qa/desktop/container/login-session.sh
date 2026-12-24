@@ -5,7 +5,7 @@
 # a state folder per seat), and a user "Dino" with a password in the user list. GNOME's
 # own test switch GDM_GREETER_TEST=1 lets the login dialog run without GDM's daemon.
 #
-# Runs as root (the container's entry). It installs the Fedora Glass login add-on the way
+# Runs as root (the container's entry). It installs the Everglass login add-on the way
 # the package does (root-owned, into GDM's extension folder, with the shared modules
 # copied next to it), then starts the greeter. checks/login_checks.py switches the add-on
 # on and off (as the root helper does) and asks for a fresh greeter by creating

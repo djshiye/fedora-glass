@@ -247,7 +247,7 @@ def test_window_does_not_close_while_the_app_is_being_removed(qml):
         _spin(400)
         assert win.isVisible()
         sheet = _find(win, "waitSheet")
-        assert sheet.property("opened") and sheet.property("title") == "Fedora Glass is being removed"
+        assert sheet.property("opened") and sheet.property("title") == "Everglass is being removed"
         assert not _find(win, "closeWhenDone").property("visible")
         sheet.close()
     finally:
@@ -513,7 +513,7 @@ def test_preview_wallpaper_follows_light_dark_and_a_new_wallpaper(qml, fake_env,
 # ---------------------------------------------------------------- damaged settings.json
 
 def test_damaged_settings_note_shows_until_the_next_save(qml, fake_env, tmp_path, monkeypatch):
-    notes = ["Your settings file was damaged, so Fedora Glass set it aside and loaded the last good copy."]
+    notes = ["Your settings file was damaged, so Everglass set it aside and loaded the last good copy."]
     monkeypatch.setattr(settings_mod, "damage_notice", lambda path=None: notes[0], raising=False)
     b = _backend(fake_env, tmp_path)
     assert b.property("damageNote") == notes[0]

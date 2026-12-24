@@ -22,7 +22,7 @@ def test_restore_gives_back_a_vscode_theme_of_yours_that_carries_our_name(fake_e
     (fake_env.config / "Code/User").mkdir(parents=True)
     sp = fake_env.config / "Code/User/settings.json"
     mine = {"workbench.colorTheme": "Liquid Glass Pro",
-            "workbench.preferredDarkColorTheme": "Fedora Glassmorphism Midnight",
+            "workbench.preferredDarkColorTheme": "Everglassmorphism Midnight",
             "editor.fontSize": 13}
     sp.write_text(json.dumps(mine))
     eng = Engine(fake_env, [ta.VSCode()])
@@ -34,7 +34,7 @@ def test_restore_gives_back_a_vscode_theme_of_yours_that_carries_our_name(fake_e
     assert eng.revert() == []
     back = json.loads(sp.read_text())
     assert back["workbench.colorTheme"] == "Liquid Glass Pro"
-    assert back["workbench.preferredDarkColorTheme"] == "Fedora Glassmorphism Midnight"
+    assert back["workbench.preferredDarkColorTheme"] == "Everglassmorphism Midnight"
     assert back["editor.fontSize"] == 15
     assert "workbench.preferredLightColorTheme" not in back
 
@@ -45,10 +45,10 @@ def test_unmerge_keeps_values_that_only_carry_our_name_and_drops_our_own():
                           '{"enabledThemes": ["liquid-glass-by-someone.theme.css", "x.css"]}',
                           ("json", ("enabledThemes",)))
     assert json.loads(out) == {"enabledThemes": ["liquid-glass-by-someone.theme.css", "x.css"]}
-    out = unmerge.unmerge("[General]\ntheme=FedoraGlass\n", "[General]\ntheme=LiquidGlassMacOS\n",
+    out = unmerge.unmerge("[General]\ntheme=Everglass\n", "[General]\ntheme=LiquidGlassMacOS\n",
                           ("ini", "General", ("theme",)))
     assert "theme=LiquidGlassMacOS" in out
-    out = unmerge.unmerge('color_theme = "fedora-glass"\n', 'color_theme = "liquid-glass-nord"\n',
+    out = unmerge.unmerge('color_theme = "everglass"\n', 'color_theme = "liquid-glass-nord"\n',
                           ("conf", ("color_theme",)))
     assert out == 'color_theme = "liquid-glass-nord"\n'
     path = "/home/d/themes/Liquid Glass/qbittorrent.qbtheme"
@@ -59,9 +59,9 @@ def test_unmerge_keeps_values_that_only_carry_our_name_and_drops_our_own():
     # Our own values, now and from before the rename (an original stored before 1.5.7 could
     # hold them): never given back.
     for before, spec in (
-            ('{"workbench.colorTheme": "Fedora Glass Dark"}', ("json", ("workbench.colorTheme",))),
+            ('{"workbench.colorTheme": "Everglass Dark"}', ("json", ("workbench.colorTheme",))),
             ('{"workbench.colorTheme": "Liquid Glass Light"}', ("json", ("workbench.colorTheme",))),
-            ('{"colorscheme": "fedora-glass"}', ("json", ("colorscheme",))),
+            ('{"colorscheme": "everglass"}', ("json", ("colorscheme",))),
             (f'{{"enabledThemes": ["{ra.DISCORD_THEME_FILE}"]}}', ("json", ("enabledThemes",))),
             ("[General]\ntheme=LiquidGlass\n", ("ini", "General", ("theme",))),
             (f"[General]\nApplicationTheme={ra.PRISM_THEME_ID}\n", ("ini", "General", ("ApplicationTheme",))),
@@ -131,7 +131,7 @@ def test_gedit_gets_the_new_themes_scheme_at_the_first_apply(fake_env, desktop_d
     assert fake_env.gs[GEDIT] == {_DARK_KEY: "'solarized-dark'", _LIGHT_KEY: "'tango'"}
 
 
-# ---- `fedora-glass plan` lists only the Blur my Shell switches this version has ----------------
+# ---- `everglass plan` lists only the Blur my Shell switches this version has ----------------
 @pytest.mark.parametrize("parts", [
     # Blur my Shell 77: Dash to Panel's own part has no "blur" switch (only blur-original-panel).
     {"panel", "popup", "overview", "appfolder", "applications", "dash-to-dock"},

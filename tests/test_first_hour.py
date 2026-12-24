@@ -1,4 +1,4 @@
-"""A new user's first hour: removing Fedora Glass cleanly, the command line without a desktop,
+"""A new user's first hour: removing Everglass cleanly, the command line without a desktop,
 and what the commands say when typed cold."""
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def test_no_desktop_says_so_in_one_sentence(no_desktop, monkeypatch, capsys, arg
     out = capsys.readouterr()
     said = " ".join(out.err.split())
     assert "needs a desktop session" in said
-    assert "fedora-glass apply | plan | status | revert" in said
+    assert "everglass apply | plan | status | revert" in said
     assert out.out == "" and len(out.err.strip().splitlines()) == 1
 
 
@@ -184,7 +184,7 @@ def test_status_explains_its_first_column(fake_env, monkeypatch, capsys):
 def test_apply_help_says_where_the_part_ids_are(capsys):
     with pytest.raises(SystemExit):
         cli.main(["apply", "--help"])
-    assert "fedora-glass status" in " ".join(capsys.readouterr().out.split())
+    assert "everglass status" in " ".join(capsys.readouterr().out.split())
 
 
 @pytest.mark.parametrize("flag", ["-h", "--help"])
@@ -207,17 +207,17 @@ def test_readme_says_only_the_package_commands_follow_the_keep_my_look_switch():
     """The Remove button in the app always puts the original look back first; only the
     package manager's removal looks at "Put my original look back"."""
     text = " ".join((ROOT / "README.md").read_text().split())
-    start = text.index("- **Remove Fedora Glass…**")
+    start = text.index("- **Remove Everglass…**")
     bullet = text[start:text.index(" - ", start + 3)]
     sentences = [x for x in bullet.replace(". ", ".|").split("|")]
-    button = next(x for x in sentences if "Remove Fedora Glass…" in x)
+    button = next(x for x in sentences if "Remove Everglass…" in x)
     switch = next(x for x in sentences if "Put my original look back" in x)
     assert "Put my original look back" not in button and "dnf remove" not in button
     assert "dnf remove" in switch
 
 
 def test_no_desktop_sentence_reads_cleanly():
-    assert "Without one, use: fedora-glass" in cli.NO_DESKTOP
+    assert "Without one, use: everglass" in cli.NO_DESKTOP
 
 
 def test_status_help_calls_them_parts_like_apply_only(capsys):

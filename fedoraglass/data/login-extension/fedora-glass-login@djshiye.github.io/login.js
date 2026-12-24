@@ -281,7 +281,7 @@ export class LoginGlass {
     _fail(e) {
         if (this._ended)
             return;
-        console.error(`Fedora Glass login: the glass is off: ${e}${e?.stack ? `\n${e.stack}` : ''}`);
+        console.error(`Everglass login: the glass is off: ${e}${e?.stack ? `\n${e.stack}` : ''}`);
         this.destroy();
         try {
             this._onError(e);
@@ -309,7 +309,7 @@ export class LoginGlass {
         // one, the prompt is reset with it: look again then.
         this._signals.on(prompt, 'reset', () => attach());
         if (!this._verifier)
-            console.warn('Fedora Glass login: the password check cannot be watched; the boot guard will judge the trial');
+            console.warn('Everglass login: the password check cannot be watched; the boot guard will judge the trial');
     }
 
     get verifier() {
@@ -590,7 +590,7 @@ export class LoginGlass {
         this._stopPictureWait();
         if (this._fallback || this._ended)
             return;
-        console.warn(`Fedora Glass login: the login screen picture is not used (${why}): the glow instead`);
+        console.warn(`Everglass login: the login screen picture is not used (${why}): the glow instead`);
         this._fallback = true;
         this._queueRebuild();
     }
@@ -1329,7 +1329,7 @@ export class LoginGlass {
         // that line no longer holds. With what was tried, for a report from a PC nobody can
         // look at (the real-boot check reads this one too).
         const first = this._placeFirst === null ? 'not looked at' : `${this._placeFirst} px off`;
-        console.log('Fedora Glass login: the prompt has GNOME\'s own place: with ours it would end below the screen ' +
+        console.log('Everglass login: the prompt has GNOME\'s own place: with ours it would end below the screen ' +
             `(margin ${margin}, set again: ${this._placeTries}, at first: ${first}, screen: ${m.height} px)`);
     }
 
@@ -1450,7 +1450,7 @@ export class LoginGlass {
     _notePlace(top, wanted, tall, follows) {
         const way = this._fixedTop ? 'fixedTop' : this._aligned ? 'aligned' : this._boxHeight ? 'offset' : 'centred';
         const screen = Main.layoutManager.primaryMonitor?.height ?? 0;
-        console.log(`Fedora Glass login: the prompt stands ${top} px down the screen, wanted ${wanted}` +
+        console.log(`Everglass login: the prompt stands ${top} px down the screen, wanted ${wanted}` +
             `${follows ? '' : ', and does not follow the margin'} (${tall} px tall, margin ${this._place.margin}, ` +
             `set again: ${this._placeTries}, at first: ${this._placeFirst} px off, way: ${way}, screen: ${screen} px, ` +
             `scale: ${this._context.scale_factor}, text: ${this._textScale})`);
@@ -1763,7 +1763,7 @@ export class LoginGlass {
             try {
                 fn();
             } catch (e) {
-                console.warn(`Fedora Glass login: while taking the glass away: ${e}`);
+                console.warn(`Everglass login: while taking the glass away: ${e}`);
             }
         };
         const laters = global.compositor.get_laters();

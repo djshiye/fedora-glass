@@ -1,4 +1,4 @@
-// Fedora Glass for GNOME Shell. The look is set in the Fedora Glass app, which
+// Everglass for GNOME Shell. The look is set in the Everglass app, which
 // writes ~/.config/liquid-glass/shell-glass.json; changes show up live.
 // It also decides whether GNOME starts on the desktop or in the overview.
 //
@@ -10,7 +10,7 @@
 //
 // The "Glass" tile in Quick Settings (quicktoggle.js) pauses the glass for the rest of
 // the session: it comes down as in safe mode, and the next login starts with it on again.
-// The pause is said in ~/.cache/liquid-glass/paused.json for the Fedora Glass app, which
+// The pause is said in ~/.cache/liquid-glass/paused.json for the Everglass app, which
 // can ask for the glass back (pausestate.js).
 
 import GLib from 'gi://GLib';
@@ -55,7 +55,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._sweep = new SettingsSweep(this.uuid);
         } catch (e) {
-            console.error(`Fedora Glass: no settings sweep: ${e}`);
+            console.error(`Everglass: no settings sweep: ${e}`);
             this._sweep = null;
         }
         this._locked = null;
@@ -73,11 +73,11 @@ export default class FedoraGlassExtension extends Extension {
             if (this._paused)
                 this._pauseState.set(true);
         } catch (e) {
-            console.error(`Fedora Glass: the app can't see a pause: ${e}`);
+            console.error(`Everglass: the app can't see a pause: ${e}`);
             this._pauseState = null;
         }
         // Safe mode: if the glass keeps failing it is turned off (plain panels and
-        // menus) until the Fedora Glass app turns it back on.
+        // menus) until the Everglass app turns it back on.
         this._safety = new Safety(tripped => this._safeMode(tripped));
         // Each part follows a settings change on its own: one that throws must not stop the
         // others from getting it. Up to 1.7.4 the first failure left every part after it on
@@ -89,7 +89,7 @@ export default class FedoraGlassExtension extends Extension {
                     fn();
                 } catch (e) {
                     if (failed)
-                        console.error(`Fedora Glass: settings change (${name}) failed too: ${e}`);
+                        console.error(`Everglass: settings change (${name}) failed too: ${e}`);
                     else
                         failed = new Error(`${name}: ${e?.message ?? e}`, {cause: e});
                 }
@@ -123,14 +123,14 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._updateNote = new UpdateNote(this.metadata?.['version-name'], `${this.path}/glass-symbolic.svg`);
         } catch (e) {
-            console.error(`Fedora Glass: no update note: ${e}`);
+            console.error(`Everglass: no update note: ${e}`);
             this._updateNote = null;
         }
         // User Themes leaves a listener behind at every lock (see themetidy.js).
         try {
             this._tidy = new UserThemesTidy();
         } catch (e) {
-            console.error(`Fedora Glass: no User Themes tidy-up: ${e}`);
+            console.error(`Everglass: no User Themes tidy-up: ${e}`);
             this._tidy = null;
         }
         // A quick return is GNOME's rebase: at the first lock it switches this extension
@@ -153,13 +153,13 @@ export default class FedoraGlassExtension extends Extension {
                 try {
                     this._sync();
                 } catch (e) {
-                    logError(e, 'Fedora Glass: starting after a quick restart');
+                    logError(e, 'Everglass: starting after a quick restart');
                 }
                 return GLib.SOURCE_REMOVE;
             });
             return Boolean(this._syncLater);
         } catch (e) {
-            console.error(`Fedora Glass: starting at once: ${e}`);
+            console.error(`Everglass: starting at once: ${e}`);
             this._syncLater = 0;
             return false;
         }
@@ -189,13 +189,13 @@ export default class FedoraGlassExtension extends Extension {
                 this._leavingWidgets?.destroy();
                 this._widgets?.destroy();
             } catch (e) {
-                console.error(`Fedora Glass: removing old lock screen widgets: ${e}`);
+                console.error(`Everglass: removing old lock screen widgets: ${e}`);
             }
             this._leavingWidgets = null;
             try {
                 this._widgets = new LockWidgets(cfg);
             } catch (e) {
-                console.error(`Fedora Glass: no lock screen widgets: ${e}`);
+                console.error(`Everglass: no lock screen widgets: ${e}`);
                 this._widgets = null;
             }
         } else {
@@ -226,7 +226,7 @@ export default class FedoraGlassExtension extends Extension {
             try {
                 this._desktop = new DesktopBehaviour(cfg);
             } catch (e) {
-                console.error(`Fedora Glass: no desktop behaviour (start on the desktop, overview off): ${e}`);
+                console.error(`Everglass: no desktop behaviour (start on the desktop, overview off): ${e}`);
                 this._desktop = null;
             }
             // How much the glass draws (the glass quality setting, or auto when frames drop).
@@ -237,7 +237,7 @@ export default class FedoraGlassExtension extends Extension {
                             this._manager?.update(this._effective(this._config.value));
                     }));
             } catch (e) {
-                console.error(`Fedora Glass: no speed check or auto quality: ${e}`);
+                console.error(`Everglass: no speed check or auto quality: ${e}`);
                 this._speed = null;
             }
             this._startGlass(cfg);
@@ -246,7 +246,7 @@ export default class FedoraGlassExtension extends Extension {
             try {
                 this._rescue = new ArcMenuRescue();
             } catch (e) {
-                console.error(`Fedora Glass: no ArcMenu restart helper: ${e}`);
+                console.error(`Everglass: no ArcMenu restart helper: ${e}`);
                 this._rescue = null;
             }
         }
@@ -258,7 +258,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._lock = new LockGlass(cfg);
         } catch (e) {
-            console.error(`Fedora Glass: no lock screen glass: ${e}`);
+            console.error(`Everglass: no lock screen glass: ${e}`);
             this._lock = null;
         }
     }
@@ -274,7 +274,7 @@ export default class FedoraGlassExtension extends Extension {
                     this._leavingPopups = null;
             });
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the pop-up styles');
+            logError(e, 'Everglass: removing the pop-up styles');
             this._dropLeavingPopups();
         }
     }
@@ -283,7 +283,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._leavingPopups?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the pop-up styles');
+            logError(e, 'Everglass: removing the pop-up styles');
         }
         this._leavingPopups = null;
     }
@@ -296,7 +296,7 @@ export default class FedoraGlassExtension extends Extension {
         if (this._paused)
             return;     // paused from Quick Settings until the user turns it back on
         if (this._safety?.tripped) {
-            console.warn('Fedora Glass: safe mode is on, so the glass stays off. Turn it back on in the Fedora Glass app.');
+            console.warn('Everglass: safe mode is on, so the glass stays off. Turn it back on in the Everglass app.');
             return;
         }
         // From here on the Shell stopping soon after is a crash of the glass (safety.js),
@@ -306,7 +306,7 @@ export default class FedoraGlassExtension extends Extension {
             this._manager = new GlassManager(this._effective(cfg));
             this._animations = new Animations(cfg);
         } catch (e) {
-            logError(e, 'Fedora Glass: starting the glass');
+            logError(e, 'Everglass: starting the glass');
             this._stopGlass();
             this._safety?.startFailed();
             return;
@@ -321,13 +321,13 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._frost = new WeatherFrost(cfg);
         } catch (e) {
-            console.error(`Fedora Glass: no weather frost: ${e}`);
+            console.error(`Everglass: no weather frost: ${e}`);
             this._frost = null;
         }
         try {
             this._popupStyle = new PopupStyle(cfg);
         } catch (e) {
-            console.error(`Fedora Glass: no pop-up styles: ${e}`);
+            console.error(`Everglass: no pop-up styles: ${e}`);
             this._popupStyle = null;
         }
     }
@@ -336,13 +336,13 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._frost?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: turning the weather frost off');
+            logError(e, 'Everglass: turning the weather frost off');
         }
         this._frost = null;
         try {
             this._popupStyle?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the pop-up styles');
+            logError(e, 'Everglass: removing the pop-up styles');
         }
         this._popupStyle = null;
         // Animations first, so windows and icons mid-animation land at once and
@@ -350,13 +350,13 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._animations?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: turning the animations off');   // the rest still turns off
+            logError(e, 'Everglass: turning the animations off');   // the rest still turns off
         }
         this._animations = null;
         try {
             this._manager?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: turning the glass off');
+            logError(e, 'Everglass: turning the glass off');
         }
         this._manager = null;
     }
@@ -387,7 +387,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._pausedStyle = new PausedStyle(this._config.value);
         } catch (e) {
-            console.error(`Fedora Glass: no solid surfaces while paused: ${e}`);
+            console.error(`Everglass: no solid surfaces while paused: ${e}`);
             this._pausedStyle = null;
         }
     }
@@ -396,7 +396,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._pausedStyle?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the solid surfaces');
+            logError(e, 'Everglass: removing the solid surfaces');
         }
         this._pausedStyle = null;
         this._dropSolidWindows();
@@ -414,7 +414,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._solidWindows = new Windows(allSolid(this._config.value));
         } catch (e) {
-            console.error(`Fedora Glass: no solid app windows while the glass is off: ${e}`);
+            console.error(`Everglass: no solid app windows while the glass is off: ${e}`);
             this._dropSolidWindows();
         }
     }
@@ -423,7 +423,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._solidWindows?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the solid app window backdrops');
+            logError(e, 'Everglass: removing the solid app window backdrops');
         }
         this._solidWindows = null;
     }
@@ -442,7 +442,7 @@ export default class FedoraGlassExtension extends Extension {
             try {
                 this._switch = new GlassSwitch(this.path, paused => this._setPaused(paused));
             } catch (e) {
-                console.error(`Fedora Glass: no Glass switch in Quick Settings: ${e}`);
+                console.error(`Everglass: no Glass switch in Quick Settings: ${e}`);
                 this._switch = null;
             }
         }
@@ -453,7 +453,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._switch?.setState(this._paused, !!this._safety?.tripped);
         } catch (e) {
-            logError(e, 'Fedora Glass: the Quick Settings switch');
+            logError(e, 'Everglass: the Quick Settings switch');
         }
     }
 
@@ -461,7 +461,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._switch?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the Quick Settings switch');
+            logError(e, 'Everglass: removing the Quick Settings switch');
         }
         this._switch = null;
     }
@@ -474,7 +474,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._pauseState?.set(paused);
         } catch (e) {
-            logError(e, 'Fedora Glass: saying the glass is paused');
+            logError(e, 'Everglass: saying the glass is paused');
         }
         if (paused) {
             this._stopGlass();
@@ -500,19 +500,19 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._rescue?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the ArcMenu restart helper');
+            logError(e, 'Everglass: removing the ArcMenu restart helper');
         }
         this._rescue = null;
         try {
             this._desktop?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: putting the overview back');
+            logError(e, 'Everglass: putting the overview back');
         }
         this._desktop = null;
         try {
             this._speed?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: turning the speed watch off');
+            logError(e, 'Everglass: turning the speed watch off');
         }
         this._speed = null;
     }
@@ -533,7 +533,7 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._updateNote?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: dropping the update note');
+            logError(e, 'Everglass: dropping the update note');
         }
         this._updateNote = null;
         // Each part goes even if one before it fails to: up to 1.7.8 one that threw here
@@ -541,31 +541,31 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._tidy?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the User Themes tidy-up');
+            logError(e, 'Everglass: removing the User Themes tidy-up');
         }
         this._tidy = null;
         try {
             this._lock?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the lock screen glass');
+            logError(e, 'Everglass: removing the lock screen glass');
         }
         this._lock = null;
         try {
             this._leaving?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the lock screen glass');
+            logError(e, 'Everglass: removing the lock screen glass');
         }
         this._leaving = null;
         try {
             this._widgets?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the lock screen widgets');
+            logError(e, 'Everglass: removing the lock screen widgets');
         }
         this._widgets = null;
         try {
             this._leavingWidgets?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the lock screen widgets');
+            logError(e, 'Everglass: removing the lock screen widgets');
         }
         this._leavingWidgets = null;
         this._stopSession();
@@ -575,19 +575,19 @@ export default class FedoraGlassExtension extends Extension {
         try {
             this._config?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: no longer watching the settings');
+            logError(e, 'Everglass: no longer watching the settings');
         }
         this._config = null;
         try {
             this._safety?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: turning safe mode off');
+            logError(e, 'Everglass: turning safe mode off');
         }
         this._safety = null;
         try {
             this._pauseState?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: saying the glass is no longer paused');
+            logError(e, 'Everglass: saying the glass is no longer paused');
         }
         this._pauseState = null;
         left = {at: GLib.get_monotonic_time(), paused: this._paused};

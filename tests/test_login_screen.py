@@ -117,7 +117,7 @@ def test_runs_with_only_the_standard_library():
     src = Path(ls.__file__).read_text()
     assert src.startswith("#!/usr/bin/python3 -IS\n")
     imports = {l.split()[1].split(".")[0] for l in src.splitlines() if l.startswith(("import ", "from "))}
-    assert imports <= {"__future__", "fcntl", "hashlib", "json", "os", "re", "shutil", "subprocess", "sys", "tempfile"}
+    assert imports <= {"__future__", "fcntl", "hashlib", "json", "os", "re", "shutil", "subprocess", "sys", "tempfile", "time"}
 
 
 # ---- apply and undo -------------------------------------------------------------------
@@ -186,9 +186,9 @@ def test_state_file_holds_only_hashes_and_the_three_values(dirs):
     assert s["values"] == ["#3584e4", "#6a3fb5", 0.4]
 
 
-# ---- refresh: the package's step after an update of Fedora Glass ---------------------
+# ---- refresh: the package's step after an update of Everglass ---------------------
 def _old_rules(state):
-    """Pretend an older Fedora Glass put the glass in (other rules, so another look)."""
+    """Pretend an older Everglass put the glass in (other rules, so another look)."""
     p = Path(state, ls.STATE)
     s = json.loads(p.read_text())
     s["look"] = "0" * 64

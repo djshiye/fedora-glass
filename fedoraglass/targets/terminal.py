@@ -63,12 +63,12 @@ def _keyfile(text: str) -> configparser.RawConfigParser | None:
 class Ptyxis(Target):
     id: str = "ptyxis"
     name: str = "Ptyxis"
-    plain: str = (N_("Makes Ptyxis windows see-through on every profile, and uses the Fedora Glass colours "
+    plain: str = (N_("Makes Ptyxis windows see-through on every profile, and uses the Everglass colours "
                   "if you turned them on."))
     group: str = "Terminal"
-    summary: str = N_("Window opacity on every profile, and the Fedora Glass colour palette if you turn it on.")
+    summary: str = N_("Window opacity on every profile, and the Everglass colour palette if you turn it on.")
     notes: list[str] = field(default_factory=lambda: [
-        N_("Profiles keep their own colours unless you choose Fedora Glass terminal colours."),
+        N_("Profiles keep their own colours unless you choose Everglass terminal colours."),
         N_("Profiles are changed in place; reverting restores each profile's old palette and opacity."),
         N_("Ptyxis creates its first profile on first launch: open it once, then Apply again.")])
     see_through: bool = True
@@ -79,7 +79,7 @@ class Ptyxis(Target):
         return Detection(False, _("{name} is not installed").format(name="Ptyxis"))
 
     def palette_path(self, env: Env) -> Path:
-        return env.data / "org.gnome.Ptyxis/palettes/Fedora Glass.palette"
+        return env.data / "org.gnome.Ptyxis/palettes/Everglass.palette"
 
     # Ptyxis from Flatpak has no door to the desktop's settings store (its permissions
     # carry no dconf access), so it keeps its settings in a file of its own, and its
@@ -88,7 +88,7 @@ class Ptyxis(Target):
         return env.home / ".var/app" / app_id / "config/glib-2.0/settings/keyfile"
 
     def flatpak_palette(self, env: Env, app_id: str) -> Path:
-        return env.home / ".var/app" / app_id / "data/org.gnome.Ptyxis/palettes/Fedora Glass.palette"
+        return env.home / ".var/app" / app_id / "data/org.gnome.Ptyxis/palettes/Everglass.palette"
 
     def profiles(self, env: Env) -> list[str]:
         uuids = _list_values(env.gsettings_get("org.gnome.Ptyxis", "profile-uuids"))
@@ -169,7 +169,7 @@ class Ptyxis(Target):
                 new = ra.ini_set(new, section, {"palette": f"'{rt.PTYXIS_PALETTE_NAME}'", "opacity": f"{opacity}"})
             else:
                 new = ra.ini_set(new, section, {"opacity": f"{opacity}"})
-                if unmerge.ini_get(new, section, "palette") == f"'{rt.PTYXIS_PALETTE_NAME}'":
+                if unmerge.ini_get(new, section, "palette") in (f"'{rt.PTYXIS_PALETTE_NAME}'", "'Fedora Glass'"):
                     new = unmerge.ini_del(new, section, "palette")      # ours from before: the profile's own again
             edits.append((section, ("palette", "opacity")))
         acts.append(WriteFile(kf, new, edits=("inis", tuple(edits))))
@@ -179,7 +179,7 @@ class Ptyxis(Target):
         out = list(self.notes)
         fp = ptyxis_flatpak(ctx.env)
         if fp is not None:
-            out.append(_("Ptyxis from Flatpak keeps its settings in its own file, which Fedora Glass changes. "
+            out.append(_("Ptyxis from Flatpak keeps its settings in its own file, which Everglass changes. "
                          "Restart Ptyxis to see it."))
             kf = self.flatpak_keyfile(ctx.env, fp)
             text = _read_exact(kf, ctx.env.home)
@@ -233,7 +233,7 @@ class GnomeTerminal(Target):
 class Btop(Target):
     id: str = "btop"
     name: str = "btop"
-    plain: str = N_("Adds a Fedora Glass colour theme for btop and selects it, without btop's own background.")
+    plain: str = N_("Adds an Everglass colour theme for btop and selects it, without btop's own background.")
     group: str = "Terminal"
     summary: str = N_("Glass colour theme; btop's own background is dropped so the terminal glass shows.")
     notes: list[str] = field(default_factory=lambda: [N_("Restart btop to load the theme. Only color_theme and theme_background are set in btop.conf (made if btop hasn't written one yet).")])
@@ -245,13 +245,13 @@ class Btop(Target):
 
     def plan(self, ctx: Context) -> list[Action]:
         d = ctx.env.config / "btop"
-        acts: list[Action] = [WriteFile(d / "themes/fedora-glass.theme", rt.btop_theme(ctx.tokens))]
+        acts: list[Action] = [WriteFile(d / "themes/everglass.theme", rt.btop_theme(ctx.tokens))]
         conf = d / "btop.conf"
         # btop writes btop.conf on its first exit. Before that there is none, so start one
         # with only these two settings: btop fills in the rest with its defaults.
         text = ra.read_text(conf) if conf.exists() or conf.is_symlink() else "#? Config file for btop\n"
         if text is not None:
-            new = ra.conf_set(text, {"color_theme": '"fedora-glass"', "theme_background": "False"})
+            new = ra.conf_set(text, {"color_theme": '"everglass"', "theme_background": "False"})
             acts.append(WriteFile(conf, new, edits=("conf", ("color_theme", "theme_background"))))
         return acts
 
@@ -260,7 +260,7 @@ class Btop(Target):
 class Micro(Target):
     id: str = "micro"
     name: str = "micro"
-    plain: str = N_("Adds a Fedora Glass colour scheme for micro and selects it.")
+    plain: str = N_("Adds an Everglass colour scheme for micro and selects it.")
     group: str = "Terminal"
     summary: str = N_("Glass colour scheme with a transparent background.")
     notes: list[str] = field(default_factory=lambda: [N_("Needs a true-colour terminal (Ptyxis is one).")])
@@ -272,11 +272,11 @@ class Micro(Target):
 
     def plan(self, ctx: Context) -> list[Action]:
         d = ctx.env.config / "micro"
-        acts: list[Action] = [WriteFile(d / "colorschemes/fedora-glass.micro", rt.micro_colorscheme(ctx.tokens))]
+        acts: list[Action] = [WriteFile(d / "colorschemes/everglass.micro", rt.micro_colorscheme(ctx.tokens))]
         sp = d / "settings.json"
         existing = ra.read_text(sp) if sp.exists() else None
         if not sp.exists() or existing is not None:
-            merged = ra.merge_json_text(existing, {"colorscheme": "fedora-glass"})
+            merged = ra.merge_json_text(existing, {"colorscheme": "everglass"})
             if merged is not None:
                 acts.append(WriteFile(sp, merged, edits=("json", ("colorscheme",))))
         return acts
@@ -344,7 +344,7 @@ class IncludeTerminal(Target):
             d = d / part
             linked = linked or d.is_symlink()
         if linked or own.is_symlink():
-            raise _Skip(_("{name}'s settings folder is a link, so Fedora Glass left it alone.").format(name=self.name))
+            raise _Skip(_("{name}'s settings folder is a link, so Everglass left it alone.").format(name=self.name))
 
     def status(self, env: Env) -> tuple[str | None, str | None]:
         """(why nothing is written at all, why our block is not added to the user's file)."""
@@ -393,10 +393,10 @@ class IncludeTerminal(Target):
 
     def manual_text(self, blocked: str, own: Path) -> str | None:
         if blocked == "link":
-            return _("Your {name} settings file is a link or can't be read, so Fedora Glass did not change it. "
+            return _("Your {name} settings file is a link or can't be read, so Everglass did not change it. "
                      "Add this to it yourself:\n{line}").format(name=self.name, line=self.manual_line(own))
         if blocked == "own":
-            return _("Your {name} settings already have an import list, so Fedora Glass did not change it. "
+            return _("Your {name} settings already have an import list, so Everglass did not change it. "
                      "Add this file to it yourself: {path}").format(name=self.name, path=own)
         return None
 
@@ -415,7 +415,7 @@ class Kitty(IncludeTerminal):
     id: str = "kitty"
     name: str = "Kitty"
     summary: str = N_("Glass colours and see-through background, in a file Kitty includes.")
-    plain: str = N_("Adds a Fedora Glass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away.")
+    plain: str = N_("Adds an Everglass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away.")
     cmds: tuple[str, ...] = ("kitty",)
     folder: str = "kitty"
     main_files: tuple[str, ...] = ("kitty.conf",)
@@ -435,13 +435,13 @@ class Ghostty(IncludeTerminal):
     id: str = "ghostty"
     name: str = "Ghostty"
     summary: str = N_("Glass colours and see-through background, in a file Ghostty includes.")
-    plain: str = N_("Adds a Fedora Glass colour file for Ghostty and one config-file line to its config. Restore original takes the line away.")
+    plain: str = N_("Adds an Everglass colour file for Ghostty and one config-file line to its config. Restore original takes the line away.")
     cmds: tuple[str, ...] = ("ghostty",)
     folder: str = "ghostty"
     main_files: tuple[str, ...] = ("config.ghostty", "config")
     where: str = "end"
     notes: list[str] = field(default_factory=lambda: [
-        N_("Reload Ghostty's settings or restart it. Ghostty reads the Fedora Glass file after your own, so its colours and opacity win."),
+        N_("Reload Ghostty's settings or restart it. Ghostty reads the Everglass file after your own, so its colours and opacity win."),
         N_("Follows the GNOME dark or light style in use when you Apply.")])
 
     def main_path(self, env):
@@ -463,7 +463,7 @@ class Alacritty(IncludeTerminal):
     id: str = "alacritty"
     name: str = "Alacritty"
     summary: str = N_("Glass colours and see-through background, in a file Alacritty imports.")
-    plain: str = N_("Adds a Fedora Glass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away.")
+    plain: str = N_("Adds an Everglass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away.")
     cmds: tuple[str, ...] = ("alacritty",)
     folder: str = "alacritty"
     main_files: tuple[str, ...] = ("alacritty.toml",)
@@ -492,7 +492,7 @@ class Alacritty(IncludeTerminal):
         # An earlier version always made the first place. A file with only our lines there,
         # in front of the user's own, hides their settings from Alacritty.
         there = [p for p in dict.fromkeys(self._places(env, "toml")) if p.exists() or p.is_symlink()]
-        if len(there) < 2 or not (text := _read_exact(there[0])) or rt.BLOCK_BEGIN not in text:
+        if len(there) < 2 or not (text := _read_exact(there[0])) or not ra.has_block(text, rt.BLOCK_BEGIN):
             return []
         return [] if ra.without_block(text, rt.BLOCK_BEGIN, rt.BLOCK_END).strip() else [there[0]]
 
@@ -501,7 +501,7 @@ class Alacritty(IncludeTerminal):
         # The old alacritty.yml format can't import a TOML file.
         if (not stop and not self.main_path(env).exists()
                 and any(p.exists() for p in self._places(env, "yml"))):
-            return _("{name} is using its old alacritty.yml file, so Fedora Glass left it alone.").format(name=self.name), None
+            return _("{name} is using its old alacritty.yml file, so Everglass left it alone.").format(name=self.name), None
         return stop, blocked
 
     def render(self, p, opacity):
@@ -520,7 +520,7 @@ class Alacritty(IncludeTerminal):
 
     def manual_text(self, blocked, own):
         if blocked == "table":
-            return _("Fedora Glass could not add its line to your {name} settings safely, so it did not change them. "
+            return _("Everglass could not add its line to your {name} settings safely, so it did not change them. "
                      "Add this to the general table yourself:\n{line}").format(name=self.name, line=self.manual_line(own))
         return super().manual_text(blocked, own)
 
@@ -530,7 +530,7 @@ class Foot(IncludeTerminal):
     id: str = "foot"
     name: str = "Foot"
     summary: str = N_("Glass colours and see-through background, in a file Foot includes.")
-    plain: str = N_("Adds a Fedora Glass colour file for Foot and one include line to foot.ini. Restore original takes the line away.")
+    plain: str = N_("Adds an Everglass colour file for Foot and one include line to foot.ini. Restore original takes the line away.")
     cmds: tuple[str, ...] = ("foot", "footclient")
     folder: str = "foot"
     main_files: tuple[str, ...] = ("foot.ini",)
@@ -551,19 +551,28 @@ class WezTerm(IncludeTerminal):
     """WezTerm's settings are a Lua program: never edited. Only a colour scheme file is made."""
     id: str = "wezterm"
     name: str = "WezTerm"
-    summary: str = N_("A Fedora Glass colour scheme for WezTerm; you choose it once yourself.")
-    plain: str = N_("Adds a Fedora Glass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add.")
+    summary: str = N_("An Everglass colour scheme for WezTerm; you choose it once yourself.")
+    plain: str = N_("Adds an Everglass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add.")
     cmds: tuple[str, ...] = ("wezterm",)
     folder: str = "wezterm"
     main_files: tuple[str, ...] = ()
     extra_dirs: tuple[str, ...] = (".wezterm.lua",)
     see_through: bool = False       # the colours only: how solid it is stays the user's
     notes: list[str] = field(default_factory=lambda: [
-        N_("WezTerm settings are a Lua program, so Fedora Glass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."),
+        N_("WezTerm settings are a Lua program, so Everglass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."),
     ])
 
     def own_path(self, env):
-        return env.config / "wezterm/colors/fedora-glass.toml"
+        return env.config / "wezterm/colors/everglass.toml"
+
+    def plan(self, ctx):
+        acts = super().plan(ctx)
+        # The name before Everglass is in the user's own wezterm.lua, which we never edit: where
+        # that scheme is, it goes on following Apply under both names.
+        old = ctx.env.config / "wezterm/colors/fedora-glass.toml"
+        if acts and old.is_file():
+            acts.append(WriteFile(old, rt.wezterm_scheme(rt.derive(ctx.tokens), "Fedora Glass")))
+        return acts
 
     def render(self, p, opacity):
         return rt.wezterm_scheme(p)

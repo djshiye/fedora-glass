@@ -128,7 +128,7 @@ def _entry(ctx: str | None, word: str, translation: str, places: list[str], extr
 def _header(lang: str | None) -> str:
     name = i18n.LANGUAGES.get(lang, "") if lang else ""
     return "\n".join([
-        f"# Fedora Glass: {name or 'template'} words.",
+        f"# Everglass: {name or 'template'} words.",
         "# Keep the %1, %2 and {name} markers exactly as they are; they are filled in by the app.",
         'msgid ""',
         'msgstr ""',

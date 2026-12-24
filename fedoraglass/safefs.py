@@ -2,7 +2,7 @@
 
 A Flatpak app can write anything inside ~/.var/app/<its id>, a Snap inside ~/snap/<its
 name>, and an Obsidian vault takes in whatever a sync, a git pull or a sandboxed Obsidian
-puts there. Fedora Glass runs with all of the person's rights: a folder in there swapped
+puts there. Everglass runs with all of the person's rights: a folder in there swapped
 for a link, between any two of its steps, must never lead a read or a write anywhere else
 (the app could have it write the app's own bytes into ~/.bashrc.d, say).
 

@@ -1,6 +1,6 @@
 """Shell parts wait for the glass extension: GNOME only starts a new extension at login, so a
 first Apply mid-session must not leave a see-through panel and menus with no glass behind
-them, or change Dash to Panel, ArcMenu and Spawn for nothing. `fedora-glass watch` finishes them."""
+them, or change Dash to Panel, ArcMenu and Spawn for nothing. `everglass watch` finishes them."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ BLUR_PANEL = f"{ts.GlassEffects.BLUR_SCHEMA}.panel"
 
 def desktop(env):
     """Dino's kind of desktop: User Themes, Blur my Shell, Dash to Panel, ArcMenu and Spawn, with
-    their own settings in place before Fedora Glass."""
+    their own settings in place before Everglass."""
     install(env, ts.USER_THEME, ts.BLUR, ts.DASH_TO_PANEL, ts.ARCMENU, ts.SPAWN)
     t = Engine(env, ts.TARGETS).context(Settings()).tokens
     env.gs[(DTP, None)] = {k: "'theirs'" for k in rs.dtp_values(t)} | {"animate-appicon-hover": "true"}
@@ -139,7 +139,7 @@ def test_restore_original_starts_arcmenu_again_after_dash_to_panel(fake_env):
 
 
 def test_turning_the_glass_off_starts_arcmenu_again_after_dash_to_panel(fake_env):
-    """Turning off just "Fedora Glass effects" and pressing Apply takes the glass
+    """Turning off just "Everglass effects" and pressing Apply takes the glass
     extension away mid-session too, so ArcMenu is set aside the same way (1.5.2 left
     it red: GNOME restarted it before Dash to Panel)."""
     engine = desktop(fake_env)

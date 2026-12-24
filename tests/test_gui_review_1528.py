@@ -56,7 +56,7 @@ def test_remove_while_the_background_check_runs_waits_then_removes(qml, fake_env
     b.setProperty("frost", 0.6)
     _apply(b)
     assert (fake_env.home / "out/alpha.css").exists()
-    b._remove_package = "fedora-glass"
+    b._remove_package = "everglass"
     done: list = []
     b.removeFinished.connect(done.append)
     gate.clear()

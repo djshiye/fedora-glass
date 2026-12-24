@@ -1,4 +1,4 @@
-// Desktop behaviour set in the Fedora Glass app: start on the desktop instead
+// Desktop behaviour set in the Everglass app: start on the desktop instead
 // of the Activities overview, optionally keep the overview closed for good, and
 // Alt+Tab without window previews (alttab.js).
 //
@@ -62,7 +62,7 @@ export function repairDash() {
         try {
             dash._adjustIconSize?.();
         } catch (e) {
-            console.warn(`Fedora Glass: the dash could not size its icons: ${e}`);
+            console.warn(`Everglass: the dash could not size its icons: ${e}`);
         }
     }
     return fixed;
@@ -177,7 +177,7 @@ export class DesktopBehaviour {
             else
                 this._altTab = new AltTabApps(cfg);
         } catch (e) {
-            console.error(`Fedora Glass: Alt+Tab keeps its window previews: ${e}`);
+            console.error(`Everglass: Alt+Tab keeps its window previews: ${e}`);
         }
     }
 
@@ -226,7 +226,7 @@ export class DesktopBehaviour {
                     ov.hide();
             }) ?? 0;
         } catch (e) {
-            console.error(`Fedora Glass: the app grid can still open the overview: ${e}`);
+            console.error(`Everglass: the app grid can still open the overview: ${e}`);
             this._appsButton = null;
             this._appsId = 0;
         }

@@ -1,4 +1,4 @@
-// Window and panel animations picked in the Fedora Glass app: how windows open,
+// Window and panel animations picked in the Everglass app: how windows open,
 // minimize and restore, and close, how a taskbar icon bounces while its app
 // starts, and how panel items respond to the pointer.
 //
@@ -50,7 +50,7 @@ const FIELD = {'scale-x': 'scale_x', 'scale-y': 'scale_y', 'translation-x': 'tra
 
 // GNOME 51's "Reduce Motion" (Accessibility) is a setting of its own, next to the older
 // "animations off". GNOME's own window animations become plain fades with it; up to 1.7.8
-// Fedora Glass still played its genie, bounce and springs. GNOME 50 has no such setting.
+// Everglass still played its genie, bounce and springs. GNOME 50 has no such setting.
 function reducedMotion(settings) {
     return St.ReducedMotion !== undefined && settings.reduced_motion === St.ReducedMotion.REDUCE;
 }
@@ -114,7 +114,7 @@ function safeFns(actor, fns) {
         out[prop] = C.guarded(fn, prop, b[prop] ?? null, (p, v) => {
             clampCount++;
             if (!clampLogged)
-                log(`Fedora Glass: an animation asked for ${p} = ${v}; held it in range (logged once)`);
+                log(`Everglass: an animation asked for ${p} = ${v}; held it in range (logged once)`);
             clampLogged = true;
         });
     }
@@ -569,7 +569,7 @@ class WindowAnimations {
     _install() {
         if (this._ids.length)
             return;
-        // Fedora Glass up to 1.5.11 left each animated window a hair off depth 0, which
+        // Everglass up to 1.5.11 left each animated window a hair off depth 0, which
         // blanks it in GNOME's screenshot window picker: put open windows back.
         for (const a of global.get_window_actors()) {
             if (a.z_position !== 0 && Math.abs(a.z_position) < 1e-3)
@@ -584,7 +584,7 @@ class WindowAnimations {
             ...WM_SETS.filter(n => typeof Main.wm?.[n]?.has !== 'function')];
         if (missing.length) {
             if (!this._warned)
-                log(`Fedora Glass: this GNOME has no ${missing.join(', ')}; leaving window animations to GNOME`);
+                log(`Everglass: this GNOME has no ${missing.join(', ')}; leaving window animations to GNOME`);
             this._warned = true;
             return;
         }
@@ -594,7 +594,7 @@ class WindowAnimations {
             // GNOME's window manager connected first, at startup: its handler is the first one.
             const id = GObject.signal_handler_find(wm, {signalId: name});
             if (!id) {
-                log(`Fedora Glass: GNOME's '${name}' window handler wasn't found; leaving window animations to GNOME`);
+                log(`Everglass: GNOME's '${name}' window handler wasn't found; leaving window animations to GNOME`);
                 return;
             }
             found.push(id);
@@ -731,11 +731,11 @@ class WindowAnimations {
             else if (!this._stocked.has(actor))
                 this._stock(kind, shellwm, actor, false);
         } catch (e) {
-            logError(e, `Fedora Glass: GNOME couldn't finish the ${kind} (${choice ?? 'no choice'}); ending it`);
+            logError(e, `Everglass: GNOME couldn't finish the ${kind} (${choice ?? 'no choice'}); ending it`);
             try {
                 shellwm[COMPLETED[kind]](actor);
             } catch (e2) {
-                logError(e2, 'Fedora Glass: ending a window effect');
+                logError(e2, 'Everglass: ending a window effect');
             }
         }
         try {
@@ -1328,7 +1328,7 @@ export class Animations {
             try {
                 this.destroy();
             } catch (e2) {
-                logError(e2, 'Fedora Glass: taking down animations that failed to start');
+                logError(e2, 'Everglass: taking down animations that failed to start');
             }
             throw e;
         }

@@ -7,7 +7,7 @@
 // - a stylesheet (pausedCss in shell-glass.json, rendered from the theme's tokens) loaded
 //   by the same loader as the pop-up rules (popupstyle.js), in a file of its own;
 // - Dash to Panel's panel. Dash to Panel paints its panel colour itself, as an inline
-//   style (trans-bg-color at trans-panel-opacity, which Fedora Glass sets to the theme's
+//   style (trans-bg-color at trans-panel-opacity, which Everglass sets to the theme's
 //   see-through panel colour). An inline style wins over every stylesheet, so instead the
 //   opacity Dash to Panel works out is lifted to pausedAlpha, and put back afterwards.
 //
@@ -55,7 +55,7 @@ export function liftPanel(dt, alpha, warn = () => {}) {
                 delete dt._updateAlpha;
         } else {
             // Someone wrapped on top of ours: ours stays under theirs, inert.
-            warn("Dash to Panel's _updateAlpha was wrapped again after Fedora Glass; leaving it as it is");
+            warn("Dash to Panel's _updateAlpha was wrapped again after Everglass; leaving it as it is");
         }
         dt._updateAlphaAndSet();   // its own colour again
     };
@@ -115,7 +115,7 @@ export class PausedStyle {
                 this._dropGlide();
             }
         } catch (e) {
-            console.error(`Fedora Glass: no gliding highlight while paused: ${e}`);
+            console.error(`Everglass: no gliding highlight while paused: ${e}`);
             this._dropGlide();
         }
     }
@@ -126,7 +126,7 @@ export class PausedStyle {
         try {
             glide?.destroy();
         } catch (e) {
-            console.error(`Fedora Glass: removing the gliding highlight: ${e}`);
+            console.error(`Everglass: removing the gliding highlight: ${e}`);
         }
     }
 
@@ -166,11 +166,11 @@ export class PausedStyle {
             if (!dt || this._lifted.has(dt))
                 continue;
             try {
-                const undo = liftPanel(dt, this._alpha, m => console.warn(`Fedora Glass: ${m}`));
+                const undo = liftPanel(dt, this._alpha, m => console.warn(`Everglass: ${m}`));
                 if (undo)
                     this._lifted.set(dt, [p, undo]);
             } catch (e) {
-                console.error(`Fedora Glass: no solid Dash to Panel panel: ${e}`);
+                console.error(`Everglass: no solid Dash to Panel panel: ${e}`);
             }
         }
     }

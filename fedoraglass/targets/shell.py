@@ -22,7 +22,7 @@ JUST_PERFECTION = "just-perfection-desktop@just-perfection"
 # The separate "Alt-Tab: No Window Previews" extension, which the glass extension's
 # Alt+Tab setting replaces (alttab.js).
 OLD_ALT_TAB = "alttab-no-previews@local"
-THEME_NAME = "FedoraGlass"
+THEME_NAME = "Everglass"
 
 
 
@@ -78,13 +78,13 @@ def _gset(schema: str, values: dict[str, str]) -> list[Action]:
 class GnomeShell(Target):
     id: str = "shell"
     name: str = "GNOME Shell"
-    plain: str = N_("Turns on the User Themes extension and selects the Fedora Glass theme for menus and pop-ups.")
+    plain: str = N_("Turns on the User Themes extension and selects the Everglass theme for menus and pop-ups.")
     waits_for_glass: bool = True
     group: str = "Desktop"
     summary: str = N_("Glass menus, quick settings, calendar, notifications, dialogs, volume pop-ups and the overview.")
     notes: list[str] = field(default_factory=lambda: [
         N_("Needs the User Themes extension (enabled automatically when installed)."),
-        N_("Surfaces are translucent; the glass behind them comes from Fedora Glass effects.")])
+        N_("Surfaces are translucent; the glass behind them comes from Everglass effects.")])
 
     def detect(self, env: Env) -> Detection:
         det = _need_extension(env, USER_THEME, "User Themes", "gnome-shell-extension-user-theme")
@@ -119,14 +119,14 @@ class GnomeShell(Target):
 @dataclass
 class GlassEffects(Target):
     id: str = "glass"
-    name: str = N_("Fedora Glass effects")
-    plain: str = (N_("Installs the Fedora Glass extension for GNOME and turns it on. "
+    name: str = N_("Everglass effects")
+    plain: str = (N_("Installs the Everglass extension for GNOME and turns it on. "
                   "It draws the live glass behind your panel, menus and overview."))
     group: str = "Desktop"
     summary: str = (N_("Real glass behind the panel or dock, menus, app windows and the overview. "
                     "It blurs and bends what is behind it."))
     notes: list[str] = field(default_factory=lambda: [
-        N_("Uses Fedora Glass's own GNOME Shell extension; Blur my Shell isn't needed.")])
+        N_("Uses Everglass's own GNOME Shell extension; Blur my Shell isn't needed.")])
 
     BLUR_SCHEMA = "org.gnome.shell.extensions.blur-my-shell"
     # Blur my Shell parts that would draw a second blur over ours.
@@ -156,7 +156,7 @@ class GlassEffects(Target):
         d = self.ext_dir(env)
         # extension.js and metadata.json go in last: if writing stops part way (a full disk, a
         # restart), the folder still says the older version, so the next login's update step
-        # (`fedora-glass before-login`) sees it isn't done and finishes it.
+        # (`everglass before-login`) sees it isn't done and finishes it.
         files = sorted(rg.extension_files().items(), key=lambda f: ("extension.js", "metadata.json").index(f[0]) + 1
                        if f[0] in ("extension.js", "metadata.json") else 0)
         acts: list[Action] = [WriteFile(d / name, text) for name, text in files]
@@ -199,7 +199,7 @@ class GlassEffects(Target):
         elif st.blocked:
             notes.append(tr(GLASS_BLOCKED[st.kind]))
         elif st.kind != "running":
-            notes.append(_("Log out and back in once so GNOME Shell starts the Fedora Glass extension. "
+            notes.append(_("Log out and back in once so GNOME Shell starts the Everglass extension. "
                          "The panel, menus, ArcMenu and Spawn switch to glass then. After that, changes show up instantly."))
         return notes
 
@@ -211,21 +211,21 @@ class GlassEffects(Target):
         return glass_state(env).kind == "running"
 
 
-# Shown while GNOME runs the glass extension of an older Fedora Glass (after an upgrade).
+# Shown while GNOME runs the glass extension of an older Everglass (after an upgrade).
 UPDATE_WAITS = N_("Log out and back in to finish the update. Until then the glass from the older version keeps running.")
 
 # Why the glass can't start, when logging in again won't fix it: the app's note for each.
 GLASS_BLOCKED = {
     "off": N_("Extensions are switched off in GNOME, so the glass can't start."),
-    "out-of-date": N_("This version of Fedora Glass doesn't support your GNOME version yet. "
-                   "Update Fedora Glass to get the glass back."),
+    "out-of-date": N_("This version of Everglass doesn't support your GNOME version yet. "
+                   "Update Everglass to get the glass back."),
     "error": N_("The glass effects hit an error and stopped. Your desktop works as usual."),
 }
 # The same, for a Shell part that needs the glass behind it (shown in the Apply results).
 GLASS_BLOCKED_PART = {
     "off": N_("Extensions are switched off in GNOME, so this part can't show. Switch them on, then Apply again."),
-    "out-of-date": N_("Left as it is: this version of Fedora Glass doesn't support your GNOME version yet. "
-                   "Update Fedora Glass to fix it."),
+    "out-of-date": N_("Left as it is: this version of Everglass doesn't support your GNOME version yet. "
+                   "Update Everglass to fix it."),
     "error": N_("Left as it is: the glass effects hit an error, and this part needs them."),
 }
 
@@ -264,7 +264,7 @@ def _version_key(v: str) -> tuple[int, ...] | None:
 
 
 def older_than_app(version: str) -> bool:
-    """True when `version` is an older Fedora Glass than this app. False when either
+    """True when `version` is an older Everglass than this app. False when either
     can't be read: then nothing changes from before."""
     from .. import __version__
     have, want = _version_key(version), _version_key(__version__)
@@ -472,7 +472,7 @@ class DashToPanel(Target):
         # the user asks in the Motion card; Restore original (or turning that back) brings theirs back.
         s = ctx.settings
         # Both stand in for something of Dash to Panel's own, and both are drawn by the glass
-        # extension. With the "Fedora Glass effects" part off nothing draws them, so Dash to
+        # extension. With the "Everglass effects" part off nothing draws them, so Dash to
         # Panel keeps its own hover tile and its own hover animation.
         ours = s.target_enabled("glass")
         # The gliding highlight (glide.js) stands in for Dash to Panel's own one, so its

@@ -4,7 +4,7 @@
 // frames in which glass was drawn are watched: when too many come late, the glass
 // steps down a level, and a few minutes later tries one level up again (tuning.js).
 //
-// The Fedora Glass app asks for a speed check by writing
+// The Everglass app asks for a speed check by writing
 // ~/.config/liquid-glass/speed-check.json ({"id": "<16 hex>"}). The check draws
 // all the glass on screen every frame for a few seconds at each level, as if
 // everything behind it kept changing (a video behind every pane), and scores the
@@ -74,7 +74,7 @@ let kept = null;
 
 
 export class Speed {
-    /** Fedora Glass switched off (not a lock): the next start begins afresh. */
+    /** Everglass switched off (not a lock): the next start begins afresh. */
     static forget() {
         kept = null;
     }
@@ -144,7 +144,7 @@ export class Speed {
                     this._onRequest();
             });
         } catch (e) {
-            console.warn(`Fedora Glass: no speed check: ${e}`);
+            console.warn(`Everglass: no speed check: ${e}`);
             this._monitor = null;
         }
         this._watchPower();
@@ -177,7 +177,7 @@ export class Speed {
             try {
                 this._powerWatch = new PowerWatch(state => this._powerChanged(state), this._power);
             } catch (e) {
-                console.warn(`Fedora Glass: no lighter glass on battery: ${e}`);
+                console.warn(`Everglass: no lighter glass on battery: ${e}`);
                 this._powerWatch = null;
             }
         } else if (!this._lighterOnBattery && this._powerWatch) {
@@ -226,7 +226,7 @@ export class Speed {
         try {
             this._onLevel?.(level);
         } catch (e) {
-            logError(e, 'Fedora Glass: changing the glass level');
+            logError(e, 'Everglass: changing the glass level');
         }
     }
 
@@ -664,7 +664,7 @@ export class Speed {
                 GLib.FileSetContentsFlags.NONE, 0o600);
             Gio.File.new_for_path(tmp).move(Gio.File.new_for_path(path), Gio.FileCopyFlags.OVERWRITE, null, null);
         } catch (e) {
-            console.warn(`Fedora Glass: could not write the speed status: ${e}`);
+            console.warn(`Everglass: could not write the speed status: ${e}`);
         }
     }
 

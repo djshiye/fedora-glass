@@ -2,7 +2,7 @@ import QtQuick
 import FedoraGlass.Core
 
 // Day and night: a saved look for GNOME's light style and one for its dark style. When
-// GNOME switches, the watcher (fedora-glass watch) puts the matching look on the desktop.
+// GNOME switches, the watcher (everglass watch) puts the matching look on the desktop.
 // This is the one thing that changes the desktop without Apply, so the caption says so.
 // The picks are saved at once (they say what happens at the next switch, not how it looks
 // now). Without saved looks the card is one line on how to start; with Style set to Dark

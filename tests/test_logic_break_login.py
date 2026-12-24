@@ -199,7 +199,7 @@ def test_off_finishes_after_a_power_cut_left_a_temporary_file_in_our_own_db(tmp_
     before = stock(root)
     assert on(paths)[0] == 0
     own = root / "etc/dconf/db" / (lg.OWN_DB + ".d")
-    (own / ".fedora-glass-k3x9q2a1").write_bytes(b"# Fedora Glass: the glass log")       # cut short
+    (own / ".fedora-glass-k3x9q2a1").write_bytes(b"# Everglass: the glass log")       # cut short
     (own / "locks/.fedora-glass-0m4b7c2d").write_bytes(b"")
     assert lg.turn_off(paths) == []
     assert lg.switch_gone(paths) == [] and UUID not in effective(paths)

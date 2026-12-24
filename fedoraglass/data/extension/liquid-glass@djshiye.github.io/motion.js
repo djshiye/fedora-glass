@@ -48,7 +48,7 @@ const MENU_CLOSER = 'popup-manager-click-gesture';
 
 // GNOME 51's "Reduce Motion" (Accessibility) is a setting of its own, next to the older
 // "animations off". GNOME's own window animations become plain fades with it; up to 1.7.8
-// Fedora Glass still played its genie, bounce and springs. GNOME 50 has no such setting.
+// Everglass still played its genie, bounce and springs. GNOME 50 has no such setting.
 function reducedMotion(settings) {
     return St.ReducedMotion !== undefined && settings.reduced_motion === St.ReducedMotion.REDUCE;
 }

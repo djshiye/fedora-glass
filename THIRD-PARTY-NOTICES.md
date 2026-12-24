@@ -28,7 +28,7 @@ and menus. In Liquid Glass UI the press light's numbers come from
 distance fields from [Liquid Glass Studio](https://github.com/iyinchao/liquid-glass-studio).
 
 Copyright (c) 2026 Bilal Abdullah Gürşen. Copyright (c) 2026 Glass HQ. Copyright (c) 2024
-Charles Yin. Licensed under the MIT License, the same permission notice as Fedora Glass itself:
+Charles Yin. Licensed under the MIT License, the same permission notice as Everglass itself:
 see [LICENSE](LICENSE).
 
 ## Mouse pointer styles

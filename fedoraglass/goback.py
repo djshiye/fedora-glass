@@ -1,6 +1,6 @@
 """One Apply back, and forward again: the look applied before the last Apply.
 
-Shared by the app (gui/backend.py) and the command line (`fedora-glass apply --back` and
+Shared by the app (gui/backend.py) and the command line (`everglass apply --back` and
 `--forward`, which the Glass menu in Quick Settings runs), so the app's "Go back" and the
 menu's always mean the same look, whichever of them applied last. No Qt in here.
 """

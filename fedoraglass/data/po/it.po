@@ -1,4 +1,4 @@
-# Fedora Glass: Italiano words.
+# Everglass: Italiano words.
 # Keep the %1, %2 and {name} markers exactly as they are; they are filled in by the app.
 msgid ""
 msgstr ""
@@ -74,37 +74,37 @@ msgid "Bold and round"
 msgstr "Grosso e tondo"
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/prefs.js:26
-msgid "Everything is set in the Fedora Glass app, with a live preview."
-msgstr "Tutto si imposta nell'app Fedora Glass, con un'anteprima dal vivo."
+msgid "Everything is set in the Everglass app, with a live preview."
+msgstr "Tutto si imposta nell'app Everglass, con un'anteprima dal vivo."
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/prefs.js:28
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:174
-msgid "Open Fedora Glass"
-msgstr "Apri Fedora Glass"
+msgid "Open Everglass"
+msgstr "Apri Everglass"
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/prefs.js:29
 msgid "Open"
 msgstr "Apri"
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/prefs.js:33
-msgid "The Fedora Glass app is not installed."
-msgstr "L'app Fedora Glass non è installata."
+msgid "The Everglass app is not installed."
+msgstr "L'app Everglass non è installata."
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:128
 msgid "This look couldn't be applied. Your desktop keeps the look it had."
 msgstr "Non è stato possibile applicare questo aspetto. Il tuo desktop mantiene quello che aveva."
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:130
-msgid "Applied, but some parts didn't change. Fedora Glass shows which."
-msgstr "Applicato, ma alcune parti non sono cambiate. Fedora Glass mostra quali."
+msgid "Applied, but some parts didn't change. Everglass shows which."
+msgstr "Applicato, ma alcune parti non sono cambiate. Everglass mostra quali."
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:138
 msgid "Click a look to apply it"
 msgstr "Un clic applica l'aspetto"
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:150
-msgid "Looks you save in Fedora Glass show up here."
-msgstr "Gli aspetti che salvi in Fedora Glass compaiono qui."
+msgid "Looks you save in Everglass show up here."
+msgstr "Gli aspetti che salvi in Everglass compaiono qui."
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js:596
 msgid "Open the looks menu"
@@ -124,121 +124,121 @@ msgid "Applying…"
 msgstr "Applicazione…"
 
 #: fedoraglass/data/extension/liquid-glass@djshiye.github.io/updatenote.js:86
-msgid "Fedora Glass updated to {version}"
-msgstr "Fedora Glass aggiornato alla versione {version}"
+msgid "Everglass updated to {version}"
+msgstr "Everglass aggiornato alla versione {version}"
 
 #: fedoraglass/distro.py:35
 msgid "remove the {package} package"
 msgstr "rimuovi il pacchetto {package}"
 
-#: fedoraglass/engine.py:1266
+#: fedoraglass/engine.py:1269
 msgid "Flatpak overrides: {error}"
 msgstr "Override di Flatpak: {error}"
 
-#: fedoraglass/engine.py:1302
+#: fedoraglass/engine.py:1305
 msgid "is now a folder, left as it is"
 msgstr "ora è una cartella, lasciata com'è"
 
-#: fedoraglass/engine.py:1313
-msgid "{path}: the saved copy of your original was lost, so this file was left as it is (it may still have the Fedora Glass look)"
-msgstr "{path}: la copia salvata dell'originale è andata persa, quindi il file è stato lasciato com'è (potrebbe avere ancora l'aspetto di Fedora Glass)"
+#: fedoraglass/engine.py:1316
+msgid "{path}: the saved copy of your original was lost, so this file was left as it is (it may still have the Everglass look)"
+msgstr "{path}: la copia salvata dell'originale è andata persa, quindi il file è stato lasciato com'è (potrebbe avere ancora l'aspetto di Everglass)"
 
-#: fedoraglass/engine.py:1379
+#: fedoraglass/engine.py:1382
 msgid "{path}: changed since Apply and can't be read, so it was left as it is"
 msgstr "{path}: modificato dopo Applica e non leggibile, quindi lasciato com'è"
 
-#: fedoraglass/engine.py:1405
+#: fedoraglass/engine.py:1408
 msgid "Kept your {folder} folder because it has files you added ({files}). It still uses {owner}. To get your link to {owner} back, move those files out and press Restore original again."
 msgstr "La cartella {folder} è stata mantenuta perché contiene file aggiunti da te ({files}). Usa ancora {owner}. Per ripristinare il collegamento a {owner}, sposta quei file altrove e premi di nuovo Ripristina originale."
 
-#: fedoraglass/engine.py:1417
+#: fedoraglass/engine.py:1420
 msgid "Kept your {folder} folder because it has files you added. Your link to {owner} was not restored."
 msgstr "La cartella {folder} è stata mantenuta perché contiene file aggiunti da te. Il collegamento a {owner} non è stato ripristinato."
 
-#: fedoraglass/engine.py:1419
+#: fedoraglass/engine.py:1422
 msgid "Couldn't restore your {folder} link to {owner}: {reason}."
 msgstr "Impossibile ripristinare il collegamento di {folder} a {owner}: {reason}."
 
-#: fedoraglass/engine.py:1602
+#: fedoraglass/engine.py:1605
 msgid "Your own Flatpak settings keep apps away from {folder}, so Flatpak apps keep their own look there. Left as you set it."
 msgstr "Le tue impostazioni Flatpak tengono le app lontane da {folder}, quindi lì le app Flatpak mantengono il loro aspetto. Lasciato come l'hai impostato."
 
-#: fedoraglass/engine.py:1613
+#: fedoraglass/engine.py:1616
 msgid "Left alone because {file} is a link: Flatpak apps keep their own look."
 msgstr "Lasciato com'è perché {file} è un collegamento: le app Flatpak mantengono il loro aspetto."
 
-#: fedoraglass/engine.py:1615
+#: fedoraglass/engine.py:1618
 msgid "Not put back yet: {file} is a link that can't be followed safely now. Fix the link, then choose Restore original again."
 msgstr "Non ancora ripristinato: {file} è un collegamento che ora non si può seguire in modo sicuro. Sistema il collegamento, poi scegli di nuovo «Ripristina originale»."
 
-#: fedoraglass/engine.py:1764
-msgid "Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
-msgstr "Fedora Glass non può usare la sua cartella {folder} ({error}). Non è stato modificato nulla. Controlla che la cartella ti appartenga."
+#: fedoraglass/engine.py:1767
+msgid "Everglass can't use its folder {folder} ({error}). Nothing was changed. Check that the folder belongs to you."
+msgstr "Everglass non può usare la sua cartella {folder} ({error}). Non è stato modificato nulla. Controlla che la cartella ti appartenga."
 
-#: fedoraglass/engine.py:1869
-#: fedoraglass/engine.py:1891
+#: fedoraglass/engine.py:1872
+#: fedoraglass/engine.py:1894
 msgid "Backup"
 msgstr "Backup"
 
-#: fedoraglass/engine.py:1927
+#: fedoraglass/engine.py:1930
 msgid "Couldn't start: {error}"
 msgstr "Impossibile avviare: {error}"
 
-#: fedoraglass/engine.py:2025
+#: fedoraglass/engine.py:2028
 msgid "Colours for other apps"
 msgstr "Colori per le altre app"
 
-#: fedoraglass/engine.py:2211
+#: fedoraglass/engine.py:2214
 msgid "missing setting {schema} {key}"
 msgstr "impostazione mancante {schema} {key}"
 
-#: fedoraglass/engine.py:381
-msgid "Fedora Glass was updated while it was open. Close it and open it again, then press Apply."
-msgstr "Fedora Glass è stato aggiornato mentre era aperto. Chiudilo, riaprilo e poi premi Applica."
+#: fedoraglass/engine.py:384
+msgid "Everglass was updated while it was open. Close it and open it again, then press Apply."
+msgstr "Everglass è stato aggiornato mentre era aperto. Chiudilo, riaprilo e poi premi Applica."
 
-#: fedoraglass/engine.py:394
+#: fedoraglass/engine.py:397
 msgid "Your disk is full. Free some space and try again."
 msgstr "Il disco è pieno. Libera un po' di spazio e riprova."
 
-#: fedoraglass/engine.py:395
+#: fedoraglass/engine.py:398
 msgid "{path} isn't yours to change (it may have been made with sudo). To fix it, run: sudo chown -R $USER {path}"
 msgstr "{path} non è tuo e non puoi modificarlo (forse è stato creato con sudo). Per sistemarlo, esegui: sudo chown -R $USER {path}"
 
-#: fedoraglass/engine.py:397
+#: fedoraglass/engine.py:400
 msgid "{path} can't be changed by you."
 msgstr "Non puoi modificare {path}."
 
-#: fedoraglass/engine.py:398
+#: fedoraglass/engine.py:401
 msgid "{path} is on a disk that can only be read."
 msgstr "{path} si trova su un disco di sola lettura."
 
-#: fedoraglass/engine.py:399
+#: fedoraglass/engine.py:402
 msgid "{path} is a file where a folder should be. Move it away and try again."
 msgstr "{path} è un file dove dovrebbe esserci una cartella. Spostalo altrove e riprova."
 
-#: fedoraglass/engine.py:400
+#: fedoraglass/engine.py:403
 msgid "{path} is a folder where a file should be. Move it away and try again."
 msgstr "{path} è una cartella dove dovrebbe esserci un file. Spostala altrove e riprova."
 
-#: fedoraglass/engine.py:401
-msgid "Fedora Glass ran into a problem it didn't expect. Try again; if it keeps happening, please report it with these details: {details}"
-msgstr "Fedora Glass ha incontrato un problema inatteso. Riprova; se succede ancora, segnalalo con questi dettagli: {details}"
+#: fedoraglass/engine.py:404
+msgid "Everglass ran into a problem it didn't expect. Try again; if it keeps happening, please report it with these details: {details}"
+msgstr "Everglass ha incontrato un problema inatteso. Riprova; se succede ancora, segnalalo con questi dettagli: {details}"
 
 #: fedoraglass/engine.py:53
-msgid "Finishes after you log out and back in. GNOME only starts the Fedora Glass extension when you log in, and this part needs the glass behind it."
-msgstr "Si completa dopo che termini la sessione e accedi di nuovo. GNOME avvia l'estensione Fedora Glass solo all'accesso, e questa parte ha bisogno del vetro dietro."
+msgid "Finishes after you log out and back in. GNOME only starts the Everglass extension when you log in, and this part needs the glass behind it."
+msgstr "Si completa dopo che termini la sessione e accedi di nuovo. GNOME avvia l'estensione Everglass solo all'accesso, e questa parte ha bisogno del vetro dietro."
 
 #: fedoraglass/engine.py:58
-msgid "The settings of {name} couldn't be found (this version of {name} may be too new or too old for Fedora Glass). Nothing was changed."
-msgstr "Le impostazioni di {name} non sono state trovate (questa versione di {name} potrebbe essere troppo nuova o troppo vecchia per Fedora Glass). Non è stato cambiato nulla."
+msgid "The settings of {name} couldn't be found (this version of {name} may be too new or too old for Everglass). Nothing was changed."
+msgstr "Le impostazioni di {name} non sono state trovate (questa versione di {name} potrebbe essere troppo nuova o troppo vecchia per Everglass). Non è stato cambiato nulla."
 
 #: fedoraglass/engine.py:63
 msgid "Left alone: {folder} is a link to a folder outside your home folder, or to one that isn't yours."
 msgstr "Lasciato com'è: {folder} è un collegamento a una cartella fuori dalla tua cartella personale, o a una che non è tua."
 
-#: fedoraglass/engine.py:741
-msgid "Fedora Glass can't read its backup of your original look ({path}: {error}). Nothing was changed, so that backup stays as it is. If you don't need your original look back, move that file somewhere else and try again."
-msgstr "Fedora Glass non riesce a leggere il backup del tuo aspetto originale ({path}: {error}). Non è stato modificato nulla, quindi il backup resta com'è. Se non ti serve riavere l'aspetto originale, sposta quel file altrove e riprova."
+#: fedoraglass/engine.py:744
+msgid "Everglass can't read its backup of your original look ({path}: {error}). Nothing was changed, so that backup stays as it is. If you don't need your original look back, move that file somewhere else and try again."
+msgstr "Everglass non riesce a leggere il backup del tuo aspetto originale ({path}: {error}). Non è stato modificato nulla, quindi il backup resta com'è. Se non ti serve riavere l'aspetto originale, sposta quel file altrove e riprova."
 
 #: fedoraglass/goback.py:83
 msgid "today at {time}"
@@ -329,12 +329,12 @@ msgid "Found on this PC: {list}."
 msgstr "Trovati su questo computer: {list}."
 
 #: fedoraglass/gui/backend.py:2365
-msgid "Another app replaced the Fedora Glass look for {what}. Apply again to bring it back."
-msgstr "Un'altra app ha sostituito l'aspetto Fedora Glass per {what}. Applica di nuovo per ripristinarlo."
+msgid "Another app replaced the Everglass look for {what}. Apply again to bring it back."
+msgstr "Un'altra app ha sostituito l'aspetto Everglass per {what}. Applica di nuovo per ripristinarlo."
 
 #: fedoraglass/gui/backend.py:2370
-msgid "{app} turned the Fedora Glass look off when it saved its own settings. Quit {app} completely, then Apply again."
-msgstr "{app} ha disattivato l'aspetto Fedora Glass salvando le proprie impostazioni. Chiudi completamente {app}, poi applica di nuovo."
+msgid "{app} turned the Everglass look off when it saved its own settings. Quit {app} completely, then Apply again."
+msgstr "{app} ha disattivato l'aspetto Everglass salvando le proprie impostazioni. Chiudi completamente {app}, poi applica di nuovo."
 
 #: fedoraglass/gui/backend.py:2420
 msgid "Could not check: {error}"
@@ -353,8 +353,8 @@ msgid "Could not clean up the old copy: {problem}"
 msgstr "Impossibile ripulire la vecchia copia: {problem}"
 
 #: fedoraglass/gui/backend.py:2611
-msgid "Old copy cleaned up. Fedora Glass now runs from the package only."
-msgstr "Vecchia copia ripulita. Ora Fedora Glass funziona solo dal pacchetto."
+msgid "Old copy cleaned up. Everglass now runs from the package only."
+msgstr "Vecchia copia ripulita. Ora Everglass funziona solo dal pacchetto."
 
 #: fedoraglass/gui/backend.py:2621
 msgid "Error details copied"
@@ -544,24 +544,24 @@ msgid "This PC can't open the login screen beside your session. Log out to see i
 msgstr "Questo PC non può aprire la schermata di accesso accanto alla tua sessione. Termina la sessione per vederla."
 
 #: fedoraglass/gui/backend.py:4096
-msgid "Restore stopped, so Fedora Glass was not removed: {error}"
-msgstr "Ripristino interrotto, quindi Fedora Glass non è stato rimosso: {error}"
+msgid "Restore stopped, so Everglass was not removed: {error}"
+msgstr "Ripristino interrotto, quindi Everglass non è stato rimosso: {error}"
 
 #: fedoraglass/gui/backend.py:41
 msgid "My apps"
 msgstr "Le mie app"
 
 #: fedoraglass/gui/backend.py:4130
-msgid "Your original look is back, but Fedora Glass was not removed: the password wasn't given."
-msgstr "Il tuo aspetto originale è tornato, ma Fedora Glass non è stato rimosso: la password non è stata inserita."
+msgid "Your original look is back, but Everglass was not removed: the password wasn't given."
+msgstr "Il tuo aspetto originale è tornato, ma Everglass non è stato rimosso: la password non è stata inserita."
 
 #: fedoraglass/gui/backend.py:4132
 msgid "{tool} did not finish"
 msgstr "{tool} non ha terminato"
 
 #: fedoraglass/gui/backend.py:4133
-msgid "Your original look is back, but removing Fedora Glass failed: {reason}"
-msgstr "Il tuo aspetto originale è tornato, ma la rimozione di Fedora Glass non è riuscita: {reason}"
+msgid "Your original look is back, but removing Everglass failed: {reason}"
+msgstr "Il tuo aspetto originale è tornato, ma la rimozione di Everglass non è riuscita: {reason}"
 
 #: fedoraglass/gui/backend.py:4295
 msgid "Steam and its games, video players (VLC, mpv, Videos, Celluloid, Clapper), RetroArch, Firefox, Brave, Discord, Slack, Zoom, Visual Studio Code, Obsidian, LibreOffice and Prism Launcher, and a few more. They draw their own solid windows, so glass behind them would only cost speed."
@@ -636,8 +636,8 @@ msgid "There's no wallpaper picture to take a colour from, so the colour stays a
 msgstr "Non c'è nessuna immagine di sfondo da cui prendere un colore, quindi il colore resta com'è."
 
 #: fedoraglass/gui/backend.py:4950
-msgid "Fedora Glass can't read this wallpaper's picture, so the colour stays as it is."
-msgstr "Fedora Glass non riesce a leggere l'immagine di questo sfondo, quindi il colore resta com'è."
+msgid "Everglass can't read this wallpaper's picture, so the colour stays as it is."
+msgstr "Everglass non riesce a leggere l'immagine di questo sfondo, quindi il colore resta com'è."
 
 #: fedoraglass/gui/backend.py:4952
 msgid "Your wallpaper has hardly any colour in it, so the colour stays as it is."
@@ -877,8 +877,8 @@ msgid "this PC uses a different login screen"
 msgstr "questo PC usa un’altra schermata di accesso"
 
 #: fedoraglass/gui/loginlook.py:178
-msgid "a part of Fedora Glass is missing (installing Fedora Glass again brings it back)"
-msgstr "manca una parte di Fedora Glass (reinstallare Fedora Glass la rimette)"
+msgid "a part of Everglass is missing (installing Everglass again brings it back)"
+msgstr "manca una parte di Everglass (reinstallare Everglass la rimette)"
 
 #: fedoraglass/gui/loginlook.py:179
 msgid "a system part it needs (dconf) is missing"
@@ -890,8 +890,8 @@ msgid "this GNOME version is not supported yet"
 msgstr "questa versione di GNOME non è ancora supportata"
 
 #: fedoraglass/gui/loginlook.py:181
-msgid "the permission it needs is missing (installing Fedora Glass again brings it back)"
-msgstr "manca il permesso che le serve (reinstallare Fedora Glass lo rimette)"
+msgid "the permission it needs is missing (installing Everglass again brings it back)"
+msgstr "manca il permesso che le serve (reinstallare Everglass lo rimette)"
 
 #: fedoraglass/gui/loginlook.py:182
 msgid "it could not check this PC"
@@ -980,24 +980,24 @@ msgid "Restore your original look"
 msgstr "Ripristina il tuo aspetto originale"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:169
-msgid "Every file and setting Fedora Glass changed goes back to how it was before your first Apply. Your Fedora Glass settings are kept."
-msgstr "Ogni file e impostazione modificati da Fedora Glass torna com'era prima del tuo primo Applica. Le tue impostazioni di Fedora Glass restano."
+msgid "Every file and setting Everglass changed goes back to how it was before your first Apply. Your Everglass settings are kept."
+msgstr "Ogni file e impostazione modificati da Everglass torna com'era prima del tuo primo Applica. Le tue impostazioni di Everglass restano."
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:170
-msgid "Nothing to restore yet: Fedora Glass hasn't changed anything on your desktop."
-msgstr "Ancora niente da ripristinare: Fedora Glass non ha cambiato nulla sul tuo desktop."
+msgid "Nothing to restore yet: Everglass hasn't changed anything on your desktop."
+msgstr "Ancora niente da ripristinare: Everglass non ha cambiato nulla sul tuo desktop."
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:183
 msgid "Restore original…"
 msgstr "Ripristina originale…"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:186
-msgid "Put back every file and setting as it was before Fedora Glass"
-msgstr "Rimetti ogni file e impostazione com'era prima di Fedora Glass"
+msgid "Put back every file and setting as it was before Everglass"
+msgstr "Rimetti ogni file e impostazione com'era prima di Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:187
-msgid "Nothing to restore: Fedora Glass hasn't changed anything yet"
-msgstr "Niente da ripristinare: Fedora Glass non ha ancora cambiato nulla"
+msgid "Nothing to restore: Everglass hasn't changed anything yet"
+msgstr "Niente da ripristinare: Everglass non ha ancora cambiato nulla"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutPage.qml:44
 #: fedoraglass/gui/qml/FedoraGlass/AboutSheet.qml:11
@@ -1088,8 +1088,8 @@ msgstr "Mostra questo foglio"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutSheet.qml:34
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:85
-msgid "Close Fedora Glass"
-msgstr "Chiudi Fedora Glass"
+msgid "Close Everglass"
+msgstr "Chiudi Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/AboutSheet.qml:49
 msgid "Copy bug report"
@@ -1685,8 +1685,8 @@ msgid "The glass takes a soft colour from your wallpaper, and follows it when yo
 msgstr "Il vetro prende un colore tenue dal tuo sfondo e lo segue quando cambi lo sfondo"
 
 #: fedoraglass/gui/qml/FedoraGlass/ColourPage.qml:124
-msgid "Fedora Glass picks the main colour of your wallpaper, leaving out black, white and grey, and softens it into a tint. Once applied, it looks again by itself whenever your wallpaper changes, even with this app closed. Picking a tint colour turns this off."
-msgstr "Fedora Glass sceglie il colore principale del tuo sfondo, escludendo nero, bianco e grigio, e lo ammorbidisce in una tinta. Una volta applicato, guarda di nuovo da solo ogni volta che lo sfondo cambia, anche con questa app chiusa. Scegliere un colore della tinta disattiva questa opzione."
+msgid "Everglass picks the main colour of your wallpaper, leaving out black, white and grey, and softens it into a tint. Once applied, it looks again by itself whenever your wallpaper changes, even with this app closed. Picking a tint colour turns this off."
+msgstr "Everglass sceglie il colore principale del tuo sfondo, escludendo nero, bianco e grigio, e lo ammorbidisce in una tinta. Una volta applicato, guarda di nuovo da solo ogni volta che lo sfondo cambia, anche con questa app chiusa. Scegliere un colore della tinta disattiva questa opzione."
 
 #: fedoraglass/gui/qml/FedoraGlass/ColourPage.qml:131
 msgid "Looking at your wallpaper…"
@@ -1766,8 +1766,8 @@ msgid "Buttons and highlights take a clear colour from your wallpaper, and follo
 msgstr "Pulsanti ed evidenziazioni prendono un colore chiaro dal tuo sfondo e lo seguono quando cambi lo sfondo"
 
 #: fedoraglass/gui/qml/FedoraGlass/ColourPage.qml:44
-msgid "Fedora Glass picks the main colour of your wallpaper and makes it clear enough for buttons and switches. Once applied, it looks again by itself whenever your wallpaper changes, even with this app closed. Picking an accent above turns this off."
-msgstr "Fedora Glass sceglie il colore principale del tuo sfondo e lo rende abbastanza chiaro per pulsanti e interruttori. Una volta applicato, guarda di nuovo da solo ogni volta che lo sfondo cambia, anche con questa app chiusa. Scegliere un accento qui sopra disattiva questa opzione."
+msgid "Everglass picks the main colour of your wallpaper and makes it clear enough for buttons and switches. Once applied, it looks again by itself whenever your wallpaper changes, even with this app closed. Picking an accent above turns this off."
+msgstr "Everglass sceglie il colore principale del tuo sfondo e lo rende abbastanza chiaro per pulsanti e interruttori. Una volta applicato, guarda di nuovo da solo ogni volta che lo sfondo cambia, anche con questa app chiusa. Scegliere un accento qui sopra disattiva questa opzione."
 
 #: fedoraglass/gui/qml/FedoraGlass/ColourPage.qml:57
 msgid "Tint and corners"
@@ -1865,8 +1865,8 @@ msgid "Pointer style %1"
 msgstr "Stile del puntatore %1"
 
 #: fedoraglass/gui/qml/FedoraGlass/CursorCard.qml:38
-msgid "%1. Not installed with this copy of Fedora Glass."
-msgstr "%1. Non installato con questa copia di Fedora Glass."
+msgid "%1. Not installed with this copy of Everglass."
+msgstr "%1. Non installato con questa copia di Everglass."
 
 #: fedoraglass/gui/qml/FedoraGlass/DayNightCard.qml:23
 msgid "Same look"
@@ -1925,8 +1925,8 @@ msgid "Files is back with the new look, at the same folders."
 msgstr "File è tornato con il nuovo aspetto, nelle stesse cartelle."
 
 #: fedoraglass/gui/qml/FedoraGlass/FilesNote.qml:56
-msgid "Fedora Glass can't tell whether Files is still copying, so it only closed its windows. Files takes the new look once it is done."
-msgstr "Fedora Glass non può sapere se File sta ancora copiando, quindi ha chiuso solo le sue finestre. File prenderà il nuovo aspetto quando avrà finito."
+msgid "Everglass can't tell whether Files is still copying, so it only closed its windows. Files takes the new look once it is done."
+msgstr "Everglass non può sapere se File sta ancora copiando, quindi ha chiuso solo le sue finestre. File prenderà il nuovo aspetto quando avrà finito."
 
 #: fedoraglass/gui/qml/FedoraGlass/FilesNote.qml:57
 msgid "Could not restart Files. Close all its windows instead."
@@ -2111,8 +2111,8 @@ msgid "The preview shows these as you change them."
 msgstr "L'anteprima li mostra mentre li cambi."
 
 #: fedoraglass/gui/qml/FedoraGlass/GlassPage.qml:85
-msgid "Drawn by Fedora Glass's own Shell extension. Apply, then log out and back in once to start it."
-msgstr "Disegnato dall'estensione Shell di Fedora Glass. Premi Applica, poi termina la sessione e accedi di nuovo una volta per avviarla."
+msgid "Drawn by Everglass's own Shell extension. Apply, then log out and back in once to start it."
+msgstr "Disegnato dall'estensione Shell di Everglass. Premi Applica, poi termina la sessione e accedi di nuovo una volta per avviarla."
 
 #: fedoraglass/gui/qml/FedoraGlass/GlassPage.qml:93
 #: fedoraglass/gui/qml/FedoraGlass/OverrideSlider.qml:66
@@ -2125,12 +2125,12 @@ msgid "Put the glass effects back to their defaults (Apply to use them)"
 msgstr "Riporta gli effetti vetro ai valori predefiniti (Applica per usarli)"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:127
-msgid "Terminal uses the Fedora Glass colours, so its top bar is glass."
-msgstr "Terminale usa i colori di Fedora Glass, quindi la sua barra del titolo è di vetro."
+msgid "Terminal uses the Everglass colours, so its top bar is glass."
+msgstr "Terminale usa i colori di Everglass, quindi la sua barra del titolo è di vetro."
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:129
-msgid "Terminal switches to Fedora Glass colours when you Apply, and its top bar turns to glass."
-msgstr "Terminale passa ai colori di Fedora Glass quando premi Applica, e la sua barra del titolo diventa di vetro."
+msgid "Terminal switches to Everglass colours when you Apply, and its top bar turns to glass."
+msgstr "Terminale passa ai colori di Everglass quando premi Applica, e la sua barra del titolo diventa di vetro."
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:131
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:145
@@ -2150,16 +2150,16 @@ msgid "Keep my colours"
 msgstr "Tieni i miei colori"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:143
-msgid "Use Fedora Glass terminal colours"
-msgstr "Usa i colori terminale di Fedora Glass"
+msgid "Use Everglass terminal colours"
+msgstr "Usa i colori terminale di Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:147
 msgid "Leaves Terminal on %1. Its top bar stays solid."
 msgstr "Lascia Terminale su %1. La sua barra del titolo resta piena."
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:148
-msgid "Changes Terminal's text and background colours to the Fedora Glass palette, which also turns its top bar to glass. Restore original brings your own colours back."
-msgstr "Cambia i colori del testo e dello sfondo di Terminale con la palette di Fedora Glass, il che trasforma in vetro anche la sua barra del titolo. Ripristina originale riporta i tuoi colori."
+msgid "Changes Terminal's text and background colours to the Everglass palette, which also turns its top bar to glass. Restore original brings your own colours back."
+msgstr "Cambia i colori del testo e dello sfondo di Terminale con la palette di Everglass, il che trasforma in vetro anche la sua barra del titolo. Ripristina originale riporta i tuoi colori."
 
 #: fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml:156
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:40
@@ -2965,8 +2965,8 @@ msgid "System picture"
 msgstr "Immagine di sistema"
 
 #: fedoraglass/gui/qml/FedoraGlass/LoginGlassCard.qml:312
-msgid "The picture the login screen has without Fedora Glass, under the glass"
-msgstr "L’immagine che la schermata di accesso ha senza Fedora Glass, sotto il vetro"
+msgid "The picture the login screen has without Everglass, under the glass"
+msgstr "L’immagine che la schermata di accesso ha senza Everglass, sotto il vetro"
 
 #: fedoraglass/gui/qml/FedoraGlass/LoginGlassCard.qml:313
 msgid "A soft glow in your tint and accent colours"
@@ -2994,8 +2994,8 @@ msgid "If the login screen ever has trouble with it, it turns itself off at the 
 msgstr "Se la schermata di accesso ha problemi con lei, si spegne da sola all’avvio successivo."
 
 #: fedoraglass/gui/qml/FedoraGlass/LoginGlassCard.qml:336
-msgid "You can always turn it off from a text console (Ctrl+Alt+F3) with: sudo fedora-glass login-screen off"
-msgstr "Puoi sempre spegnerla da una console testuale (Ctrl+Alt+F3) con: sudo fedora-glass login-screen off"
+msgid "You can always turn it off from a text console (Ctrl+Alt+F3) with: sudo everglass login-screen off"
+msgstr "Puoi sempre spegnerla da una console testuale (Ctrl+Alt+F3) con: sudo everglass login-screen off"
 
 #: fedoraglass/gui/qml/FedoraGlass/LoginGlassCard.qml:59
 msgid "Login screen"
@@ -3083,8 +3083,8 @@ msgstr "Tutti i file (*)"
 
 #: fedoraglass/gui/qml/FedoraGlass/LookFileDialogs.qml:23
 #: fedoraglass/gui/qml/FedoraGlass/LookFileDialogs.qml:33
-msgid "Fedora Glass looks (*.json)"
-msgstr "Aspetti di Fedora Glass (*.json)"
+msgid "Everglass looks (*.json)"
+msgstr "Aspetti di Everglass (*.json)"
 
 #: fedoraglass/gui/qml/FedoraGlass/LookFileDialogs.qml:29
 msgid "Save the look as a file"
@@ -3285,8 +3285,8 @@ msgid "Keep Dash to Panel's"
 msgstr "Mantieni quella di Dash to Panel"
 
 #: fedoraglass/gui/qml/FedoraGlass/MotionCard.qml:562
-msgid "Use Fedora Glass hover"
-msgstr "Usa il passaggio di Fedora Glass"
+msgid "Use Everglass hover"
+msgstr "Usa il passaggio di Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/MotionCard.qml:563
 msgid "Leaves Dash to Panel's own hover animation on."
@@ -3556,12 +3556,12 @@ msgid "No overview from the Super key, hot corner or swipe, and no workspace vie
 msgstr "Niente panoramica dal tasto Super, dall'angolo attivo o dal gesto, e niente vista delle aree di lavoro"
 
 #: fedoraglass/gui/qml/FedoraGlass/PointerPage.qml:36
-msgid "What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Open apps from ArcMenu, Spawn, Dash to Panel or a dock. Switch this off, or turn off Fedora Glass, and it all comes back at once."
-msgstr "Cosa smette di funzionare: il tasto Super non apre più la panoramica, l'angolo attivo in alto a sinistra non fa nulla e la panoramica di aree di lavoro e finestre sparisce. Apri le app da ArcMenu, Spawn, Dash to Panel o da un dock. Disattiva questa opzione, o spegni Fedora Glass, e tutto torna subito."
+msgid "What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Open apps from ArcMenu, Spawn, Dash to Panel or a dock. Switch this off, or turn off Everglass, and it all comes back at once."
+msgstr "Cosa smette di funzionare: il tasto Super non apre più la panoramica, l'angolo attivo in alto a sinistra non fa nulla e la panoramica di aree di lavoro e finestre sparisce. Apri le app da ArcMenu, Spawn, Dash to Panel o da un dock. Disattiva questa opzione, o spegni Everglass, e tutto torna subito."
 
 #: fedoraglass/gui/qml/FedoraGlass/PointerPage.qml:37
-msgid "What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Without ArcMenu or Spawn the app grid still opens, so you can open apps from it, Dash to Panel or a dock. Switch this off, or turn off Fedora Glass, and it all comes back at once."
-msgstr "Cosa smette di funzionare: il tasto Super non apre più la panoramica, l'angolo attivo in alto a sinistra non fa nulla e la panoramica di aree di lavoro e finestre sparisce. Senza ArcMenu o Spawn la griglia delle app si apre ancora, quindi puoi aprire le app da lì, da Dash to Panel o da un dock. Disattiva questa opzione, o spegni Fedora Glass, e tutto torna subito."
+msgid "What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Without ArcMenu or Spawn the app grid still opens, so you can open apps from it, Dash to Panel or a dock. Switch this off, or turn off Everglass, and it all comes back at once."
+msgstr "Cosa smette di funzionare: il tasto Super non apre più la panoramica, l'angolo attivo in alto a sinistra non fa nulla e la panoramica di aree di lavoro e finestre sparisce. Senza ArcMenu o Spawn la griglia delle app si apre ancora, quindi puoi aprire le app da lì, da Dash to Panel o da un dock. Disattiva questa opzione, o spegni Everglass, e tutto torna subito."
 
 #: fedoraglass/gui/qml/FedoraGlass/PointerPage.qml:43
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:61
@@ -3801,45 +3801,45 @@ msgid "Preview style"
 msgstr "Stile dell'anteprima"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:16
-msgid "Removing Fedora Glass"
-msgstr "Rimozione di Fedora Glass"
+msgid "Removing Everglass"
+msgstr "Rimozione di Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:19
 msgid "Put my original look back"
 msgstr "Rimetti il mio aspetto originale"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:20
-msgid "When Fedora Glass is removed, your desktop goes back to how it was before"
-msgstr "Quando Fedora Glass viene rimosso, il desktop torna com'era prima"
+msgid "When Everglass is removed, your desktop goes back to how it was before"
+msgstr "Quando Everglass viene rimosso, il desktop torna com'era prima"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:21
-msgid "For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Fedora Glass… here always restores first. Saved straight away."
-msgstr "Per la rimozione con %1. Attivo: fa prima ciò che fa Ripristina originale. Disattivo: il vetro e i temi restano dopo che l'app è sparita. «Rimuovi Fedora Glass…» qui ripristina sempre prima. Salvato subito."
+msgid "For removing with %1. On: it first does what Restore original does. Off: the glass and themes stay after the app is gone. Remove Everglass… here always restores first. Saved straight away."
+msgstr "Per la rimozione con %1. Attivo: fa prima ciò che fa Ripristina originale. Disattivo: il vetro e i temi restano dopo che l'app è sparita. «Rimuovi Everglass…» qui ripristina sempre prima. Salvato subito."
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:30
-msgid "Remove Fedora Glass…"
-msgstr "Rimuovi Fedora Glass…"
+msgid "Remove Everglass…"
+msgstr "Rimuovi Everglass…"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:30
 #: fedoraglass/gui/qml/Main.qml:1025
-msgid "Removing Fedora Glass…"
-msgstr "Rimozione di Fedora Glass…"
+msgid "Removing Everglass…"
+msgstr "Rimozione di Everglass…"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:35
 msgid "Puts your original look back, then removes the app. Asks for your password."
 msgstr "Rimette il tuo aspetto originale, poi rimuove l'app. Chiede la password."
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:44
-msgid "Remove Fedora Glass?"
-msgstr "Rimuovere Fedora Glass?"
+msgid "Remove Everglass?"
+msgstr "Rimuovere Everglass?"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:45
-msgid "Your original look comes back first, exactly as Restore original does. Then Fedora Glass is removed from your PC, which needs your password. Your Fedora Glass settings are kept, in case you install it again."
-msgstr "Prima torna il tuo aspetto originale, esattamente come fa Ripristina originale. Poi Fedora Glass viene rimosso dal computer, e serve la password. Le tue impostazioni di Fedora Glass restano, nel caso lo reinstalli."
+msgid "Your original look comes back first, exactly as Restore original does. Then Everglass is removed from your PC, which needs your password. Your Everglass settings are kept, in case you install it again."
+msgstr "Prima torna il tuo aspetto originale, esattamente come fa Ripristina originale. Poi Everglass viene rimosso dal computer, e serve la password. Le tue impostazioni di Everglass restano, nel caso lo reinstalli."
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:65
-msgid "Fedora Glass is removed"
-msgstr "Fedora Glass è stato rimosso"
+msgid "Everglass is removed"
+msgstr "Everglass è stato rimosso"
 
 #: fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml:66
 msgid "Your original look is back."
@@ -3952,8 +3952,8 @@ msgid "Your previous look is back"
 msgstr "Il tuo aspetto precedente è tornato"
 
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:44
-msgid "Fedora Glass is on"
-msgstr "Fedora Glass è attivo"
+msgid "Everglass is on"
+msgstr "Everglass è attivo"
 
 #: fedoraglass/gui/qml/FedoraGlass/ResultsSheet.qml:45
 msgid "Your look is applied"
@@ -4161,8 +4161,8 @@ msgid "1 more setting matches. Type more to narrow it down."
 msgstr "Un'altra impostazione corrisponde. Scrivi di più per restringere."
 
 #: fedoraglass/gui/qml/FedoraGlass/Sidebar.qml:45
-msgid "Fedora Glass: home"
-msgstr "Fedora Glass: home"
+msgid "Everglass: home"
+msgstr "Everglass: home"
 
 #: fedoraglass/gui/qml/FedoraGlass/SpeedCard.qml:101
 msgid "Back to Auto, lighter glass on battery and Smoother glass off (Apply to use them)"
@@ -4380,8 +4380,8 @@ msgid "Lightest glass shows only the wallpaper behind menus. Pick another qualit
 msgstr "Il vetro leggerissimo mostra solo lo sfondo dietro i menu. Scegli un'altra qualità per usarlo."
 
 #: fedoraglass/gui/qml/FedoraGlass/SpeedCard.qml:68
-msgid "The desktop didn't answer. Make sure Fedora Glass is turned on, then try again."
-msgstr "Il desktop non ha risposto. Assicurati che Fedora Glass sia attivo, poi riprova."
+msgid "The desktop didn't answer. Make sure Everglass is turned on, then try again."
+msgstr "Il desktop non ha risposto. Assicurati che Everglass sia attivo, poi riprova."
 
 #: fedoraglass/gui/qml/FedoraGlass/SpeedCard.qml:71
 msgid "There's no glass on screen to measure. Turn on glass for the panel, menus or windows first."
@@ -4663,8 +4663,8 @@ msgid "The temperatures below take effect once Frost with the weather is on."
 msgstr "Le temperature qui sotto hanno effetto quando «Brina con il meteo» è attivo."
 
 #: fedoraglass/gui/qml/FedoraGlass/WelcomeSheet.qml:11
-msgid "Welcome to Fedora Glass"
-msgstr "Benvenuto in Fedora Glass"
+msgid "Welcome to Everglass"
+msgstr "Benvenuto in Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/WelcomeSheet.qml:12
 msgid "Glass for your panel, menus, lock screen and apps. Try anything here: your desktop only changes when you press Apply."
@@ -5295,8 +5295,8 @@ msgid "restore original undo revert remove back"
 msgstr "ripristina originale annulla torna indietro rimuovi"
 
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:96
-msgid "Remove Fedora Glass"
-msgstr "Rimuovi Fedora Glass"
+msgid "Remove Everglass"
+msgstr "Rimuovi Everglass"
 
 #: fedoraglass/gui/qml/FedoraGlass/searchindex.js:96
 msgid "remove uninstall delete"
@@ -5403,8 +5403,8 @@ msgid "Restore your original look?"
 msgstr "Ripristinare il tuo aspetto originale?"
 
 #: fedoraglass/gui/qml/Main.qml:1166
-msgid "Every file and setting Fedora Glass changed goes back to how it was before your first Apply. Your Fedora Glass settings are kept, so you can apply them again later."
-msgstr "Ogni file e impostazione modificati da Fedora Glass torna com'era prima del tuo primo Applica. Le tue impostazioni di Fedora Glass restano, così puoi applicarle di nuovo più tardi."
+msgid "Every file and setting Everglass changed goes back to how it was before your first Apply. Your Everglass settings are kept, so you can apply them again later."
+msgstr "Ogni file e impostazione modificati da Everglass torna com'era prima del tuo primo Applica. Le tue impostazioni di Everglass restano, così puoi applicarle di nuovo più tardi."
 
 #: fedoraglass/gui/qml/Main.qml:1185
 msgid "Apply your changes before closing?"
@@ -5423,8 +5423,8 @@ msgid "Apply and close"
 msgstr "Applica e chiudi"
 
 #: fedoraglass/gui/qml/Main.qml:1216
-msgid "Fedora Glass is being removed"
-msgstr "Fedora Glass è in fase di rimozione"
+msgid "Everglass is being removed"
+msgstr "Everglass è in fase di rimozione"
 
 #: fedoraglass/gui/qml/Main.qml:1216
 msgid "Your look is being applied"
@@ -5439,8 +5439,8 @@ msgid "Your original look is coming back"
 msgstr "Il tuo aspetto originale sta tornando"
 
 #: fedoraglass/gui/qml/Main.qml:1218
-msgid "Closing now could stop it half way. Fedora Glass tells you when it's done."
-msgstr "Chiudere ora potrebbe fermarlo a metà. Fedora Glass ti avvisa quando ha finito."
+msgid "Closing now could stop it half way. Everglass tells you when it's done."
+msgstr "Chiudere ora potrebbe fermarlo a metà. Everglass ti avvisa quando ha finito."
 
 #: fedoraglass/gui/qml/Main.qml:1219
 msgid "It waits for your password. Closing now would stop it half way."
@@ -5540,8 +5540,8 @@ msgid "About and restore"
 msgstr "Info e ripristino"
 
 #: fedoraglass/gui/qml/Main.qml:24
-msgid "Version, shortcuts, restore your original look or remove Fedora Glass"
-msgstr "Versione, scorciatoie, ripristino dell'aspetto originale o rimozione di Fedora Glass"
+msgid "Version, shortcuts, restore your original look or remove Everglass"
+msgstr "Versione, scorciatoie, ripristino dell'aspetto originale o rimozione di Everglass"
 
 #: fedoraglass/gui/qml/Main.qml:41
 msgid "%1 will be themed when you Apply. Anything not installed is skipped."
@@ -5565,8 +5565,8 @@ msgid "Restore"
 msgstr "Ripristina"
 
 #: fedoraglass/gui/qml/Main.qml:591
-msgid "An old hand-installed copy of Fedora Glass still runs at login with its older look."
-msgstr "Una vecchia copia di Fedora Glass installata a mano è ancora in esecuzione all'accesso con il suo aspetto precedente."
+msgid "An old hand-installed copy of Everglass still runs at login with its older look."
+msgstr "Una vecchia copia di Everglass installata a mano è ancora in esecuzione all'accesso con il suo aspetto precedente."
 
 #: fedoraglass/gui/qml/Main.qml:609
 msgid "Clean up old copy"
@@ -5605,8 +5605,8 @@ msgid "Re-apply"
 msgstr "Applica di nuovo"
 
 #: fedoraglass/gui/qml/Main.qml:854
-msgid "Write the Fedora Glass look again. Nothing else changes."
-msgstr "Riscrive l'aspetto di Fedora Glass. Nient'altro cambia."
+msgid "Write the Everglass look again. Nothing else changes."
+msgstr "Riscrive l'aspetto di Everglass. Nient'altro cambia."
 
 #: fedoraglass/gui/qml/Main.qml:961
 msgid "1 change not applied yet"
@@ -5677,8 +5677,8 @@ msgid "This file isn't a look: it holds no settings."
 msgstr "Questo file non è un aspetto: non contiene impostazioni."
 
 #: fedoraglass/looks.py:285
-msgid "This file isn't a Fedora Glass look."
-msgstr "Questo file non è un aspetto di Fedora Glass."
+msgid "This file isn't an Everglass look."
+msgstr "Questo file non è un aspetto di Everglass."
 
 #: fedoraglass/looks.py:288
 msgid "This look file has no version, so it can't be read safely."
@@ -5745,8 +5745,8 @@ msgid "Your settings file was damaged and there was no good copy, so these are t
 msgstr "Il file delle impostazioni era danneggiato e non c'era una copia buona, quindi questi sono i valori predefiniti. Il file danneggiato è conservato come {path}."
 
 #: fedoraglass/targets/apps.py:103
-msgid "Adds a Fedora Glass theme to Vencord and turns it on, so Discord gets the glass colours."
-msgstr "Aggiunge un tema Fedora Glass a Vencord e lo attiva, così Discord ottiene i colori del vetro."
+msgid "Adds an Everglass theme to Vencord and turns it on, so Discord gets the glass colours."
+msgstr "Aggiunge un tema Everglass a Vencord e lo attiva, così Discord ottiene i colori del vetro."
 
 #: fedoraglass/targets/apps.py:105
 msgid "Glass theme for Discord, installed as a Vencord theme."
@@ -5761,49 +5761,49 @@ msgid "Discord's window is opaque unless Vencord's transparent-window option is 
 msgstr "La finestra di Discord è opaca a meno che l'opzione finestra trasparente di Vencord sia attiva; senza, ottieni superfici color vetro ma nessuna trasparenza."
 
 #: fedoraglass/targets/apps.py:161
-msgid "Installs Fedora Glass Dark and Light colour themes in VS Code and selects the one that fits."
-msgstr "Installa in VS Code i temi colore Fedora Glass Dark e Light e seleziona quello adatto."
+msgid "Installs Everglass Dark and Light colour themes in VS Code and selects the one that fits."
+msgstr "Installa in VS Code i temi colore Everglass Dark e Light e seleziona quello adatto."
 
 #: fedoraglass/targets/apps.py:163
 #: fedoraglass/targets/apps.py:248
-msgid "Fedora Glass Dark and Light colour themes, installed as a local extension."
-msgstr "Temi colore Fedora Glass Dark e Light, installati come estensione locale."
+msgid "Everglass Dark and Light colour themes, installed as a local extension."
+msgstr "Temi colore Everglass Dark e Light, installati come estensione locale."
 
 #: fedoraglass/targets/apps.py:165
 msgid "VS Code windows can't be translucent on Linux; the theme uses the glass colours on opaque surfaces."
 msgstr "Le finestre di VS Code non possono essere traslucide su Linux; il tema usa i colori del vetro su superfici opache."
 
 #: fedoraglass/targets/apps.py:166
-msgid "If settings.json contains comments, Fedora Glass leaves it alone: pick Fedora Glass Dark/Light yourself under Preferences > Color Theme."
-msgstr "Se settings.json contiene commenti, Fedora Glass lo lascia stare: scegli tu Fedora Glass Dark/Light in Preferenze > Tema colori."
+msgid "If settings.json contains comments, Everglass leaves it alone: pick Everglass Dark/Light yourself under Preferences > Color Theme."
+msgstr "Se settings.json contiene commenti, Everglass lo lascia stare: scegli tu Everglass Dark/Light in Preferenze > Tema colori."
 
 #: fedoraglass/targets/apps.py:238
 msgid "settings.json has comments, so it was not changed: select the theme manually."
 msgstr "settings.json ha commenti, quindi non è stato modificato: seleziona il tema a mano."
 
 #: fedoraglass/targets/apps.py:246
-msgid "Installs Fedora Glass Dark and Light colour themes in VSCodium and selects the one that fits."
-msgstr "Installa in VSCodium i temi colore Fedora Glass Dark e Light e sceglie quello adatto."
+msgid "Installs Everglass Dark and Light colour themes in VSCodium and selects the one that fits."
+msgstr "Installa in VSCodium i temi colore Everglass Dark e Light e sceglie quello adatto."
 
 #: fedoraglass/targets/apps.py:264
-msgid "Adds the Fedora Glass theme to each of your vaults and selects it."
-msgstr "Aggiunge il tema Fedora Glass a ciascuno dei tuoi vault e lo seleziona."
+msgid "Adds the Everglass theme to each of your vaults and selects it."
+msgstr "Aggiunge il tema Everglass a ciascuno dei tuoi vault e lo seleziona."
 
 #: fedoraglass/targets/apps.py:266
-msgid "Fedora Glass theme installed into every vault and selected."
-msgstr "Tema Fedora Glass installato in ogni vault e selezionato."
+msgid "Everglass theme installed into every vault and selected."
+msgstr "Tema Everglass installato in ogni vault e selezionato."
 
 #: fedoraglass/targets/apps.py:269
 msgid "Restart Obsidian (or reload with Ctrl+R) to see the theme. Obsidian's window is opaque."
 msgstr "Riavvia Obsidian (o ricarica con Ctrl+R) per vedere il tema. La finestra di Obsidian è opaca."
 
 #: fedoraglass/targets/apps.py:334
-msgid "Adds a Fedora Glass theme for qBittorrent and selects it in its settings."
-msgstr "Aggiunge un tema Fedora Glass per qBittorrent e lo seleziona nelle sue impostazioni."
+msgid "Adds an Everglass theme for qBittorrent and selects it in its settings."
+msgstr "Aggiunge un tema Everglass per qBittorrent e lo seleziona nelle sue impostazioni."
 
 #: fedoraglass/targets/apps.py:336
-msgid "Fedora Glass colours and rounded buttons, as a qBittorrent theme."
-msgstr "Colori di Fedora Glass e pulsanti arrotondati, come tema di qBittorrent."
+msgid "Everglass colours and rounded buttons, as a qBittorrent theme."
+msgstr "Colori di Everglass e pulsanti arrotondati, come tema di qBittorrent."
 
 #: fedoraglass/targets/apps.py:341
 msgid "Close qBittorrent before applying: it rewrites its settings file on exit and would undo this."
@@ -5814,8 +5814,8 @@ msgid "Colours and style sheet follow the GNOME dark or light style; restart qBi
 msgstr "Colori e foglio di stile seguono lo stile chiaro o scuro di GNOME; riavvia qBittorrent dopo un cambio."
 
 #: fedoraglass/targets/apps.py:395
-msgid "Adds a Fedora Glass theme for Prism Launcher and selects it."
-msgstr "Aggiunge un tema Fedora Glass per Prism Launcher e lo seleziona."
+msgid "Adds an Everglass theme for Prism Launcher and selects it."
+msgstr "Aggiunge un tema Everglass per Prism Launcher e lo seleziona."
 
 #: fedoraglass/targets/apps.py:397
 msgid "Custom Prism theme (palette and style sheet), selected as the application theme."
@@ -5846,16 +5846,16 @@ msgid "Later changes need Reload on that extension's card. Chromium themes follo
 msgstr "Le modifiche successive richiedono Ricarica sulla scheda di quell'estensione. I temi Chromium seguono lo schema in uso quando applichi, e le finestre del browser restano opache."
 
 #: fedoraglass/targets/apps.py:458
-msgid "Fedora Glass never edits browser profiles."
-msgstr "Fedora Glass non modifica mai i profili del browser."
+msgid "Everglass never edits browser profiles."
+msgstr "Everglass non modifica mai i profili del browser."
 
 #: fedoraglass/targets/apps.py:535
-msgid "Fedora Glass colours for Firefox's toolbars, tabs and menus."
-msgstr "Colori Fedora Glass per le barre degli strumenti, le schede e i menu di Firefox."
+msgid "Everglass colours for Firefox's toolbars, tabs and menus."
+msgstr "Colori Everglass per le barre degli strumenti, le schede e i menu di Firefox."
 
 #: fedoraglass/targets/apps.py:536
-msgid "Adds a Fedora Glass style sheet to each Firefox profile and one line to its userChrome.css, userContent.css and user.js. Restore original takes them away."
-msgstr "Aggiunge un foglio di stile Fedora Glass a ogni profilo Firefox e una riga a userChrome.css, userContent.css e user.js. Ripristina originale li toglie."
+msgid "Adds an Everglass style sheet to each Firefox profile and one line to its userChrome.css, userContent.css and user.js. Restore original takes them away."
+msgstr "Aggiunge un foglio di stile Everglass a ogni profilo Firefox e una riga a userChrome.css, userContent.css e user.js. Ripristina originale li toglie."
 
 #: fedoraglass/targets/apps.py:541
 msgid "Restart Firefox to see it (Firefox only reads these files when it starts)."
@@ -5866,12 +5866,12 @@ msgid "Keep Firefox's theme on System theme or Dark/Light (Add-ons > Themes): th
 msgstr "Lascia il tema di Firefox su Tema di sistema o Scuro/Chiaro (Componenti aggiuntivi > Temi): i colori seguono lo stile chiaro o scuro che usa Firefox. Le finestre restano piene."
 
 #: fedoraglass/targets/apps.py:544
-msgid "Your own userChrome.css and userContent.css are kept; Fedora Glass only adds one import line, and Restore original takes it away again."
-msgstr "I tuoi userChrome.css e userContent.css restano; Fedora Glass aggiunge solo una riga di import, e Ripristina originale la toglie di nuovo."
+msgid "Your own userChrome.css and userContent.css are kept; Everglass only adds one import line, and Restore original takes it away again."
+msgstr "I tuoi userChrome.css e userContent.css restano; Everglass aggiunge solo una riga di import, e Ripristina originale la toglie di nuovo."
 
 #: fedoraglass/targets/apps.py:546
-msgid "Firefox keeps the 'allow userChrome.css' switch in its own settings after Restore. Without the Fedora Glass files it changes nothing; reset it in about:config if you like."
-msgstr "Firefox conserva nelle sue impostazioni l'interruttore 'allow userChrome.css' dopo il ripristino. Senza i file di Fedora Glass non cambia nulla; se vuoi, reimpostalo in about:config."
+msgid "Firefox keeps the 'allow userChrome.css' switch in its own settings after Restore. Without the Everglass files it changes nothing; reset it in about:config if you like."
+msgstr "Firefox conserva nelle sue impostazioni l'interruttore 'allow userChrome.css' dopo il ripristino. Senza i file di Everglass non cambia nulla; se vuoi, reimpostalo in about:config."
 
 #: fedoraglass/targets/apps.py:555
 msgid "No Firefox profile yet: start Firefox once, then come back"
@@ -5902,8 +5902,8 @@ msgid "Changes nothing: Steam draws its own look."
 msgstr "Non cambia nulla: Steam disegna il proprio aspetto."
 
 #: fedoraglass/targets/apps.py:643
-msgid "Steam has no supported theme hook; third-party skins break on updates, so Fedora Glass leaves it alone."
-msgstr "Steam non ha un modo supportato per i temi; le skin di terze parti si rompono con gli aggiornamenti, quindi Fedora Glass lo lascia stare."
+msgid "Steam has no supported theme hook; third-party skins break on updates, so Everglass leaves it alone."
+msgstr "Steam non ha un modo supportato per i temi; le skin di terze parti si rompono con gli aggiornamenti, quindi Everglass lo lascia stare."
 
 #: fedoraglass/targets/apps.py:645
 #: fedoraglass/targets/apps.py:650
@@ -5951,8 +5951,8 @@ msgid "The pointer styles are not installed with this copy"
 msgstr "Gli stili del puntatore non sono installati con questa copia"
 
 #: fedoraglass/targets/cursor.py:46
-msgid "The pointer style you picked is not installed, so your own pointer stays. Reinstall Fedora Glass to get it back."
-msgstr "Lo stile del puntatore scelto non è installato, quindi resta il tuo puntatore. Reinstalla Fedora Glass per riaverlo."
+msgid "The pointer style you picked is not installed, so your own pointer stays. Reinstall Everglass to get it back."
+msgstr "Lo stile del puntatore scelto non è installato, quindi resta il tuo puntatore. Reinstalla Everglass per riaverlo."
 
 #: fedoraglass/targets/gtk.py:20
 msgid "Some GTK 3 details need adw-gtk3: {how}"
@@ -5971,8 +5971,8 @@ msgid "Glass for older GTK 3 apps, on top of your GTK 3 theme. They get the ligh
 msgstr "Vetro per le app GTK 3 meno recenti, sopra il tuo tema GTK 3. Ricevono lo stile chiaro o scuro in uso quando premi Applica."
 
 #: fedoraglass/targets/gtk.py:229
-msgid "Adds a Fedora Glass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
-msgstr "Aggiunge un file di stile Fedora Glass per le app GTK 3 più vecchie. Il tuo tema GTK 3 resta, a meno che adw-gtk3 sia installato: allora viene scelta la sua versione chiara o scura."
+msgid "Adds an Everglass style file for older GTK 3 apps. Your GTK 3 theme stays, unless adw-gtk3 is installed: then its light or dark version is picked."
+msgstr "Aggiunge un file di stile Everglass per le app GTK 3 più vecchie. Il tuo tema GTK 3 resta, a meno che adw-gtk3 sia installato: allora viene scelta la sua versione chiara o scura."
 
 #: fedoraglass/targets/gtk.py:237
 msgid "On your current GTK 3 theme"
@@ -5991,12 +5991,12 @@ msgid "Flatpak apps"
 msgstr "App Flatpak"
 
 #: fedoraglass/targets/gtk.py:278
-msgid "Lets sandboxed GTK apps read the Fedora Glass GTK 3 and 4 style files."
-msgstr "Permette alle app GTK in sandbox di leggere i file di stile GTK 3 e 4 di Fedora Glass."
+msgid "Lets sandboxed GTK apps read the Everglass GTK 3 and 4 style files."
+msgstr "Permette alle app GTK in sandbox di leggere i file di stile GTK 3 e 4 di Everglass."
 
 #: fedoraglass/targets/gtk.py:279
-msgid "Lets Flatpak apps read the Fedora Glass style files, so they get the same look. They can read them, not change them."
-msgstr "Permette alle app Flatpak di leggere i file di stile di Fedora Glass, così ottengono lo stesso aspetto. Possono leggerli, non modificarli."
+msgid "Lets Flatpak apps read the Everglass style files, so they get the same look. They can read them, not change them."
+msgstr "Permette alle app Flatpak di leggere i file di stile di Everglass, così ottengono lo stesso aspetto. Possono leggerli, non modificarli."
 
 #: fedoraglass/targets/gtk.py:28
 msgid "Glass windows, header bars, sidebars, menus and controls in Files, Settings and other GTK 4 apps. They follow GNOME's light and dark style."
@@ -6007,8 +6007,8 @@ msgid "GTK 3 Flatpak apps also need the adw-gtk3 theme runtime from Flathub: fla
 msgstr "Le app Flatpak GTK 3 richiedono anche il runtime del tema adw-gtk3 da Flathub: flatpak install flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark"
 
 #: fedoraglass/targets/gtk.py:30
-msgid "Adds a Fedora Glass style file that GTK 4 apps, such as Files and Settings, read when they open."
-msgstr "Aggiunge un file di stile Fedora Glass che le app GTK 4, come File e Impostazioni, leggono all'apertura."
+msgid "Adds an Everglass style file that GTK 4 apps, such as Files and Settings, read when they open."
+msgstr "Aggiunge un file di stile Everglass che le app GTK 4, come File e Impostazioni, leggono all'apertura."
 
 #: fedoraglass/targets/myapps.py:41
 #: fedoraglass/targets/myapps.py:45
@@ -6032,16 +6032,16 @@ msgid "RGBeast uses libadwaita, so the GTK 4 target already themes it."
 msgstr "RGBeast usa libadwaita, quindi il bersaglio GTK 4 gli applica già il tema."
 
 #: fedoraglass/targets/myapps.py:50
-msgid "Follows Fedora Glass by itself: it reads the Fedora Glass colours and watches them for changes."
-msgstr "Segue Fedora Glass da solo: legge i colori di Fedora Glass e ne osserva i cambiamenti."
+msgid "Follows Everglass by itself: it reads the Everglass colours and watches them for changes."
+msgstr "Segue Everglass da solo: legge i colori di Everglass e ne osserva i cambiamenti."
 
 #: fedoraglass/targets/myapps.py:51
-msgid "Changes nothing here: Wheelguard reads the Fedora Glass colours by itself."
-msgstr "Non cambia nulla qui: Wheelguard legge da solo i colori di Fedora Glass."
+msgid "Changes nothing here: Wheelguard reads the Everglass colours by itself."
+msgstr "Non cambia nulla qui: Wheelguard legge da solo i colori di Everglass."
 
 #: fedoraglass/targets/myapps.py:52
-msgid "Wheelguard's Qt Quick UI takes its colours from the token file Fedora Glass writes on every Apply. Its shell-extension popup is themed by the Shell target."
-msgstr "L'interfaccia Qt Quick di Wheelguard prende i colori dal file di token che Fedora Glass scrive a ogni Applica. Il suo popup dell'estensione Shell riceve il tema dal bersaglio Shell."
+msgid "Wheelguard's Qt Quick UI takes its colours from the token file Everglass writes on every Apply. Its shell-extension popup is themed by the Shell target."
+msgstr "L'interfaccia Qt Quick di Wheelguard prende i colori dal file di token che Everglass scrive a ogni Applica. Il suo popup dell'estensione Shell riceve il tema dal bersaglio Shell."
 
 #: fedoraglass/targets/qt.py:35
 msgid "Qt apps (Kvantum)"
@@ -6084,28 +6084,28 @@ msgid "Install Kvantum: {how}"
 msgstr "Installa Kvantum: {how}"
 
 #: fedoraglass/targets/qt.py:84
-msgid "Left alone because kvantum.kvconfig is a link or not text: select the FedoraGlass theme in Kvantum Manager."
-msgstr "Lasciato com'è perché kvantum.kvconfig è un collegamento o non è testo: seleziona il tema FedoraGlass in Kvantum Manager."
+msgid "Left alone because kvantum.kvconfig is a link or not text: select the Everglass theme in Kvantum Manager."
+msgstr "Lasciato com'è perché kvantum.kvconfig è un collegamento o non è testo: seleziona il tema Everglass in Kvantum Manager."
 
 #: fedoraglass/targets/shell.py:122
-msgid "Fedora Glass effects"
-msgstr "Effetti di Fedora Glass"
+msgid "Everglass effects"
+msgstr "Effetti di Everglass"
 
 #: fedoraglass/targets/shell.py:123
-msgid "Installs the Fedora Glass extension for GNOME and turns it on. It draws the live glass behind your panel, menus and overview."
-msgstr "Installa l'estensione Fedora Glass per GNOME e la attiva. Disegna il vetro dal vivo dietro pannello, menu e panoramica."
+msgid "Installs the Everglass extension for GNOME and turns it on. It draws the live glass behind your panel, menus and overview."
+msgstr "Installa l'estensione Everglass per GNOME e la attiva. Disegna il vetro dal vivo dietro pannello, menu e panoramica."
 
 #: fedoraglass/targets/shell.py:126
 msgid "Real glass behind the panel or dock, menus, app windows and the overview. It blurs and bends what is behind it."
 msgstr "Vetro vero dietro il pannello o il dock, i menu, le finestre delle app e la panoramica. Sfoca e piega ciò che sta dietro."
 
 #: fedoraglass/targets/shell.py:129
-msgid "Uses Fedora Glass's own GNOME Shell extension; Blur my Shell isn't needed."
-msgstr "Usa l'estensione GNOME Shell di Fedora Glass; Blur my Shell non serve."
+msgid "Uses Everglass's own GNOME Shell extension; Blur my Shell isn't needed."
+msgstr "Usa l'estensione GNOME Shell di Everglass; Blur my Shell non serve."
 
 #: fedoraglass/targets/shell.py:202
-msgid "Log out and back in once so GNOME Shell starts the Fedora Glass extension. The panel, menus, ArcMenu and Spawn switch to glass then. After that, changes show up instantly."
-msgstr "Termina la sessione e accedi di nuovo una volta così GNOME Shell avvia l'estensione Fedora Glass. Pannello, menu, ArcMenu e Spawn passano al vetro allora. Dopo, le modifiche si vedono subito."
+msgid "Log out and back in once so GNOME Shell starts the Everglass extension. The panel, menus, ArcMenu and Spawn switch to glass then. After that, changes show up instantly."
+msgstr "Termina la sessione e accedi di nuovo una volta così GNOME Shell avvia l'estensione Everglass. Pannello, menu, ArcMenu e Spawn passano al vetro allora. Dopo, le modifiche si vedono subito."
 
 #: fedoraglass/targets/shell.py:215
 msgid "Log out and back in to finish the update. Until then the glass from the older version keeps running."
@@ -6116,8 +6116,8 @@ msgid "Extensions are switched off in GNOME, so the glass can't start."
 msgstr "Le estensioni sono disattivate in GNOME, quindi il vetro non può avviarsi."
 
 #: fedoraglass/targets/shell.py:220
-msgid "This version of Fedora Glass doesn't support your GNOME version yet. Update Fedora Glass to get the glass back."
-msgstr "Questa versione di Fedora Glass non supporta ancora la tua versione di GNOME. Aggiorna Fedora Glass per riavere il vetro."
+msgid "This version of Everglass doesn't support your GNOME version yet. Update Everglass to get the glass back."
+msgstr "Questa versione di Everglass non supporta ancora la tua versione di GNOME. Aggiorna Everglass per riavere il vetro."
 
 #: fedoraglass/targets/shell.py:222
 msgid "The glass effects hit an error and stopped. Your desktop works as usual."
@@ -6128,8 +6128,8 @@ msgid "Extensions are switched off in GNOME, so this part can't show. Switch the
 msgstr "Le estensioni sono disattivate in GNOME, quindi questa parte non può apparire. Attivale, poi premi di nuovo Applica."
 
 #: fedoraglass/targets/shell.py:227
-msgid "Left as it is: this version of Fedora Glass doesn't support your GNOME version yet. Update Fedora Glass to fix it."
-msgstr "Lasciato com'è: questa versione di Fedora Glass non supporta ancora la tua versione di GNOME. Aggiorna Fedora Glass per risolvere."
+msgid "Left as it is: this version of Everglass doesn't support your GNOME version yet. Update Everglass to fix it."
+msgstr "Lasciato com'è: questa versione di Everglass non supporta ancora la tua versione di GNOME. Aggiorna Everglass per risolvere."
 
 #: fedoraglass/targets/shell.py:229
 msgid "Left as it is: the glass effects hit an error, and this part needs them."
@@ -6165,8 +6165,8 @@ msgid "{name} is installed but switched off"
 msgstr "{name} è installato ma disattivato"
 
 #: fedoraglass/targets/shell.py:81
-msgid "Turns on the User Themes extension and selects the Fedora Glass theme for menus and pop-ups."
-msgstr "Attiva l'estensione User Themes e seleziona il tema Fedora Glass per menu e popup."
+msgid "Turns on the User Themes extension and selects the Everglass theme for menus and pop-ups."
+msgstr "Attiva l'estensione User Themes e seleziona il tema Everglass per menu e popup."
 
 #: fedoraglass/targets/shell.py:84
 msgid "Glass menus, quick settings, calendar, notifications, dialogs, volume pop-ups and the overview."
@@ -6177,16 +6177,16 @@ msgid "Needs the User Themes extension (enabled automatically when installed)."
 msgstr "Richiede l'estensione User Themes (attivata automaticamente quando installata)."
 
 #: fedoraglass/targets/shell.py:87
-msgid "Surfaces are translucent; the glass behind them comes from Fedora Glass effects."
-msgstr "Le superfici sono traslucide; il vetro dietro di loro viene dagli effetti di Fedora Glass."
+msgid "Surfaces are translucent; the glass behind them comes from Everglass effects."
+msgstr "Le superfici sono traslucide; il vetro dietro di loro viene dagli effetti di Everglass."
 
 #: fedoraglass/targets/shell.py:92
 msgid "Install the User Themes extension: {how}"
 msgstr "Installa l'estensione User Themes: {how}"
 
 #: fedoraglass/targets/terminal.py:182
-msgid "Ptyxis from Flatpak keeps its settings in its own file, which Fedora Glass changes. Restart Ptyxis to see it."
-msgstr "Ptyxis da Flatpak tiene le sue impostazioni in un file proprio, che Fedora Glass modifica. Riavvia Ptyxis per vederlo."
+msgid "Ptyxis from Flatpak keeps its settings in its own file, which Everglass changes. Restart Ptyxis to see it."
+msgstr "Ptyxis da Flatpak tiene le sue impostazioni in un file proprio, che Everglass modifica. Riavvia Ptyxis per vederlo."
 
 #: fedoraglass/targets/terminal.py:187
 msgid "The Flatpak Ptyxis settings file is a link or can't be read, so its profiles were not changed."
@@ -6205,8 +6205,8 @@ msgid "GNOME Terminal has one colour set per profile, so it follows the scheme i
 msgstr "GNOME Terminale ha un solo set di colori per profilo, quindi segue lo schema in uso quando premi Applica."
 
 #: fedoraglass/targets/terminal.py:236
-msgid "Adds a Fedora Glass colour theme for btop and selects it, without btop's own background."
-msgstr "Aggiunge un tema colore Fedora Glass per btop e lo seleziona, senza lo sfondo proprio di btop."
+msgid "Adds an Everglass colour theme for btop and selects it, without btop's own background."
+msgstr "Aggiunge un tema colore Everglass per btop e lo seleziona, senza lo sfondo proprio di btop."
 
 #: fedoraglass/targets/terminal.py:238
 msgid "Glass colour theme; btop's own background is dropped so the terminal glass shows."
@@ -6217,8 +6217,8 @@ msgid "Restart btop to load the theme. Only color_theme and theme_background are
 msgstr "Riavvia btop per caricare il tema. In btop.conf vengono impostati solo color_theme e theme_background (creato se btop non ne ha ancora scritto uno)."
 
 #: fedoraglass/targets/terminal.py:263
-msgid "Adds a Fedora Glass colour scheme for micro and selects it."
-msgstr "Aggiunge una combinazione di colori Fedora Glass per micro e la seleziona."
+msgid "Adds an Everglass colour scheme for micro and selects it."
+msgstr "Aggiunge una combinazione di colori Everglass per micro e la seleziona."
 
 #: fedoraglass/targets/terminal.py:265
 msgid "Glass colour scheme with a transparent background."
@@ -6229,28 +6229,28 @@ msgid "Needs a true-colour terminal (Ptyxis is one)."
 msgstr "Richiede un terminale true-colour (Ptyxis lo è)."
 
 #: fedoraglass/targets/terminal.py:347
-msgid "{name}'s settings folder is a link, so Fedora Glass left it alone."
-msgstr "La cartella delle impostazioni di {name} è un collegamento, quindi Fedora Glass l'ha lasciata com'è."
+msgid "{name}'s settings folder is a link, so Everglass left it alone."
+msgstr "La cartella delle impostazioni di {name} è un collegamento, quindi Everglass l'ha lasciata com'è."
 
 #: fedoraglass/targets/terminal.py:396
 msgid ""
-"Your {name} settings file is a link or can't be read, so Fedora Glass did not change it. Add this to it yourself:\n"
+"Your {name} settings file is a link or can't be read, so Everglass did not change it. Add this to it yourself:\n"
 "{line}"
 msgstr ""
-"Il tuo file delle impostazioni di {name} è un collegamento o non si può leggere, quindi Fedora Glass non l'ha modificato. Aggiungi questo tu stesso:\n"
+"Il tuo file delle impostazioni di {name} è un collegamento o non si può leggere, quindi Everglass non l'ha modificato. Aggiungi questo tu stesso:\n"
 "{line}"
 
 #: fedoraglass/targets/terminal.py:399
-msgid "Your {name} settings already have an import list, so Fedora Glass did not change it. Add this file to it yourself: {path}"
-msgstr "Le tue impostazioni di {name} hanno già un elenco di importazione, quindi Fedora Glass non l'ha modificato. Aggiungi tu stesso questo file: {path}"
+msgid "Your {name} settings already have an import list, so Everglass did not change it. Add this file to it yourself: {path}"
+msgstr "Le tue impostazioni di {name} hanno già un elenco di importazione, quindi Everglass non l'ha modificato. Aggiungi tu stesso questo file: {path}"
 
 #: fedoraglass/targets/terminal.py:417
 msgid "Glass colours and see-through background, in a file Kitty includes."
 msgstr "Colori del vetro e sfondo trasparente, in un file che Kitty include."
 
 #: fedoraglass/targets/terminal.py:418
-msgid "Adds a Fedora Glass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away."
-msgstr "Aggiunge un file di colori Fedora Glass per Kitty e una riga di inclusione in kitty.conf. Ripristina originale toglie la riga."
+msgid "Adds an Everglass colour file for Kitty and one include line to kitty.conf. Restore original takes the line away."
+msgstr "Aggiunge un file di colori Everglass per Kitty e una riga di inclusione in kitty.conf. Ripristina originale toglie la riga."
 
 #: fedoraglass/targets/terminal.py:423
 msgid "Open a new Kitty window, or press Ctrl+Shift+F5, to load it. Colours and opacity you set in kitty.conf yourself win."
@@ -6267,35 +6267,35 @@ msgid "Glass colours and see-through background, in a file Ghostty includes."
 msgstr "Colori del vetro e sfondo trasparente, in un file che Ghostty include."
 
 #: fedoraglass/targets/terminal.py:438
-msgid "Adds a Fedora Glass colour file for Ghostty and one config-file line to its config. Restore original takes the line away."
-msgstr "Aggiunge un file di colori Fedora Glass per Ghostty e una riga di file di configurazione nella sua configurazione. Ripristina originale toglie la riga."
+msgid "Adds an Everglass colour file for Ghostty and one config-file line to its config. Restore original takes the line away."
+msgstr "Aggiunge un file di colori Everglass per Ghostty e una riga di file di configurazione nella sua configurazione. Ripristina originale toglie la riga."
 
 #: fedoraglass/targets/terminal.py:444
-msgid "Reload Ghostty's settings or restart it. Ghostty reads the Fedora Glass file after your own, so its colours and opacity win."
-msgstr "Ricarica le impostazioni di Ghostty o riavvialo. Ghostty legge il file di Fedora Glass dopo il tuo, quindi i suoi colori e la sua opacità hanno la precedenza."
+msgid "Reload Ghostty's settings or restart it. Ghostty reads the Everglass file after your own, so its colours and opacity win."
+msgstr "Ricarica le impostazioni di Ghostty o riavvialo. Ghostty legge il file di Everglass dopo il tuo, quindi i suoi colori e la sua opacità hanno la precedenza."
 
 #: fedoraglass/targets/terminal.py:465
 msgid "Glass colours and see-through background, in a file Alacritty imports."
 msgstr "Colori del vetro e sfondo trasparente, in un file che Alacritty importa."
 
 #: fedoraglass/targets/terminal.py:466
-msgid "Adds a Fedora Glass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away."
-msgstr "Aggiunge un file di colori Fedora Glass per Alacritty e una riga di importazione in alacritty.toml. Ripristina originale toglie la riga."
+msgid "Adds an Everglass colour file for Alacritty and one import line to alacritty.toml. Restore original takes the line away."
+msgstr "Aggiunge un file di colori Everglass per Alacritty e una riga di importazione in alacritty.toml. Ripristina originale toglie la riga."
 
 #: fedoraglass/targets/terminal.py:474
 msgid "Needs Alacritty 0.14 or newer. It reloads by itself. Colours and opacity you set in alacritty.toml yourself win."
 msgstr "Richiede Alacritty 0.14 o più recente. Si ricarica da solo. I colori e l'opacità che imposti tu in alacritty.toml hanno la precedenza."
 
 #: fedoraglass/targets/terminal.py:504
-msgid "{name} is using its old alacritty.yml file, so Fedora Glass left it alone."
-msgstr "{name} usa ancora il vecchio file alacritty.yml, quindi Fedora Glass l'ha lasciato com'è."
+msgid "{name} is using its old alacritty.yml file, so Everglass left it alone."
+msgstr "{name} usa ancora il vecchio file alacritty.yml, quindi Everglass l'ha lasciato com'è."
 
 #: fedoraglass/targets/terminal.py:523
 msgid ""
-"Fedora Glass could not add its line to your {name} settings safely, so it did not change them. Add this to the general table yourself:\n"
+"Everglass could not add its line to your {name} settings safely, so it did not change them. Add this to the general table yourself:\n"
 "{line}"
 msgstr ""
-"Fedora Glass non ha potuto aggiungere in modo sicuro la sua riga alle tue impostazioni di {name}, quindi non le ha modificate. Aggiungi questo tu stesso alla tabella general:\n"
+"Everglass non ha potuto aggiungere in modo sicuro la sua riga alle tue impostazioni di {name}, quindi non le ha modificate. Aggiungi questo tu stesso alla tabella general:\n"
 "{line}"
 
 #: fedoraglass/targets/terminal.py:532
@@ -6303,36 +6303,36 @@ msgid "Glass colours and see-through background, in a file Foot includes."
 msgstr "Colori del vetro e sfondo trasparente, in un file che Foot include."
 
 #: fedoraglass/targets/terminal.py:533
-msgid "Adds a Fedora Glass colour file for Foot and one include line to foot.ini. Restore original takes the line away."
-msgstr "Aggiunge un file di colori Fedora Glass per Foot e una riga di inclusione in foot.ini. Ripristina originale toglie la riga."
+msgid "Adds an Everglass colour file for Foot and one include line to foot.ini. Restore original takes the line away."
+msgstr "Aggiunge un file di colori Everglass per Foot e una riga di inclusione in foot.ini. Ripristina originale toglie la riga."
 
 #: fedoraglass/targets/terminal.py:539
 msgid "Open a new Foot window to see it. Colours and opacity you set in foot.ini yourself win."
 msgstr "Apri una nuova finestra di Foot per vederlo. I colori e l'opacità che imposti tu in foot.ini hanno la precedenza."
 
 #: fedoraglass/targets/terminal.py:554
-msgid "A Fedora Glass colour scheme for WezTerm; you choose it once yourself."
-msgstr "Una combinazione di colori Fedora Glass per WezTerm; la scegli tu una volta sola."
+msgid "An Everglass colour scheme for WezTerm; you choose it once yourself."
+msgstr "Una combinazione di colori Everglass per WezTerm; la scegli tu una volta sola."
 
 #: fedoraglass/targets/terminal.py:555
-msgid "Adds a Fedora Glass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add."
-msgstr "Aggiunge un file con la combinazione di colori Fedora Glass per WezTerm. Il tuo wezterm.lua non viene mai modificato; la nota dice cosa aggiungere."
+msgid "Adds an Everglass colour scheme file for WezTerm. Your wezterm.lua is never changed; the note says what to add."
+msgstr "Aggiunge un file con la combinazione di colori Everglass per WezTerm. Il tuo wezterm.lua non viene mai modificato; la nota dice cosa aggiungere."
 
 #: fedoraglass/targets/terminal.py:562
-msgid "WezTerm settings are a Lua program, so Fedora Glass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."
-msgstr "Le impostazioni di WezTerm sono un programma Lua, quindi Fedora Glass non le modifica mai. Aggiungi una volta le due righe qui sotto al tuo wezterm.lua; poi i colori seguono ogni Applica."
+msgid "WezTerm settings are a Lua program, so Everglass never edits them. Add the two lines below to your wezterm.lua once; the colours then follow each Apply."
+msgstr "Le impostazioni di WezTerm sono un programma Lua, quindi Everglass non le modifica mai. Aggiungi una volta le due righe qui sotto al tuo wezterm.lua; poi i colori seguono ogni Applica."
 
 #: fedoraglass/targets/terminal.py:66
-msgid "Makes Ptyxis windows see-through on every profile, and uses the Fedora Glass colours if you turned them on."
-msgstr "Rende trasparenti le finestre di Ptyxis su ogni profilo e usa i colori di Fedora Glass se li hai attivati."
+msgid "Makes Ptyxis windows see-through on every profile, and uses the Everglass colours if you turned them on."
+msgstr "Rende trasparenti le finestre di Ptyxis su ogni profilo e usa i colori di Everglass se li hai attivati."
 
 #: fedoraglass/targets/terminal.py:69
-msgid "Window opacity on every profile, and the Fedora Glass colour palette if you turn it on."
-msgstr "Opacità della finestra su ogni profilo, e la palette colori di Fedora Glass se la attivi."
+msgid "Window opacity on every profile, and the Everglass colour palette if you turn it on."
+msgstr "Opacità della finestra su ogni profilo, e la palette colori di Everglass se la attivi."
 
 #: fedoraglass/targets/terminal.py:71
-msgid "Profiles keep their own colours unless you choose Fedora Glass terminal colours."
-msgstr "I profili mantengono i propri colori a meno che tu scelga i colori terminale di Fedora Glass."
+msgid "Profiles keep their own colours unless you choose Everglass terminal colours."
+msgstr "I profili mantengono i propri colori a meno che tu scelga i colori terminale di Everglass."
 
 #: fedoraglass/targets/terminal.py:72
 msgid "Profiles are changed in place; reverting restores each profile's old palette and opacity."

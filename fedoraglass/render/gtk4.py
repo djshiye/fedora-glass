@@ -19,7 +19,7 @@ from . import buttons
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk4.css.tpl"
 
-HEADER = "/* Fedora Glass for GTK 4 and libadwaita. Generated, edits are overwritten. */\n"
+HEADER = "/* Everglass for GTK 4 and libadwaita. Generated, edits are overwritten. */\n"
 # How solid menus and tooltips are where they ask GNOME for blur behind them (see menuglass.py).
 MENU_ASKS = 0.62
 TOOLTIP_ASKS = 0.68
@@ -285,7 +285,7 @@ def _follow(own: Color, other: Color, turn: str) -> str:
 
 
 def terminal_menus(t: Tokens, other: Tokens | None, asks: bool) -> str:
-    """The terminal's menus: a layer of menu glass over the fill it sets itself (which Fedora Glass's
+    """The terminal's menus: a layer of menu glass over the fill it sets itself (which Everglass's
     own terminal colours leave clear), in the colour its words read on. `asks`: the menus ask GNOME
     for blur (data/gtk/asks.css), so they are as see-through as every other menu."""
     other_fill, other_fg = ((other.floating, other.fg) if other is not None

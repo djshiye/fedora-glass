@@ -8,7 +8,7 @@ import FedoraGlass.Core
 Sheet {
     id: sheet
     objectName: "welcomeSheet"
-    title: qsTr("Welcome to Fedora Glass")
+    title: qsTr("Welcome to Everglass")
     subtitle: qsTr("Glass for your panel, menus, lock screen and apps. Try anything here: your desktop only changes when you press Apply.")
     iconName: "sparkle"
     width: Math.min(680, (parent ? parent.width : 800) - 64)

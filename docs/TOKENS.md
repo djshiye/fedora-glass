@@ -1,6 +1,6 @@
-# Fedora Glass tokens for app developers
+# Everglass tokens for app developers
 
-Every time Fedora Glass applies, it writes its design tokens to:
+Every time Everglass applies, it writes its design tokens to:
 
 | File | Contents |
 |---|---|
@@ -9,7 +9,7 @@ Every time Fedora Glass applies, it writes its design tokens to:
 | `~/.config/liquid-glass/tokens-light.json` | light tokens |
 
 An app that draws its own UI (Qt Quick, Electron, games) can read these files and watch them for
-changes to match the rest of the desktop. If the files don't exist, Fedora Glass isn't in use: keep
+changes to match the rest of the desktop. If the files don't exist, Everglass isn't in use: keep
 your own look.
 
 ## Format
@@ -59,7 +59,7 @@ Colours are `#RRGGBBAA`. Numbers are plain JSON numbers. New keys may appear in 
 | `bleed` | how much the colours of app icons light up the glass around them, 0..1 (0 with reduced transparency) |
 | `blur_radius`, `blur_brightness` | the blur behind glass |
 | `lens_width`, `lens_bend`, `dispersion`, `vibrancy`, `glare` | the glass lens: rounded-edge width and slab thickness in px, rainbow edge 0..1, colour boost (1 = none), rim highlight 0..1 |
-| `glass_panel_edges`, `glass_menu_edges` | true when the Fedora Glass extension draws the panel's or the menus' edges, so a theme should leave them without a border line |
+| `glass_panel_edges`, `glass_menu_edges` | true when the Everglass extension draws the panel's or the menus' edges, so a theme should leave them without a border line |
 | `terminal_opacity` | terminal background opacity |
 | `panel_floating`, `panel_margin` | panel style |
 | `blur_app_windows` | whether app windows get blur behind them |
@@ -78,7 +78,7 @@ is too thin as well: it is the Shell's menu glass, which the Shell blurs from be
 solid (alpha `ff`). Even a few percent of see-through leaves a heading behind a sheet readable.
 
 If you blur what is behind the pop-up yourself (a captured copy of your window's content,
-blurred 30 px or more), a thinner tint over the blur works too: Fedora Glass's own settings app
+blurred 30 px or more), a thinner tint over the blur works too: Everglass's own settings app
 uses about 80 %.
 
 ## Buttons
@@ -89,7 +89,7 @@ button is lit, and buttons get lighter towards the top. So when the text on the 
 0.005) until white has 5.2 to 1 on it. An accent with black text on it (yellow, orange) stays as it
 is. `accent_picked` is always the accent as picked.
 
-Every button Fedora Glass draws takes its numbers from one table (`fedoraglass/render/buttons.py`):
+Every button Everglass draws takes its numbers from one table (`fedoraglass/render/buttons.py`):
 for each state (at rest, pointed at, pressed, can't be used) a fill at the top and at the bottom,
 and a thin light on the edge that faces the top left. A button that is on, or the main one in a
 dialog, is filled with `accent`. The three styles of `button_style` share their shapes and differ

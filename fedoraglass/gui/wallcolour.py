@@ -1,7 +1,7 @@
 """The app's side of "Match my wallpaper": pictures read with Qt.
 
 The colour maths, the slideshow and picture keys, and the GdkPixbuf reader live in
-fedoraglass/wallcolour.py, without Qt, so the `fedora-glass watch` service uses them too.
+fedoraglass/wallcolour.py, without Qt, so the `everglass watch` service uses them too.
 """
 
 from __future__ import annotations

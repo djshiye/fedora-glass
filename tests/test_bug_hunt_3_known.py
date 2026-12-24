@@ -245,7 +245,7 @@ def _undo(tmp_path, people, logged_in=(), owners=None, local=()):
         f.chmod(0o755)
     script = (ROOT / "packaging/undo-for-users.sh").read_text()
     for old, new in (("PATH=/usr/sbin:/usr/bin:/sbin:/bin", f"PATH={bin_}:/usr/bin:/bin"),
-                     ("app=/usr/bin/fedora-glass", f"app={bin_}/getent"),
+                     ("app=/usr/bin/everglass", f"app={bin_}/getent"),
                      ('homes="/home /var/home"', f'homes="{tmp_path}/home"')):
         assert old in script
         script = script.replace(old, new)

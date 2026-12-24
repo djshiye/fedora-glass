@@ -100,7 +100,7 @@ VESKTOP_FLATPAK = "dev.vencord.Vesktop"
 @dataclass
 class Discord(AppTarget):
     id: str = "discord"
-    plain: str = N_("Adds a Fedora Glass theme to Vencord and turns it on, so Discord gets the glass colours.")
+    plain: str = N_("Adds an Everglass theme to Vencord and turns it on, so Discord gets the glass colours.")
     name: str = "Discord"
     summary: str = N_("Glass theme for Discord, installed as a Vencord theme.")
     scheme_dependent: bool = False
@@ -158,12 +158,12 @@ VSCODIUM_FLATPAK = "com.vscodium.codium"
 @dataclass
 class VSCode(AppTarget):
     id: str = "vscode"
-    plain: str = N_("Installs Fedora Glass Dark and Light colour themes in VS Code and selects the one that fits.")
+    plain: str = N_("Installs Everglass Dark and Light colour themes in VS Code and selects the one that fits.")
     name: str = "VS Code"
-    summary: str = N_("Fedora Glass Dark and Light colour themes, installed as a local extension.")
+    summary: str = N_("Everglass Dark and Light colour themes, installed as a local extension.")
     notes: list[str] = field(default_factory=lambda: [
         N_("VS Code windows can't be translucent on Linux; the theme uses the glass colours on opaque surfaces."),
-        N_("If settings.json contains comments, Fedora Glass leaves it alone: pick Fedora Glass Dark/Light "
+        N_("If settings.json contains comments, Everglass leaves it alone: pick Everglass Dark/Light "
         "yourself under Preferences > Color Theme."),
     ])
     # What differs between VS Code and VSCodium (names are under ~/.config, ~/ and the Flatpak's data/).
@@ -217,7 +217,7 @@ class VSCode(AppTarget):
                 have = same = False
             if not (have and same):
                 acts.append(Command((*run, "--install-extension", str(vsix), "--force"),
-                                    "install the Fedora Glass colour themes",
+                                    "install the Everglass colour themes",
                                     undo=(*run, "--uninstall-extension", ra.VSCODE_ID)))
             # All four keys at every Apply. A fixed Dark or Light after "Follow the system" left
             # auto-detect on up to 1.7.8, so VS Code went on following GNOME and ignored the
@@ -243,9 +243,9 @@ class VSCode(AppTarget):
 @dataclass
 class VSCodium(VSCode):
     id: str = "vscodium"
-    plain: str = N_("Installs Fedora Glass Dark and Light colour themes in VSCodium and selects the one that fits.")
+    plain: str = N_("Installs Everglass Dark and Light colour themes in VSCodium and selects the one that fits.")
     name: str = "VSCodium"
-    summary: str = N_("Fedora Glass Dark and Light colour themes, installed as a local extension.")
+    summary: str = N_("Everglass Dark and Light colour themes, installed as a local extension.")
     cmd: str = "codium"
     config_name: str = "VSCodium"
     ext_home: str = ".vscode-oss/extensions"
@@ -261,9 +261,9 @@ OBSIDIAN_FLATPAK = "md.obsidian.Obsidian"
 @dataclass
 class Obsidian(AppTarget):
     id: str = "obsidian"
-    plain: str = N_("Adds the Fedora Glass theme to each of your vaults and selects it.")
+    plain: str = N_("Adds the Everglass theme to each of your vaults and selects it.")
     name: str = "Obsidian"
-    summary: str = N_("Fedora Glass theme installed into every vault and selected.")
+    summary: str = N_("Everglass theme installed into every vault and selected.")
     scheme_dependent: bool = False
     notes: list[str] = field(default_factory=lambda: [
         N_("Restart Obsidian (or reload with Ctrl+R) to see the theme. Obsidian's window is opaque.")])
@@ -312,13 +312,13 @@ class Obsidian(AppTarget):
         css = ra.obsidian_css(*ctx.switching(), shown=ctx.tokens)
         for v in self.vaults(ctx.env):
             base = v / ".obsidian"
-            theme = base / "themes/Fedora Glass"
+            theme = base / "themes/Everglass"
             # Vaults can be synced or shared folders: never follow links planted inside them.
             if any(p.is_symlink() for p in (base, base / "themes", theme, base / "appearance.json")):
                 continue
             acts.append(WriteFile(theme / "manifest.json", ra.obsidian_manifest()))
             acts.append(WriteFile(theme / "theme.css", css))
-            edit = _json_edit(base / "appearance.json", {"cssTheme": "Fedora Glass"}, ctx.env.home)
+            edit = _json_edit(base / "appearance.json", {"cssTheme": "Everglass"}, ctx.env.home)
             if edit is not None:
                 acts.append(edit)
         return acts
@@ -331,9 +331,9 @@ QBITTORRENT_FLATPAK = "org.qbittorrent.qBittorrent"
 @dataclass
 class QBittorrent(AppTarget):
     id: str = "qbittorrent"
-    plain: str = N_("Adds a Fedora Glass theme for qBittorrent and selects it in its settings.")
+    plain: str = N_("Adds an Everglass theme for qBittorrent and selects it in its settings.")
     name: str = "qBittorrent"
-    summary: str = N_("Fedora Glass colours and rounded buttons, as a qBittorrent theme.")
+    summary: str = N_("Everglass colours and rounded buttons, as a qBittorrent theme.")
     # The style sheet can't switch by itself, so the colours follow the same scheme and
     # both are written again when GNOME switches dark and light.
     scheme_dependent: bool = True
@@ -392,7 +392,7 @@ PRISM_FLATPAK = "org.prismlauncher.PrismLauncher"
 @dataclass
 class Prism(AppTarget):
     id: str = "prism"
-    plain: str = N_("Adds a Fedora Glass theme for Prism Launcher and selects it.")
+    plain: str = N_("Adds an Everglass theme for Prism Launcher and selects it.")
     name: str = "Prism Launcher"
     summary: str = N_("Custom Prism theme (palette and style sheet), selected as the application theme.")
     notes: list[str] = field(default_factory=lambda: [
@@ -455,7 +455,7 @@ class Browsers(AppTarget):
               "Load unpacked and pick {folder}.").format(folder=self.theme_dir(ctx.env)),
             _("Later changes need Reload on that extension's card. Chromium themes follow the scheme in use "
             "when you apply, and browser windows stay opaque."),
-            _("Fedora Glass never edits browser profiles."),
+            _("Everglass never edits browser profiles."),
         ]
 
 
@@ -532,8 +532,8 @@ class Firefox(AppTarget):
     """Opt-in: off until the user turns it on (settings.OPT_IN_TARGETS)."""
     id: str = "firefox-theme"
     name: str = "Firefox"
-    summary: str = N_("Fedora Glass colours for Firefox's toolbars, tabs and menus.")
-    plain: str = (N_("Adds a Fedora Glass style sheet to each Firefox profile and one line to its "
+    summary: str = N_("Everglass colours for Firefox's toolbars, tabs and menus.")
+    plain: str = (N_("Adds an Everglass style sheet to each Firefox profile and one line to its "
                   "userChrome.css, userContent.css and user.js. Restore original takes them away."))
     # Both palettes are in the style sheet; Firefox picks one by itself.
     scheme_dependent: bool = False
@@ -541,10 +541,10 @@ class Firefox(AppTarget):
         N_("Restart Firefox to see it (Firefox only reads these files when it starts)."),
         N_("Keep Firefox's theme on System theme or Dark/Light (Add-ons > Themes): the colours follow "
         "the light or dark style Firefox uses. Windows stay solid."),
-        N_("Your own userChrome.css and userContent.css are kept; Fedora Glass only adds one import line, "
+        N_("Your own userChrome.css and userContent.css are kept; Everglass only adds one import line, "
         "and Restore original takes it away again."),
         N_("Firefox keeps the 'allow userChrome.css' switch in its own settings after Restore. "
-        "Without the Fedora Glass files it changes nothing; reset it in about:config if you like."),
+        "Without the Everglass files it changes nothing; reset it in about:config if you like."),
     ])
 
     def detect(self, env: Env) -> Detection:
@@ -640,7 +640,7 @@ TARGETS: list[Target] = [
               flatpak="com.valvesoftware.Steam",
               summary=N_("Not themed: Steam draws its own UI."), scheme_dependent=False,
               plain=N_("Changes nothing: Steam draws its own look."),
-              notes=[N_("Steam has no supported theme hook; third-party skins break on updates, so Fedora Glass leaves it alone.")]),
+              notes=[N_("Steam has no supported theme hook; third-party skins break on updates, so Everglass leaves it alone.")]),
     NotesOnly(id="zoom", name="Zoom", group="Apps", cmds=("zoom",), dirs=(".zoom",), flatpak="us.zoom.Zoom",
               summary=N_("Not themed; follows the system dark mode."), scheme_dependent=False,
               plain=N_("Changes nothing: Zoom follows your light or dark setting by itself."),

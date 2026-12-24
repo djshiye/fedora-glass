@@ -46,7 +46,7 @@ export class PowerWatch {
                 Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.DO_NOT_AUTO_START, null,
                     s.name, s.path, s.iface, this._cancel, (_src, res) => this._made(s, res));
             } catch (e) {
-                console.warn(`Fedora Glass: no ${s.prop} watch: ${e}`);
+                console.warn(`Everglass: no ${s.prop} watch: ${e}`);
                 this._answered.add(s);
             }
         }
@@ -64,7 +64,7 @@ export class PowerWatch {
         } catch (e) {
             // Cancelled (the screen locked first) or no system bus: nothing to follow.
             if (this._cancel && !this._cancel.is_cancelled()) {
-                console.warn(`Fedora Glass: no ${s.prop} watch: ${e}`);
+                console.warn(`Everglass: no ${s.prop} watch: ${e}`);
                 // Answered, with nothing: it reads as off from now on.
                 this._answered.add(s);
                 this._read();
@@ -103,7 +103,7 @@ export class PowerWatch {
         try {
             this._onChange?.({...on});
         } catch (e) {
-            logError(e, 'Fedora Glass: following the power state');
+            logError(e, 'Everglass: following the power state');
         }
     }
 

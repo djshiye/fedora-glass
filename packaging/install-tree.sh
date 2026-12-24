@@ -1,6 +1,6 @@
 #!/bin/sh
-# Puts Fedora Glass's files into a package tree, for the Ubuntu (.deb) and Arch
-# (.pkg.tar.zst) packages. The Fedora RPM (fedora-glass.spec) lays out the same files.
+# Puts Everglass's files into a package tree, for the Ubuntu (.deb) and Arch
+# (.pkg.tar.zst) packages. The Fedora RPM (everglass.spec) lays out the same files.
 #
 #   packaging/install-tree.sh SOURCE_DIR DEST_DIR
 #
@@ -26,16 +26,17 @@ find "$dest/usr/share/fedora-glass" -type f -exec chmod 644 {} +
 # -I keeps Python from importing anything from the current folder or PYTHONPATH; -B keeps a
 # run as root from writing byte code next to the code that no package owns.
 install -d "$dest/usr/bin"
-cat > "$dest/usr/bin/fedora-glass" <<'LAUNCHER'
+cat > "$dest/usr/bin/everglass" <<'LAUNCHER'
 #!/bin/sh
 exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, "/usr/share/fedora-glass"); from fedoraglass.__main__ import main; sys.exit(main())' "$@"
 LAUNCHER
-chmod 755 "$dest/usr/bin/fedora-glass"
-# The old command name keeps working (older copies of the Shell extension call it).
-ln -sf fedora-glass "$dest/usr/bin/liquid-glass"
+chmod 755 "$dest/usr/bin/everglass"
+# The old command names keep working (older copies of the Shell extension call them).
+ln -sf everglass "$dest/usr/bin/fedora-glass"
+ln -sf everglass "$dest/usr/bin/liquid-glass"
 
 install -Dm644 "$src/data/io.github.djshiye.LiquidGlass.desktop" "$dest/usr/share/applications/io.github.djshiye.LiquidGlass.desktop"
-sed -i 's|^Exec=.*|Exec=fedora-glass gui|' "$dest/usr/share/applications/io.github.djshiye.LiquidGlass.desktop"
+sed -i 's|^Exec=.*|Exec=everglass gui|' "$dest/usr/share/applications/io.github.djshiye.LiquidGlass.desktop"
 install -Dm644 "$src/data/icons/io.github.djshiye.LiquidGlass.svg" "$dest/usr/share/icons/hicolor/scalable/apps/io.github.djshiye.LiquidGlass.svg"
 # What software centres (GNOME Software, Discover) show about the app.
 install -Dm644 "$src/data/io.github.djshiye.LiquidGlass.metainfo.xml" "$dest/usr/share/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml"
@@ -50,7 +51,7 @@ install -Dm644 "$src/data/io.github.djshiye.LiquidGlass.policy" "$dest/usr/share
 
 # The glass login screen (opt-in; the contract of the pieces is in the helper's header).
 # The root helper, one self-contained file, run by pkexec, by the boot-time guard and by
-# `sudo fedora-glass login-screen`. The polkit file above names it for its second action.
+# `sudo everglass login-screen`. The polkit file above names it for its second action.
 install -Dm755 "$src/fedoraglass/login_glass.py" "$dest/usr/libexec/fedora-glass-login"
 
 # The add-on the login screen's own GNOME Shell loads (GDM puts /usr/share/gdm/greeter
@@ -102,7 +103,7 @@ install -Dm755 "$src/packaging/bytecode.sh" "$dest/usr/libexec/fedora-glass-byte
 install -d "$dest/usr/lib/systemd/user"
 cat > "$dest/usr/lib/systemd/user/liquid-glass-watch.service" <<'UNIT'
 [Unit]
-Description=Fedora Glass: follow GNOME dark and light style
+Description=Everglass: follow GNOME dark and light style
 # Not for system users (the gdm greeter has a user manager too, and no look of its own).
 ConditionUser=!@system
 PartOf=graphical-session.target
@@ -112,7 +113,7 @@ After=graphical-session.target
 # GDM 49 and later run the login screen as throwaway users (gdm-greeter, gdm-greeter-2, ...)
 # that are not system users: they are skipped by name (exit 1 skips without failing).
 ExecCondition=/bin/sh -c 'case "$$USER" in gdm-greeter*) exit 1 ;; esac'
-ExecStart=/usr/bin/fedora-glass watch
+ExecStart=/usr/bin/everglass watch
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -125,11 +126,11 @@ chmod 644 "$dest/usr/lib/systemd/user/liquid-glass-watch.service"
 # out. Pulled in by GNOME's own session target through the link, so an upgrade turns it on too.
 cat > "$dest/usr/lib/systemd/user/fedora-glass-before-login.service" <<'UNIT'
 [Unit]
-Description=Fedora Glass: bring the glass up to date before GNOME Shell starts
+Description=Everglass: bring the glass up to date before GNOME Shell starts
 # Not for system users (the gdm greeter has a user manager too, and no look of its own).
 ConditionUser=!@system
 # An update installed while logged out would otherwise need a second restart (see
-# `fedora-glass before-login`). GNOME's session manager, and with it GNOME Shell, starts
+# `everglass before-login`). GNOME's session manager, and with it GNOME Shell, starts
 # after gnome-session-pre.target; outside GNOME nothing pulls this in.
 Before=gnome-session-pre.target
 
@@ -138,7 +139,7 @@ Type=oneshot
 # GDM 49 and later run the login screen as throwaway users (gdm-greeter, gdm-greeter-2, ...)
 # that are not system users: they are skipped by name (exit 1 skips without failing).
 ExecCondition=/bin/sh -c 'case "$$USER" in gdm-greeter*) exit 1 ;; esac'
-ExecStart=/usr/bin/fedora-glass before-login
+ExecStart=/usr/bin/everglass before-login
 TimeoutStartSec=20
 NoNewPrivileges=true
 UNIT
@@ -146,9 +147,9 @@ chmod 644 "$dest/usr/lib/systemd/user/fedora-glass-before-login.service"
 install -d "$dest/usr/lib/systemd/user/gnome-session-pre.target.wants"
 ln -sf ../fedora-glass-before-login.service "$dest/usr/lib/systemd/user/gnome-session-pre.target.wants/fedora-glass-before-login.service"
 
-install -Dm644 "$src/LICENSE" "$dest/usr/share/licenses/fedora-glass/LICENSE"
-install -Dm644 "$src/LICENSES/Apache-2.0.txt" "$dest/usr/share/licenses/fedora-glass/Apache-2.0.txt"
-install -Dm644 "$src/LICENSES/GPL-3.0.txt" "$dest/usr/share/licenses/fedora-glass/GPL-3.0.txt"
-install -Dm644 "$src/LICENSES/GPL-2.0.txt" "$dest/usr/share/licenses/fedora-glass/GPL-2.0.txt"
-install -Dm644 "$src/LICENSES/CC-BY-SA-4.0.txt" "$dest/usr/share/licenses/fedora-glass/CC-BY-SA-4.0.txt"
-install -Dm644 "$src/THIRD-PARTY-NOTICES.md" "$dest/usr/share/licenses/fedora-glass/THIRD-PARTY-NOTICES.md"
+install -Dm644 "$src/LICENSE" "$dest/usr/share/licenses/everglass/LICENSE"
+install -Dm644 "$src/LICENSES/Apache-2.0.txt" "$dest/usr/share/licenses/everglass/Apache-2.0.txt"
+install -Dm644 "$src/LICENSES/GPL-3.0.txt" "$dest/usr/share/licenses/everglass/GPL-3.0.txt"
+install -Dm644 "$src/LICENSES/GPL-2.0.txt" "$dest/usr/share/licenses/everglass/GPL-2.0.txt"
+install -Dm644 "$src/LICENSES/CC-BY-SA-4.0.txt" "$dest/usr/share/licenses/everglass/CC-BY-SA-4.0.txt"
+install -Dm644 "$src/THIRD-PARTY-NOTICES.md" "$dest/usr/share/licenses/everglass/THIRD-PARTY-NOTICES.md"

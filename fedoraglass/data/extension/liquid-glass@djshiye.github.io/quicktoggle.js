@@ -1,11 +1,11 @@
-// The "Glass" tile in GNOME's Quick Settings: pauses all of Fedora Glass's glass for this
+// The "Glass" tile in GNOME's Quick Settings: pauses all of Everglass's glass for this
 // session, and turns it back on. A pause, not a setting: settings.json and shell-glass.json
 // stay as they are, so nothing needs Apply, and the next login starts with the glass on.
 // While paused, extension.js takes the glass down the way safe mode does.
 //
 // Its arrow opens the looks: the presets and the user's saved looks, grouped as the app's
 // Home groups them, the one on the desktop checked. One click on a look applies it, the same
-// Apply as the app's (fedora-glass apply), and the menu says so before anyone clicks. It
+// Apply as the app's (everglass apply), and the menu says so before anyone clicks. It
 // stays open meanwhile: the row turns while the Apply runs, then the check moves, and "Go
 // back" (the app's own, one Apply back) is right there. Without the fedora-glass program the
 // tile is the plain switch it always was. What the rows say comes from lookmenu.js.
@@ -127,7 +127,7 @@ class LookMenu {
         this._words = {
             stopped: _('This look couldn\'t be applied. Your desktop keeps the look it had.'),
             gone: _('That look isn\'t there any more.'),
-            partly: _('Applied, but some parts didn\'t change. Fedora Glass shows which.'),
+            partly: _('Applied, but some parts didn\'t change. Everglass shows which.'),
             logout: _('Applied. Log out to finish'),
             paused: _('Glass is paused from Quick Settings, so your desktop shows the new look once you resume it.'),
         };
@@ -147,7 +147,7 @@ class LookMenu {
         this._saved = stayOpen();
         menu.addMenuItem(this._saved);
         // No saved looks yet: where they would be, a dim line on how they get there.
-        this._empty = sayRow(_('Looks you save in Fedora Glass show up here.'));
+        this._empty = sayRow(_('Looks you save in Everglass show up here.'));
         this._empty.label.add_style_class_name('device-subtitle');
         menu.addMenuItem(this._empty);
         // How an Apply ended, when there is more to it than the check moving, and "Log out
@@ -171,7 +171,7 @@ class LookMenu {
         this._step.add_child(this._stepTo);
         this._step.connect('activate', () => this._run('step'));
         this._steps.addMenuItem(this._step);
-        this._open = menu.addAction(_('Open Fedora Glass'), () => this._openApp());
+        this._open = menu.addAction(_('Open Everglass'), () => this._openApp());
         this._open.visible = Main.sessionMode?.allowSettings ?? true;     // as GNOME's own "… Settings" rows
         this._openId = menu.connect('open-state-changed', (_m, open) => this._openChanged(open));
         this._watch();
@@ -207,7 +207,7 @@ class LookMenu {
                 });
                 this._monitors.push(m);
             } catch (e) {
-                console.warn(`Fedora Glass: the looks menu does not follow ${path}: ${e}`);
+                console.warn(`Everglass: the looks menu does not follow ${path}: ${e}`);
             }
         }
     }
@@ -222,7 +222,7 @@ class LookMenu {
         });
     }
 
-    /** Ask the program which looks there are and which one is on: `fedora-glass looks --json`. */
+    /** Ask the program which looks there are and which one is on: `everglass looks --json`. */
     _reread() {
         if (this._gone)
             return;
@@ -238,7 +238,7 @@ class LookMenu {
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
         } catch (e) {
             this._reading = false;
-            console.warn(`Fedora Glass: the looks menu can't ask ${this._program}: ${e.message}`);
+            console.warn(`Everglass: the looks menu can't ask ${this._program}: ${e.message}`);
             this._finish(Infinity);
             this._render();
             this._changed();
@@ -251,7 +251,7 @@ class LookMenu {
                 [, out] = p.communicate_utf8_finish(res);
             } catch (e) {
                 if (!this._gone)
-                    console.warn(`Fedora Glass: the looks menu got no answer: ${e.message}`);
+                    console.warn(`Everglass: the looks menu got no answer: ${e.message}`);
             }
             if (this._gone)
                 return;
@@ -328,7 +328,7 @@ class LookMenu {
             proc = Gio.Subprocess.new([this._program, ...args],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
         } catch (e) {
-            console.warn(`Fedora Glass: ${this._program} did not start: ${e.message}`);
+            console.warn(`Everglass: ${this._program} did not start: ${e.message}`);
             this._done({outcome: 'stopped', logout: false});
             return;
         }
@@ -343,7 +343,7 @@ class LookMenu {
                 err = e.message;
             }
             if (code !== 0 && err)
-                console.warn(`Fedora Glass: ${args.slice(0, 2).join(' ')}: ${String(err).trim().split('\n').pop()}`);
+                console.warn(`Everglass: ${args.slice(0, 2).join(' ')}: ${String(err).trim().split('\n').pop()}`);
             this._done(Looks.outcomeOf(out, code));
         });
     }
@@ -408,7 +408,7 @@ class LookMenu {
                 this._render();
             }
         } catch (e) {
-            console.warn(`Fedora Glass: the looks menu could not measure the screen: ${e.message}`);
+            console.warn(`Everglass: the looks menu could not measure the screen: ${e.message}`);
         }
     }
 
@@ -433,7 +433,7 @@ class LookMenu {
                 this._saidAt = at;
             }
         } catch (e) {
-            console.warn(`Fedora Glass: the looks menu could not tell where it opens: ${e.message}`);
+            console.warn(`Everglass: the looks menu could not tell where it opens: ${e.message}`);
         }
     }
 
@@ -465,7 +465,7 @@ class LookMenu {
         try {
             Gio.Subprocess.new([this._program, 'gui'], Gio.SubprocessFlags.NONE);
         } catch (e) {
-            console.warn(`Fedora Glass: the app did not start: ${e.message}`);
+            console.warn(`Everglass: the app did not start: ${e.message}`);
         }
     }
 
@@ -478,7 +478,7 @@ class LookMenu {
                 try {
                     bus.call_finish(res);
                 } catch (e) {
-                    console.warn(`Fedora Glass: GNOME did not log out: ${e.message}`);
+                    console.warn(`Everglass: GNOME did not log out: ${e.message}`);
                 }
             });
     }
@@ -602,7 +602,7 @@ export class GlassSwitch {
             try {
                 this._onPause?.(pause);
             } catch (e) {
-                logError(e, 'Fedora Glass: the Quick Settings switch');
+                logError(e, 'Everglass: the Quick Settings switch');
             }
             this._show();      // what really happened, should the change have failed
         });
@@ -619,7 +619,7 @@ export class GlassSwitch {
         try {
             this._looks = new LookMenu(this._toggle, icon(dir), () => this._paused, () => this._show());
         } catch (e) {
-            logError(e, 'Fedora Glass: the looks in Quick Settings');
+            logError(e, 'Everglass: the looks in Quick Settings');
             this._looks = null;
         }
         this._show();
@@ -636,7 +636,7 @@ export class GlassSwitch {
         if (!this._toggle)
             return;
         // In safe mode there is no glass to show: the tile says so, off, and has nothing to
-        // pause (the glass comes back from the Fedora Glass app). A pause can still be ended.
+        // pause (the glass comes back from the Everglass app). A pause can still be ended.
         this._toggle.checked = isOn(this._paused, this._safe);
         this._toggle.reactive = this._paused || !this._safe;
         // The looks while the glass is paused too (apps take them now, the glass on resume),
@@ -656,7 +656,7 @@ export class GlassSwitch {
         try {
             this._looks?.destroy();
         } catch (e) {
-            logError(e, 'Fedora Glass: removing the looks in Quick Settings');
+            logError(e, 'Everglass: removing the looks in Quick Settings');
         }
         this._looks = null;
         this._indicator?.quickSettingsItems.forEach(item => item.destroy());

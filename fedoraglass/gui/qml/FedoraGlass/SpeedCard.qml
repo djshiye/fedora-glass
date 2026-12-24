@@ -65,7 +65,7 @@ Card {
         : ""
     readonly property string failText: {
         if (checkState === "noanswer")
-            return qsTr("The desktop didn't answer. Make sure Fedora Glass is turned on, then try again.")
+            return qsTr("The desktop didn't answer. Make sure Everglass is turned on, then try again.")
         if (checkState === "failed")
             return result.error === "noglass"
                 ? qsTr("There's no glass on screen to measure. Turn on glass for the panel, menus or windows first.")

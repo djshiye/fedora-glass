@@ -1,7 +1,7 @@
-"""A bug report that is safe to paste into a public issue: `fedora-glass report`.
+"""A bug report that is safe to paste into a public issue: `everglass report`.
 
 It says what a helper needs (versions, session, extensions, a summary of the settings, the
-last lines Fedora Glass wrote to the log) and nothing that names the person: the user name,
+last lines Everglass wrote to the log) and nothing that names the person: the user name,
 the host name, e-mail addresses, the home folder (written as ~), the names of the folders and
 files in it (but for apps' own dot folders) and the wallpaper's path are
 taken out of everything it prints, whatever the log happens to contain. Read-only; every
@@ -23,7 +23,7 @@ from . import __version__
 
 LOG_LINES = 50
 # What marks a log line as ours: our names, and the UUID the Shell logs the extension under.
-LOG_PATTERN = re.compile(r"fedora[-_ ]?glass|liquid[-_ ]?glass|fedoraglass", re.I)
+LOG_PATTERN = re.compile(r"everglass|fedora[-_ ]?glass|liquid[-_ ]?glass|fedoraglass", re.I)
 # The only text settings that go in: fixed choices, never anything the person typed.
 _CHOICES = ("scheme", "glass_quality", "panel_style", "lock_clock", "lock_clock_position", "lock_slide",
             "lock_widget_style", "login_clock", "login_picture", "cursor_theme")
@@ -221,12 +221,12 @@ def _wallpaper_paths(env) -> list[str]:
 
 
 def _log_lines(env, limit: int = LOG_LINES) -> list[str]:
-    """The last lines of this boot's user journal that are Fedora Glass's own, or GNOME Shell's
+    """The last lines of this boot's user journal that are Everglass's own, or GNOME Shell's
     about the extension; no host name or process id, only time, program and message."""
     if not env.which("journalctl"):
         return ["(journalctl is not available here)"]
     base = ["journalctl", "--user", "-b", "--no-pager", "-o", "json"]
-    r = env.run(base + ["-g", "fedora-glass|liquid-glass|fedoraglass|Fedora Glass", "-n", "400"], timeout=20)
+    r = env.run(base + ["-g", "everglass|Everglass|fedora-glass|liquid-glass|fedoraglass|Fedora Glass", "-n", "400"], timeout=20)
     if not r.ok or not r.out.strip():
         r = env.run(base + ["-n", "20000"], timeout=20)
     if not r.ok:
@@ -246,7 +246,7 @@ def _log_lines(env, limit: int = LOG_LINES) -> list[str]:
         except (KeyError, ValueError, OverflowError):
             when = "--"
         lines.append(f"{when} {e.get('SYSLOG_IDENTIFIER', '?')}: {msg}")
-    return lines[-limit:] or ["(nothing from Fedora Glass in this boot's log)"]
+    return lines[-limit:] or ["(nothing from Everglass in this boot's log)"]
 
 
 def build(env=None, settings_path: Path | None = None) -> str:
@@ -256,8 +256,8 @@ def build(env=None, settings_path: Path | None = None) -> str:
     env = env or Env()
     shell = _first_line(env.run(["gnome-shell", "--version"], timeout=5))
     lines = [
-        "Fedora Glass bug report",
-        f"Fedora Glass: {__version__}",
+        "Everglass bug report",
+        f"Everglass: {__version__}",
         f"System: {_os_release()} ({platform.machine()})",
         f"GNOME Shell: {shell.replace('GNOME Shell', '').strip() or shell}",
         f"Session: {os.environ.get('XDG_SESSION_TYPE', 'unknown')} / {os.environ.get('XDG_CURRENT_DESKTOP', 'unknown')}",
@@ -270,7 +270,7 @@ def build(env=None, settings_path: Path | None = None) -> str:
         "Settings that differ from the defaults:",
         *[f"  {l}" for l in _settings_summary(settings_path)],
         "",
-        f"Last Fedora Glass lines in the log of this session ({LOG_LINES} at most):",
+        f"Last Everglass lines in the log of this session ({LOG_LINES} at most):",
         *[f"  {l}" for l in _log_lines(env)],
     ]
     scrub = Scrubber(env.home, _user_name(), socket.gethostname(), _wallpaper_paths(env),

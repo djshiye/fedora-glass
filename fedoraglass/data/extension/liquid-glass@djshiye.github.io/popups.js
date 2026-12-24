@@ -92,7 +92,7 @@ export function workspaceLists(actor) {
         .filter(l => l?.has_style_class_name?.('workspace-switcher'));
 }
 
-// Every actor Fedora Glass adds is named liquid-glass-... (panes, holders, the wallpaper copy).
+// Every actor Everglass adds is named liquid-glass-... (panes, holders, the wallpaper copy).
 const ours = actor => actor.name?.startsWith?.('fedora-glass-') ?? false;
 
 /** The box of Dash to Panel's window-preview pop-up, or null if `actor` is not one. */

@@ -1,4 +1,4 @@
-"""Config and files for the Fedora Glass GNOME Shell extension.
+"""Config and files for the Everglass GNOME Shell extension.
 
 The extension (data/extension/) draws the glass itself: a live, blurred copy
 of what is behind the panel, menus and windows, bent along a refracting rim.
@@ -505,4 +505,4 @@ def config(s: Settings, t: Tokens) -> dict:
 def render_config(s: Settings, t: Tokens) -> str:
     # The marker key first: the app's live preview rewrites this file while a slider
     # moves, and Apply's backup must still see it as ours (engine._has_header).
-    return json.dumps({"generator": "Fedora Glass", **config(s, t)}, indent=2) + "\n"
+    return json.dumps({"generator": "Everglass", **config(s, t)}, indent=2) + "\n"

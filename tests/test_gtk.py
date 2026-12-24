@@ -120,7 +120,7 @@ def _worked_out(expr: str, parent: tuple[int, int, int]) -> tuple[float, float, 
 
 def test_gtk4_terminal_menus_get_their_own_fill():
     # Ptyxis fills its menus with its top bar colour from a style sheet that outranks ours (and
-    # Fedora Glass makes that colour clear), and writes their words in its own palette's colour:
+    # Everglass makes that colour clear), and writes their words in its own palette's colour:
     # a dark terminal on a light desktop writes white words (2.6 to 1 on our light glass). So its
     # menus get a fill of their own through background-image (Ptyxis sets only background-color),
     # worked out from those words: our menu colour while they read on it, the other style's when
@@ -343,7 +343,7 @@ def test_engine_replaces_symlinked_gtk_css(fake_env):
     Engine(fake_env, targets=[by_id("gtk4")]).apply(Settings(frost=0.3))
     assert not (d / "gtk.css").is_symlink()
     assert (theme / "gtk.css").read_text() == "/* orchis */"
-    assert "Fedora Glass" in (d / "gtk.css").read_text()
+    assert "Everglass" in (d / "gtk.css").read_text()
     assert Engine(fake_env, targets=[by_id("gtk4")]).revert("gtk4") == []
     assert (d / "gtk.css").is_symlink()
 

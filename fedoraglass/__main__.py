@@ -1,17 +1,17 @@
-"""fedora-glass command line.
+"""everglass command line.
 
-  fedora-glass                 open the customizer
-  fedora-glass apply [--frost 0.4] [--preset Frosted] [--only gtk4,shell]
-  fedora-glass apply --look NAME | --back | --forward   a saved look, or one Apply back (and forward)
-  fedora-glass looks           list the saved looks and the presets, the one on the desktop marked
-  fedora-glass plan            show what Apply would change, change nothing
-  fedora-glass status          list the parts and whether they are available
-  fedora-glass report          print a bug report to paste into an issue (no user name, host name or paths)
-  fedora-glass revert [PART]   restore the original look (everything, or one part)
-  fedora-glass watch           re-apply when GNOME switches dark/light, High Contrast, its accent colour or the wallpaper (run by a user service)
-  fedora-glass on-remove       restore the original look before the package manager takes the app away (run by dnf, apt or pacman)
-  fedora-glass login-screen status   whether the glass login screen is on
-  sudo fedora-glass login-screen off  turn the glass login screen off (from a text console, say)
+  everglass                    open the customizer
+  everglass apply [--frost 0.4] [--preset Frosted] [--only gtk4,shell]
+  everglass apply --look NAME | --back | --forward   a saved look, or one Apply back (and forward)
+  everglass looks           list the saved looks and the presets, the one on the desktop marked
+  everglass plan            show what Apply would change, change nothing
+  everglass status          list the parts and whether they are available
+  everglass report          print a bug report to paste into an issue (no user name, host name or paths)
+  everglass revert [PART]   restore the original look (everything, or one part)
+  everglass watch           re-apply when GNOME switches dark/light, High Contrast, its accent colour or the wallpaper (run by a user service)
+  everglass on-remove       restore the original look before the package manager takes the app away (run by dnf, apt or pacman)
+  everglass login-screen status   whether the glass login screen is on
+  sudo everglass login-screen off  turn the glass login screen off (from a text console, say)
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def _part_ids(eng) -> set[str]:
 
 
 def _recorded_parts(eng) -> set[str] | None:
-    """The parts Fedora Glass has changed something in, from its backup; None when that
+    """The parts Everglass has changed something in, from its backup; None when that
     can't be read (the restore then speaks for itself)."""
     from .engine import Backup, BackupUnreadable
     try:
@@ -63,7 +63,7 @@ def _unknown_parts(eng, wanted: set[str]) -> bool:
     known = _part_ids(eng)
     if not (bad := sorted(wanted - known)):
         return False
-    print(f"fedora-glass: no part called {', '.join(bad)}. The parts are: {', '.join(sorted(known))}",
+    print(f"everglass: no part called {', '.join(bad)}. The parts are: {', '.join(sorted(known))}",
           file=sys.stderr)
     return True
 
@@ -81,7 +81,7 @@ def _unknown_parts(eng, wanted: set[str]) -> bool:
 def _answer(args: argparse.Namespace, code: int, outcome: str, message: str = "", *, logout: bool = False,
           failed: list[str] | None = None) -> int:
     if message:
-        print(f"fedora-glass: {message}", file=sys.stderr)
+        print(f"everglass: {message}", file=sys.stderr)
     if getattr(args, "json", False):
         print(json.dumps({"outcome": outcome, "logout": bool(logout), "failed": failed or [], "message": message},
                          ensure_ascii=False), flush=True)
@@ -111,7 +111,7 @@ def _find_look(wanted: str):
     names = [x["name"] for x in lib.list()]
     shown = looks.clean_name(text) or text.encode("unicode_escape").decode()
     if not names:
-        return None, f"there is no saved look called “{shown}”: you have no saved looks yet (save one in the Fedora Glass app)."
+        return None, f"there is no saved look called “{shown}”: you have no saved looks yet (save one in the Everglass app)."
     return None, f"there is no saved look called “{shown}”. Your saved looks: {', '.join(names)}"
 
 
@@ -121,9 +121,9 @@ def _step_problem(step: str, previous) -> str:
         return ("there is no earlier look to go back to: Go back is there after an Apply that changed the look."
                 if step == "back" else "there is no look to go forward to.")
     if step == "back" and previous.forward:
-        return "you already went back. `fedora-glass apply --forward` puts the newer look on again."
+        return "you already went back. `everglass apply --forward` puts the newer look on again."
     if step == "forward" and not previous.forward:
-        return "there is no look to go forward to. `fedora-glass apply --back` goes back to the look before your last Apply."
+        return "there is no look to go forward to. `everglass apply --back` goes back to the look before your last Apply."
     return ""
 
 
@@ -145,7 +145,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
     s, problem, usable = settings_mod.load_checked()
     if problem:
         # Said, not applied in silence: a damaged file means the last good copy or the defaults.
-        print(f"fedora-glass: {problem}" + ("" if usable else " Applying the defaults."), file=sys.stderr)
+        print(f"everglass: {problem}" + ("" if usable else " Applying the defaults."), file=sys.stderr)
     # The look on the desktop until now: the way back once this Apply is through, and what
     # settings.json holds again should it stop. Only a look that was applied counts.
     before = copy.deepcopy(s)
@@ -167,7 +167,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
     only = {x.strip() for x in args.only.split(",") if x.strip()} if args.only is not None else None
     if only is not None and (not only or _unknown_parts(eng, only)):
         if not only:
-            print("fedora-glass: --only needs at least one part", file=sys.stderr)
+            print("everglass: --only needs at least one part", file=sys.stderr)
         return _answer(args, 2, "refused")
     raw_before: bytes | None | bool = False
     if only is None:
@@ -238,7 +238,7 @@ def _preset_label(name: str) -> str:
 
 def looks_now() -> dict:
     """The saved looks and the presets, with the one on the desktop marked as the app's Home
-    marks its tiles, and where Go back (or Go forward) leads: what `fedora-glass looks
+    marks its tiles, and where Go back (or Go forward) leads: what `everglass looks
     --json` prints for the Glass menu in Quick Settings. Labels and times are in the
     session's language, as the app says them."""
     from . import cursors, goback, looks
@@ -278,18 +278,18 @@ def cmd_looks(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(now, ensure_ascii=False))
         return 0
-    print("Your saved looks (✓ is on the desktop now): `fedora-glass apply --look NAME`")
+    print("Your saved looks (✓ is on the desktop now): `everglass apply --look NAME`")
     if not now["looks"]:
-        print("  none yet: save one in the Fedora Glass app")
+        print("  none yet: save one in the Everglass app")
     width = max((len(x["name"]) for x in now["looks"]), default=0)
     for x in now["looks"]:
         print(f"  {'✓' if x['current'] else ' '} {x['name'].ljust(width)}  ({x['id']})")
-    print("Presets: `fedora-glass apply --preset NAME`")
+    print("Presets: `everglass apply --preset NAME`")
     for x in now["presets"]:
         print(f"  {'✓' if x['current'] else ' '} {x['id']}")
     if (st := now["step"]) is not None:
         where = " ".join(w for w in (st["to"], st["when"] and f"({st['when']})") if w)
-        print(f"Go {st['kind']}: `fedora-glass apply --{st['kind']}`" + (f" puts {where} on again" if where else ""))
+        print(f"Go {st['kind']}: `everglass apply --{st['kind']}`" + (f" puts {where} on again" if where else ""))
     return 0
 
 
@@ -305,7 +305,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 
 def _plan_line(env, a, touched: set[tuple]) -> str:
-    """One step of `fedora-glass plan`, said as Apply would take it: a file, setting or list that
+    """One step of `everglass plan`, said as Apply would take it: a file, setting or list that
     already holds what Apply would put there is left alone (write_if_changed), and a file
     behind a link in an app's own folder is not written at all. Read only, through the
     same reader as Apply. Each step on its own: when Apply skips a whole part for such a
@@ -362,7 +362,7 @@ def _same_setting(now: str | None, want: str) -> bool:
 def cmd_status(args: argparse.Namespace) -> int:
     eng = _engine()
     s = settings_mod.load(fix=False)
-    print("The first column is your own switch for each part in Fedora Glass, on or off; "
+    print("The first column is your own switch for each part in Everglass, on or off; "
           "the rest says whether this PC can use it.")
     for t in eng.targets:
         d = t.detect(eng.env)
@@ -389,11 +389,11 @@ def cmd_revert(args: argparse.Namespace) -> int:
     if not problems:
         if args.target is None:
             print("Original look restored." if changed is None or changed else
-                  "Nothing to restore: Fedora Glass has not changed anything.")
+                  "Nothing to restore: Everglass has not changed anything.")
         elif changed is None or args.target in changed:
             print(f"Restored {args.target}.")
         else:
-            print(f"Nothing to restore for {args.target}: Fedora Glass has not changed it.")
+            print(f"Nothing to restore for {args.target}: Everglass has not changed it.")
     return 1 if problems else 0
 
 
@@ -418,7 +418,7 @@ class _NoControl:
 
 
 def cmd_on_remove(args: argparse.Namespace) -> int:
-    """Run by `dnf remove fedora-glass`, as each person with a look applied (never as root),
+    """Run by `dnf remove everglass`, as each person with a look applied (never as root),
     before the app's files go: Restore original, unless they turned that off in the app.
     It reads the settings and changes none of them: a damaged file stays where it is.
     What it says goes to root's terminal (undo-for-users.sh), and a problem can quote this
@@ -437,19 +437,19 @@ def cmd_on_remove(args: argparse.Namespace) -> int:
 def _on_remove() -> int:
     s = settings_mod.load(fix=False)
     if not s.undo_on_remove:
-        print("Fedora Glass: your look stays as it is (you turned off undo on removal).")
+        print("Everglass: your look stays as it is (you turned off undo on removal).")
         return 0
     eng = _engine()
     if not eng.is_applied():
         return 0
     problems = eng.revert()
     for p in problems:
-        print(f"Fedora Glass: could not restore {p}")
+        print(f"Everglass: could not restore {p}")
     if problems:
-        print("Fedora Glass: the rest of your original look is back. The backup of what could not "
+        print("Everglass: the rest of your original look is back. The backup of what could not "
               "be restored is kept in ~/.local/state/liquid-glass.")
         return 1
-    print("Fedora Glass: your original look is back. Log out and back in to finish.")
+    print("Everglass: your original look is back. Log out and back in to finish.")
     return 0
 
 
@@ -505,7 +505,7 @@ def _auto_settings():
     defaults, and applying those would replace the user's look with them."""
     s, problem, usable = settings_mod.load_checked()
     if not usable:
-        _say_once(f"fedora-glass watch: not applying anything by itself: {problem}", key="settings")
+        _say_once(f"everglass watch: not applying anything by itself: {problem}", key="settings")
         return None
     _said.discard("settings")      # good again: a later problem is worth a line of its own
     return s
@@ -518,7 +518,7 @@ def _guarded(what: str, fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
     except Exception as e:  # noqa: BLE001 - any failure of one step, never the whole watcher
-        _say_once(f"fedora-glass watch: {what} failed: {type(e).__name__}: {e}")
+        _say_once(f"everglass watch: {what} failed: {type(e).__name__}: {e}")
         return None
 
 
@@ -535,10 +535,10 @@ def finish_pending(eng, wait_s: float = 120.0, step_s: float = 0.5, sleep=time.s
     while not eng.glass_running(s):
         if (why := _glass_waits_for_login(eng)):
             # No point waiting: it won't change before the next login.
-            _say_once(f"fedora-glass watch: {why}; Shell parts still wait")
+            _say_once(f"everglass watch: {why}; Shell parts still wait")
             return False
         if waited >= wait_s:
-            _say_once("fedora-glass watch: the glass extension isn't running; Shell parts still wait")
+            _say_once("everglass watch: the glass extension isn't running; Shell parts still wait")
             return False
         sleep(step_s)
         waited += step_s
@@ -564,7 +564,7 @@ def _glass_waits_for_login(eng) -> str:
         # one that is there but not on it was switched off in the Extensions app: GNOME won't
         # start it at this login or any other until the user switches it on again.
         return "the glass extension is switched off in GNOME's Extensions"
-    return {"old": f"GNOME runs the glass of Fedora Glass {st.version} until the next login",
+    return {"old": f"GNOME runs the glass of Everglass {st.version} until the next login",
             "off": "extensions are switched off in GNOME",
             "out-of-date": "GNOME says the glass extension doesn't support this GNOME version",
             "error": f"the glass extension failed to start ({st.error or 'no details'})"}.get(st.kind, "")
@@ -645,7 +645,7 @@ def update_after_upgrade(eng) -> bool:
         return False
     if (s := _auto_settings()) is None:
         return False
-    print(f"fedora-glass watch: updating the applied look from {had} to {__version__}", file=sys.stderr)
+    print(f"everglass watch: updating the applied look from {had} to {__version__}", file=sys.stderr)
     eng.apply(s, if_applied=True, applied_only=True)
     return True
 
@@ -674,16 +674,16 @@ def update_glass_before_login(eng) -> bool:
     if (s := _auto_settings()) is None or not s.target_enabled("glass"):
         return False
     if had == __version__:
-        print(f"fedora-glass: the glass extension {had} is missing files or has older ones; "
+        print(f"everglass: the glass extension {had} is missing files or has older ones; "
               "putting them in before GNOME Shell starts", file=sys.stderr)
     else:
-        print(f"fedora-glass: bringing the glass from {had} up to {__version__} before GNOME Shell starts", file=sys.stderr)
+        print(f"everglass: bringing the glass from {had} up to {__version__} before GNOME Shell starts", file=sys.stderr)
     eng.apply(s, only={"glass"}, if_applied=True, applied_only=True)
     return installed_glass_version(eng) == __version__ and glass_files_current(eng)
 
 
 def cmd_before_login(args: argparse.Namespace) -> int:
-    """`fedora-glass before-login`: see update_glass_before_login. Never fails the login."""
+    """`everglass before-login`: see update_glass_before_login. Never fails the login."""
     if _copy_in_charge():
         return 0
     _guarded("taking an old source install out of the way", drop_source_install)
@@ -721,10 +721,10 @@ def drop_source_install() -> list[str]:
     if not found:
         return []
     for problem in leftovers.clean_up(env, restart=False):
-        print(f"fedora-glass: could not remove {problem}", file=sys.stderr)
+        print(f"everglass: could not remove {problem}", file=sys.stderr)
     gone = [str(p) for p in found if not os.path.lexists(p)]
     if gone:
-        print("fedora-glass: an old source install was in the way of the package; removed "
+        print("everglass: an old source install was in the way of the package; removed "
               + ", ".join(gone), file=sys.stderr)
     return gone
 
@@ -785,7 +785,7 @@ def _wallpaper_keys() -> tuple[tuple[str, str], ...]:
 
 
 class Watcher:
-    """What `fedora-glass watch` does, whatever tells it about a change (GSettings signals,
+    """What `everglass watch` does, whatever tells it about a change (GSettings signals,
     or `gsettings monitor` where there is no PyGObject)."""
 
     def __init__(self, eng, clock=time.monotonic):
@@ -991,7 +991,7 @@ class Watcher:
         read = self.read_pixels
         if read is None:
             if not wallcolour.can_read_pictures():
-                _say_once("fedora-glass watch: GdkPixbuf isn't installed, so the colour follows a new "
+                _say_once("everglass watch: GdkPixbuf isn't installed, so the colour follows a new "
                           "wallpaper only when you press Apply in the app", key="pixbuf")
                 return None
             read = wallcolour.pixbuf_pixels_apart   # the picture's memory goes with the helper
@@ -1026,7 +1026,7 @@ class Watcher:
         then starts the new version's watcher, which brings the look up to date."""
         v = disk_version()
         if v is not None and v != __version__:
-            print(f"fedora-glass watch: Fedora Glass {v} was installed; starting it", file=sys.stderr)
+            print(f"everglass watch: Everglass {v} was installed; starting it", file=sys.stderr)
             return 75
         self.retry_pending()
         if self.slide_at is not None and (self.wall_clock() >= self.slide_at or self.clock() >= self.slide_mono):
@@ -1099,7 +1099,7 @@ def _watch_gio(Gio, GLib) -> int:
     for schema, key in WATCH_KEYS:
         if not has(schema, key):
             # Gio.Settings would abort the process on a schema that isn't there.
-            print(f"fedora-glass watch: GNOME has no setting {schema} {key}", file=sys.stderr)
+            print(f"everglass watch: GNOME has no setting {schema} {key}", file=sys.stderr)
             return 1
     loop = GLib.MainLoop()
     got: set[int] = set()
@@ -1211,7 +1211,7 @@ def _watch_monitors() -> int:
                 return code
             if None in got:
                 # Half a watcher would miss switches: stop, and let the user service start a fresh one.
-                print("fedora-glass watch: a gsettings monitor stopped", file=sys.stderr)
+                print("everglass watch: a gsettings monitor stopped", file=sys.stderr)
                 return 1
             if got - {TICK}:
                 watcher.changed(got - {TICK})
@@ -1240,15 +1240,15 @@ LOGIN_WHY = {
 
 
 def cmd_login_screen(args: argparse.Namespace) -> int:
-    """`fedora-glass login-screen status|off`: the glass login screen from a text console,
+    """`everglass login-screen status|off`: the glass login screen from a text console,
     for when the login screen itself is no way in."""
     import os
     if args.action == "off":
         if os.geteuid() != 0:
-            print("Run: sudo fedora-glass login-screen off")
+            print("Run: sudo everglass login-screen off")
             return 1
         if not os.path.exists(LOGIN_HELPER):
-            print(f"fedora-glass: {LOGIN_HELPER} is not installed", file=sys.stderr)
+            print(f"everglass: {LOGIN_HELPER} is not installed", file=sys.stderr)
             return 1
         os.execv(LOGIN_HELPER, [LOGIN_HELPER, "off"])
         return 1                                  # only reached if exec returned (a test)
@@ -1259,7 +1259,7 @@ def cmd_login_screen(args: argparse.Namespace) -> int:
     if s.get("leaving"):
         # Whatever state.json still says: an off was asked for, and only finishing it is left.
         print("Glass login screen: not fully off yet (an earlier off did not finish)")
-        print("To finish it: sudo fedora-glass login-screen off (it says what is in the way)")
+        print("To finish it: sudo everglass login-screen off (it says what is in the way)")
         return 0
     print(f"Glass login screen: {state}")
     if s.get("stopped") in LOGIN_STOPPED and s.get("state") == "off":
@@ -1267,11 +1267,11 @@ def cmd_login_screen(args: argparse.Namespace) -> int:
     if not s.get("available"):
         print(f"Not available here: {LOGIN_WHY.get(s.get('why'), 'unknown reason')}.")
     if s.get("state") in ("on", "trial"):
-        print("To turn it off: sudo fedora-glass login-screen off")
+        print("To turn it off: sudo everglass login-screen off")
     return 0
 
 
-NO_DESKTOP = "Fedora Glass needs a desktop session to open its window. Without one, use: fedora-glass apply | plan | status | revert"
+NO_DESKTOP = "Everglass needs a desktop session to open its window. Without one, use: everglass apply | plan | status | revert"
 
 
 def _no_desktop(qt_args: list[str]) -> bool:
@@ -1295,13 +1295,13 @@ def cmd_gui(args: argparse.Namespace) -> int:
     return main(args.qt_args)
 
 
-# Commands that write the user's own look: as root in the user's home (`sudo -E fedora-glass
+# Commands that write the user's own look: as root in the user's home (`sudo -E everglass
 # apply`) they would leave root-owned files there, which the user's own Apply then can't change.
 USER_ONLY = {"apply", "revert", "watch", "before-login", "gui"}
 
 
 def _raised_from_user() -> bool:
-    """Root through sudo or pkexec by a person (not root itself): `sudo fedora-glass apply`.
+    """Root through sudo or pkexec by a person (not root itself): `sudo everglass apply`.
     Fedora's sudo sets HOME to /root, so this would theme root's home, not theirs."""
     import os
     return any((v := os.environ.get(name, "").strip()) and v != "0" for name in ("SUDO_UID", "PKEXEC_UID"))
@@ -1327,10 +1327,10 @@ def _refuse_root(cmd: str | None) -> int | None:
     if not _is_root() or (cmd is not None and cmd not in USER_ONLY):
         return None
     if _raised_from_user():
-        print("fedora-glass: run this without sudo, as yourself (with sudo it would change root's look, "
+        print("everglass: run this without sudo, as yourself (with sudo it would change root's look, "
               "not yours).", file=sys.stderr)
     else:
-        print("fedora-glass: run this as your own user, without sudo (root would leave files in your "
+        print("everglass: run this as your own user, without sudo (root would leave files in your "
               "home folder that you can't change afterwards).", file=sys.stderr)
     return 1
 
@@ -1350,11 +1350,11 @@ def _frost(text: str) -> float:
 
 HELP_EPILOG = """\
 examples:
-  fedora-glass apply --preset Frosted   apply the Frosted look
-  fedora-glass apply --look "My look"   apply one of your saved looks
-  fedora-glass apply --back             put the look before your last Apply back on
-  fedora-glass revert                   put your original look back
-  fedora-glass status                   see which parts this PC has
+  everglass apply --preset Frosted   apply the Frosted look
+  everglass apply --look "My look"   apply one of your saved looks
+  everglass apply --back             put the look before your last Apply back on
+  everglass revert                   put your original look back
+  everglass status                   see which parts this PC has
 
 Used by the system, not typed by you: watch, before-login, on-remove.
 
@@ -1363,10 +1363,10 @@ apply, plan, status and revert still work."""
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="fedora-glass", description="Glass theme for Fedora GNOME. "
+    p = argparse.ArgumentParser(prog="everglass", description="Glass theme for GNOME. "
                                 "Without a command, the app opens.",
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=HELP_EPILOG)
-    p.add_argument("--version", action="version", version=f"fedora-glass {__version__}")
+    p.add_argument("--version", action="version", version=f"everglass {__version__}")
     # The commands the system runs by itself (watch, before-login, on-remove) have no help
     # line: the epilog names them apart, so the list shows only what a person types.
     sub = p.add_subparsers(dest="cmd", metavar="COMMAND", title="commands")
@@ -1375,10 +1375,10 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--frost", type=_frost, metavar="0-1", help="0 = liquid, 1 = frosted (0.4 is in between)")
     a.add_argument("--preset", choices=sorted(settings_mod.PRESETS))
     a.add_argument("--scheme", choices=settings_mod.SCHEMES)
-    a.add_argument("--only", help="comma-separated part ids; `fedora-glass status` lists them")
+    a.add_argument("--only", help="comma-separated part ids; `everglass status` lists them")
     whole = a.add_mutually_exclusive_group()
     whole.add_argument("--look", metavar="NAME", help="apply one of your saved looks, by its name or id "
-                       "(`fedora-glass looks` lists them)")
+                       "(`everglass looks` lists them)")
     whole.add_argument("--back", action="store_true", help="apply the look you had before your last Apply")
     whole.add_argument("--forward", action="store_true", help="apply the look you went back from")
     a.add_argument("--json", action="store_true", help=argparse.SUPPRESS)     # for the Glass menu in Quick Settings

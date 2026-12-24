@@ -20,7 +20,7 @@ Item {
         title: qsTr("Add a look from a file")
         fileMode: D.FileDialog.OpenFile
         currentFolder: Backend.looksFolder
-        nameFilters: [qsTr("Fedora Glass looks (*.json)"), qsTr("All files (*)")]
+        nameFilters: [qsTr("Everglass looks (*.json)"), qsTr("All files (*)")]
         onAccepted: root.importPicked(selectedFile)
     }
     D.FileDialog {
@@ -30,7 +30,7 @@ Item {
         fileMode: D.FileDialog.SaveFile
         currentFolder: Backend.looksFolder
         defaultSuffix: "json"
-        nameFilters: [qsTr("Fedora Glass looks (*.json)")]
+        nameFilters: [qsTr("Everglass looks (*.json)")]
         onAccepted: root.exportPicked(lookId, selectedFile)
     }
 }

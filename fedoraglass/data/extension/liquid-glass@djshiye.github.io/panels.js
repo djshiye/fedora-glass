@@ -37,7 +37,7 @@ function quiet(target) {
 let warned = false;
 function warnOnce(msg) {
     if (!warned)
-        console.warn(`Fedora Glass: ${msg}`);
+        console.warn(`Everglass: ${msg}`);
     warned = true;
 }
 
@@ -185,7 +185,7 @@ export class Panels {
                 if (undo)
                     this._quieted.set(anim, undo);
             } catch (e) {
-                logError(e, 'Fedora Glass: could not quiet Dash to Panel icon animations');
+                logError(e, 'Everglass: could not quiet Dash to Panel icon animations');
             }
         }
     }
@@ -218,7 +218,7 @@ export class Panels {
                 this._followers.push(f);
             } catch (e) {
                 // One surface without glass never takes the others' with it.
-                logError(e, `Fedora Glass: no glass behind the ${kind}`);
+                logError(e, `Everglass: no glass behind the ${kind}`);
             }
         }
     }

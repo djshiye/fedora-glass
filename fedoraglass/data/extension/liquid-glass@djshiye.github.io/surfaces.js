@@ -47,7 +47,7 @@ export class GlassManager {
             try {
                 this.destroy();
             } catch (e2) {
-                logError(e2, 'Fedora Glass: taking down a glass that failed to start');
+                logError(e2, 'Everglass: taking down a glass that failed to start');
             }
             throw e;
         }

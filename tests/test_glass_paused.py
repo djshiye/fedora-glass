@@ -200,7 +200,7 @@ def test_check_speed_and_results_say_the_glass_is_paused(qml):
         check = card.findChild(QObject, "speedCheck")
         assert check.property("enabled") is True
         sheet.setProperty("results", [{"id": "glass", "name": "Glass", "status": "applied", "message": ""}])
-        assert sheet.property("title") == "Fedora Glass is on"
+        assert sheet.property("title") == "Everglass is on"
         b._paused = True
         b.glassPausedChanged.emit()
         assert check.property("enabled") is False

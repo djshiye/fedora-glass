@@ -44,7 +44,7 @@ def _undo_for_users(tmp_path, people, shell="sh", limit_mb=None):
         f.chmod(0o755)
     script = (ROOT / "packaging/undo-for-users.sh").read_text()
     script = script.replace("PATH=/usr/sbin:/usr/bin:/sbin:/bin", f"PATH={bin_}:/usr/bin:/bin") \
-                   .replace("app=/usr/bin/fedora-glass", f"app={bin_}/getent")
+                   .replace("app=/usr/bin/everglass", f"app={bin_}/getent")
     run = tmp_path / "undo.sh"
     run.write_text(script)
 
@@ -97,7 +97,7 @@ SYSTEMD_USER_MACROS = {
 def _spec_section(header: str) -> str:
     """One scriptlet of the spec, with the spec's own %define macros written out."""
     import re
-    text = (ROOT / "packaging/fedora-glass.spec").read_text()
+    text = (ROOT / "packaging/everglass.spec").read_text()
     for name, body in re.findall(r"^%define (\w+) \\\n(.*?)^%\{nil\}\n", text, re.M | re.S):
         text = text.replace("%{" + name + "}", "\n".join(re.sub(r" \\$", "", x) for x in body.splitlines()))
     head = re.search(rf"^{re.escape(header)}$", text, re.M)
@@ -128,7 +128,7 @@ def _run_scriptlet(tmp_path, header: str, arg: str, fedora_glass_there: bool) ->
     for macro, text in SYSTEMD_USER_MACROS.items():
         body = re.sub(rf"^{macro} (.+)$", lambda m, t=text: t.format(units=m.group(1)), body, flags=re.M)
     body = (body.replace("@HELPER@", str(helper)).replace("%{_libexecdir}", str(stand_ins))
-            .replace("%{_prefix}/lib/fedora-glass/main-package", str(mark))
+            .replace("%{_prefix}/lib/everglass/main-package", str(mark))
             .replace("/var/lib/", str(tmp_path / "var-lib") + "/"))
     assert "%" not in body and "/usr/" not in body, body
     r = subprocess.run(["sh", "-e", "-c", body, "sh", arg], capture_output=True, text=True, timeout=30)

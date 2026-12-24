@@ -1,4 +1,4 @@
-"""Fedora Glass on Fedora, Ubuntu and Arch: the right commands, packages and repositories."""
+"""Everglass on Fedora, Ubuntu and Arch: the right commands, packages and repositories."""
 from __future__ import annotations
 
 import gzip
@@ -38,7 +38,7 @@ def test_hints_per_linux():
     assert distro.DEBIAN.hint("kvantum") == "sudo apt install qt6-style-kvantum"
     assert distro.ARCH.hint("kvantum") == "sudo pacman -S kvantum"
     assert distro.DEBIAN.hint("adw-gtk3") == ""            # not packaged by Ubuntu
-    assert distro.ARCH.remove_command() == "sudo pacman -R fedora-glass"
+    assert distro.ARCH.remove_command() == "sudo pacman -Rc everglass"
     assert distro.DEBIAN.manager == "/usr/bin/apt-get" and distro.ARCH.manager == "/usr/bin/pacman"
 
 
@@ -48,9 +48,9 @@ def test_removing_on_ubuntu_takes_the_repository_entry_too():
     shows for a terminal, both purge."""
     d = distro.DEBIAN
     assert [d.manager, *d.remove_args, "fedora-glass"] == ["/usr/bin/apt-get", "purge", "-y", "fedora-glass"]
-    assert d.remove_command() == "sudo apt purge fedora-glass"
+    assert d.remove_command() == "sudo apt purge everglass"
     assert distro.FEDORA.remove_args == ("remove", "-y", "--no-autoremove")      # unchanged
-    assert distro.ARCH.remove_args == ("-R", "--noconfirm")
+    assert distro.ARCH.remove_args == ("-Rc", "--noconfirm")
 
 
 def test_gtk3_note_follows_the_linux(monkeypatch):
@@ -193,12 +193,12 @@ def test_packages_install_the_same_files():
                  "/usr/share/polkit-1/actions/io.github.djshiye.LiquidGlass.policy"):
         assert path in tree, path
     assert "/usr/libexec/liquid-glass-login-screen" in (ROOT / "data/io.github.djshiye.LiquidGlass.policy").read_text()
-    sources = (PKG / "deb/fedora-glass.sources").read_text()
+    sources = (PKG / "deb/everglass.sources").read_text()
     assert "Signed-By: /usr/share/keyrings/fedora-glass.asc" in sources
     assert "packaging/RPM-GPG-KEY-fedora-glass \"$root/usr/share/keyrings/fedora-glass.asc\"" in (PKG / "deb/build-deb.sh").read_text()
-    pref = (PKG / "deb/fedora-glass.pref").read_text()
-    assert "Pin-Priority: -1" in pref and "Package: fedora-glass\n" in pref
-    for script in (PKG / "deb/prerm", PKG / "arch/fedora-glass.install"):
+    pref = (PKG / "deb/everglass.pref").read_text()
+    assert "Pin-Priority: -1" in pref and "Package: everglass fedora-glass\n" in pref
+    for script in (PKG / "deb/prerm", PKG / "arch/everglass.install"):
         s = script.read_text()
         assert "fedora-glass-undo-for-users" in s and "liquid-glass-login-screen undo" in s
 
@@ -213,7 +213,8 @@ def _deb_scripts(tmp_path):
                               capture_output=True, text=True, check=True).stdout.strip()
     share = tmp_path / "share"
     share.mkdir()
-    for name in ("fedora-glass.sources", "fedora-glass.pref"):
+    (share / "old-name").mkdir()
+    for name in ("everglass.sources", "everglass.pref", "old-name/fedora-glass.sources", "old-name/fedora-glass.pref"):
         (share / name).write_text((PKG / "deb" / name).read_text())
     bin_ = tmp_path / "bin"
     bin_.mkdir()
@@ -241,20 +242,22 @@ exit 0
                     .replace("/usr/share/fedora-glass/apt/", f"{share}/")
                     .replace("/var/lib/fedora-glass", f"{tmp_path}/var/lib/fedora-glass")
                     .replace("/var/lib/liquid-glass", f"{tmp_path}/var/lib/liquid-glass")
-                    .replace("@SOURCES_SUM@", entries_sum(PKG / "deb/fedora-glass.sources"))
-                    .replace("@PREF_SUM@", entries_sum(PKG / "deb/fedora-glass.pref")))
+                    .replace("@SOURCES_SUM@", entries_sum(PKG / "deb/everglass.sources"))
+                    .replace("@PREF_SUM@", entries_sum(PKG / "deb/everglass.pref"))
+                    .replace("@OLD_SOURCES_SUM@", entries_sum(PKG / "deb/old-name/fedora-glass.sources"))
+                    .replace("@OLD_PREF_SUM@", entries_sum(PKG / "deb/old-name/fedora-glass.pref")))
     scripts = {}
     for name in ("postinst", "prerm", "postrm"):
         scripts[name] = tmp_path / name
         scripts[name].write_text(fix((PKG / "deb" / name).read_text()))
-    def run(name, *args):
+    def run(name, *args, package="everglass"):
         out = subprocess.run(["sh", str(scripts[name]), *args], capture_output=True, text=True, timeout=30,
                              env={"PATH": f"{bin_}:/usr/bin:/bin", "DPKG_MAINTSCRIPT_NAME": name,
-                                  "DPKG_MAINTSCRIPT_PACKAGE": "fedora-glass"})
+                                  "DPKG_MAINTSCRIPT_PACKAGE": package})
         assert out.returncode == 0, out.stderr
         return out.stdout
-    return run, tmp_path / "etc/apt/sources.list.d/fedora-glass.sources", \
-        tmp_path / "etc/apt/preferences.d/fedora-glass.pref", tmp_path / "var/lib/fedora-glass/apt-entry-removed"
+    return run, tmp_path / "etc/apt/sources.list.d/everglass.sources", \
+        tmp_path / "etc/apt/preferences.d/everglass.pref", tmp_path / "var/lib/fedora-glass/apt-entry-removed"
 
 
 def test_deb_apt_source_is_made_by_the_scripts_not_a_conffile():
@@ -263,8 +266,8 @@ def test_deb_apt_source_is_made_by_the_scripts_not_a_conffile():
     build = (PKG / "deb/build-deb.sh").read_text()
     assert "conffiles" not in build.replace("not conffiles", "")
     assert "/etc/apt" not in build.replace("in /etc/apt from here", "")
-    assert '"$root/usr/share/fedora-glass/apt/fedora-glass.sources"' in build
-    assert '"$root/usr/share/fedora-glass/apt/fedora-glass.pref"' in build
+    assert "for f in everglass.sources everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref; do" in build
+    assert '"$root/usr/share/fedora-glass/apt/$f"' in build
     assert "packaging/deb/preinst packaging/deb/postinst packaging/deb/prerm" in build
     # The move off conffiles, the same in all three scripts.
     for name in ("preinst", "postinst", "postrm"):
@@ -275,12 +278,58 @@ def test_deb_apt_source_is_made_by_the_scripts_not_a_conffile():
         assert norm in text
 
 
+def _old_entries(src, pref):
+    """The source and the pin as fedora-glass 1.9.2 left them."""
+    old_src, old_pref = src.with_name("fedora-glass.sources"), pref.with_name("fedora-glass.pref")
+    for f in (old_src, old_pref):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text((PKG / "deb/old-name" / f.name).read_text())
+    return old_src, old_pref
+
+
+@pytest.mark.parametrize("package", ["fedora-glass", "everglass"])
+def test_deb_the_new_source_takes_the_place_of_the_old_one(tmp_path, package):
+    run, src, pref, mark = _deb_scripts(tmp_path)
+    old_src, old_pref = _old_entries(src, pref)
+    run("postinst", "configure", "1.9.2-1", package=package)
+    assert src.read_text() == (PKG / "deb/everglass.sources").read_text() and pref.exists()
+    assert not old_src.exists() and not old_pref.exists()
+
+
+def test_deb_an_old_source_you_changed_or_turned_off_or_deleted_stays_so(tmp_path):
+    run, src, pref, mark = _deb_scripts(tmp_path)
+    old_src, old_pref = _old_entries(src, pref)
+    old_src.write_text(old_src.read_text() + "Enabled: no\n")
+    run("postinst", "configure", "1.9.2-1", package="fedora-glass")
+    assert old_src.exists() and not src.exists(), "updates that were turned off came back on"
+    old_src.unlink()
+    old_pref.unlink()
+    run("postinst", "configure", "1.9.2-1", package="fedora-glass")
+    assert not src.exists() and not old_src.exists()
+
+
+def test_deb_removal_takes_an_old_source_too(tmp_path):
+    run, src, pref, mark = _deb_scripts(tmp_path)
+    run("postinst", "configure", "")
+    old_src, old_pref = _old_entries(src, pref)         # put back by hand, say
+    run("postrm", "remove")
+    assert not any(f.exists() for f in (src, pref, old_src, old_pref))
+
+
+def test_deb_the_old_pin_lets_the_moving_package_through_and_the_new_one_both():
+    """1.9.2's pin only lets fedora-glass in, so apt/ keeps that name; deb/ has everglass."""
+    build = (PKG / "deb/build-deb.sh").read_text()
+    assert 'app fedora-glass "$ver-0"' in build and 'app everglass "$ver-1"' in build
+    old, new = ((PKG / "deb" / f).read_text() for f in ("old-name/fedora-glass.sources", "everglass.sources"))
+    assert "URIs: https://djshiye.github.io/fedora-glass/apt/\n" in old and "URIs: https://djshiye.github.io/fedora-glass/deb/\n" in new
+
+
 def test_deb_apt_source_lifecycle(tmp_path):
     run, src, pref, mark = _deb_scripts(tmp_path)
-    ours = (PKG / "deb/fedora-glass.sources").read_text()
+    ours = (PKG / "deb/everglass.sources").read_text()
     # First install.
     run("postinst", "configure", "")
-    assert src.read_text() == ours and pref.read_text() == (PKG / "deb/fedora-glass.pref").read_text()
+    assert src.read_text() == ours and pref.read_text() == (PKG / "deb/everglass.pref").read_text()
     # apt remove: both go, so `apt update` keeps working without the key.
     run("postrm", "remove")
     assert not src.exists() and not pref.exists() and mark.exists()
@@ -335,7 +384,7 @@ def _spec_section(name: str) -> str:
     """The body of one scriptlet in the spec, named as on its header line ("postun" is the
     main package's, "postun -n liquid-glass" the old-name package's), with the spec's own
     multi-line macros written out as rpm puts them into the scriptlet."""
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     for macro, body in re.findall(r"^%define (\w+) \\\n(.*?)^%\{nil\}\n", spec, re.M | re.S):
         spec = spec.replace("%{" + macro + "}", "\n".join(re.sub(r" \\$", "", x) for x in body.splitlines()))
     m = re.search(r"^%" + re.escape(name) + r"\n(.*?)(?=^%[a-z])", spec, re.M | re.S)
@@ -356,9 +405,9 @@ def test_rpm_removal_takes_the_empty_login_screen_folder_but_never_on_upgrade(tm
 def test_rpm_old_name_package_takes_the_folder_only_when_it_is_not_being_replaced(tmp_path):
     marker = tmp_path / "main-package"
     body = _spec_section("postun -n liquid-glass")
-    assert "%{_prefix}/lib/fedora-glass/main-package" in body
-    body = body.replace("%{_prefix}/lib/fedora-glass/main-package", str(marker))
-    # fedora-glass replaces it: that package's own file is there already, so nothing is taken.
+    assert "%{_prefix}/lib/everglass/main-package" in body
+    body = body.replace("%{_prefix}/lib/everglass/main-package", str(marker))
+    # everglass replaces it: that package's own file is there already, so nothing is taken.
     marker.write_text("")
     state = _login_state(tmp_path)
     assert _sh(body, "0", state=state).returncode == 0 and state.is_dir()
@@ -371,7 +420,7 @@ def test_rpm_old_name_package_takes_the_folder_only_when_it_is_not_being_replace
 
 
 def test_arch_removal_takes_the_empty_login_screen_folder_but_never_on_upgrade(tmp_path):
-    text = (PKG / "arch/fedora-glass.install").read_text()
+    text = (PKG / "arch/everglass.install").read_text()
     m = re.search(r"^post_remove\(\) \{\n(.*?)^\}", text, re.M | re.S)
     assert m
     assert "post_remove" not in re.search(r"^post_upgrade\(\) \{\n(.*?)^\}", text, re.M | re.S).group(1)
@@ -411,15 +460,15 @@ def test_deb_turns_off_a_changed_source_that_needs_the_removed_key(tmp_path):
 
 
 def test_deb_first_install_after_the_readme_steps(tmp_path):
-    """The README adds the key and the source by hand before `apt install fedora-glass`:
+    """The README adds the key and the source by hand before `apt install everglass`:
     the same entries without our comments become ours (one entry, no question asked)."""
     run, src, pref, mark = _deb_scripts(tmp_path)
     src.parent.mkdir(parents=True)
-    entries = [l for l in (PKG / "deb/fedora-glass.sources").read_text().splitlines()
+    entries = [l for l in (PKG / "deb/everglass.sources").read_text().splitlines()
                if l and not l.startswith("#")]
     src.write_text("\n".join(entries) + "\n")
     run("postinst", "configure", "")
-    assert src.read_text() == (PKG / "deb/fedora-glass.sources").read_text() and pref.exists()
+    assert src.read_text() == (PKG / "deb/everglass.sources").read_text() and pref.exists()
     # Paths the README uses: the same as the package's.
     assert "Signed-By: /usr/share/keyrings/fedora-glass.asc\n" in src.read_text()
 
@@ -430,17 +479,19 @@ def test_deb_upgrade_from_conffile_versions(tmp_path):
     run, src, pref, mark = _deb_scripts(tmp_path)
     src.parent.mkdir(parents=True)
     pref.parent.mkdir(parents=True)
+    src, pref = _old_entries(src, pref)
+    src.unlink()
     src.with_name(src.name + ".dpkg-backup").write_text("Types: deb\nEnabled: no\n")
-    pref.with_name(pref.name + ".dpkg-remove").write_text((PKG / "deb/fedora-glass.pref").read_text())
-    run("postinst", "configure", "1.5.19-1")
+    pref.rename(pref.with_name(pref.name + ".dpkg-remove"))
+    run("postinst", "configure", "1.5.19-1", package="fedora-glass")
     assert src.read_text() == "Types: deb\nEnabled: no\n"
-    assert pref.read_text() == (PKG / "deb/fedora-glass.pref").read_text()
+    assert not src.with_name("everglass.sources").exists()          # turned off stays off
     assert not pref.with_name(pref.name + ".dpkg-remove").exists()
 
 
 def test_rpm_needs_gnome_50_like_the_deb():
-    spec = (PKG / "fedora-glass.spec").read_text()
-    assert spec.count("Requires:       gnome-shell >= 50~\n") == 2
+    spec = (PKG / "everglass.spec").read_text()
+    assert spec.count("Requires:       gnome-shell >= 50~\n") == 3
     assert "Requires:       gnome-shell\n" not in spec
     assert "gnome-shell (>= 50~)" in (PKG / "deb/control.in").read_text()
 
@@ -459,13 +510,13 @@ def _install_sh(tmp_path, fakes, *args):
 
 
 @pytest.mark.parametrize("fakes, remove", [
-    ({"rpm": '[ "$2" = fedora-glass ]'}, "sudo dnf remove fedora-glass"),
-    ({"rpm": "exit 1", "dpkg-query": "printf 'install ok installed'"}, "sudo apt remove fedora-glass"),
-    ({"rpm": "exit 1", "dpkg-query": "exit 1", "pacman": '[ "$2" = fedora-glass ]'}, "sudo pacman -R fedora-glass"),
+    ({"rpm": '[ "$2" = everglass ]'}, "sudo dnf remove everglass"),
+    ({"rpm": "exit 1", "dpkg-query": "printf 'install ok installed'"}, "sudo apt remove everglass"),
+    ({"rpm": "exit 1", "dpkg-query": "exit 1", "pacman": '[ "$2" = everglass ] && echo everglass'}, "sudo pacman -Rc everglass"),
 ])
 def test_install_sh_refuses_when_the_package_is_installed(tmp_path, fakes, remove):
     """A copy in the home folder would take the place of the package's launcher, app-grid
-    entry and watcher, and keep running an older Fedora Glass after every update."""
+    entry and watcher, and keep running an older Everglass after every update."""
     if os.geteuid() == 0:
         pytest.skip("install.sh refuses root first")
     out, home = _install_sh(tmp_path, fakes, "--no-gui")

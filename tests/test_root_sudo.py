@@ -1,4 +1,4 @@
-"""`sudo fedora-glass apply` (and `sudo fedora-glass`, pkexec) is refused with a plain
+"""`sudo everglass apply` (and `sudo fedora-glass`, pkexec) is refused with a plain
 message: Fedora's sudo sets HOME to /root, so it changed root's look, not the person's,
 and printed ticks as if it had worked. Root logged in as root, in its own home (the
 cloud test containers), still runs."""
@@ -55,7 +55,7 @@ def test_sudo_gets_a_plain_one_line_message(as_root, capsys, argv):
         as_root.setattr(cli, name, lambda *a, **k: called.append(1) or 0)
     assert cli.main(argv) == 1 and not called
     err = capsys.readouterr().err
-    assert err == ("fedora-glass: run this without sudo, as yourself (with sudo it would change root's look, "
+    assert err == ("everglass: run this without sudo, as yourself (with sudo it would change root's look, "
                    "not yours).\n")
 
 

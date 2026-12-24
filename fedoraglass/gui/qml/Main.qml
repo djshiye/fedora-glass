@@ -21,7 +21,7 @@ Window {
         { id: "lock", label: qsTr("Lock and login"), icon: "lock", sub: "", tip: qsTr("Lock screen glass, clock, widgets and the login screen (Ctrl+7)") },
         { id: "apps", label: qsTr("Apps"), icon: "apps", sub: "", tip: qsTr("Choose what gets themed (Ctrl+8)") },
         { id: "advanced", label: qsTr("Advanced"), icon: "sliders", sub: qsTr("For when you want full control"), tip: qsTr("Part by part, fine-tune and start over (Ctrl+9)"), bottom: true },
-        { id: "about", label: qsTr("About and restore"), icon: "info", sub: "", tip: qsTr("Version, shortcuts, restore your original look or remove Fedora Glass"), bottom: true }
+        { id: "about", label: qsTr("About and restore"), icon: "info", sub: "", tip: qsTr("Version, shortcuts, restore your original look or remove Everglass"), bottom: true }
     ]
     property string page: "home"
     // Pages are built the first time they are shown, then kept.
@@ -82,7 +82,7 @@ Window {
     minimumHeight: 600 + 2 * margin
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: "Fedora Glass"
+    title: "Everglass"
 
     // Quit goes through close too, so unapplied changes are never lost without a word.
     Shortcut { sequences: [StandardKey.Quit]; onActivated: { leaveSheet.openedByKeyboard = true; win.close() } }
@@ -417,7 +417,7 @@ Window {
                     }
                 }
 
-                // Window buttons drawn like GNOME's own title bar buttons with Fedora Glass applied
+                // Window buttons drawn like GNOME's own title bar buttons with Everglass applied
                 // (render/gtk4.py, gtk4.css.tpl windowcontrols): flat glyphs, a round glass tile only on
                 // hover, Close turning soft red, and fainter while the window is not focused.
                 Row {
@@ -588,7 +588,7 @@ Window {
                     x: 42
                     width: parent.width - x - cleanUp.width - 28
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Theme.tidy(qsTr("An old hand-installed copy of Fedora Glass still runs at login with its older look."))
+                    text: Theme.tidy(qsTr("An old hand-installed copy of Everglass still runs at login with its older look."))
                     color: Theme.textDim
                     font.pixelSize: Theme.fsSmall
                     wrapMode: Text.WordWrap
@@ -851,7 +851,7 @@ Window {
                     text: qsTr("Re-apply")
                     iconName: "refresh"
                     enabled: !Backend.busy
-                    tip: qsTr("Write the Fedora Glass look again. Nothing else changes.")
+                    tip: qsTr("Write the Everglass look again. Nothing else changes.")
                     onClicked: Backend.apply()
                 }
             }
@@ -1022,7 +1022,7 @@ Window {
                         width: 260; height: 32
                         anchors.verticalCenter: parent.verticalCenter
                         Text {
-                            text: Backend.busyKind === "remove" ? qsTr("Removing Fedora Glass…")
+                            text: Backend.busyKind === "remove" ? qsTr("Removing Everglass…")
                                 : Backend.busyKind === "apply" ? qsTr("Applying %1…").arg(Backend.progressText)
                                 : Backend.busyKind === "revert" ? qsTr("Restoring your original look…")
                                 : Backend.busyKind === "cleanup" ? qsTr("Cleaning up the old copy…")
@@ -1163,7 +1163,7 @@ Window {
     Sheet {
         id: confirmSheet
         title: qsTr("Restore your original look?")
-        subtitle: qsTr("Every file and setting Fedora Glass changed goes back to how it was before your first Apply. Your Fedora Glass settings are kept, so you can apply them again later.")
+        subtitle: qsTr("Every file and setting Everglass changed goes back to how it was before your first Apply. Your Everglass settings are kept, so you can apply them again later.")
         iconName: "undo"
         iconColor: Theme.bad
         width: Math.min(520, win.width - 64)
@@ -1213,9 +1213,9 @@ Window {
         objectName: "waitSheet"
         property string what: ""
         readonly property bool removal: what === "remove"
-        title: ({ remove: qsTr("Fedora Glass is being removed"), apply: qsTr("Your look is being applied"),
+        title: ({ remove: qsTr("Everglass is being removed"), apply: qsTr("Your look is being applied"),
                   revert: qsTr("Your original look is coming back"), login: qsTr("The login screen is being updated") })[what] || ""
-        subtitle: removal ? qsTr("Closing now could stop it half way. Fedora Glass tells you when it's done.")
+        subtitle: removal ? qsTr("Closing now could stop it half way. Everglass tells you when it's done.")
                 : what === "login" ? qsTr("It waits for your password. Closing now would stop it half way.")
                 : qsTr("Closing now would stop it half way. It only takes a moment.")
         iconName: "info"

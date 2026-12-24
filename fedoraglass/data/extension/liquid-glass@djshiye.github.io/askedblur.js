@@ -1,8 +1,8 @@
 // Menus inside apps that ask GNOME for blur behind them.
 //
 // GNOME 51 lets an app ask for blur behind part of a window (ext-background-effect-v1), and
-// GTK 4 asks for it for a pop-up whose style gives it `backdrop-filter: blur()`. Fedora
-// Glass's GTK 4 sheet does that for menus, drop-down lists and tooltips (data/gtk/asks.css),
+// GTK 4 asks for it for a pop-up whose style gives it `backdrop-filter: blur()`. Everglass
+//'s GTK 4 sheet does that for menus, drop-down lists and tooltips (data/gtk/asks.css),
 // so those are see-through exactly where they asked. The windows' glass (windows.js) puts the
 // desktop's lens behind that area, and while it does, GNOME's own blur is turned down to a plain
 // copy, or it would blur the lens a second time. When our glass isn't running, GNOME's blur

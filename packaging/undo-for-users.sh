@@ -1,10 +1,10 @@
 #!/bin/sh
-# Run by `dnf remove fedora-glass` (as root, before the app's files go away).
+# Run by `dnf remove everglass` (as root, before the app's files go away).
 #
-# Fedora Glass changes only each person's own files and settings, so only that person can
-# put them back. For everyone with a look applied, this runs `fedora-glass on-remove` as
+# Everglass changes only each person's own files and settings, so only that person can
+# put them back. For everyone with a look applied, this runs `everglass on-remove` as
 # that person (never as root): it does what Restore original does, unless they turned
-# "Undo my look when Fedora Glass is removed" off in the app. A person who is logged in
+# "Undo my look when Everglass is removed" off in the app. A person who is logged in
 # gets it in their running session; anyone else in a short private session.
 #
 # Each person's run is detached from root's terminal (setsid: a new session with no
@@ -34,10 +34,14 @@
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 LC_ALL=C
 export LC_ALL
-app=/usr/bin/fedora-glass
+app=/usr/bin/everglass
+# everglass is taking the place of a fedora-glass package from before 2.0.0, whose removal
+# step runs this: nobody's look comes off (packaging/everglass.spec, %pre).
+# (A note older than half an hour is left from an update that was cut off.)
+if [ -n "$(find /run/everglass/replacing -mmin -30 2>/dev/null)" ] && [ -e /usr/lib/everglass/main-package ]; then exit 0; fi
 [ -x "$app" ] || exit 0
 for tool in runuser setsid; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "Fedora Glass: $tool is missing, so everyone's look was left as it is. Before removing Fedora Glass, each person can run: fedora-glass revert"; exit 0; }
+    command -v "$tool" >/dev/null 2>&1 || { echo "Everglass: $tool is missing, so everyone's look was left as it is. Before removing Everglass, each person can run: everglass revert"; exit 0; }
 done
 
 # Run "$@" as the person $name, apart from root's terminal and with a time limit. Used for
@@ -146,13 +150,13 @@ people | while IFS=: read -r name uid home; do
     # the number it was found by (a domain user named like a local system account, local
     # files being asked first): only when the name leads back to this number.
     if [ "$(getent passwd "$name" 2>/dev/null | awk -F: -v n="$name" '$1 == n { print $3; exit }')" != "$uid" ]; then
-        echo "Fedora Glass: the name $name does not lead to one person only, so their look was left as it is"
+        echo "Everglass: the name $name does not lead to one person only, so their look was left as it is"
         continue
     fi
     # A systemd-homed home is locked while its person is logged out: nothing in it can be
     # read, so their look can't be put back now.
     if [ "$uid" -ge 60001 ] && [ "$uid" -le 60513 ] && ! as_person test -d "$home"; then
-        echo "Fedora Glass: $name is logged out and their home is locked, so their look stays. Their backup is kept: installing Fedora Glass again and choosing Restore original puts it back."
+        echo "Everglass: $name is logged out and their home is locked, so their look stays. Their backup is kept: installing Everglass again and choosing Restore original puts it back."
         continue
     fi
     # The *.conf is spread by their shell, not root's; no such files just gives nothing.
@@ -170,7 +174,7 @@ people | while IFS=: read -r name uid home; do
     else
         continue
     fi
-    echo "Fedora Glass: checking the look for $name"
+    echo "Everglass: checking the look for $name"
     run=/run/user/$uid
     if [ -S "$run/bus" ]; then
         # Logged in: change the settings in the running session, so the desktop updates now.
@@ -183,8 +187,8 @@ people | while IFS=: read -r name uid home; do
             ${xs:+"XDG_STATE_HOME=$xs"} ${xc:+"XDG_CONFIG_HOME=$xc"} ${xk:+"XDG_CACHE_HOME=$xk"} ${xd:+"XDG_DATA_HOME=$xd"} \
             PATH=/usr/bin:/bin dbus-run-session -- "$app" on-remove </dev/null 2>/dev/null   # the private bus is chatty
     else
-        echo "Fedora Glass: $name is not logged in and dbus-run-session is missing, so their look stays. Their backup is kept: installing Fedora Glass again and choosing Restore original puts it back."
+        echo "Everglass: $name is not logged in and dbus-run-session is missing, so their look stays. Their backup is kept: installing Everglass again and choosing Restore original puts it back."
         continue
-    fi || echo "Fedora Glass: some of $name's look could not be put back; their backup is kept"
+    fi || echo "Everglass: some of $name's look could not be put back; their backup is kept"
 done
 exit 0

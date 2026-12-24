@@ -6,7 +6,8 @@
 #
 # 1. the new package on a clean system, then the smoke check, then remove;
 # 2. the previous release's package, then the upgrade to the new one, then the smoke check;
-# 3. Liquid Glass 1.4.4 (the last release under the old name), then the move to fedora-glass.
+# 3. Fedora Glass 1.9.2 and Liquid Glass 1.4.4 (the last releases under the old names), then
+#    the move to everglass, with a look applied that must stay on.
 # The older packages come from the releases' own assets, checked against that release's
 # SHA256SUMS. A step whose old package isn't among the assets is skipped, and says so; one
 # whose package can't be fetched or doesn't match fails.
@@ -14,7 +15,8 @@ set -euo pipefail
 out="$(realpath "$1")" ver="$2" repo="$3"
 case "$ver" in *[!0-9.]*|'') echo "bad version: $ver" >&2; exit 1 ;; esac
 src="$(cd "$(dirname "$0")/.." && pwd)"
-new="$(ls "$out"/fedora-glass-"$ver"-*.noarch.rpm)"
+new="$(ls "$out"/everglass-"$ver"-*.noarch.rpm)"
+fg_bridge="$(ls "$out"/fedora-glass-"$ver"-*.noarch.rpm)"
 bridge="$(ls "$out"/liquid-glass-"$ver"-*.noarch.rpm)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -24,7 +26,7 @@ trap 'rm -rf "$work"' EXIT
 # a clean PC there is none until the first package brings its file: so only those that exist.
 own_repos_off() {
     local id
-    for id in fedora-glass liquid-glass; do
+    for id in everglass fedora-glass liquid-glass; do
         if grep -qs "^\[$id\]" /etc/yum.repos.d/*.repo; then printf -- '--setopt=%s.enabled=0\n' "$id"; fi
     done
 }
@@ -69,7 +71,7 @@ fetch_or_skip() {
 }
 
 installed_ok() {
-    fedora-glass --version
+    everglass --version
     [ -f /usr/share/icons/fedora-glass-light/cursors/left_ptr ]
     bash "$src/qa/package-smoke.sh"
 }
@@ -78,10 +80,13 @@ is_installed() { rpm -q "$1" >/dev/null 2>&1; }
 
 # After a removal nothing is left: the app, and every file of the glass login screen.
 gone() {
-    if is_installed fedora-glass || is_installed liquid-glass; then return 1; fi
+    if is_installed everglass || is_installed fedora-glass || is_installed liquid-glass; then return 1; fi
     [ ! -e /usr/share/icons/fedora-glass-light ] && [ ! -e /usr/share/fedora-glass ] || return 1
     # The marker only the main package ships, and its folder.
-    [ ! -e /usr/lib/fedora-glass ] || { echo "/usr/lib/fedora-glass is left" >&2; return 1; }
+    local m
+    for m in /usr/lib/everglass /usr/lib/fedora-glass; do
+        if [ -e "$m" ]; then echo "$m is left" >&2; return 1; fi
+    done
     # The folders the add-on sat in: gdm may own them (then they stay), but a folder that
     # no package owns is one we left behind.
     local d
@@ -123,7 +128,7 @@ done
 say "Clean install of $ver"
 dnf_install "$new"
 installed_ok
-dnf_remove fedora-glass
+dnf_remove everglass
 gone
 
 say "Upgrade from the previous release"
@@ -138,61 +143,74 @@ while read -r t; do
 done < <(printf '%s\n' "$tags" | grep -E '^v[0-9]+(\.[0-9]+)*$' || true)
 old=""
 if [ -n "$prev" ]; then
-    old="$(fetch_or_skip "$prev" fedora-glass.noarch.rpm)"
+    old="$(fetch_or_skip "$prev" everglass.noarch.rpm)"
 fi
 if [ -n "$old" ]; then
     echo "From $prev to v$ver"
     dnf_install "$old"
-    [ "$(rpm -q --qf '%{version}' fedora-glass)" = "${prev#v}" ]
+    [ "$(rpm -q --qf '%{version}' everglass)" = "${prev#v}" ]
     dnf_install "$new"
-    [ "$(rpm -q --qf '%{version}' fedora-glass)" = "$ver" ]
+    [ "$(rpm -q --qf '%{version}' everglass)" = "$ver" ]
     installed_ok
-    dnf_remove fedora-glass
+    dnf_remove everglass
     gone
 else
-    echo "No earlier release with a fedora-glass package found: upgrade not tested."
+    echo "No earlier release with an everglass package found: upgrade not tested."
 fi
 
-say "Move from Liquid Glass 1.4.4 (the old package name)"
-old="$(fetch_or_skip v1.4.4 liquid-glass.noarch.rpm)"
-if [ -n "$old" ]; then
-    # The two ways it happens: dnf upgrade brings the liquid-glass package of this release
-    # first (the old repository file only lets that name through), then fedora-glass.
+# move FROM OLD_RPM NAME BRIDGE: the ways a PC goes from an old name to everglass.
+move() {
+    local from="$1" old="$2" name="$3" bridge="$4" look
+    # As `dnf upgrade` does it: this release's package under the old name comes first (the old
+    # repository file only lets that name through), then everglass.
     dnf_install "$old"
-    [ "$(rpm -q --qf '%{version}' liquid-glass)" = 1.4.4 ]
+    [ "$(rpm -q --qf '%{version}' "$name")" = "$from" ]
+    look=yes
+    a_look_is_applied || { look=""; echo "$name $from could not apply a look here: this step runs without one."; }
     dnf_install "$bridge"
-    [ "$(rpm -q --qf '%{version}' liquid-glass)" = "$ver" ]
-    a_look_is_applied
+    [ "$(rpm -q --qf '%{version}' "$name")" = "$ver" ]
+    [ -z "$look" ] || the_look_is_still_applied
+    [ -n "$look" ] || a_look_is_applied
     dnf_install "$new"
-    if is_installed liquid-glass; then echo "liquid-glass is still installed" >&2; exit 1; fi   # fedora-glass replaced it
-    [ "$(rpm -q --qf '%{version}' fedora-glass)" = "$ver" ]
+    if is_installed "$name"; then echo "$name is still installed" >&2; exit 1; fi   # everglass replaced it
+    [ "$(rpm -q --qf '%{version}' everglass)" = "$ver" ]
     # The move must not take anybody's look off.
     the_look_is_still_applied
     installed_ok
-    dnf_remove fedora-glass
+    [ ! -e /run/everglass ] || { echo "/run/everglass is left" >&2; exit 1; }
+    dnf_remove everglass
     the_look_is_undone
     gone
-    # And straight to fedora-glass, as `dnf install fedora-glass` on an old PC does. Here
-    # the look is applied by 1.4.4 itself. If that old version cannot apply one in a bare
+    # And straight to everglass, as `dnf install everglass` on an old PC does. Here the look is
+    # applied by the old version itself. If that version cannot apply one in a bare
     # container, the step runs without a look, and says so: that is not this version's fault.
     dnf_install "$old"
     look=yes
-    a_look_is_applied || { look=""; echo "Liquid Glass 1.4.4 could not apply a look here: this step runs without one."; }
+    a_look_is_applied || { look=""; echo "$name $from could not apply a look here: this step runs without one."; }
     dnf_install "$new"
-    if is_installed liquid-glass; then echo "liquid-glass is still installed" >&2; exit 1; fi
+    if is_installed "$name"; then echo "$name is still installed" >&2; exit 1; fi
     [ -z "$look" ] || the_look_is_still_applied
     installed_ok
-    dnf_remove fedora-glass
+    [ ! -e /run/everglass ] || { echo "/run/everglass is left" >&2; exit 1; }
+    dnf_remove everglass
     [ -z "$look" ] || the_look_is_undone
     gone
-    # The old-name package on its own (no fedora-glass to take over): removing it undoes
-    # everything, the same as removing fedora-glass does.
+    # The old-name package on its own (no everglass to take over): removing it undoes
+    # everything, the same as removing everglass does.
     dnf_install "$bridge"
     a_look_is_applied
-    dnf_remove liquid-glass
+    dnf_remove "$name"
     the_look_is_undone
     gone
-else
-    echo "No Liquid Glass 1.4.4 package found among the release assets: old-name upgrade not tested."
-fi
+}
+
+say "Move from Fedora Glass 1.9.2 (the package name before Everglass)"
+old="$(fetch_or_skip v1.9.2 fedora-glass.noarch.rpm)"
+if [ -n "$old" ]; then move 1.9.2 "$old" fedora-glass "$fg_bridge"
+else echo "No Fedora Glass 1.9.2 package found among the release assets: that move is not tested."; fi
+
+say "Move from Liquid Glass 1.4.4 (the first package name)"
+old="$(fetch_or_skip v1.4.4 liquid-glass.noarch.rpm)"
+if [ -n "$old" ]; then move 1.4.4 "$old" liquid-glass "$bridge"
+else echo "No Liquid Glass 1.4.4 package found among the release assets: that move is not tested."; fi
 echo "rpm install and upgrade checks passed"

@@ -1,4 +1,4 @@
-"""Saved looks live in fedoraglass/looks.py, without Qt, so the `fedora-glass watch`
+"""Saved looks live in fedoraglass/looks.py, without Qt, so the `everglass watch`
 service uses them too (day and night looks). The app and its tests use them from here:
 this name is that same module, not a copy."""
 

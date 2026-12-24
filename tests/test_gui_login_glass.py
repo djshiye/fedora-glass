@@ -282,7 +282,7 @@ def test_status_answers_are_checked():
     ({"state": "off", "stopped": "error"}, "stopped", "Turned itself off: something went wrong when the PC started"),
     ({"available": False, "why": "no-gdm"}, "unavailable", "Not available: it needs GDM, GNOME's own login screen"),
     ({"available": False, "why": "not-gdm"}, "unavailable", "Not available: this PC uses a different login screen"),
-    ({"available": False, "why": "no-addon"}, "unavailable", "Not available: a part of Fedora Glass is missing"),
+    ({"available": False, "why": "no-addon"}, "unavailable", "Not available: a part of Everglass is missing"),
     ({"available": False, "why": "no-dconf"}, "unavailable", "Not available: a system part it needs (dconf) is missing"),
     ({"available": False, "why": "gnome-version"}, "unavailable", "Not available: this GNOME version is not supported yet"),
     ({"available": False, "why": "policy"}, "unavailable", "Not available: the permission it needs is missing"),
@@ -787,7 +787,7 @@ def test_remove_leaves_it_to_the_package(backend, helper, monkeypatch):
     b = backend()
     ran: list = []
     monkeypatch.setattr(b, "_run_login_steps", lambda steps: ran.append(steps) or True)
-    b._remove_package = "fedora-glass"
+    b._remove_package = "everglass"
     b.removeApp()
     assert b.waitIdle()
     assert ran == []
@@ -1126,8 +1126,8 @@ def test_the_way_out_from_a_text_console_is_never_broken(qml, helper, speaking, 
         assert len(lines) == 1
         words = lines[0].property("text")
         command = words[words.index("sudo"):]
-        assert command.replace("\u2060", "").replace("\u00a0", " ") == "sudo fedora-glass login-screen off"
-        assert " " not in command and command.count("\u2060-\u2060") == command.count("-") == 2
+        assert command.replace("\u2060", "").replace("\u00a0", " ") == "sudo everglass login-screen off"
+        assert " " not in command and command.count("\u2060-\u2060") == command.count("-") == 1
     finally:
         b.discardChanges()
         win.close()

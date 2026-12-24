@@ -153,7 +153,7 @@ def test_a_batch_writes_each_schema_once_without_gsettings(dconf):
     with env.gsettings_batch():
         for i in range(13):
             assert env.gsettings_set(DTP, f"k{i}", f"'v{i}'").ok
-        assert env.gsettings_set(THEME, "name", "'FedoraGlass'").ok
+        assert env.gsettings_set(THEME, "name", "'Everglass'").ok
         assert env.gsettings_get(DTP, "k3") == "'v3'", "read back before it goes out"
         assert store.changes == []
     assert ran == []
@@ -166,11 +166,11 @@ def test_a_batch_writes_each_schema_once_without_gsettings(dconf):
 def test_the_same_key_twice_goes_out_twice_in_order(dconf):
     """User Themes loads a new style sheet only when its name changes: away and back."""
     env, store, ran = dconf
-    store.values = {THEME: {"name": "'FedoraGlass'"}}
+    store.values = {THEME: {"name": "'Everglass'"}}
     with env.gsettings_batch():
         env.gsettings_set(THEME, "name", "''")
-        env.gsettings_set(THEME, "name", "'FedoraGlass'")
-    assert store.changes == [(THEME, {"name": "''"}), (THEME, {"name": "'FedoraGlass'"})]
+        env.gsettings_set(THEME, "name", "'Everglass'")
+    assert store.changes == [(THEME, {"name": "''"}), (THEME, {"name": "'Everglass'"})]
     assert store.syncs == 2 and ran == []
 
 
@@ -287,13 +287,13 @@ class Panelish(Target):
         v = "'dark'" if ctx.tokens.dark else "'light'"
         acts = [GSet(DTP, f"k{i}", v) for i in range(13)]
         acts.append(GReset(DTP, "animate"))
-        return acts + [GSet(THEME, "name", "''"), GSet(THEME, "name", "'FedoraGlass'")]
+        return acts + [GSet(THEME, "name", "''"), GSet(THEME, "name", "'Everglass'")]
 
 
 def test_a_dark_light_switch_starts_no_gsettings(dconf):
     env, store, ran = dconf
     store.values = {DTP: {f"k{i}": "'theirs'" for i in range(13)} | {"animate": "true"},
-                    THEME: {"name": "'FedoraGlass'"},
+                    THEME: {"name": "'Everglass'"},
                     "org.gnome.desktop.interface": {"color-scheme": "'prefer-dark'"},
                     "org.gnome.desktop.a11y.interface": {"high-contrast": "'false'"}}
     eng = Engine(env, [Panelish()])
@@ -305,7 +305,7 @@ def test_a_dark_light_switch_starts_no_gsettings(dconf):
     assert [r.status for r in got] == ["applied"]
     assert _sets(ran) == [], "no gsettings started for the switch"
     assert store.changes == [(DTP, {f"k{i}": "'light'" for i in range(13)}),
-                             (THEME, {"name": "''"}), (THEME, {"name": "'FedoraGlass'"})]
+                             (THEME, {"name": "''"}), (THEME, {"name": "'Everglass'"})]
     # Restore original still puts everything back.
     assert eng.revert() == []
     assert set(store.values[DTP][f"k{i}"] for i in range(13)) == {"'theirs'"}

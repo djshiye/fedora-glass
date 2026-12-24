@@ -1,4 +1,4 @@
-"""fedora-glass watch: stops cleanly, and merges quick switches into one apply."""
+"""everglass watch: stops cleanly, and merges quick switches into one apply."""
 from __future__ import annotations
 
 import queue

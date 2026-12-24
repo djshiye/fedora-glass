@@ -1,5 +1,5 @@
-// Whether the glass is paused from Quick Settings (quicktoggle.js), said where the Fedora
-// Glass app can see it, and the app's way to ask for the glass back.
+// Whether the glass is paused from Quick Settings (quicktoggle.js), said where the Everglass
+// app can see it, and the app's way to ask for the glass back.
 //
 // - ~/.cache/liquid-glass/paused.json ({"version": 1, "paused": true|false}), next to the
 //   safe mode state (safety.js), only this user can read it. Written as the user pauses or
@@ -76,7 +76,7 @@ export class PauseState {
         try {
             this._onResume?.();
         } catch (e) {
-            console.error(`Fedora Glass: resuming the glass for the app: ${e}`);
+            console.error(`Everglass: resuming the glass for the app: ${e}`);
         }
     }
 
@@ -91,7 +91,7 @@ export class PauseState {
                 GLib.FileSetContentsFlags.CONSISTENT, 0o600);
             this._written = text;
         } catch (e) {
-            console.warn(`Fedora Glass: could not say the glass is paused: ${e}`);
+            console.warn(`Everglass: could not say the glass is paused: ${e}`);
         }
     }
 

@@ -613,7 +613,7 @@ test('paused: a highlight that cannot start leaves the rest of the paused look s
     assert.equal(lifted.alpha, 0.96, 'Dash to Panel\'s panel is solid all the same');
     assert.equal(tileOf(panel), undefined);
     assert.equal(errors.length, 1);
-    assert.match(errors[0], /Fedora Glass: no gliding highlight while paused: Error: no settings today/);
+    assert.match(errors[0], /Everglass: no gliding highlight while paused: Error: no settings today/);
     // The next word from the app tries again, and now it can.
     p.update({...PAUSED, glide: LOOK});
     assert.ok(tileOf(panel));

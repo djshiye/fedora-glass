@@ -323,7 +323,7 @@ def test_removed_sheet_says_why_and_offers_log_out_now(qml, tmp_path, monkeypatc
         card = _find(win, "removeCard")          # kept: its children's wrappers live as long as it
         sheet = card.findChild(QObject, "removedSheet")
         assert sheet.property("opened")
-        assert sheet.property("title") == "Fedora Glass is removed"
+        assert sheet.property("title") == "Everglass is removed"
         assert sheet.property("subtitle") == "Your original look is back."
         items = _items(sheet.property("contentItem"))
         note = next(i for i in items if i.objectName() == "removedLogOutNote")

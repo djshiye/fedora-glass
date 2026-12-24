@@ -33,8 +33,8 @@ SettingsPage {
                 label: qsTr("Turn off the overview")
                 caption: qsTr("No overview from the Super key, hot corner or swipe, and no workspace view")
                 tip: Backend.hasStartMenu
-                     ? qsTr("What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Open apps from ArcMenu, Spawn, Dash to Panel or a dock. Switch this off, or turn off Fedora Glass, and it all comes back at once.")
-                     : qsTr("What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Without ArcMenu or Spawn the app grid still opens, so you can open apps from it, Dash to Panel or a dock. Switch this off, or turn off Fedora Glass, and it all comes back at once.")
+                     ? qsTr("What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Open apps from ArcMenu, Spawn, Dash to Panel or a dock. Switch this off, or turn off Everglass, and it all comes back at once.")
+                     : qsTr("What stops working: the Super key no longer opens the overview, the top-left hot corner does nothing, and the workspace and window overview is gone. Without ArcMenu or Spawn the app grid still opens, so you can open apps from it, Dash to Panel or a dock. Switch this off, or turn off Everglass, and it all comes back at once.")
                 checked: Backend.overviewOff
                 onToggled: (on) => { Backend.overviewOff = on; if (Theme.preview) Theme.preview.scene = "overview" }
             }

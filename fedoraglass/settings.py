@@ -118,7 +118,7 @@ class Settings:
     blur_app_windows: bool = True   # glass behind translucent app windows
     terminal_opacity: float | None = None
 
-    # The Fedora Glass Shell extension: the lens along the edge of the panel and menus.
+    # The Everglass Shell extension: the lens along the edge of the panel and menus.
     refraction: float = 0.6         # 0..1, how strongly the rim bends what's behind
     dispersion: float = 0.3         # 0..1, rainbow split along the rim
     vibrancy: float = 0.85          # 0..1, how much colour shows through
@@ -144,7 +144,7 @@ class Settings:
     # previews. Replaces the separate "Alt-Tab: No Window Previews" extension.
     alt_tab_no_previews: bool = True
 
-    # When the app is removed (`dnf remove fedora-glass`), put the original look back
+    # When the app is removed (`dnf remove everglass`), put the original look back
     # first, as Restore original does. Off: the look stays as it is after removal.
     undo_on_remove: bool = True
 
@@ -160,7 +160,7 @@ class Settings:
     # Window header bars in GTK 3, GTK 4 and libadwaita apps.
     header_height: int = 47                 # px; 47 is GNOME's own height
     header_opacity: float | None = None     # how solid, 0..1; None = the same glass as the window
-    # Switch Ptyxis profiles to the Fedora Glass palette (it carries the glass top bar).
+    # Switch Ptyxis profiles to the Everglass palette (it carries the glass top bar).
     # Off unless the user opts in, so their own terminal colours are never replaced.
     terminal_colors: bool = False
     # Ptyxis has its own light/dark switch, set to dark out of the box. Off unless the
@@ -667,9 +667,9 @@ def _parse(raw: bytes) -> dict:
         data = json.loads(raw.decode("utf-8"))
     except RecursionError as err:
         # Nested thousands deep: no settings file of ours, and damaged like any other.
-        raise ValueError("not a Fedora Glass settings file") from err
+        raise ValueError("not an Everglass settings file") from err
     if not isinstance(data, dict):
-        raise ValueError("not a Fedora Glass settings file")
+        raise ValueError("not an Everglass settings file")
     return data
 
 
@@ -758,7 +758,7 @@ def load_checked(path: Path | None = None, *, fix: bool = True, _tries: int = 3)
         return Loaded(_from_dict(good), f"Your settings file {path} could not be read ({problem}), so the last good "
                                         "copy of it is used." + _kept(damaged), True)
     return Loaded(_stand_in(path), f"Your settings file {path} could not be read ({problem}), and there is "
-                              "no good copy of it. Fedora Glass shows its defaults and changes nothing by "
+                              "no good copy of it. Everglass shows its defaults and changes nothing by "
                               "itself until you press Apply." + _kept(damaged), False)
 
 
@@ -1011,7 +1011,7 @@ def save(s: Settings, path: Path | None = None, *, backup: bool = True, applied_
 
 # ---- when the look in settings.json was applied -----------------------------------------
 # The app says when a look was applied, and settings.json's own time is that time: every
-# Apply saves the file (the app's, `fedora-glass apply`, the watcher's). A few saves are no
+# Apply saves the file (the app's, `everglass apply`, the watcher's). A few saves are no
 # Apply: the "Remove only" switch, a day or night look picked, an Apply that stopped and put
 # the look before it back. Those note beside the file, as settings.applied.json, when its
 # look was really applied, together with the time of the file the note is for. The next

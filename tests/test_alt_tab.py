@@ -51,7 +51,7 @@ def test_apply_switches_the_old_extension_off_only_when_ours_does_the_job(fake_e
     ctx = context(fake_env)
     assert ctx.glass_running
     assert len(removals(ts.GlassEffects().plan(ctx))) == 1
-    # Switched off in Fedora Glass: the old extension is left as it is.
+    # Switched off in Everglass: the old extension is left as it is.
     assert not removals(ts.GlassEffects().plan(context(fake_env, alt_tab_no_previews=False)))
     # The glass extension isn't running yet (first Apply, before a restart): the old one
     # keeps doing the job until then.

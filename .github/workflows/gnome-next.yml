@@ -1,5 +1,5 @@
 # Early warning for the next GNOME. Once a week it asks Fedora Rawhide which gnome-shell it
-# ships, and fails with "GNOME NN is coming: add it to Fedora Glass and test" when that is
+# ships, and fails with "GNOME NN is coming: add it to Everglass and test" when that is
 # newer than the highest version in the extension's metadata.json (GNOME 52 is due around
 # March 2027). It runs the quick tests on Rawhide's Python, GJS and Node too, which
 # shows early what a new Fedora breaks. Read-only: it builds and publishes nothing.

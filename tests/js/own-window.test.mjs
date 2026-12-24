@@ -1,4 +1,4 @@
-// Fedora Glass's own window (windows.js, ownwindow.js): it gets glass, and the app is told
+// Everglass's own window (windows.js, ownwindow.js): it gets glass, and the app is told
 // only while the glass really is behind it.
 import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';

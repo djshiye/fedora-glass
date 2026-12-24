@@ -412,7 +412,7 @@ def test_terminal_palette_is_reported_not_changed(make_backend, home, monkeypatc
     b = make_backend(targets=[Ptyxis()], start=True)
     assert b.waitIdle()
     assert b.property("terminalPalette") == "gooey"
-    assert b.property("fedoraGlassPalette") == "Fedora Glass"
+    assert b.property("fedoraGlassPalette") == "Everglass"
     assert b.property("terminalColors") is False
     b.setProperty("terminalColors", True)
     assert b.settings().terminal_colors is True
@@ -440,10 +440,10 @@ def test_an_app_saving_over_our_keys_says_to_quit_it_first(make_backend):
     b = make_backend(start=True)
     assert b.waitIdle()
     b._lost, b._lost_apps = ["Discord"], ["Discord"]
-    assert b.property("lostNote") == ("Discord turned the Fedora Glass look off when it saved its own "
+    assert b.property("lostNote") == ("Discord turned the Everglass look off when it saved its own "
                                       "settings. Quit Discord completely, then Apply again.")
     b._lost = ["Alpha", "Discord"]
-    assert b.property("lostNote").startswith("Another app replaced the Fedora Glass look for Alpha. ")
+    assert b.property("lostNote").startswith("Another app replaced the Everglass look for Alpha. ")
 
 
 def test_replaced_files_show_a_reapply_note(make_backend, home):
@@ -459,7 +459,7 @@ def test_replaced_files_show_a_reapply_note(make_backend, home):
     out.symlink_to(home / "elsewhere.css")
     b.refreshTargets()
     assert b.waitIdle()
-    assert b.property("lostNote") == "Another app replaced the Fedora Glass look for Alpha. Apply again to bring it back."
+    assert b.property("lostNote") == "Another app replaced the Everglass look for Alpha. Apply again to bring it back."
     assert out.is_symlink()                     # only reported, nothing rewritten
     b.apply()
     assert b.waitIdle()
@@ -571,14 +571,14 @@ def test_remove_app_restores_then_removes_the_package(make_backend, home, app, t
     assert b.waitIdle()
     b.apply()
     assert b.waitIdle() and (home / "out/alpha.css").exists()
-    b._remove_package = "fedora-glass"          # as when installed by dnf
+    b._remove_package = "everglass"          # as when installed by dnf
     done, errors = [], []
     b.removeFinished.connect(done.append)
     b.failed.connect(errors.append)
     b.removeApp()
     assert _wait_for(done, app) == [removed]
     assert not (home / "out/alpha.css").exists()          # the original look came back first
-    assert log.read_text().split() == ["/usr/bin/dnf", "remove", "-y", "--no-autoremove", "fedora-glass"]
+    assert log.read_text().split() == ["/usr/bin/dnf", "remove", "-y", "--no-autoremove", "everglass"]
     assert b.property("removing") is False
     assert bool(errors) == (not removed) and (removed or "password wasn't given" in errors[0])
 

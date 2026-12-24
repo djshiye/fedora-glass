@@ -7,7 +7,20 @@ fg_drop_stray_byte_code() {
     /usr/libexec/fedora-glass-bytecode drop >/dev/null 2>&1 || :
 }
 
+pre_install() {
+    # The app is here already, under its old name (fedora-glass): for this PC this is an update.
+    if [ -e /usr/share/fedora-glass/bytecode-tag ]; then
+        mkdir -p /var/lib/fedora-glass && : > /var/lib/fedora-glass/taking-over
+    fi
+}
+
 post_install() {
+    if [ -e /var/lib/fedora-glass/taking-over ]; then
+        rm -f /var/lib/fedora-glass/taking-over
+        rmdir /var/lib/fedora-glass 2>/dev/null || :
+        post_upgrade
+        return 0
+    fi
     # Turn the dark/light watcher on for everyone's sessions.
     systemctl --global enable liquid-glass-watch.service >/dev/null 2>&1 || :
     # Unlike the rpm and the .deb, no byte code is made here for this PC's Python: pacman refuses
@@ -18,7 +31,7 @@ post_install() {
 post_upgrade() {
     # Glass on the login screen (only if a user turned it on): bring it up to this version's
     # rules with the colours of their last Apply, so no Apply or password is needed after an
-    # update. Each user's own desktop parts follow at their next login (fedora-glass watch).
+    # update. Each user's own desktop parts follow at their next login (everglass watch).
     /usr/libexec/liquid-glass-login-screen refresh >/dev/null 2>&1 || :
     fg_drop_stray_byte_code
 }
@@ -37,8 +50,8 @@ pre_remove() {
     # A failed off must never fail the removal, but leaves locked keys behind and no tool
     # to take them away: say how to finish by hand.
     if ! /usr/libexec/fedora-glass-login off >/dev/null; then
-        echo "fedora-glass: the glass login screen could not be switched off completely." >&2 || :
-        echo "fedora-glass: to finish by hand, delete /etc/dconf/db/*.d/90-fedora-glass-login, /etc/dconf/db/*.d/locks/90-fedora-glass-login, /etc/dconf/db/fedora-glass-login (if there) and /etc/fedora-glass, take the line system-db:fedora-glass-login out of /etc/dconf/profile/gdm (if there), then run: dconf update" >&2 || :
+        echo "everglass: the glass login screen could not be switched off completely." >&2 || :
+        echo "everglass: to finish by hand, delete /etc/dconf/db/*.d/90-fedora-glass-login, /etc/dconf/db/*.d/locks/90-fedora-glass-login, /etc/dconf/db/fedora-glass-login (if there) and /etc/fedora-glass, take the line system-db:fedora-glass-login out of /etc/dconf/profile/gdm (if there), then run: dconf update" >&2 || :
     else
         # Nothing of it is left: root's own folder for it (now only its lock file) goes too.
         rm -f /var/lib/fedora-glass/login/.lock || :

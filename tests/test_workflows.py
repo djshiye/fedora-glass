@@ -192,12 +192,13 @@ def test_rpm_job_installs_upgrades_and_removes_the_package():
     # The new package on a clean system, with the smoke check, then the previous release's
     # package checked against its SHA256SUMS and upgraded, then Liquid Glass 1.4.4.
     assert "qa/package-smoke.sh" in script and "sha256sum --quiet -c" in script
-    assert 'fetch_or_skip "$prev" fedora-glass.noarch.rpm' in script and "fetch_or_skip v1.4.4 liquid-glass.noarch.rpm" in script
-    assert script.index("Clean install") < script.index("Upgrade from the previous release") < script.index("Move from Liquid Glass 1.4.4")
+    assert 'fetch_or_skip "$prev" everglass.noarch.rpm' in script and "fetch_or_skip v1.4.4 liquid-glass.noarch.rpm" in script
+    assert script.index("Clean install") < script.index("Upgrade from the previous release") < script.index("Move from Fedora Glass 1.9.2") < script.index("Move from Liquid Glass 1.4.4")
+    assert "fetch_or_skip v1.9.2 fedora-glass.noarch.rpm" in script
     # Not the website: only the files built here and the old release assets. Our repositories
     # are switched off only once their file exists: dnf 5 refuses an option for a repository
     # it doesn't know, as on the clean image before the first install.
-    assert "--setopt=%s.enabled=0" in script and "for id in fedora-glass liquid-glass" in script
+    assert "--setopt=%s.enabled=0" in script and "for id in everglass fedora-glass liquid-glass" in script
     assert "/etc/yum.repos.d/*.repo" in script
     assert "--setopt=fedora-glass.enabled=0" not in script
 
@@ -421,7 +422,7 @@ def test_gnome_next_fails_with_a_clear_title_for_a_newer_gnome(version):
     r = _gnome_check(version)
     major = version[:2]
     assert r.returncode == 1
-    assert f"::error title=GNOME {major} is coming%3A add it to Fedora Glass and test::" in r.stdout
+    assert f"::error title=GNOME {major} is coming%3A add it to Everglass and test::" in r.stdout
 
 
 def test_gnome_next_follows_metadata_json(tmp_path):
@@ -442,7 +443,7 @@ def test_every_place_that_runs_the_tests_has_the_glib_tools_and_refuses_to_skip(
     rawhide = _text("gnome-next.yml")
     assert "glib2-devel" in rawhide and "python3-pyyaml" in rawhide and "FEDORAGLASS_REQUIRE: glib yaml" in rawhide
     # The rpm builds run the tests in %check: the spec asks for the tools, the jobs install them.
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     for tool in ("gresource", "glib-compile-resources"):
         assert f"BuildRequires:  /usr/bin/{tool}\n" in spec
     for wf, job in (("release.yml", "rpm"), ("packages.yml", "rpm")):
@@ -661,25 +662,25 @@ def test_dependabot_and_issue_form_and_security_policy():
     assert dep.count("interval: weekly") == 2 and dep.count("groups:") == 2 and "cooldown:" in dep
     assert '"/.github/actions/*"' in dep and '"/qa/desktop"' in dep
     form = (ROOT / ".github/ISSUE_TEMPLATE/bug.yml").read_text()
-    for field in ("Bug report", "Linux", "GNOME version", "Fedora Glass version", "What happened", "Screenshot"):
+    for field in ("Bug report", "Linux", "GNOME version", "Everglass version", "What happened", "Screenshot"):
         assert f"label: {field}\n" in form
     assert "security/advisories/new" in (ROOT / "SECURITY.md").read_text()
-    # Everyone is pointed to `fedora-glass report`, which leaves the person out.
-    assert "fedora-glass report" in form and "fedora-glass report" in (ROOT / "SECURITY.md").read_text()
-    assert "fedora-glass report" in (ROOT / "README.md").read_text() and "fedora-glass report" in (ROOT / "pages/index.html").read_text()
+    # Everyone is pointed to `everglass report`, which leaves the person out.
+    assert "everglass report" in form and "everglass report" in (ROOT / "SECURITY.md").read_text()
+    assert "everglass report" in (ROOT / "README.md").read_text() and "everglass report" in (ROOT / "pages/index.html").read_text()
 
 
 # ---- the three packages agree --------------------------------------------------------------
 
 def test_the_packages_ask_for_the_same_things():
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     pkgbuild = (PKG / "arch/PKGBUILD").read_text()
     control = (PKG / "deb/control.in").read_text()
     # GNOME 50 or newer on all three.
     assert "'gnome-shell>=50'" in pkgbuild and "gnome-shell (>= 50~)" in control
     # undo-for-users needs dbus-run-session: the rpm names the file (dbus-daemon has it on
     # Fedora), Ubuntu's dbus-bin and Arch's dbus ship it.
-    assert spec.count("Requires:       /usr/bin/dbus-run-session\n") == 2
+    assert spec.count("Requires:       /usr/bin/dbus-run-session\n") == 3
     assert "dbus-bin" in control and "'dbus'" in pkgbuild
     # Ubuntu has no adw-gtk3 package (checked against the 26.04 and 26.10 archives), so the
     # .deb cannot recommend it, and the engine and install.sh do not ask for it there.
@@ -690,9 +691,9 @@ def test_the_packages_ask_for_the_same_things():
 
 
 def test_each_package_ships_the_metainfo_and_byte_code():
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     tree = (PKG / "install-tree.sh").read_text()
-    assert spec.count("\n%{_datadir}/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml\n") == 2     # %files, both packages
+    assert spec.count("\n%{_datadir}/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml\n") == 3     # %files, all three packages
     assert "%py_byte_compile %{python3} %{buildroot}%{_datadir}/fedora-glass" in spec
     # The stray byte code of a working copy goes first, ours is made after it.
     assert spec.index("-name '__pycache__'") < spec.index("\n%py_byte_compile")
@@ -751,7 +752,7 @@ def test_metainfo_matches_the_desktop_file_and_the_licences():
     assert root.findtext("launchable") == desktop.name
     assert root.find("content_rating").get("type") == "oars-1.1"
     # The licence is the spec's, spelled the same.
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     assert root.findtext("project_license") == re.search(r"^License:\s+(.*)$", spec, re.M).group(1)
     # Screenshots come from docs/screenshots on GitHub, and those files exist.
     urls = [i.text for i in root.iter("image")]
@@ -791,7 +792,7 @@ def test_metainfo_is_translated_like_the_desktop_file():
 
 def test_every_package_build_validates_the_store_files():
     """appstreamcli and desktop-file-validate run in the rpm %check and in the deb and Arch jobs."""
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     check = spec.split("\n%check\n", 1)[1].split("\n%post", 1)[0]
     assert "desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.djshiye.LiquidGlass.desktop" in check
     assert "appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.djshiye.LiquidGlass.metainfo.xml" in check
@@ -807,7 +808,7 @@ def test_every_package_build_validates_the_store_files():
 
 
 def test_licences_in_the_notices_match_the_spec_and_the_other_packages():
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     license_tag = re.search(r"^License:\s+(.*)$", spec, re.M).group(1)
     assert "or-later" not in license_tag
     assert re.search(r"license=\(.*\)", (PKG / "arch/PKGBUILD").read_text()).group(0).replace("'", "").replace(" ", "|") \

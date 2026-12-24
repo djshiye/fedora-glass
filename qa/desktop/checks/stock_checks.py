@@ -1,4 +1,4 @@
-"""Fedora Glass on stock GNOME (run.sh --stock-desktop [--with-dock]).
+"""Everglass on stock GNOME (run.sh --stock-desktop [--with-dock]).
 
 GNOME as GNOME ships it, as a new Fedora Workstation user has it: the top bar, Activities,
 the overview with its dash, search and app grid, and no extensions (or only Dash to Dock
@@ -89,7 +89,7 @@ def shoot(ctx: Ctx, tag: str) -> dict[str, np.ndarray]:
 
 
 def check_stock(ctx: Ctx) -> Check:
-    name = "Fedora Glass on stock GNOME" + (" with Dash to Dock" if WITH_DOCK else "")
+    name = "Everglass on stock GNOME" + (" with Dash to Dock" if WITH_DOCK else "")
     c = Check("stock", name,
               "GNOME as it ships (top bar, Activities, the overview's dash, search, Adwaita)"
               + (" with Dash to Dock" if WITH_DOCK else " and no extensions")
@@ -169,11 +169,11 @@ def check_stock(ctx: Ctx) -> Check:
     panes = sh.json(PANES_JS)
     c.add(covered(panes, panel), "Glass is behind the top bar." if covered(panes, panel) else "No glass behind the top bar.")
     glass = shoot(ctx, "glass")
-    c.add(True, "The desktop, the overview and search with Fedora Glass.",
+    c.add(True, "The desktop, the overview and search with Everglass.",
           picture("glass-desktop", glass["desktop"]))
     c.steps[-1].images += [picture("glass-overview", glass["overview"]), picture("glass-search", glass["search"])]
     errs = ctx.our_errors(log0, lambda t: "dash.js" in t or "firstIcon" in t)
-    c.add(not errs, "No Fedora Glass or dash errors in GNOME Shell's log after Apply." if not errs else
+    c.add(not errs, "No Everglass or dash errors in GNOME Shell's log after Apply." if not errs else
           f"{len(errs)} errors after Apply, first: {errs[0][-200:]}")
 
     # ---- Restore original ----
@@ -196,8 +196,8 @@ def check_stock(ctx: Ctx) -> Check:
           f"The desktop looks different from before Apply ({d.changed * 100:.2f} % of the screen changed).",
           rc.triptych("restored-vs-stock", stock["desktop"], back, d.image))
     errs = ctx.our_errors(log1)
-    c.add(not errs, "No Fedora Glass errors during Restore original." if not errs else
-          f"{len(errs)} Fedora Glass errors during Restore original, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors during Restore original." if not errs else
+          f"{len(errs)} Everglass errors during Restore original, first: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0
     c.add(alive, "GNOME Shell kept running for the whole test." if alive else "GNOME Shell crashed.")
     return c
@@ -225,7 +225,7 @@ def main() -> int:
         checks = [check_stock(ctx)]
     except Exception as e:  # a broken step must fail the check, never pass it
         traceback.print_exc()
-        ch = Check("stock", "Fedora Glass on stock GNOME", "")
+        ch = Check("stock", "Everglass on stock GNOME", "")
         ch.crashed = f"{type(e).__name__}: {str(e)[:300]}"
         checks = [ch]
     ok = rc.write_report(checks, meta)

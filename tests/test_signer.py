@@ -307,7 +307,7 @@ def test_auto_signs_and_publishes_a_draft_even_if_an_earlier_run_uploaded_the_bu
     assert run("auto").returncode == 0
     assert "release edit v1.5.21 --repo djshiye/fedora-glass --draft=false" in _gh_calls(fake)
     assert "workflow run dnf-repo.yml" in _read(fake / "workflow_runs")
-    assert _read(fake / "notify.log").splitlines()[-1].startswith("Fedora Glass 1.5.21 is signed, publishing it now")
+    assert _read(fake / "notify.log").splitlines()[-1].startswith("Everglass 1.5.21 is signed, publishing it now")
 
 
 def test_a_release_started_from_main_is_accepted_too(world):
@@ -342,7 +342,7 @@ def test_auto_says_not_signed_and_why(world):
     r = run("auto")
     assert r.returncode == 1
     note = _read(fake / "notify.log")
-    assert "Fedora Glass 1.5.21 was NOT signed" in note and "build provenance" in note
+    assert "Everglass 1.5.21 was NOT signed" in note and "build provenance" in note
     assert not (fake / "rpmsign.log").exists() and (conf / "auto-failed-v1.5.21").exists()
 
 
@@ -350,7 +350,7 @@ def test_auto_notifies_publishing_then_published(world):
     fake, conf, run = world
     (fake / "site_version").write_text("1.5.20-1\n")
     assert run("auto").returncode == 0
-    assert _read(fake / "notify.log").splitlines()[-1].startswith("Fedora Glass 1.5.21 is signed, publishing it now")
+    assert _read(fake / "notify.log").splitlines()[-1].startswith("Everglass 1.5.21 is signed, publishing it now")
     # Now the release has its bundle; the site is still behind, but the run just started.
     (fake / "releases/v1.5.21/dnf-repo.tar.gz").write_bytes(b"x")
     (fake / "runs").write_text("in_progress\n")
@@ -360,7 +360,7 @@ def test_auto_notifies_publishing_then_published(world):
     (fake / "runs").write_text("completed\n")
     (fake / "site_version").write_text("1.5.21-1\n")
     assert run("auto").returncode == 0
-    assert _read(fake / "notify.log").splitlines()[-1].startswith("Fedora Glass 1.5.21 is published")
+    assert _read(fake / "notify.log").splitlines()[-1].startswith("Everglass 1.5.21 is published")
     assert not (conf / "publishing-v1.5.21").exists()
     # And only once.
     assert run("auto").returncode == 0
@@ -425,7 +425,7 @@ def test_workflows_pin_every_action_and_release_attests_each_package():
     assert job.index("- name: Fixed names and checksums") < job.index("- name: Build provenance") < job.index("- name: Draft release")
     # The tests run once, in the spec's %check during rpmbuild.
     assert "python3 -m pytest" not in rel
-    spec = (ROOT / "packaging/fedora-glass.spec").read_text()
+    spec = (ROOT / "packaging/everglass.spec").read_text()
     assert "%check\n" in spec and "python3 -m pytest -q tests" in spec.split("%check\n", 1)[1].split("\n%", 1)[0]
 
 

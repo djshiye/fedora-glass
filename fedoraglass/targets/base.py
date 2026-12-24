@@ -2,7 +2,7 @@
 
 A target never touches the system itself. Its plan() returns a list of
 actions; the engine backs up whatever an action will change (the first time
-Fedora Glass ever changes it), then performs it. That keeps every change
+Everglass ever changes it), then performs it. That keeps every change
 reversible and lets the app show exactly what Apply will do.
 """
 
@@ -41,11 +41,11 @@ class GSet:
     optional: bool = True      # skip silently if the key doesn't exist on this version
     # Another app's own setting: if the user changes it after us, undoing leaves their choice.
     keep_user_change: bool = False
-    # The user's own pick in Fedora Glass: a new pick is set even after a change made elsewhere.
+    # The user's own pick in Everglass: a new pick is set even after a change made elsewhere.
     picked: bool = False
     # With keep_user_change and picked: once the user changed it elsewhere, only their own
     # Apply sets it again (every one of them, as the rest of the part is made for our value),
-    # never one Fedora Glass makes by itself (a dark/light switch, an update), where a new
+    # never one Everglass makes by itself (a dark/light switch, an update), where a new
     # value only follows the desktop and is no new choice of theirs.
     own_apply_only: bool = False
 
@@ -63,7 +63,7 @@ class GReset:
     path: str | None = None
 
     def describe(self) -> str:
-        return f"restore {self.schema} {self.key} if Fedora Glass changed it"
+        return f"restore {self.schema} {self.key} if Everglass changed it"
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ class ListEdit:
     remove: tuple[str, ...] = ()
     path: str | None = None
     # The list in the same schema that holds the items the user switched off (for
-    # enabled-extensions, disabled-extensions): an Apply Fedora Glass makes by itself
+    # enabled-extensions, disabled-extensions): an Apply Everglass makes by itself
     # never adds those back.
     off_key: str | None = None
 
@@ -105,7 +105,7 @@ class FlatpakOverride:
     filesystems: tuple[str, ...] = ()
     env: tuple[tuple[str, str], ...] = ()
     # Grants an older version added that this one no longer wants (a wider folder, say):
-    # taken away again, but only if Fedora Glass added them (the backup says so).
+    # taken away again, but only if Everglass added them (the backup says so).
     drop: tuple[str, ...] = ()
 
     def describe(self) -> str:
@@ -131,7 +131,7 @@ class Context:
     glass_running: bool = True
     # GNOME's High Contrast switch is on (see Engine.context).
     high_contrast: bool = False
-    # Fedora Glass applies by itself (the watcher's light/dark switch, the update steps), not
+    # Everglass applies by itself (the watcher's light/dark switch, the update steps), not
     # the user's own Apply: settings set only by their own Apply (own_apply_only) stay as is.
     auto: bool = False
     # The settings `dark` and `light` were built from (None: `settings`).

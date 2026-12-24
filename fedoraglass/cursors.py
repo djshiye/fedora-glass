@@ -1,4 +1,4 @@
-"""The mouse pointer (cursor) styles that come with Fedora Glass.
+"""The mouse pointer (cursor) styles that come with Everglass.
 
 The themes themselves are installed by the package into /usr/share/icons/<id> (or by
 install.sh into ~/.local/share/icons/<id>), built from pinned upstream sources by
@@ -38,9 +38,9 @@ class CursorStyle:
 _BIBATA = "Bibata by Abdulkaiz Khatri · GPL-3.0"
 STYLES: tuple[CursorStyle, ...] = (
     CursorStyle("fedora-glass-light", N_("Glass Light"), N_("Frosted glass, dark rim"),
-                "Fedora Glass, from Bibata by Abdulkaiz Khatri · GPL-3.0"),
+                "Everglass, from Bibata by Abdulkaiz Khatri · GPL-3.0"),
     CursorStyle("fedora-glass-dark", N_("Glass Dark"), N_("Smoked glass, light rim"),
-                "Fedora Glass, from Bibata by Abdulkaiz Khatri · GPL-3.0"),
+                "Everglass, from Bibata by Abdulkaiz Khatri · GPL-3.0"),
     CursorStyle("fedora-glass-bibata-ice", "Bibata Ice", N_("Rounded, white"), _BIBATA),
     CursorStyle("fedora-glass-bibata-classic", "Bibata Classic", N_("Rounded, black"), _BIBATA),
     CursorStyle("fedora-glass-bibata-original", "Bibata Sharp Ice", N_("Sharp corners, white"), _BIBATA),
@@ -55,7 +55,7 @@ STYLES: tuple[CursorStyle, ...] = (
     CursorStyle("fedora-glass-banana", "Banana", N_("Yes, a banana"),
                 "Banana by Abdulkaiz Khatri · GPL-3.0", fun=True),
     CursorStyle("fedora-glass-amber", "Amber", N_("Bright orange"),
-                "Fedora Glass, from Bibata Amber by Abdulkaiz Khatri · GPL-3.0", fun=True),
+                "Everglass, from Bibata Amber by Abdulkaiz Khatri · GPL-3.0", fun=True),
     CursorStyle("fedora-glass-catppuccin-mauve", "Catppuccin Mauve", N_("Soft purple"),
                 "Catppuccin Cursors, from Volantes by Alexey Varfolomeev · GPL-2.0", fun=True),
     CursorStyle("fedora-glass-catppuccin-sky", "Catppuccin Sky", N_("Soft blue"),

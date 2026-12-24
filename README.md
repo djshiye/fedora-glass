@@ -1,6 +1,6 @@
 <h1 align="center">
   <img src="data/icons/io.github.djshiye.LiquidGlass.svg" width="96" alt=""><br>
-  Fedora Glass
+  Everglass
 </h1>
 
 <p align="center">A glass look for the whole GNOME desktop, with an app to tune it from liquid to frosted.</p>
@@ -29,37 +29,41 @@ https://github.com/user-attachments/assets/e523a812-8b07-4e61-8f05-ac63be60f7a3
 Pick your Linux. Each one installs the same app, and from then on your normal system update brings
 new versions.
 
+Everglass used to be called **Fedora Glass**. If you have that, there is nothing to install: your
+system updates bring Everglass and keep your look (on Fedora and Ubuntu it takes two updates, one
+after the other). The web addresses, the key file and some folders keep the old name.
+
 **Fedora**
 
 ```sh
 k=$(mktemp) && curl -fsSLo "$k" https://djshiye.github.io/fedora-glass/RPM-GPG-KEY-fedora-glass &&
-{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the Fedora Glass key."; false; }; } &&
+{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the Everglass key."; false; }; } &&
 sudo install -Dm644 "$k" /etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass && sudo rpm --import "$k" &&
-printf '[fedora-glass-setup]\nname=Fedora Glass\nbaseurl=https://djshiye.github.io/fedora-glass/rpms/\nincludepkgs=fedora-glass\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass\nmetadata_expire=1h\n' | sudo tee /etc/yum.repos.d/fedora-glass-setup.repo >/dev/null &&
-sudo dnf install fedora-glass
-sudo rm -f /etc/yum.repos.d/fedora-glass-setup.repo
+printf '[everglass-setup]\nname=Everglass\nbaseurl=https://djshiye.github.io/fedora-glass/rpms/\nincludepkgs=everglass\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass\nmetadata_expire=1h\n' | sudo tee /etc/yum.repos.d/everglass-setup.repo >/dev/null &&
+sudo dnf install everglass
+sudo rm -f /etc/yum.repos.d/everglass-setup.repo
 ```
 
 **Ubuntu**
 
 ```sh
 k=$(mktemp) && wget -qO "$k" https://djshiye.github.io/fedora-glass/RPM-GPG-KEY-fedora-glass &&
-{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the Fedora Glass key."; false; }; } &&
+{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the Everglass key."; false; }; } &&
 sudo install -Dm644 "$k" /usr/share/keyrings/fedora-glass.asc &&
-printf 'Types: deb\nURIs: https://djshiye.github.io/fedora-glass/apt/\nSuites: ./\nSigned-By: /usr/share/keyrings/fedora-glass.asc\n' | sudo tee /etc/apt/sources.list.d/fedora-glass-setup.sources >/dev/null &&
-sudo apt update && sudo apt install fedora-glass
-sudo rm -f /etc/apt/sources.list.d/fedora-glass-setup.sources
+printf 'Types: deb\nURIs: https://djshiye.github.io/fedora-glass/deb/\nSuites: ./\nSigned-By: /usr/share/keyrings/fedora-glass.asc\n' | sudo tee /etc/apt/sources.list.d/everglass-setup.sources >/dev/null &&
+sudo apt update && sudo apt install everglass
+sudo rm -f /etc/apt/sources.list.d/everglass-setup.sources
 ```
 
 **Arch Linux**
 
 ```sh
 k=$(mktemp) && curl -fsSLo "$k" https://djshiye.github.io/fedora-glass/RPM-GPG-KEY-fedora-glass &&
-{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the Fedora Glass key."; false; }; } &&
+{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the Everglass key."; false; }; } &&
 sudo pacman-key --add "$k" &&
 sudo pacman-key --lsign-key D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 &&
-{ grep -q '^\[fedora-glass\]' /etc/pacman.conf || printf '\n[fedora-glass]\nSigLevel = Required DatabaseRequired\nServer = https://djshiye.github.io/fedora-glass/arch\n' | sudo tee -a /etc/pacman.conf >/dev/null; } &&
-sudo pacman -Syu fedora-glass
+{ grep -q '^\[everglass\]' /etc/pacman.conf || printf '\n[everglass]\nSigLevel = Required DatabaseRequired\nServer = https://djshiye.github.io/fedora-glass/arch\n' | sudo tee -a /etc/pacman.conf >/dev/null; } &&
+sudo pacman -Syu everglass
 ```
 
 On Arch this also upgrades your whole system. That is how pacman works after a repository is
@@ -69,7 +73,7 @@ upgrade. It may be large, and may want a reboot.
 
 Then:
 
-1. Open **Fedora Glass** from the app grid.
+1. Open **Everglass** from the app grid.
 2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Apps you open from now on
    have it at once. The app names the open ones that still show the old look: close and reopen those.
    For Files there is **Restart Files**, which brings it back at the same folders and waits while it
@@ -86,8 +90,8 @@ repository index is signed with the maintainer's own OpenPGP key
 to accept the key, check that it shows that fingerprint (dnf writes it without spaces:
 `D49A308168257FDBF9D5AE14BD1AC1C6F56A7252`) and answer `y`.
 
-You don't need to press **Apply** after an update. The next time you log in (or restart), Fedora
-Glass puts your look in again with the new version's fixes, using the settings of your last
+You don't need to press **Apply** after an update. The next time you log in (or restart), Everglass
+puts your look in again with the new version's fixes, using the settings of your last
 Apply. If the glass itself changed, one log out and back in is enough, also when GNOME Software
 installs the update while you restart. If it didn't, you don't need one.
 If you used **Restore original**, an update leaves your desktop alone. Glass on the login
@@ -112,7 +116,7 @@ A few things are on after your first Apply, so it helps to know about them:
 
 ## Works with
 
-Fedora Glass works on **GNOME as it comes**: the top bar, the overview and its dash, Quick Settings,
+Everglass works on **GNOME as it comes**: the top bar, the overview and its dash, Quick Settings,
 the calendar and your apps all get glass, with no extensions to install first.
 
 If you use **Dash to Panel**, **Dash to Dock** or **Ubuntu Dock**, **ArcMenu** or **Spawn**, it
@@ -120,13 +124,13 @@ themes those to match as well. The app looks at what you have and only shows the
 to your desktop.
 
 It draws its own glass, so if you use **Blur my Shell** you can simply remove it. While it is still
-installed, Fedora Glass switches off the parts that would blur the same things twice.
+installed, Everglass switches off the parts that would blur the same things twice.
 
 It also themes GTK 3, GTK 4 and libadwaita apps (Files included), Flatpak apps, Ptyxis, GNOME
 Terminal, Kitty, Ghostty, Alacritty, Foot and WezTerm, Qt apps (through Kvantum), the lock screen and, if you opt in, the login screen. The app's
 **Apps** page lists every part, shows which ones you have, and has a switch for each.
 
-<p align="center"><img src="docs/screenshots/app.png" width="860" alt="The Fedora Glass app: Home page with the live preview, looks, glass slider and colour"></p>
+<p align="center"><img src="docs/screenshots/app.png" width="860" alt="The Everglass app: Home page with the live preview, looks, glass slider and colour"></p>
 
 ## Weather frost
 
@@ -153,7 +157,7 @@ start if the login screen had trouble, or if nobody could log in. Nobody is left
 Ways back:
 
 - The app's **Turn off** button.
-- From a text console (press Ctrl+Alt+F3 at the login screen): `sudo fedora-glass login-screen off`
+- From a text console (press Ctrl+Alt+F3 at the login screen): `sudo everglass login-screen off`
 - From the boot menu: add `fedora-glass-login=off` to the kernel line for one start.
 - Removing the package.
 
@@ -167,11 +171,11 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
 ## Undo or remove
 
 - **Restore original** (in the app, under About and restore) puts your desktop back exactly as it was before the first Apply.
-- **Remove Fedora Glass…** (under About and restore) puts your original look back and then
+- **Remove Everglass…** (under About and restore) puts your original look back and then
   removes the app. `sudo dnf remove fedora-glass` (Ubuntu: `sudo apt remove fedora-glass`,
-  Arch: `sudo pacman -R fedora-glass`) does the same, unless you switched off
+  Arch: `sudo pacman -Rc everglass`) does the same, unless you switched off
   **Put my original look back** (also under About and restore): then your look stays as it is.
-- Your Fedora Glass settings stay in `~/.config/liquid-glass`, so a later install finds them. Its
+- Your Everglass settings stay in `~/.config/liquid-glass`, so a later install finds them. Its
   speed and safe-mode notes stay in `~/.cache/liquid-glass`, with a small copy of your wallpaper if it
   is a `.jxl` picture (Fedora's own are): the app's previews show that copy. For a clean slate after removing, delete both folders
   (`rm -rf ~/.config/liquid-glass ~/.cache/liquid-glass`). If you installed with `./install.sh`,
@@ -198,8 +202,8 @@ screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
 You can get out of this without a working desktop:
 
 1. Press **Ctrl+Alt+F3** to open a text console and log in with your user name and password.
-2. Run `fedora-glass revert`. It puts your original look back and works without a desktop.
-3. If you turned on the glass login screen, also run `sudo fedora-glass login-screen off`.
+2. Run `everglass revert`. It puts your original look back and works without a desktop.
+3. If you turned on the glass login screen, also run `sudo everglass login-screen off`.
 4. Return to the desktop with **Ctrl+Alt+F2** (some systems use F1), or run `reboot`.
 
 If the Shell itself is the problem, `gnome-extensions disable liquid-glass@djshiye.github.io`
@@ -207,10 +211,10 @@ switches only the glass extension off, then log out and back in.
 
 ### Report a problem
 
-Run `fedora-glass report` (or press **Copy bug report** under **About** in the app) and paste the
+Run `everglass report` (or press **Copy bug report** under **About** in the app) and paste the
 result into a [new issue](https://github.com/djshiye/fedora-glass/issues/new/choose). It lists your
 versions, session type, screen scale, enabled extensions, the settings that differ from the
-defaults and the last 50 log lines of Fedora Glass. It leaves out your user name, host name,
+defaults and the last 50 log lines of Everglass. It leaves out your user name, host name,
 e-mail address, home folder (shown as `~`) and wallpaper path. Read it before you paste it; it is
 plain text.
 
@@ -245,11 +249,11 @@ The edge shape builds on Kyant's [AndroidLiquidGlass](https://github.com/Kyant0/
 ## Command line
 
 ```sh
-fedora-glass                     # open the app
-fedora-glass apply --frost 0.3   # 0 = liquid, 1 = frosted
-fedora-glass status              # which parts are available
-fedora-glass revert              # restore the original look
-fedora-glass report              # a bug report to paste into an issue (no personal data)
+everglass                     # open the app
+everglass apply --frost 0.3   # 0 = liquid, 1 = frosted
+everglass status              # which parts are available
+everglass revert              # restore the original look
+everglass report              # a bug report to paste into an issue (no personal data)
 ```
 
 ## From source

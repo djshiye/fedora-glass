@@ -120,7 +120,7 @@ def apt_index(d):
         with open(os.path.join(d, name), "wb") as f:
             f.write(data)
     date = time.strftime("%a, %d %b %Y %H:%M:%S UTC", time.gmtime(int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))))
-    rel = ["Origin: Fedora Glass", "Label: Fedora Glass", "Architectures: all", f"Date: {date}",
+    rel = ["Origin: Everglass", "Label: Everglass", "Architectures: all", f"Date: {date}",
            "Acquire-By-Hash: no", "SHA256:"]
     rel += [f" {hashlib.sha256(v).hexdigest()} {len(v)} {k}" for k, v in files.items()]
     with open(os.path.join(d, "Release"), "w") as f:

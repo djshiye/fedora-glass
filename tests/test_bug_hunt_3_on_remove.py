@@ -1,4 +1,4 @@
-"""Bug hunt 3: `dnf remove` runs each person's `fedora-glass on-remove` (undo-for-users.sh)
+"""Bug hunt 3: `dnf remove` runs each person's `everglass on-remove` (undo-for-users.sh)
 and its output goes to root's terminal. Text from that person's own files (a backup
 manifest they wrote) must reach it as plain text, never as terminal control sequences."""
 from __future__ import annotations

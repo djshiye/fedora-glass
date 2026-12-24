@@ -77,7 +77,7 @@ def make_system(root: Path, kind: str = "fedora", base_exts: str | None = None, 
         pytest.skip("needs dconf")              # in CI, test_ci_has_dconf_... fails instead
     addon = root / "usr/share/gdm/greeter/gnome-shell/extensions" / UUID
     addon.mkdir(parents=True)
-    (addon / "metadata.json").write_text(json.dumps({"uuid": UUID, "name": "Fedora Glass login",
+    (addon / "metadata.json").write_text(json.dumps({"uuid": UUID, "name": "Everglass login",
                                                      "shell-version": ["50", "51"]}))
     (addon / "extension.js").write_text("export default class {}\n")
     (root / "etc/systemd/system/graphical.target.wants").mkdir(parents=True)
@@ -1942,7 +1942,7 @@ def test_status_after_an_off_that_did_not_finish_says_not_fully_off(main_root, m
     out = capsys.readouterr().out
     assert out.startswith("Glass login screen: not fully off yet")
     assert "trial" not in out and "To turn it off" not in out
-    assert "To finish it: sudo fedora-glass login-screen off" in out
+    assert "To finish it: sudo everglass login-screen off" in out
 
 
 def test_finishing_by_hand_names_our_own_db_and_the_profile_line(tmp_path):
@@ -1981,7 +1981,7 @@ def test_the_cli_login_screen_off_needs_root_and_runs_the_helper(monkeypatch, ca
     from fedoraglass import __main__ as cli
     monkeypatch.setattr(os, "geteuid", lambda: 1000)
     assert cli.main(["login-screen", "off"]) == 1
-    assert "Run: sudo fedora-glass login-screen off" in capsys.readouterr().out
+    assert "Run: sudo everglass login-screen off" in capsys.readouterr().out
     ran = []
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     monkeypatch.setattr(os, "execv", lambda path, args: ran.append((path, args)) or 0)

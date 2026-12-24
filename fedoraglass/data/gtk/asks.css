@@ -1,8 +1,8 @@
-/* Fedora Glass: app menus that ask GNOME for blur. Generated files import this one; do not edit.
+/* Everglass: app menus that ask GNOME for blur. Generated files import this one; do not edit.
 
    GNOME 51 lets an app ask for blur behind part of a pop-up (ext-background-effect), and GTK 4
    asks for it when a style sheet gives the pop-up `backdrop-filter: blur()`. So these rules make
-   menus, drop-down lists and tooltips see-through and make them ask in one go. Fedora Glass's
+   menus, drop-down lists and tooltips see-through and make them ask in one go. Everglass's
    Shell extension then puts its lens glass behind exactly that area, and when it doesn't run,
    GNOME draws its own blur there by itself. 62 % keeps the text above 4.5 to 1 even with
    GNOME's plain blur over a white page.

@@ -1,5 +1,5 @@
 // Keeps GNOME Shell from freezing for good when an extension's settings are freed while
-// Fedora Glass writes settings (GJS + GLib deadlock, GNOME/gjs#558, not fixed in GJS 1.90).
+// Everglass writes settings (GJS + GLib deadlock, GNOME/gjs#558, not fixed in GJS 1.90).
 //
 // When an extension is switched off, the Gio.Settings objects it made (Dash to Panel and
 // ArcMenu make a dozen each) are left for the garbage collector. GJS frees them in its
@@ -11,7 +11,7 @@
 // under g_settings_backend_dispatch_signal -> g_weak_ref_get).
 //
 // GJS collects on its own up to ten seconds after such a restart, which is just when the
-// Fedora Glass app writes the next batch of settings (Restore original switches the glass
+// Everglass app writes the next batch of settings (Restore original switches the glass
 // off, the next Apply writes Dash to Panel's and ArcMenu's settings). So the garbage is
 // collected here instead, at once, while the app is waiting for GNOME (it asks for the
 // extensions' states between its steps and writes only after the answer):
@@ -40,7 +40,7 @@ export function collect(gc = System.gc) {
         gc();
         return true;
     } catch (e) {
-        console.warn(`Fedora Glass: could not collect garbage: ${e}`);
+        console.warn(`Everglass: could not collect garbage: ${e}`);
         return false;
     }
 }

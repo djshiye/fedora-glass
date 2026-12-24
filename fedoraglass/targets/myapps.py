@@ -47,8 +47,8 @@ TARGETS: list[Target] = [
           notes=[N_("RGBeast uses libadwaita, so the GTK 4 target already themes it.")]),
     Wheelguard(id="wheelguard", name="Wheelguard", cmd="wheelguard-settings",
                desktop_id="io.github.djshiye.Wheelguard",
-               summary=N_("Follows Fedora Glass by itself: it reads the Fedora Glass colours and watches them for changes."),
-               plain=N_("Changes nothing here: Wheelguard reads the Fedora Glass colours by itself."),
-               notes=[N_("Wheelguard's Qt Quick UI takes its colours from the token file Fedora Glass writes "
+               summary=N_("Follows Everglass by itself: it reads the Everglass colours and watches them for changes."),
+               plain=N_("Changes nothing here: Wheelguard reads the Everglass colours by itself."),
+               notes=[N_("Wheelguard's Qt Quick UI takes its colours from the token file Everglass writes "
                       "on every Apply. Its shell-extension popup is themed by the Shell target.")]),
 ]

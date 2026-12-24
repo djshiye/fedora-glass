@@ -1,4 +1,4 @@
-"""Removing the app: `fedora-glass on-remove` (run by dnf remove as each person) and the
+"""Removing the app: `everglass on-remove` (run by dnf remove as each person) and the
 script that runs it. Nothing on the machine is touched."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class FileTarget(Target):
     def plan(self, ctx: Context):
-        return [WriteFile(ctx.env.config / "gtk-4.0/gtk.css", "/* Fedora Glass */")]
+        return [WriteFile(ctx.env.config / "gtk-4.0/gtk.css", "/* Everglass */")]
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ def test_on_remove_does_nothing_when_nothing_is_applied(fake_env, monkeypatch, c
 
 
 def test_undo_for_users_runs_on_remove_as_each_person_with_a_backup(tmp_path):
-    """The dnf script picks people (not system users) with a Fedora Glass backup and runs
+    """The dnf script picks people (not system users) with an Everglass backup and runs
     the app as them; stand-ins for getent, runuser and the app record what it does."""
     bin_ = tmp_path / "bin"
     bin_.mkdir()
@@ -93,7 +93,7 @@ def test_undo_for_users_runs_on_remove_as_each_person_with_a_backup(tmp_path):
     script = (ROOT / "packaging/undo-for-users.sh").read_text()
     # Point the script at the stand-ins: its own PATH and the app's fixed path.
     script = script.replace("PATH=/usr/sbin:/usr/bin:/sbin:/bin", f"PATH={bin_}:/usr/bin:/bin") \
-                   .replace("app=/usr/bin/fedora-glass", f"app={bin_}/getent")
+                   .replace("app=/usr/bin/everglass", f"app={bin_}/getent")
     run = tmp_path / "undo.sh"
     run.write_text(script)
     out = subprocess.run(["sh", str(run)], capture_output=True, text=True, timeout=30,
@@ -129,7 +129,7 @@ def _undo_with_env_d(tmp_path, conf, backup_at):
         f.chmod(0o755)
     script = (ROOT / "packaging/undo-for-users.sh").read_text()
     script = script.replace("PATH=/usr/sbin:/usr/bin:/sbin:/bin", f"PATH={bin_}:/usr/bin:/bin") \
-                   .replace("app=/usr/bin/fedora-glass", f"app={bin_}/getent")
+                   .replace("app=/usr/bin/everglass", f"app={bin_}/getent")
     run = tmp_path / "undo.sh"
     run.write_text(script)
     out = subprocess.run(["sh", str(run)], capture_output=True, text=True, timeout=30,
@@ -239,7 +239,7 @@ def test_deb_and_arch_stop_the_watcher_before_undoing():
     """The watcher must be off before the look is put back, or it could re-apply it."""
     tree = (ROOT / "packaging/install-tree.sh").read_text()
     assert '"$src/packaging/stop-watchers.sh" "$dest/usr/libexec/fedora-glass-stop-watchers"' in tree
-    for script in (ROOT / "packaging/deb/prerm", ROOT / "packaging/arch/fedora-glass.install"):
+    for script in (ROOT / "packaging/deb/prerm", ROOT / "packaging/arch/everglass.install"):
         s = script.read_text()
         steps = [s.index(x) for x in ("systemctl --global disable liquid-glass-watch.service",
                                       "/usr/libexec/fedora-glass-stop-watchers || :",
@@ -247,11 +247,11 @@ def test_deb_and_arch_stop_the_watcher_before_undoing():
         assert steps == sorted(steps), script
     # Only on removal, never on an upgrade.
     assert (ROOT / "packaging/deb/prerm").read_text().count('if [ "$1" = remove ]; then') == 1
-    assert "pre_upgrade" not in (ROOT / "packaging/arch/fedora-glass.install").read_text()
+    assert "pre_upgrade" not in (ROOT / "packaging/arch/everglass.install").read_text()
 
 
 def test_spec_runs_it_only_on_removal():
-    spec = (ROOT / "packaging/fedora-glass.spec").read_text()
+    spec = (ROOT / "packaging/everglass.spec").read_text()
     # The removal steps are one macro, written out where it is used.
     m = re.search(r"^%define fg_remove_steps \\\n(.*?)^%\{nil\}\n", spec, re.M | re.S)
     steps = "\n".join(re.sub(r" \\$", "", x) for x in m.group(1).splitlines())
@@ -259,13 +259,13 @@ def test_spec_runs_it_only_on_removal():
     preun = spec.split("%preun\n", 1)[1].split("\n%postun\n", 1)[0]
     assert "if [ $1 -eq 0 ]; then\n%{_libexecdir}/fedora-glass-undo-for-users || :" in preun
     bridge = spec.split("%preun -n liquid-glass\n", 1)[1].split("\n%postun -n liquid-glass\n", 1)[0]
-    # replacing the old package must not undo the look: only a removal with no fedora-glass file there does
-    assert ("if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/fedora-glass/main-package ]; then\n"
+    # replacing the old package must not undo the look: only a removal with no everglass file there does
+    assert ("if [ $1 -eq 0 ] && [ ! -e %{_prefix}/lib/everglass/main-package ]; then\n"
             "%{_libexecdir}/fedora-glass-undo-for-users || :") in bridge
     # The rpm's macro disables the watcher and stops it in running sessions, before the undo.
     assert preun.index("%systemd_user_preun liquid-glass-watch.service") < preun.index("undo-for-users")
-    # undo-for-users needs setsid (both packages).
-    assert spec.count("Requires:       /usr/bin/setsid\n") == 2
+    # undo-for-users needs setsid (all three packages).
+    assert spec.count("Requires:       /usr/bin/setsid\n") == 3
 
 
 def test_undo_for_users_reads_quoted_values_in_environment_d(tmp_path):

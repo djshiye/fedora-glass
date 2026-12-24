@@ -17,7 +17,7 @@ from ..palette import CHECK_LINE, Tokens
 from ..radius import scale
 from . import buttons
 
-THEME = "FedoraGlass"
+THEME = "Everglass"
 PROGRESS = 16
 SIDES = ("topleft", "top", "topright", "left", "right", "bottomleft", "bottom", "bottomright")
 CLEAR = Color(0, 0, 0, 0)
@@ -452,8 +452,8 @@ def build_config(t: Tokens) -> str:
         return f"frame.top={n}\nframe.bottom={n}\nframe.left={n}\nframe.right={n}"
 
     return f"""[%General]
-author=Fedora Glass
-comment=Fedora Glass for Qt widgets (generated, do not edit)
+author=Everglass
+comment=Everglass for Qt widgets (generated, do not edit)
 x11drag=all
 alt_mnemonic=true
 left_tabs=false
@@ -865,7 +865,7 @@ interior=false
 
 
 def build_main_config(existing: str | None) -> str:
-    """kvantum.kvconfig with `theme=FedoraGlass`, keeping everything else."""
+    """kvantum.kvconfig with `theme=Everglass`, keeping everything else."""
     if not existing or not existing.strip():
         return f"[General]\ntheme={THEME}\n"
     lines = existing.splitlines()

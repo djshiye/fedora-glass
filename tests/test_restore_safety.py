@@ -1,5 +1,5 @@
 """Restore keeps what changed since Apply, private files stay private, a cut-short
-Restore can run again, and a gone app doesn't keep Fedora Glass "applied" for ever."""
+Restore can run again, and a gone app doesn't keep Everglass "applied" for ever."""
 from __future__ import annotations
 
 import json
@@ -23,7 +23,7 @@ class EditTarget(Target):
 
     def plan(self, ctx):
         text = ra.read_text(self.path) if self.path.exists() else None
-        return [WriteFile(self.path, ra.merge_json_text(text, {"theme": "Fedora Glass"}),
+        return [WriteFile(self.path, ra.merge_json_text(text, {"theme": "Everglass"}),
                           edits=("json", ("theme",)))]
 
 
@@ -37,7 +37,7 @@ def test_restore_keeps_settings_changed_since_apply(fake_env):
     sp.write_text(json.dumps({"theme": "Old", "fontSize": 12}))
     eng = edit_engine(fake_env, sp)
     eng.apply(Settings())
-    assert json.loads(sp.read_text())["theme"] == "Fedora Glass"
+    assert json.loads(sp.read_text())["theme"] == "Everglass"
     # The user changes a setting after Apply.
     d = json.loads(sp.read_text())
     d["fontSize"] = 16
@@ -75,7 +75,7 @@ def test_restore_leaves_an_unreadable_changed_file_and_lets_go(fake_env):
     sp.write_text('{"theme": "Old"}')
     eng = edit_engine(fake_env, sp)
     eng.apply(Settings())
-    sp.write_text('// my comment\n{"theme": "Fedora Glass", "fontSize": 20}')
+    sp.write_text('// my comment\n{"theme": "Everglass", "fontSize": 20}')
     problems = eng.revert()
     assert problems and "left as it is" in problems[0]
     assert "my comment" in sp.read_text()
@@ -164,7 +164,7 @@ def test_a_removed_app_does_not_keep_the_look_applied(fake_env, monkeypatch):
 def test_glass_config_carries_the_marker():
     s = Settings()
     text = rg.render_config(s, palette.build(s, dark=True))
-    assert b"Fedora Glass" in text.encode()[:512]
+    assert b"Everglass" in text.encode()[:512]
     assert Backup._has_header  # live preview rewrites stay recognised as ours
 
 
@@ -186,7 +186,7 @@ class CssTarget(Target):
     path: Path = field(default=Path("/nonexistent"))
 
     def plan(self, ctx):
-        return [WriteFile(self.path, "/* Fedora Glass */\nwindow {}\n")]
+        return [WriteFile(self.path, "/* Everglass */\nwindow {}\n")]
 
 
 def css_engine(env, path):

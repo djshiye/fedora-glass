@@ -1,4 +1,4 @@
-"""The tint follows the wallpaper by itself: `fedora-glass watch` takes a new wallpaper's
+"""The tint follows the wallpaper by itself: `everglass watch` takes a new wallpaper's
 colours into a look that matches the wallpaper, saves them in settings.json as the app would,
 and applies them, without the app and without Qt."""
 from __future__ import annotations

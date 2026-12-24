@@ -1,5 +1,5 @@
 """The glass login screen (run.sh --login-screen): GNOME Shell in GDM's own "gdm" mode with
-the Fedora Glass login add-on, as GDM runs it (see container/login-session.sh).
+the Everglass login add-on, as GDM runs it (see container/login-session.sh).
 
 Runs as root inside the test container: it switches the add-on on and off the way the root
 helper does (the real helper fedoraglass/login_glass.py when it works here, otherwise by
@@ -689,8 +689,8 @@ def check_glass(lane: Lane) -> Check:
     c.add(back_to_list(sh), "Back to the user list.")
     hug_list(c, sh, "after the prompt went")
     errs = lane.errors_since(mark)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-          f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+          f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     # Last: a successful check (GNOME then tries to start the session, which GDM_GREETER_TEST can't).
     sh.eval(f"{DIALOG}._authPrompt._userVerifier.emit('verification-complete'); 1")
     time.sleep(1)
@@ -1054,8 +1054,8 @@ def check_room(lane: Lane) -> Check:
     finally:
         sh.eval(TEXT_SCALE_JS % "1.0")
     errs = lane.errors_since(mark)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-          f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+          f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     SWITCH.on({})
     restart(sh, monitors=1)
     return c
@@ -1127,8 +1127,8 @@ def check_users(lane: Lane) -> Check:
         c.add(ok, "Back at the list, its card is where it was." if ok else
               f"Back at the list its card moved: {[round(v) for v in card]} then {b['card'] and [round(v) for v in b['card']]}.")
         errs = lane.errors_since(mark)
-        c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-              f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+        c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+              f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     finally:
         PORTRAIT.unlink(missing_ok=True)
         set_users(1)
@@ -1182,8 +1182,8 @@ def check_leave(lane: Lane) -> Check:
           if ok else f"After GNOME's dialog came back: {now}.")
     hug_list(c, sh, "after the dialog came back")
     errs = lane.errors_since(mark)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-          f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+          f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     return c
 
 

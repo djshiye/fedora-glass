@@ -1,4 +1,4 @@
-"""Fedora Glass's own window: its glass lies on the card inside the shadow margin, and the app is told."""
+"""Everglass's own window: its glass lies on the card inside the shadow margin, and the app is told."""
 
 from __future__ import annotations
 

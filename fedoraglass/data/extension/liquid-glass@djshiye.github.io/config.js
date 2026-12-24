@@ -1,5 +1,5 @@
-// Reads ~/.config/liquid-glass/shell-glass.json, written by the Fedora Glass
-// app, and reports changes. Anything missing or malformed falls back to the
+// Reads ~/.config/liquid-glass/shell-glass.json, written by the Everglass
+//app, and reports changes. Anything missing or malformed falls back to the
 // defaults, so a broken file never breaks the Shell.
 
 import Gio from 'gi://Gio';

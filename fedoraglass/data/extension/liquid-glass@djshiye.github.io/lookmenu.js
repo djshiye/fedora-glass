@@ -1,9 +1,9 @@
 // The looks in the Glass tile's menu (quicktoggle.js): what the menu shows and what a click on
-// one of its rows runs. The answers come from the Fedora Glass program itself:
+// one of its rows runs. The answers come from the Everglass program itself:
 //
-//   fedora-glass looks --json          the saved looks and the presets, the one on the desktop
+//   everglass looks --json          the saved looks and the presets, the one on the desktop
 //                                      marked, and where Go back (or Go forward) leads
-//   fedora-glass apply --look ID --json, --preset NAME, --back, --forward
+//   everglass apply --look ID --json, --preset NAME, --back, --forward
 //                                      one click on a row: the same Apply as the app's
 //
 // so the menu marks a look exactly when the app's Home does, and its Go back is the app's.
@@ -21,17 +21,20 @@ const PRESET_ID = /^[A-Z][A-Za-z]{0,31}$/;
 const NAME_MAX = 40;
 
 /**
- * The fedora-glass program, or null. A user install (install.sh) puts it in ~/.local/bin,
+ * The everglass program, or null. A user install (install.sh) puts it in ~/.local/bin,
  * which the Shell's PATH often lacks, so that folder first, as the extension's own settings
  * page (prefs.js) does; then the one on PATH (the package's /usr/bin). Without it the tile is
  * the plain Glass switch it always was.
  */
 export function findProgram() {
     try {
-        const local = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'fedora-glass']);
-        if (GLib.file_test(local, GLib.FileTest.IS_EXECUTABLE))
-            return local;
-        return GLib.find_program_in_path('fedora-glass') ?? null;
+        // The app was called Fedora Glass up to 1.9.2, and so was its command.
+        for (const name of ['everglass', 'fedora-glass']) {
+            const local = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', name]);
+            if (GLib.file_test(local, GLib.FileTest.IS_EXECUTABLE))
+                return local;
+        }
+        return GLib.find_program_in_path('everglass') ?? GLib.find_program_in_path('fedora-glass') ?? null;
     } catch {
         return null;
     }
@@ -56,7 +59,7 @@ function rows(list, idOk) {
 }
 
 /**
- * What `fedora-glass looks --json` printed, made safe: {looks, presets, step} or null when it
+ * What `everglass looks --json` printed, made safe: {looks, presets, step} or null when it
  * isn't that (an older program, a crash). `step` is {kind: 'back'|'forward', to, when} or null.
  */
 export function readLooks(text) {

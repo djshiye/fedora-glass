@@ -103,7 +103,7 @@ export class PopupStyle {
                 theme.load_stylesheet(this._file);
             this._theme = theme;
         } catch (e) {
-            console.error(`Fedora Glass: no pop-up styles: ${e}`);
+            console.error(`Everglass: no pop-up styles: ${e}`);
         } finally {
             this._loading = false;
         }

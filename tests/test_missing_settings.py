@@ -23,7 +23,7 @@ def test_dash_to_panel_without_its_schema_is_skipped_with_the_reason(fake_env):
     (r,) = Engine(fake_env, [DashToPanel()]).apply(Settings())
     assert r.status == "skipped", r
     assert r.message == ("The settings of Dash to Panel couldn't be found (this version of Dash to Panel may "
-                         "be too new or too old for Fedora Glass). Nothing was changed.")
+                         "be too new or too old for Everglass). Nothing was changed.")
     assert DTP not in fake_env.gs
 
 

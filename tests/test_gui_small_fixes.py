@@ -93,7 +93,7 @@ def test_error_toast_wraps_stays_and_closes(qml, win):
     from PySide6.QtTest import QTest
     b = _backend(qml)
     toast = _find(win, "toast")
-    reason = ("Dein ursprünglicher Look ist zurück, aber das Entfernen von Fedora Glass ist fehlgeschlagen: "
+    reason = ("Dein ursprünglicher Look ist zurück, aber das Entfernen von Everglass ist fehlgeschlagen: "
               "Fehler: Es wurde keine Übereinstimmung für fedora-glass gefunden (Transaktionsprüfung fehlgeschlagen)")
     b.failed.emit(reason)
     _spin(500)

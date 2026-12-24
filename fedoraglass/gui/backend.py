@@ -519,7 +519,7 @@ class Backend(QObject):
         self._safe_timer = QTimer(self)
         self._safe_timer.setInterval(3000)
         self._safe_timer.timeout.connect(self._poll_safe_mode)
-        # The watcher (fedora-glass watch) takes a new wallpaper's colours into settings.json
+        # The watcher (everglass watch) takes a new wallpaper's colours into settings.json
         # by itself: checked with the same timer, so the app shows them as applied.
         self._saved_stamp = self._settings_stamp()
         self._unproven = False      # settings.json changed, but its look is not on the desktop (yet)
@@ -677,7 +677,7 @@ class Backend(QObject):
 
     def _poll_saved_colours(self) -> None:
         """settings.json changed on disk: when the only change is the colours the watcher
-        took from a new wallpaper (fedora-glass watch), the applied look here takes them too,
+        took from a new wallpaper (everglass watch), the applied look here takes them too,
         and so does the editor where it still shows the old ones. So the app neither calls
         them unapplied nor says the wallpaper changed since the last Apply. The same for the
         day or night look the watcher put on the desktop (see _took_day_night_look). Any
@@ -776,7 +776,7 @@ class Backend(QObject):
 
     def _took_outside_apply(self, old: Settings, new: Settings) -> bool:
         """Another Apply put a look on the desktop while the app was open: the Glass menu in
-        Quick Settings, or `fedora-glass apply` in a terminal. Proven by the note the engine
+        Quick Settings, or `everglass apply` in a terminal. Proven by the note the engine
         writes once an Apply is through (file-styles.json, see engine.note_file_styles): only a
         look that is on the desktop counts, never a file changed by hand. The applied look here
         becomes that one, so nothing shows a stale look as applied, and the next Apply here
@@ -1019,7 +1019,7 @@ class Backend(QObject):
             stem = did.removesuffix(".desktop")
             name, icon = _desktop_entry(self._env, did) or (stem.split(".")[-1], stem)
             if stem == APP_ID:
-                name, url = "Fedora Glass", self._own_icon_url()
+                name, url = "Everglass", self._own_icon_url()
             elif icon.startswith("/"):
                 url = QUrl.fromLocalFile(icon).toString() if Path(icon).is_file() else ""
             else:
@@ -1847,7 +1847,7 @@ class Backend(QObject):
         return self._faces[1]
 
     def _get_terminal_palettes(self) -> dict:
-        """The Ptyxis colours Fedora Glass writes (render/terminal.py), for the preview."""
+        """The Ptyxis colours Everglass writes (render/terminal.py), for the preview."""
         from ..render import terminal as rt
         out = {}
         for name, t in (("dark", self._dark_t), ("light", self._light_t)):
@@ -2218,7 +2218,7 @@ class Backend(QObject):
     @Property(bool, notify=targetsChanged)
     def hasOldAltTab(self) -> bool:
         """The separate "Alt-Tab: No Window Previews" extension is on: the Alt+Tab switch
-        says that Apply switches it off, since Fedora Glass now does the same."""
+        says that Apply switches it off, since Everglass now does the same."""
         return self._old_alt_tab
 
     @Property(bool, notify=targetsChanged)
@@ -2362,12 +2362,12 @@ class Backend(QObject):
         others = [n for n in self._lost if n not in self._lost_apps]
         notes = []
         if others:
-            notes.append(_("Another app replaced the Fedora Glass look for {what}. Apply again to bring it back.").format(
+            notes.append(_("Another app replaced the Everglass look for {what}. Apply again to bring it back.").format(
                 what=_join_names(others)))
         for name in apps:
             # The app keeps its settings in memory and writes them back over ours: applying
             # again while it is open is undone the next time it saves.
-            notes.append(_("{app} turned the Fedora Glass look off when it saved its own settings. "
+            notes.append(_("{app} turned the Everglass look off when it saved its own settings. "
                            "Quit {app} completely, then Apply again.").format(app=name))
         return " ".join(notes)
 
@@ -2608,7 +2608,7 @@ class Backend(QObject):
             if problems:
                 self.failed.emit(_("Could not clean up the old copy: {problem}").format(problem=problems[0]))
             else:
-                self.noticed.emit(_("Old copy cleaned up. Fedora Glass now runs from the package only."))
+                self.noticed.emit(_("Old copy cleaned up. Everglass now runs from the package only."))
             self.refreshTargets()
         self._run("cleanup", job, done)
 
@@ -2622,7 +2622,7 @@ class Backend(QObject):
 
     @Slot()
     def copyBugReport(self) -> None:
-        """The same text as `fedora-glass report` (versions, extensions, a settings summary, the
+        """The same text as `everglass report` (versions, extensions, a settings summary, the
         last lines of the log; no user name, host name or paths), on the clipboard. Made off the
         GUI thread: reading the journal can take a moment."""
         if getattr(self, "_report_task", None) is not None:
@@ -2924,7 +2924,7 @@ class Backend(QObject):
             if header_changed:
                 self._set_header_note("pending")
             # Apply brings the login screen along when its glass is on: new colours, or the
-            # rules of a newer Fedora Glass. It changes a system file, so this asks for the
+            # rules of a newer Everglass. It changes a system file, so this asks for the
             # password. Started before applyFinished, so "Apply and close" sees it running
             # and waits for it.
             self._login_state = self._read_login_state()
@@ -3311,7 +3311,7 @@ class Backend(QObject):
 
     def _login_stale(self, s: Settings | None = None) -> bool:
         """Glass is on the login screen, but not the look Apply gives now: other colours,
-        or the rules of an older Fedora Glass (1.5.7 made the password prompt compact).
+        or the rules of an older Everglass (1.5.7 made the password prompt compact).
         For the glass login screen: its values or picture differ from the look's. Never while
         a Turn off is unfinished: Apply leaves the login screen alone then."""
         if self._glass_leaving():
@@ -4026,8 +4026,8 @@ class Backend(QObject):
     APP_DIR = Path("/usr/share/fedora-glass")
 
     def _installed_package(self) -> str:
-        """The package this app came from ("fedora-glass", or "liquid-glass" before the
-        second dnf upgrade), or "" when it runs from anywhere else (a source install, tests).
+        """The package this app came from ("everglass", or one of its old names
+        before the second upgrade), or "" when it runs from anywhere else (a source install, tests).
         Asked of this Linux's own package tool: rpm, dpkg or pacman."""
         d = distro.current()
         if not d.manager:
@@ -4044,7 +4044,7 @@ class Backend(QObject):
         r = self._env.run([*d.owner_cmd, str(self.APP_DIR)], timeout=10)
         # rpm and pacman print the name; dpkg-query prints "name: path".
         name = r.out.strip().split(":")[0].strip() if r.ok else ""
-        return name if name in ("fedora-glass", "liquid-glass") else ""
+        return name if name in ("everglass", "fedora-glass", "liquid-glass") else ""
 
     @Property(str, constant=True)
     def removeCommand(self) -> str:
@@ -4093,7 +4093,7 @@ class Backend(QObject):
                 # Nothing may have been restored: the glass runs as it did, until the check
                 # says otherwise (as in revert).
                 self._glass_live = was_live
-                self.failed.emit(_("Restore stopped, so Fedora Glass was not removed: {error}").format(
+                self.failed.emit(_("Restore stopped, so Everglass was not removed: {error}").format(
                     error=self._plain(out)))
                 self.refreshTargets()
                 return
@@ -4127,10 +4127,10 @@ class Backend(QObject):
             self.removeFinished.emit(True)
             return
         if code in (126, 127):
-            self.failed.emit(_("Your original look is back, but Fedora Glass was not removed: the password wasn't given."))
+            self.failed.emit(_("Your original look is back, but Everglass was not removed: the password wasn't given."))
         else:
             last = err.splitlines()[-1] if err else _("{tool} did not finish").format(tool=distro.current().tool_name)
-            self.failed.emit(_("Your original look is back, but removing Fedora Glass failed: {reason}").format(reason=last))
+            self.failed.emit(_("Your original look is back, but removing Everglass failed: {reason}").format(reason=last))
         self.removeFinished.emit(False)
 
     # ---- Shell features: apps without glass -----------------------------------------------
@@ -4947,7 +4947,7 @@ class Backend(QObject):
             return _("There's no wallpaper picture to take a colour from, so the colour stays as it is.")
         c = self._known_colours(path)
         if c is not None and c.get("unreadable"):
-            return _("Fedora Glass can't read this wallpaper's picture, so the colour stays as it is.")
+            return _("Everglass can't read this wallpaper's picture, so the colour stays as it is.")
         if c is not None and not c["tint"]:
             return _("Your wallpaper has hardly any colour in it, so the colour stays as it is.")
         return ""

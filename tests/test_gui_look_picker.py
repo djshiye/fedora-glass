@@ -1,4 +1,4 @@
-"""The app open while the Glass menu in Quick Settings (or `fedora-glass apply` in a terminal)
+"""The app open while the Glass menu in Quick Settings (or `everglass apply` in a terminal)
 puts another look on the desktop: the app must not keep showing the old look as applied,
 nor put it back with its next Apply, and its Go back must lead where the menu's does."""
 

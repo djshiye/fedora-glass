@@ -7,7 +7,7 @@ import FedoraGlass.Core
 Sheet {
     id: sheet
     objectName: "aboutSheet"
-    title: "Fedora Glass"
+    title: "Everglass"
     subtitle: qsTr("Version %1").arg(Backend.version)
     iconSource: typeof appIconUrl !== "undefined" ? appIconUrl : ""
     iconName: "info"
@@ -31,7 +31,7 @@ Sheet {
         { keys: ["Space", "Enter"], what: qsTr("Press the focused button") },
         { keys: ["Esc"], what: qsTr("Close a sheet like this one") },
         { keys: ["F1"], what: qsTr("Show this sheet") },
-        { keys: ["Ctrl+W", "Ctrl+Q"], what: qsTr("Close Fedora Glass") }
+        { keys: ["Ctrl+W", "Ctrl+Q"], what: qsTr("Close Everglass") }
     ]
 
     buttons: [

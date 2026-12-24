@@ -1,4 +1,4 @@
-"""`fedora-glass report`: a bug report with nothing in it that names the person."""
+"""`everglass report`: a bug report with nothing in it that names the person."""
 from __future__ import annotations
 
 import json
@@ -45,7 +45,7 @@ def private(fake_env, monkeypatch):
 
 def test_report_has_versions_extensions_scales_and_log_lines(private):
     text = report.build(private)
-    assert "Fedora Glass: " in text and "GNOME Shell: 50.1" in text
+    assert "Everglass: " in text and "GNOME Shell: 50.1" in text
     assert "dash-to-panel@jderose9.github.com" in text and "liquid-glass@djshiye.github.io" in text
     assert "Monitor scales: 1.25, 1.0" in text
     assert "apply finished" in text and "unrelated line" not in text

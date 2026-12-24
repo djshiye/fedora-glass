@@ -559,7 +559,7 @@ Card {
                 kind: parent.parent.parent.off ? "flat" : "secondary"
                 implicitHeight: 32
                 leftPadding: 14; rightPadding: 14
-                text: parent.parent.parent.off ? qsTr("Keep Dash to Panel's") : qsTr("Use Fedora Glass hover")
+                text: parent.parent.parent.off ? qsTr("Keep Dash to Panel's") : qsTr("Use Everglass hover")
                 tip: parent.parent.parent.off ? qsTr("Leaves Dash to Panel's own hover animation on.")
                                               : qsTr("Turns Dash to Panel's own hover animation off when you Apply. Restore original turns it back on.")
                 tipBelow: true

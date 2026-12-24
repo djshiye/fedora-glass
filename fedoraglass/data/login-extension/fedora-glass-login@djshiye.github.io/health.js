@@ -125,7 +125,7 @@ export class Health {
                 GLib.FileSetContentsFlags.CONSISTENT, 0o644);
             return true;
         } catch (e) {
-            console.warn(`Fedora Glass login: could not write the health note: ${e}`);
+            console.warn(`Everglass login: could not write the health note: ${e}`);
             return false;
         }
     }
@@ -205,7 +205,7 @@ export class RunNote {
                 GLib.FileSetContentsFlags.CONSISTENT, 0o600);
             return true;
         } catch (e) {
-            console.warn(`Fedora Glass login: could not write the run note: ${e}`);
+            console.warn(`Everglass login: could not write the run note: ${e}`);
             return false;
         }
     }

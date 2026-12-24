@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore your original look and remove Fedora Glass.
+# Restore your original look and remove Everglass.
 set -euo pipefail
 
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -13,7 +13,9 @@ systemctl --user disable --now liquid-glass-watch.service 2>/dev/null || true
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 lg=()
-if [[ -x "$bin/fedora-glass" ]]; then
+if [[ -x "$bin/everglass" ]]; then
+  lg=("$bin/everglass")
+elif [[ -x "$bin/fedora-glass" ]]; then      # its name up to 1.9.2
   lg=("$bin/fedora-glass")
 elif [[ -x "$bin/liquid-glass" ]]; then
   lg=("$bin/liquid-glass")
@@ -24,13 +26,13 @@ fi
 if ((${#lg[@]})); then
   echo "Restoring your original settings and files..."
   if ! "${lg[@]}" revert; then
-    echo "Some items could not be restored (see above). Fedora Glass is left installed so you can retry:"
-    echo "  fedora-glass revert && ./uninstall.sh"
+    echo "Some items could not be restored (see above). Everglass is left installed so you can retry:"
+    echo "  everglass revert && ./uninstall.sh"
     exit 1
   fi
 elif [[ -f "$state/liquid-glass/backup/manifest.json" ]]; then
   # never delete the only record of your original look
-  echo "Cannot run Fedora Glass to restore your original look; the backup in $state/liquid-glass is kept." >&2
+  echo "Cannot run Everglass to restore your original look; the backup in $state/liquid-glass is kept." >&2
   exit 1
 fi
 
@@ -38,32 +40,32 @@ rm -f "$config/systemd/user/liquid-glass-watch.service"
 systemctl --user daemon-reload 2>/dev/null || true
 
 rmdir "$data/gnome-shell/extensions/liquid-glass@djshiye.github.io" 2>/dev/null || true
-rm -rf "$data/liquid-glass" "$data/themes/FedoraGlass" "$data/themes/LiquidGlass" "$state/liquid-glass"
+rm -rf "$data/liquid-glass" "$data/themes/Everglass" "$data/themes/FedoraGlass" "$data/themes/LiquidGlass" "$state/liquid-glass"
 # Its safe-mode and speed notes are no settings: left behind, a new install would start in safe mode.
 # rm never follows a link, so a link in its place goes alone.
 rm -rf "$cache/liquid-glass"
 rm -rf "$data"/icons/fedora-glass-*     # the pointer styles; every one starts with this name
-rm -f "$bin/fedora-glass" "$bin/liquid-glass" \
+rm -f "$bin/everglass" "$bin/fedora-glass" "$bin/liquid-glass" \
       "$data/applications/io.github.djshiye.LiquidGlass.desktop" \
       "$data/icons/hicolor/scalable/apps/io.github.djshiye.LiquidGlass.svg"
 
-read -r -p "Also delete your Fedora Glass settings ($config/liquid-glass)? [y/N] " ans || ans=n
+read -r -p "Also delete your Everglass settings ($config/liquid-glass)? [y/N] " ans || ans=n
 [[ "$ans" =~ ^[Yy] ]] && rm -rf "$config/liquid-glass"
-# This takes away the copy installed from here. The fedora-glass package (next to which
+# This takes away the copy installed from here. The everglass package (next to which
 # ./install.sh --alongside-package put it) stays, with its app and watcher: say so.
 pkg=""
-if command -v rpm >/dev/null && rpm -q fedora-glass >/dev/null 2>&1; then
-  pkg="sudo dnf remove fedora-glass"
-elif command -v rpm >/dev/null && rpm -q liquid-glass >/dev/null 2>&1; then
-  pkg="sudo dnf remove liquid-glass"      # the package's name before the rename
-elif command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' fedora-glass 2>/dev/null | grep -q 'ok installed'; then
-  pkg="sudo apt remove fedora-glass"
-elif command -v pacman >/dev/null && pacman -Q fedora-glass >/dev/null 2>&1; then
-  pkg="sudo pacman -R fedora-glass"
-fi
+for name in everglass fedora-glass liquid-glass; do      # its name now, and before the renames
+  if command -v rpm >/dev/null && rpm -q "$name" >/dev/null 2>&1; then
+    pkg="sudo dnf remove $name"; break
+  elif command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q 'ok installed'; then
+    pkg="sudo apt remove $name"; break
+  elif command -v pacman >/dev/null && pacman -Qq "$name" 2>/dev/null | grep -qx "$name"; then
+    pkg="sudo pacman -Rc $name"; break
+  fi
+done
 if [[ -n "$pkg" ]]; then
-  echo "This copy of Fedora Glass is removed. The fedora-glass package is still installed; to remove it too, run: $pkg"
+  echo "This copy of Everglass is removed. The everglass package is still installed; to remove it too, run: $pkg"
   echo "Log out and back in to clear this copy from GNOME Shell completely."
 else
-  echo "Fedora Glass is removed. Log out and back in to clear it from GNOME Shell completely."
+  echo "Everglass is removed. Log out and back in to clear it from GNOME Shell completely."
 fi

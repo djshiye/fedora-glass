@@ -332,7 +332,7 @@ ${ONLY} .user-widget .user-icon {
 .login-dialog .user-widget.vertical .user-icon {
   box-shadow: none; }` : '';
     const listPlace = Math.round(unit(list, 0, 4000));
-    return `/* Fedora Glass login screen (made by the add-on from look.json). */
+    return `/* Everglass login screen (made by the add-on from look.json). */
 .login-dialog {
   background-color: transparent;
   background-gradient-direction: none;

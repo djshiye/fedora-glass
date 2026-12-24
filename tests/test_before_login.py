@@ -94,11 +94,11 @@ def _unit(text: str) -> str:
 
 
 def test_the_packages_ship_the_same_unit_before_gnomes_session():
-    spec, tree = (PKG / "fedora-glass.spec").read_text(), (PKG / "install-tree.sh").read_text()
+    spec, tree = (PKG / "everglass.spec").read_text(), (PKG / "install-tree.sh").read_text()
     unit = _unit(tree)
     assert _unit(spec) == unit, "rpm, deb and Arch run the same step"
     assert "Before=gnome-session-pre.target" in unit and "Type=oneshot" in unit
-    assert "ExecStart=/usr/bin/fedora-glass before-login" in unit
+    assert "ExecStart=/usr/bin/everglass before-login" in unit
     assert "TimeoutStartSec=" in unit, "a stuck step can't hold the login for long"
     assert "[Install]" not in unit, "pulled in by the shipped link, so upgrades get it without enabling"
     link = "gnome-session-pre.target.wants/fedora-glass-before-login.service"

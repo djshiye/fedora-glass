@@ -80,7 +80,7 @@ def test_a_picked_style_reaches_every_part_that_switches_by_itself(fake_env, sch
     assert out["firefox-theme:" + ra.FIREFOX_CHROME_FILE] == ra.firefox_chrome_css(t, t)
     assert out["firefox-theme:" + ra.FIREFOX_CONTENT_FILE] == ra.firefox_content_css(t, t)
     assert out["obsidian:theme.css"] == ra.obsidian_css(t, t)
-    palette = out["ptyxis:Fedora Glass.palette"]
+    palette = out["ptyxis:Everglass.palette"]
     light, dark = palette.split("[Dark]")
     assert light.split("[Light]")[1].strip() == dark.strip(), "Ptyxis's light and dark are the same"
 
@@ -99,7 +99,7 @@ def test_follow_the_system_is_byte_identical(fake_env):
     assert out["obsidian:theme.css"] == ra.obsidian_css(d, l)
     o = tt.window_opacity(ctx)
     titlebar = {n: headerbar.ptyxis_titlebar(s, t, o) for n, t in (("dark", d), ("light", l))}
-    assert out["ptyxis:Fedora Glass.palette"] == rt.ptyxis_palette(d, l, titlebar)
+    assert out["ptyxis:Everglass.palette"] == rt.ptyxis_palette(d, l, titlebar)
     blocks = _media(out["gtk4:gtk.css"])
     assert blocks["dark"] != blocks["light"]
     # And the same in GNOME's light as in its dark: GTK 4 needs nothing at a switch.
@@ -147,11 +147,11 @@ def _dotfiles(env, sub: str, to: Path) -> Path:
 def test_an_app_folder_linked_by_a_dotfiles_tool_stays_a_link(fake_env, sub):
     dots = fake_env.home / "dotfiles" / sub.replace("/", "-")
     d = _dotfiles(fake_env, sub, dots)
-    probe = WriteTo(d / "themes/fedora-glass.theme", d / "own.conf")
+    probe = WriteTo(d / "themes/everglass.theme", d / "own.conf")
     got = Engine(fake_env, [probe]).apply(Settings())
     assert [r.status for r in got] == ["applied"]
     assert d.is_symlink() and os.readlink(d) == str(dots), "still the user's link"
-    assert (dots / "themes/fedora-glass.theme").read_text() == "/* ours */"
+    assert (dots / "themes/everglass.theme").read_text() == "/* ours */"
     assert (dots / "own.conf").read_text() == "/* ours */"
     assert Backup(fake_env).data["dirlinks"] == {}
     # Restore original puts back what the dotfiles folder held, through the same link.
@@ -163,7 +163,7 @@ def test_an_app_folder_linked_by_a_dotfiles_tool_stays_a_link(fake_env, sub):
 def test_an_app_folder_linked_outside_home_is_left_alone(fake_env, tmp_path):
     outside = tmp_path / "shared/btop"
     d = _dotfiles(fake_env, "btop", outside)
-    probe = WriteTo(d / "themes/fedora-glass.theme", d / "own.conf")
+    probe = WriteTo(d / "themes/everglass.theme", d / "own.conf")
     got = Engine(fake_env, [probe]).apply(Settings())
     assert [(r.status, r.message) for r in got] == [(
         "skipped", "Left alone: ~/.config/btop is a link to a folder outside your home folder, "
@@ -179,7 +179,7 @@ def test_a_deeper_link_out_of_home_is_left_alone(fake_env, tmp_path):
     dots = fake_env.home / "dotfiles/btop"
     d = _dotfiles(fake_env, "btop", dots)
     (dots / "themes").symlink_to(outside)
-    got = Engine(fake_env, [WriteTo(d / "themes/fedora-glass.theme")]).apply(Settings())
+    got = Engine(fake_env, [WriteTo(d / "themes/everglass.theme")]).apply(Settings())
     assert got[0].status == "skipped" and not any(outside.iterdir())
 
 
@@ -223,8 +223,8 @@ def test_a_theme_folder_is_still_swapped(fake_env, tmp_path):
 def test_backup_swaps_only_theme_folders(fake_env):
     b = Backup(fake_env)
     for p in (fake_env.config / "gtk-3.0", fake_env.config / "gtk-4.0", fake_env.config / "Kvantum",
-              fake_env.config / "Kvantum/FedoraGlass", fake_env.data / "themes",
-              fake_env.data / "themes/FedoraGlass"):
+              fake_env.config / "Kvantum/Everglass", fake_env.data / "themes",
+              fake_env.data / "themes/Everglass"):
         assert b.swaps(p), p
     for p in (fake_env.config / "btop", fake_env.config / "Code", fake_env.config / "micro",
               fake_env.config / "gtk-4.0-old", fake_env.data / "org.gnome.Ptyxis"):

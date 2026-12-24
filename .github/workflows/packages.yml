@@ -58,9 +58,11 @@ jobs:
       - name: Build
         run: |
           git config --global --add safe.directory "$PWD"
-          ver="$(awk '/^Version:/ { print $2; exit }' packaging/fedora-glass.spec)"
+          ver="$(awk '/^Version:/ { print $2; exit }' packaging/everglass.spec)"
           sh packaging/deb/build-deb.sh "$ver" out
-          test "$(python3 -I packaging/repo_index.py deb-info out/fedora-glass_"$ver"-1_all.deb)" = "fedora-glass $ver-1"
+          for p in "everglass $ver-1" "fedora-glass $ver-0" "fedora-glass $ver-1"; do
+            test "$(python3 -I packaging/repo_index.py deb-info "out/${p/ /_}_all.deb")" = "$p"
+          done
 
       # The release job compares the packages with these before it uses them: a job's output can't be
       # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
@@ -79,10 +81,10 @@ jobs:
 
       - name: Installs on Ubuntu
         run: |
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./out/fedora-glass_*_all.deb >/dev/null
-          fedora-glass --version
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./out/everglass_*_all.deb >/dev/null
+          everglass --version
           bash qa/package-smoke.sh    # Apply, Restore and the window, as installed
-          DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq fedora-glass >/dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq everglass >/dev/null
           bash qa/package-smoke.sh --removed    # nothing of the glass login screen is left
 
       # `apt remove` takes the key away, so it must take the apt source with it, or every
@@ -93,21 +95,28 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           check_removed() {
-            test ! -e /etc/apt/sources.list.d/fedora-glass.sources && test ! -e /etc/apt/preferences.d/fedora-glass.pref
+            test -z "$(ls /etc/apt/sources.list.d/*glass.sources /etc/apt/preferences.d/*glass.pref 2>/dev/null)"
             apt-get update 2>&1 | tee /tmp/update.log
             test "${PIPESTATUS[0]}" -eq 0
-            ! grep -E 'NO_PUBKEY|fedora-glass' /tmp/update.log
+            ! grep -E 'NO_PUBKEY|fedora-glass|everglass' /tmp/update.log
           }
           check_removed
           git fetch -q --depth 1 origin tag v1.5.19
           mkdir /tmp/old && git archive v1.5.19 | tar -x -C /tmp/old
           (cd /tmp/old && sh packaging/deb/build-deb.sh 1.5.19 /tmp/old-out)
           apt-get install -y -qq /tmp/old-out/fedora-glass_1.5.19-1_all.deb >/dev/null
-          dpkg -i out/fedora-glass_*_all.deb
-          test -f /etc/apt/sources.list.d/fedora-glass.sources && test -z "$(dpkg-query -W -f='${Conffiles}' fedora-glass)"
+          dpkg -i out/fedora-glass_*-0_all.deb
+          test -f /etc/apt/sources.list.d/everglass.sources && test ! -e /etc/apt/sources.list.d/fedora-glass.sources && test -z "$(dpkg-query -W -f='${Conffiles}' fedora-glass)"
           apt-get remove -y -qq fedora-glass >/dev/null
           check_removed
         shell: bash
+
+      # The way every Ubuntu PC with Fedora Glass goes, through signed repositories as the site
+      # serves them (the signature is made here with a throwaway key).
+      - name: Fedora Glass moves to Everglass with apt upgrade
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: bash packaging/deb/move-test.sh out
 
   # The Fedora package, on pull requests only (the Release workflow builds its own): built with
   # rpmbuild, its tests run, then installed and removed on Fedora 45.
@@ -131,28 +140,28 @@ jobs:
           FEDORAGLASS_REQUIRE: glib dconf
         run: |
           git config --global --add safe.directory "$PWD"
-          ver="$(awk '/^Version:/ { print $2; exit }' packaging/fedora-glass.spec)"
+          ver="$(awk '/^Version:/ { print $2; exit }' packaging/everglass.spec)"
           mkdir -p ~/rpmbuild/SOURCES out
-          git archive --format=tar.gz --prefix="fedora-glass-$ver/" -o ~/rpmbuild/SOURCES/fedora-glass-$ver.tar.gz HEAD
-          rpmbuild -bb packaging/fedora-glass.spec
+          git archive --format=tar.gz --prefix="everglass-$ver/" -o ~/rpmbuild/SOURCES/everglass-$ver.tar.gz HEAD
+          rpmbuild -bb packaging/everglass.spec
           cp ~/rpmbuild/RPMS/noarch/*.noarch.rpm out/
       - name: Installs on Fedora
         run: |
-          dnf install -y -q out/fedora-glass-[0-9]*.noarch.rpm >/dev/null
-          fedora-glass --version
+          dnf install -y -q out/everglass-[0-9]*.noarch.rpm >/dev/null
+          everglass --version
           test -f /usr/share/icons/fedora-glass-light/cursors/left_ptr
           test -L /usr/share/icons/fedora-glass-light/cursors/default
           bash qa/package-smoke.sh    # Apply, Restore and the window, as installed
-          dnf remove -y -q fedora-glass >/dev/null
+          dnf remove -y -q everglass >/dev/null
           test ! -e /usr/share/icons/fedora-glass-light
       - name: Install, upgrade and remove as dnf does
         # The same script a release runs, so it is proven here first: a clean install and
-        # removal, the upgrade from the last release, the move from Liquid Glass 1.4.4 to
-        # fedora-glass (nobody's look is undone), and the old-name package removed on its own.
+        # removal, the upgrade from the last release, the move from the old names to
+        # everglass (nobody's look is undone), and the old-name package removed on its own.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ver="$(awk '/^Version:/ { print $2; exit }' packaging/fedora-glass.spec)"
+          ver="$(awk '/^Version:/ { print $2; exit }' packaging/everglass.spec)"
           bash packaging/rpm-install-test.sh out "$ver" "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -186,9 +195,11 @@ jobs:
         run: |
           useradd -m builder
           chown -R builder "$PWD"
-          ver="$(awk '/^Version:/ { print $2; exit }' packaging/fedora-glass.spec)"
+          ver="$(awk '/^Version:/ { print $2; exit }' packaging/everglass.spec)"
           su builder -c "git config --global --add safe.directory '$PWD' && sh packaging/arch/build-pkg.sh '$ver' out"
-          test "$(python3 -I packaging/repo_index.py pkg-info out/fedora-glass-"$ver"-1-any.pkg.tar.xz)" = "fedora-glass $ver-1"
+          for n in everglass fedora-glass; do
+            test "$(python3 -I packaging/repo_index.py pkg-info "out/$n-$ver-1-any.pkg.tar.xz")" = "$n $ver-1"
+          done
 
       # The release job compares the packages with these before it uses them: a job's output can't be
       # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
@@ -207,8 +218,12 @@ jobs:
 
       - name: Installs on Arch
         run: |
-          pacman -U --noconfirm out/fedora-glass-*-any.pkg.tar.xz >/dev/null
-          fedora-glass --version
+          pacman -U --noconfirm out/everglass-*-any.pkg.tar.xz >/dev/null
+          everglass --version
           bash qa/package-smoke.sh    # Apply, Restore and the window, as installed
-          pacman -R --noconfirm fedora-glass >/dev/null
+          pacman -Rc --noconfirm everglass >/dev/null
           bash qa/package-smoke.sh --removed    # nothing of the glass login screen is left
+
+      # The way every Arch PC with Fedora Glass goes: one `pacman -Syu`.
+      - name: Fedora Glass moves to Everglass with pacman -Syu
+        run: bash packaging/arch/move-test.sh out

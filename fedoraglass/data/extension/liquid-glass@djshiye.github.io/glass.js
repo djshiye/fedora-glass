@@ -1,4 +1,4 @@
-// A Fedora Glass pane for GNOME Shell: a live copy of whatever lies behind a
+// An Everglass pane for GNOME Shell: a live copy of whatever lies behind a
 // Shell surface, blurred, seen through a slab of glass and cut to the
 // surface's rounded shape.
 //
@@ -2039,7 +2039,7 @@ class FedoraGlassEffect extends Clutter.Effect {
             fb.set_projection_matrix(m);
             return {tex, fb, w: tw, h: th, s, painted: false};
         } catch (e) {
-            this._warnOnce(`Fedora Glass: no picture for the glass (${e.message})`);
+            this._warnOnce(`Everglass: no picture for the glass (${e.message})`);
             return null;
         }
     }
@@ -2078,13 +2078,13 @@ class FedoraGlassEffect extends Clutter.Effect {
     _render(node, a, t) {
         const w = Math.ceil(a.width), h = Math.ceil(a.height);
         const layer = Clutter.LayerNode.new_to_framebuffer(t.fb, plainPipeline());
-        layer.set_static_name?.('Fedora Glass (picture)');
+        layer.set_static_name?.('Everglass (picture)');
         node.add_child(layer);
         let into = layer;
         if (this._radius > 0) {
             const bw = Math.max(1, Math.ceil(w * t.s)), bh = Math.max(1, Math.ceil(h * t.s));
             const blur = Clutter.BlurNode.new(bw, bh, this._radius * t.s);
-            blur.set_static_name?.('Fedora Glass (blur)');
+            blur.set_static_name?.('Everglass (blur)');
             layer.add_child(blur);
             // Kept while the size stays: the node copies it (as _box in _draw).
             if (this._blurW !== bw || this._blurH !== bh) {
@@ -2178,7 +2178,7 @@ class FedoraGlassEffect extends Clutter.Effect {
         }
         // 1. The screen's px behind the pane, as just drawn.
         const grab = Clutter.LayerNode.new_to_framebuffer(cap.fb, plainPipeline());
-        grab.set_static_name?.('Fedora Glass (read)');
+        grab.set_static_name?.('Everglass (read)');
         node.add_child(grab);
         const blit = Clutter.BlitNode.new(fb);
         grab.add_child(blit);
@@ -2186,13 +2186,13 @@ class FedoraGlassEffect extends Clutter.Effect {
         // 2. Into the picture at its own scale, blurred, as _render does with the copies.
         const w = Math.ceil(a.width), h = Math.ceil(a.height);
         const layer = Clutter.LayerNode.new_to_framebuffer(t.fb, plainPipeline());
-        layer.set_static_name?.('Fedora Glass (picture)');
+        layer.set_static_name?.('Everglass (picture)');
         node.add_child(layer);
         let into = layer;
         if (this._radius > 0) {
             const bw = Math.max(1, Math.ceil(w * t.s)), bh = Math.max(1, Math.ceil(h * t.s));
             const blur = Clutter.BlurNode.new(bw, bh, this._radius * t.s);
-            blur.set_static_name?.('Fedora Glass (blur)');
+            blur.set_static_name?.('Everglass (blur)');
             layer.add_child(blur);
             if (this._blurW !== bw || this._blurH !== bh) {
                 this._blurBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: bw, y2: bh});
@@ -2262,7 +2262,7 @@ class FedoraGlassEffect extends Clutter.Effect {
                     this._blit.set_color(new Cogl.Color({red: o, green: o, blue: o, alpha: o}));
                 }
                 const kept = Clutter.PipelineNode.new(this._blit);
-                kept.set_static_name?.('Fedora Glass (kept)');
+                kept.set_static_name?.('Everglass (kept)');
                 node.add_child(kept);
                 kept.add_texture_rectangle(box, 0, 0, w * out.s / out.w, h * out.s / out.h);
                 return;
@@ -2286,7 +2286,7 @@ class FedoraGlassEffect extends Clutter.Effect {
             this._pipeline.set_color(new Cogl.Color({red: o, green: o, blue: o, alpha: o}));
         }
         const lens = Clutter.PipelineNode.new(this._pipeline);
-        lens.set_static_name?.('Fedora Glass (lens)');
+        lens.set_static_name?.('Everglass (lens)');
         node.add_child(lens);
         lens.add_texture_rectangle(box, 0, 0, w * t.s / t.w, h * t.s / t.h);
     }
@@ -2306,7 +2306,7 @@ class FedoraGlassEffect extends Clutter.Effect {
         }
         if (this._lensDirty || !out.painted) {
             const layer = Clutter.LayerNode.new_to_framebuffer(out.fb, plainPipeline());
-            layer.set_static_name?.('Fedora Glass (keep)');
+            layer.set_static_name?.('Everglass (keep)');
             node.add_child(layer);
             const scale = Clutter.TransformNode.new(scaleMatrix(s));
             layer.add_child(scale);

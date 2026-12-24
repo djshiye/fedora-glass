@@ -12,11 +12,11 @@ A release is only built when all of them pass (`.github/workflows/release.yml` w
 - Spawn is installed but switched off, as Dino's PC runs ArcMenu; only the Spawn check switches to it
 - Dino's extensions in Dino's order, with Dino's panel, menu and blur settings
   (`dino-settings.ini`, layout keys only): Extension List, ArcMenu, Dash to Panel,
-  AppIndicator, Blur my Shell, Just Perfection, Deja Window, then Fedora Glass
+  AppIndicator, Blur my Shell, Just Perfection, Deja Window, then Everglass
 - The overview off and "start on the desktop", as Dino uses it
 - Apps: Ptyxis (terminal), Files, gedit (GTK 3), and an **Electron** window (like Claude Desktop) on
   Wayland and on XWayland
-- Fedora Glass is applied the way an update does it: Apply, then a fresh login
+- Everglass is applied the way an update does it: Apply, then a fresh login
 
 It runs in a container with software rendering, so it has no graphics card. There the
 glass always keeps the processor busy while anything moves, on every version, so
@@ -35,7 +35,7 @@ quality (which steps down when frames are late) is not exercised here.
 | Window content stays in place while resizing | Corner drags, app resizes, maximize and restore for the terminal, Files and Electron | app content sliding away from the window corner (a general guard) |
 | Light on the processor | Waits for the desktop to settle, then: almost no redraws while nothing moves, no redraws of a panel's glass while the pointer moves near it (only its rim light changes), and no redraws of glass that a streaming app (like Claude writing) does not touch. Processor use and frame rates are shown for information | redraw loops; 1.5.3 re-rendered the panel's glass for every pointer move near it |
 | Extensions come back after restarts | Switches each extension off and on in Dino's order | 1.4.2 ArcMenu red |
-| Restore original and Apply | Restore original and Apply with the start order that broke 1.4.3. After Restore original, every setting must be what it was before the first Apply, the same extensions switched on, and no Fedora Glass file left in the home folder; then only "Fedora Glass effects" turned off and Apply, and back on. Each Apply that brings the glass back must also finish the Shell theme, panel and menus at once | 1.4.3 ArcMenu red after Restore; a Restore that leaves something behind; 1.5.2 ArcMenu red and the glass left on GNOME's list after turning the effects off; 1.5.6 left the Shell theme, panel and menus waiting for a restart after Restore and Apply |
+| Restore original and Apply | Restore original and Apply with the start order that broke 1.4.3. After Restore original, every setting must be what it was before the first Apply, the same extensions switched on, and no Everglass file left in the home folder; then only "Everglass effects" turned off and Apply, and back on. Each Apply that brings the glass back must also finish the Shell theme, panel and menus at once | 1.4.3 ArcMenu red after Restore; a Restore that leaves something behind; 1.5.2 ArcMenu red and the glass left on GNOME's list after turning the effects off; 1.5.6 left the Shell theme, panel and menus waiting for a restart after Restore and Apply |
 | Pop-ups and title bars show the glass | The volume pop-up and Alt+Tab (with an app's window previews) under Just Perfection's theme; the screenshot tool's Window mode must show a picture of a window that just opened with its animation; gedit's title bar corners | 1.5.2: Alt+Tab and the volume pop-up near-black with Just Perfection's theme on; square grey corners behind gedit's title bar; 1.5.11: empty boxes instead of window pictures in the screenshot tool |
 | Glass behind the snap preview | Drags a terminal by its title bar to the left edge of the first screen and to the top edge (maximize) of the second, over a sharp checkerboard; GNOME's snap preview must have glass behind it (the board blurred under it), and the glass must go when the window is let go | up to 1.5.28 the snap preview was GNOME's flat accent box |
 | Apps can have their own glass strength | Sets the terminal to "More solid" in the settings, applies the glass, and compares the glass alone behind the terminal and behind Files over a checkerboard: the terminal's must be clearly more frosted; then takes the setting off again | a per-app strength that never reaches the Shell |
@@ -44,9 +44,9 @@ quality (which steps down when frames are late) is not exercised here.
 | Smoother glass: menus read the screen behind them | Opens Quick Settings over a window with Smoother glass off, on and off again, each time set with Apply. Off (as it ships), no menu may read the screen. On, Quick Settings must read it (the check allows that on this desktop, which draws without a graphics card), show the glass it read, and look as it does when drawn from copies of the windows: within 8 of 255 inside the menu. The app must be told. On GNOME 50 the setting must change nothing | a read from the wrong place or at the wrong size (one 24 px too high showed 40 of 255 inside the menu); Smoother glass that never reaches the glass, or stays on after it is turned off |
 | Locking the screen works | Lock screen and password screen against references, and the glass card around the password prompt (from the middle of the user's picture down), also when it looks just before GNOME lays the prompt out and after GNOME makes a new prompt; unlock, three times; after that one theme change must reload the Shell theme once; then the screens change scale while locked; the second screen is unplugged and plugged back in and every panel must keep its glass; the login screen's glass must look the same on every screen; GNOME's real login password prompt must be compact with no box behind it | 1.5.2 left part of a screen without lock glass after a screen change; 1.5.2 lit only the main login screen; 1.5.6 drew one big flat box around the login password prompt; 1.5.4: each lock made every later dark/light switch reload the Shell theme once more (GNOME's User Themes leak), and unplugging a screen left the other panel with no glass; 1.7.1: on a slow machine the password card came out 18 px too tall, or was missing behind a new prompt |
 | Quick restarts keep the glass on | Before the test login the PC restarts twice within seconds of logging in; safe mode must stay off and the glass must draw | 1.5.2 counted a clean restart as a crash and switched the glass off |
-| No errors from Fedora Glass | Apply output and GNOME Shell's log | |
+| No errors from Everglass | Apply output and GNOME Shell's log | |
 | Upgrading from the last release | With `--from` (CI passes the last release tag): the last release is applied and used for one session, then this version arrives the way `dnf upgrade` brings it, nobody presses Apply, and the PC restarts twice. The new glass must run from the first login after the update (as when GNOME Software installs it during a restart), with Dino's settings kept | every release up to 1.4.4: after `dnf upgrade` the glass stayed the old version until Apply; up to 1.5.24 an update installed while logged out needed a second restart |
-| Spawn gets the glass | Switches ArcMenu off and Spawn (the owner's own start menu) on mid-session, Applies with the Spawn target, opens Spawn's menu: picture against a reference, glass under its box pointer, and Fedora Glass treated it as the ArcMenu part. Then Fedora Glass off and on (Spawn must come back running, not red), Restore original (every Spawn setting back to before Apply), and ArcMenu back. Runs last | Spawn's menu without the glass, or Spawn red after a restart of the glass |
+| Spawn gets the glass | Switches ArcMenu off and Spawn (the owner's own start menu) on mid-session, Applies with the Spawn target, opens Spawn's menu: picture against a reference, glass under its box pointer, and Everglass treated it as the ArcMenu part. Then Everglass off and on (Spawn must come back running, not red), Restore original (every Spawn setting back to before Apply), and ArcMenu back. Runs last | Spawn's menu without the glass, or Spawn red after a restart of the glass |
 
 The limits are in `limits.toml`, with a note on each.
 
@@ -98,13 +98,13 @@ is, it runs this desktop and the stock one on it. Inside the test only, the exte
 their version. It borrows GNOME 51's harness rules and pictures until GNOME 52 has its own, so
 picture differences are to be expected at first: read them as a warning, not as a verdict.
 
-`--ubuntu-desktop` checks Fedora Glass on Ubuntu's own desktop as a new Ubuntu user has it:
+`--ubuntu-desktop` checks Everglass on Ubuntu's own desktop as a new Ubuntu user has it:
 the Ubuntu session with Ubuntu Dock, Desktop Icons, AppIndicator and Yaru, Ubuntu's default
 settings, one screen at 100 %, and none of Dino's extensions. It takes pictures of the stock
 desktop, presses Apply from the running desktop, checks the glass, the dock, Quick Settings
 and Files, then Restore original, and checks every setting and the look are back as before.
 
-`--stock-desktop` checks Fedora Glass on GNOME as GNOME ships it, as a new Fedora
+`--stock-desktop` checks Everglass on GNOME as GNOME ships it, as a new Fedora
 Workstation user has it: the top bar, Activities, the overview with its dash and search,
 Adwaita, one screen at 100 %, and no extensions at all (`--with-dock` adds Dash to Dock,
 pinned by commit). It takes pictures of the stock desktop and overview, presses Apply and

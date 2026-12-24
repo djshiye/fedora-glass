@@ -1,4 +1,4 @@
-"""The mouse pointer: one of the cursor styles that come with Fedora Glass."""
+"""The mouse pointer: one of the cursor styles that come with Everglass."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ class Cursor(Target):
         th = ctx.settings.cursor_theme
         if th != KEEP and cursors.theme_dir(ctx.env, th) is None:
             return [_("The pointer style you picked is not installed, so your own pointer stays. "
-                    "Reinstall Fedora Glass to get it back.")]
+                    "Reinstall Everglass to get it back.")]
         return []
 
 

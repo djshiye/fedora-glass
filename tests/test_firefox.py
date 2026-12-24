@@ -85,7 +85,7 @@ def test_import_block_goes_first_and_keeps_the_users_lines():
     assert out.endswith("#nav-bar { border: 0 }\n")
     assert ra.css_import_block(out, "fedora-glass.css") == out          # again: no second block
     assert unmerge.unmerge(out, mine, ("block", ra.FIREFOX_BEGIN, ra.FIREFOX_END)) == mine
-    assert ra.css_import_block("", "x.css").startswith("/* Fedora Glass: begin")
+    assert ra.css_import_block("", "x.css").startswith("/* Everglass: begin")
 
 
 def test_userjs_pref_checks_and_block():
@@ -204,11 +204,11 @@ def test_apply_then_restore_is_byte_identical(fake_env):
     res = eng.apply(ON)
     assert [r.status for r in res] == ["applied"]
     uc = (chrome / "userChrome.css").read_bytes().decode()
-    assert uc.startswith("/* Fedora Glass: begin") and '@import url("fedora-glass.css");' in uc
+    assert uc.startswith("/* Everglass: begin") and '@import url("fedora-glass.css");' in uc
     assert uc.endswith(user_chrome.decode())          # the user's rules come after ours, so theirs win
     assert '@import url("fedora-glass-content.css");' in (chrome / "userContent.css").read_text()
     assert f'user_pref("{ra.FIREFOX_PREF}", true);' in (prof / "user.js").read_text()
-    assert (chrome / "fedora-glass.css").read_text().startswith("/* Fedora Glass for Firefox")
+    assert (chrome / "fedora-glass.css").read_text().startswith("/* Everglass for Firefox")
     assert (prof / "prefs.js").read_bytes() == before["prefs.js"]      # never touched
     eng.apply(ON)                                                         # a second Apply changes nothing
     assert eng.revert() == []

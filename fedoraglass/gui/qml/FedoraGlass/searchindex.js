@@ -93,7 +93,7 @@ var entries = [
     { en: "Reset everything to defaults", title: qsTr("Reset everything to defaults"), ew: "reset defaults start over", tw: qsTr("reset defaults start over"), page: "advanced", name: "resetAll" },
     // About and restore
     { en: "Restore original look", title: qsTr("Restore original look"), ew: "restore original undo revert remove back", tw: qsTr("restore original undo revert remove back"), page: "about", name: "restoreOriginal" },
-    { en: "Remove Fedora Glass", title: qsTr("Remove Fedora Glass"), ew: "remove uninstall delete", tw: qsTr("remove uninstall delete"), page: "about", name: "removeApp", needs: "removable" },
+    { en: "Remove Everglass", title: qsTr("Remove Everglass"), ew: "remove uninstall delete", tw: qsTr("remove uninstall delete"), page: "about", name: "removeApp", needs: "removable" },
     { en: "Put my original look back on removal", title: qsTr("Put my original look back on removal"), ew: "remove uninstall original look back restore keep", tw: qsTr("remove uninstall original look back restore keep"), page: "about", name: "undoOnRemove" },
     { en: "Keyboard shortcuts", title: qsTr("Keyboard shortcuts"), ew: "keyboard shortcuts keys help", tw: qsTr("keyboard shortcuts keys help"), page: "about", name: "shortcutsButton" },
     { en: "Version and what's new", title: qsTr("Version and what's new"), ew: "version about what's new changelog update", tw: qsTr("version about what's new changelog update"), page: "about", name: "aboutVersion" },

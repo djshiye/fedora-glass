@@ -1,4 +1,4 @@
-// Whether glass lies behind the Fedora Glass app's own window, said where the app can see it.
+// Whether glass lies behind the Everglass app's own window, said where the app can see it.
 //
 // The app draws itself see-through only while this says so: after an update the old extension
 // runs until the next log out, and the glass can be paused, off or in safe mode. With nothing
@@ -31,6 +31,6 @@ export function ownWindowGlass(key, pid, on) {
             GLib.FileSetContentsFlags.CONSISTENT, 0o600);
         said = glass ? pid : null;
     } catch (e) {
-        console.warn(`Fedora Glass: could not say the app has glass: ${e}`);
+        console.warn(`Everglass: could not say the app has glass: ${e}`);
     }
 }

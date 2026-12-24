@@ -34,7 +34,7 @@ def test_alacritty_edits_the_file_it_reads_and_restore_undoes_it(alac, rel):
     assert alac.config / "alacritty/alacritty.toml" not in writes
     eng = Engine(alac, [tt.Alacritty()])
     assert [r.status for r in eng.apply(Settings())] == ["applied"]
-    assert "Fedora Glass" in main.read_text()
+    assert "Everglass" in main.read_text()
     assert not (alac.config / "alacritty/alacritty.toml").exists()
     assert eng.revert() == []
     assert main.read_text() == "[font]\nsize = 14\n"

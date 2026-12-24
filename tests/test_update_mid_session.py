@@ -1,4 +1,4 @@
-"""An update installed while a Fedora Glass process runs (the watcher, or the app left open)
+"""An update installed while an Everglass process runs (the watcher, or the app left open)
 must not leave a half-updated glass extension behind.
 
 What happened on 1.7.0 -> 1.7.2: the watcher still running 1.7.0 applied once during the

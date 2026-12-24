@@ -1,10 +1,10 @@
-"""Fedora Glass: a glass theme for Fedora GNOME and the apps around it."""
+"""Everglass: a glass theme for Fedora GNOME and the apps around it."""
 
-__version__ = "1.9.2"
-# Fedora Glass was called Liquid Glass up to 1.4.4. A few names that live on people's PCs
+__version__ = "2.0.0"
+# Everglass was called Liquid Glass up to 1.4.4. A few names that live on people's PCs
 # keep the old spelling, so upgrades find everything where it was: this app ID (pinned
 # taskbar icons), the Shell extension's ID liquid-glass@djshiye.github.io, the folders
 # ~/.config, ~/.cache and ~/.local/state/liquid-glass, liquid-glass-watch.service and
 # /usr/libexec/liquid-glass-login-screen.
 APP_ID = "io.github.djshiye.LiquidGlass"
-THEME_NAME = "FedoraGlass"
+THEME_NAME = "Everglass"

@@ -1,11 +1,11 @@
-# Fedora Glass: the boot guard of the glass login screen. Runs before the display manager on
+# Everglass: the boot guard of the glass login screen. Runs before the display manager on
 # every boot while the glass login screen is on (or on trial), and turns it off by itself
 # when the last login screen crashed, when nobody managed to log in through it during its
 # trial, when the kernel command line says fedora-glass-login=off, or when anything is not as
 # expected. Otherwise it heals and re-checks the switch. It always ends with success and
 # never holds up the boot for long.
 [Unit]
-Description=Fedora Glass: check the glass login screen before it starts
+Description=Everglass: check the glass login screen before it starts
 Documentation=https://github.com/djshiye/fedora-glass
 # Either file: state.json while it is on, `leaving` while an off has not got all the way
 # (then the guard only finishes that off).

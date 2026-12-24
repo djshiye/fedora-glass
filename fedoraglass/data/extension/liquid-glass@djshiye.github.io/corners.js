@@ -184,7 +184,7 @@ export class RoundCorners {
             }
         } catch (e) {
             refused = true;
-            console.warn(`Fedora Glass: GTK 3 windows keep their square lower corners: ${e}`);
+            console.warn(`Everglass: GTK 3 windows keep their square lower corners: ${e}`);
         }
         this.clear();
     }

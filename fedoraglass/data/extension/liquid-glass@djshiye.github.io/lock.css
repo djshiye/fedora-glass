@@ -1,4 +1,4 @@
-/* Fedora Glass lock screen. Loaded only while GNOME's lock screen is there (the Shell
+/* Everglass lock screen. Loaded only while GNOME's lock screen is there (the Shell
    theme is GNOME's own then), and taken away again with it. Looks only. */
 
 /* GNOME's password prompt on the glass card, as on the login screen: these rules are

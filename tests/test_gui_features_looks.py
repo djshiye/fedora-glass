@@ -735,7 +735,7 @@ def test_a_wallpaper_picture_qt_cannot_read_is_said_so_not_called_colourless(qml
     b.setProperty("tintFromWallpaper", True)
     _settle(lambda: not b.property("wallpaperMatchBusy"))
     assert b.settings().tint == own
-    assert b.property("wallpaperMatchNote") == "Fedora Glass can't read this wallpaper's picture, so the colour stays as it is."
+    assert b.property("wallpaperMatchNote") == "Everglass can't read this wallpaper's picture, so the colour stays as it is."
 
 
 def test_a_slideshow_wallpaper_gives_the_colour_of_its_first_picture(qml, fake_env, tmp_path):

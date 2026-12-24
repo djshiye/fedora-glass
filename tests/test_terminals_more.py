@@ -100,7 +100,7 @@ def test_alacritty_and_wezterm_files_are_valid_toml(fake_env):
     assert list(a["colors"]["bright"].values()) == [x.hex6 for x in p.ansi[8:]]
     assert set(a["colors"]["selection"]) == {"text", "background"} and set(a["colors"]["cursor"]) == {"text", "cursor"}
     w = tomllib.loads(tt.WezTerm().plan(c)[0].content)
-    assert w["metadata"]["name"] == "Fedora Glass"
+    assert w["metadata"]["name"] == "Everglass"
     assert w["colors"]["ansi"] == [x.hex6 for x in p.ansi[:8]] and w["colors"]["brights"] == [x.hex6 for x in p.ansi[8:]]
     assert {"foreground", "background", "cursor_bg", "cursor_fg", "selection_bg", "selection_fg"} <= set(w["colors"])
 
@@ -149,17 +149,17 @@ def test_apply_then_restore_leaves_the_users_file_byte_identical(fake_env, cls, 
     eng = Engine(fake_env, [t])
     assert [r.status for r in eng.apply(Settings())] == ["applied"]
     out = main.read_bytes().decode()
-    assert out.count("Fedora Glass: begin") == 1 and out.count("Fedora Glass: end") == 1
+    assert out.count("Everglass: begin") == 1 and out.count("Everglass: end") == 1
     if variant == "crlf":
         assert "\n" not in out.replace("\r\n", "")      # our lines use the file's line endings too
     for line in (user if variant not in ("empty", "missing") else "").splitlines():
         assert line in out
     own = fake_env.config / OWN[t.id]
-    assert own.is_file() and own.read_text().startswith("# Fedora Glass colours for")
+    assert own.is_file() and own.read_text().startswith("# Everglass colours for")
     first = {p: p.read_bytes() for p in (main, own)}
     eng.apply(Settings())                                   # again: nothing changes, no second block
     assert {p: p.read_bytes() for p in (main, own)} == first
-    assert main.read_text().count("Fedora Glass: begin") == 1
+    assert main.read_text().count("Everglass: begin") == 1
     assert eng.revert() == []
     assert (snapshot(root) if root.exists() else {}) == before
     assert not eng.is_applied()
@@ -184,7 +184,7 @@ def test_include_lines_point_at_our_file(fake_env):
                       (tt.Foot, f"include={fake_env.config}/foot/fedora-glass.ini")):
         acts = cls().plan(ctx_for(fake_env))
         main = acts[1].content
-        assert want in main.splitlines() and acts[1].edits == ("block", "Fedora Glass: begin", "Fedora Glass: end")
+        assert want in main.splitlines() and acts[1].edits == ("block", "Everglass: begin", "Everglass: end")
 
 
 def test_foot_include_goes_before_any_section(fake_env):
@@ -266,7 +266,7 @@ ALA_ODD = {
 @pytest.mark.parametrize("name", sorted(ALA_ODD))
 def test_alacritty_edit_never_breaks_a_valid_file(name):
     """A second general table or a second import is an error, and Alacritty then drops the
-    whole file: the user's fonts and keys are gone while Fedora Glass is applied. Whatever way
+    whole file: the user's fonts and keys are gone while Everglass is applied. Whatever way
     the user's file is written, the edited file is valid and says what theirs said, plus the
     import."""
     text = ALA_ODD[name]
@@ -338,7 +338,7 @@ def test_alacritty_file_that_cannot_take_the_line_gets_the_line_to_add_by_hand(f
     assert rt.alacritty_with_import(text, str(own)) is None
     note = tt.Alacritty().live_notes(ctx_for(fake_env))[0]
     assert "import list" not in note and not rt.alacritty_has_import(text)
-    assert note == ("Fedora Glass could not add its line to your Alacritty settings safely, so it did not change them. "
+    assert note == ("Everglass could not add its line to your Alacritty settings safely, so it did not change them. "
                     f'Add this to the general table yourself:\nimport = ["{own}"]')
     r = Engine(fake_env, [tt.Alacritty()]).apply(Settings())[0]
     assert (r.status, r.message) == ("info", note)
@@ -394,16 +394,28 @@ def test_wezterm_only_adds_a_scheme_and_says_what_to_add(fake_env):
     t = tt.WezTerm()
     c = ctx_for(fake_env, terminal_opacity=0.8)
     acts = t.plan(c)
-    assert [a.path for a in acts] == [d / "colors/fedora-glass.toml"] and all(not a.edits for a in acts)
+    assert [a.path for a in acts] == [d / "colors/everglass.toml"] and all(not a.edits for a in acts)
     notes = t.live_notes(c)
-    assert "config.color_scheme = 'Fedora Glass'" in notes and "config.window_background_opacity = 0.8" in notes
+    assert "config.color_scheme = 'Everglass'" in notes and "config.window_background_opacity = 0.8" in notes
     before = snapshot(d)
     eng = Engine(fake_env, [t])
     eng.apply(Settings())
     assert lua.read_bytes() == b"local c = {}\r\nreturn c"
-    assert (d / "colors/fedora-glass.toml").is_file()
+    assert (d / "colors/everglass.toml").is_file()
     assert eng.revert() == []
     assert snapshot(d) == before
+
+
+def test_wezterm_keeps_the_scheme_a_config_from_before_the_rename_names(fake_env):
+    """The user's own wezterm.lua says 'Fedora Glass': that scheme stays, with today's colours."""
+    d = fake_env.config / "wezterm"
+    (d / "colors").mkdir(parents=True)
+    (d / "wezterm.lua").write_text("return {color_scheme = 'Fedora Glass'}")
+    (d / "colors/fedora-glass.toml").write_text("# Fedora Glass colors for WezTerm\n")
+    acts = {a.path.name: a.content for a in tt.WezTerm().plan(ctx_for(fake_env))}
+    assert set(acts) == {"everglass.toml", "fedora-glass.toml"}
+    old = acts["fedora-glass.toml"]
+    assert 'name = "Fedora Glass"' in old and old.replace("Fedora Glass", "Everglass") == acts["everglass.toml"]
 
 
 # ---- links ----------------------------------------------------------------------------------------------------------------

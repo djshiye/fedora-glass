@@ -17,7 +17,7 @@ from . import buttons
 from .gtk4 import _geometry, adwaita_colors, button_values, glass_colors, view_color
 
 _TEMPLATE = Path(__file__).resolve().parent.parent / "data/gtk/gtk3.css.tpl"
-HEADER = "/* Fedora Glass for GTK 3. Generated, edits are overwritten. */\n"
+HEADER = "/* Everglass for GTK 3. Generated, edits are overwritten. */\n"
 
 THEMES = ("adw-gtk3", "adw-gtk3-dark")
 

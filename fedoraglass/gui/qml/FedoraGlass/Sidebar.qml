@@ -42,7 +42,7 @@ Item {
         height: 44
         hoverEnabled: true
         focusPolicy: Qt.TabFocus
-        Accessible.name: qsTr("Fedora Glass: home")
+        Accessible.name: qsTr("Everglass: home")
         onClicked: root.homeClicked()
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         background: SoftFill {
@@ -64,7 +64,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
-                    text: "Fedora Glass"
+                    text: "Everglass"
                     color: Theme.text
                     font.pixelSize: Theme.fsTitle
                     font.weight: Font.Bold

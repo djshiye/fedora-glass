@@ -56,7 +56,7 @@ def test_page_never_takes_a_repository_name():
 
 def test_workflow_builds_the_page_after_the_repository_files():
     wf = (ROOT / ".github/workflows/dnf-repo.yml").read_text()
-    cp = wf.index("cp packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/")
+    cp = wf.index("cp packaging/everglass.repo packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/")
     build = wf.index('sh packaging/build-pages.sh site "${TAG#v}"')
     assert cp < build < wf.index("upload-pages-artifact")
 

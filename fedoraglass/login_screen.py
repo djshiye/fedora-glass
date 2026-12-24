@@ -8,12 +8,12 @@ root, so the app runs this file through pkexec, which asks for your password.
 
 What it does, as root:
   apply   copies the original file to /var/lib/liquid-glass, then writes a copy of it where
-          only the login screen's style sheet differs: a block of Fedora Glass rules added at
+          only the login screen's style sheet differs: a block of Everglass rules added at
           its end. That is gdm.css where there is one (Ubuntu), else gnome-shell-dark.css and
           gnome-shell-light.css (upstream GNOME 49 and later, so Fedora). Every other file
           inside is checked to be byte for byte the same before the copy goes in.
   undo    puts the original back, only if the file is still the one this wrote.
-  refresh run by the package after an update of Fedora Glass: while the glass is on, puts
+  refresh run by the package after an update of Everglass: while the glass is on, puts
           it in again with the three values of the last Apply (kept in the state file), so a
           newer version's rules reach the login screen without anyone pressing Apply. Off,
           undone, or turned on by a version that kept no values: nothing changes.
@@ -43,6 +43,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 SHELL_DIR = "/usr/share/gnome-shell"
 STATE_DIR = "/var/lib/liquid-glass"
@@ -55,8 +56,8 @@ SHARED_CSS = ("/org/gnome/shell/theme/gnome-shell-dark.css", "/org/gnome/shell/t
 GRESOURCE = "/usr/bin/gresource"
 COMPILE = "/usr/bin/glib-compile-resources"
 RESTORECON = "/usr/sbin/restorecon"
-MARK_START = "/* Fedora Glass login screen: start */"
-MARK_END = "/* Fedora Glass login screen: end */"
+MARK_START = "/* Everglass login screen: start */"
+MARK_END = "/* Everglass login screen: end */"
 TEMP_PREFIX = ".liquid-glass-"           # _write_into's copy, before its rename
 MAX_SIZE = 64 << 20                      # the real file is under 1 MB
 
@@ -309,7 +310,7 @@ def extract(path: str, name: str) -> bytes:
 
 
 def strip_block(text: str) -> str:
-    """gdm.css without a Fedora Glass block (one left by an older version, say)."""
+    """gdm.css without an Everglass block (one left by an older version, say)."""
     i = text.find("\n" + MARK_START)
     if i < 0:
         return text
@@ -483,7 +484,7 @@ def look_id(accent: str, tint: str, frost: float, shared: bool) -> str:
 
 def up_to_date(accent: str, tint: str, frost: float, state_dir: str = STATE_DIR, shell_dir: str = SHELL_DIR) -> bool:
     """Whether the glass on the login screen is the one these colours give with this version
-    of Fedora Glass. Glass put on by an older version (no record of its look) is out of date.
+    of Everglass. Glass put on by an older version (no record of its look) is out of date.
     Reads only the state file (and the hash of GNOME's file), so no root is needed."""
     s = _current(shell_dir, state_dir)
     look = s.get("look")
@@ -557,7 +558,7 @@ def _apply(accent: str, tint: str, frost: float, shell_dir: str, state_dir: str)
 
 
 def refresh(shell_dir: str = SHELL_DIR, state_dir: str = STATE_DIR) -> str:
-    """After an update of Fedora Glass: bring the glass that is on the login screen up to
+    """After an update of Everglass: bring the glass that is on the login screen up to
     this version's rules, with the values the user last applied. Only ever redoes what is
     there; never turns the glass on. Returns what happened."""
     if not os.path.lexists(state_dir):
@@ -635,6 +636,21 @@ def _forget(state_dir: str) -> None:
             pass
 
 
+def _being_replaced() -> bool:
+    """The everglass rpm is taking the place of a fedora-glass one from before 2.0.0, whose
+    removal step asks for this: the login screen stays as it is (packaging/everglass.spec,
+    %pre makes the note and %posttrans takes it away). A note older than half an hour is
+    left from an update that was cut off, and says nothing any more."""
+    try:
+        fresh = 0 <= time.time() - os.stat("/run/everglass/replacing").st_mtime < 1800
+    except OSError:
+        return False
+    if fresh and os.path.exists("/usr/lib/everglass/main-package"):
+        print("Everglass is being updated: the login screen was left as it is.", file=sys.stderr)
+        return True
+    return False
+
+
 def main(argv: list[str]) -> int:
     # pkexec and sudo keep the caller's umask: under 077 the state folder came out 0700, and
     # the app (which reads it as the person) said the glass was off while it was on.
@@ -650,6 +666,8 @@ def main(argv: list[str]) -> int:
         if cmd == "apply" and len(argv) == 5:
             apply(argv[2], argv[3], argv[4])
             print("on")
+            return 0
+        if cmd == "undo" and len(argv) == 2 and _being_replaced():
             return 0
         if cmd == "undo" and len(argv) == 2:
             print(undo())

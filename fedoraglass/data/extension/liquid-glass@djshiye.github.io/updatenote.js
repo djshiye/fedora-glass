@@ -1,4 +1,4 @@
-// One quiet note after an update: "Fedora Glass updated to 1.7.13".
+// One quiet note after an update: "Everglass updated to 1.7.13".
 //
 // The watcher puts the user's look back by itself after an update, so nothing on screen
 // says the update worked. When the Shell starts this extension at login and its version is
@@ -70,7 +70,7 @@ function writeSeen(version) {
         const bytes = new TextEncoder().encode(`${JSON.stringify({version})}\n`);
         return GLib.file_set_contents_full(path(), bytes, GLib.FileSetContentsFlags.CONSISTENT, 0o600);
     } catch (e) {
-        console.error(`Fedora Glass: can't note the version: ${e}`);
+        console.error(`Everglass: can't note the version: ${e}`);
         return false;
     }
 }
@@ -83,15 +83,15 @@ export function decide(version, seen, login) {
 }
 
 function show(version, iconPath) {
-    const title = _('Fedora Glass updated to {version}').replace('{version}', version);
+    const title = _('Everglass updated to {version}').replace('{version}', version);
     try {
         const icon = new Gio.FileIcon({file: Gio.File.new_for_path(iconPath)});
-        const source = new MessageTray.Source({title: 'Fedora Glass', icon});
+        const source = new MessageTray.Source({title: 'Everglass', icon});
         Main.messageTray.add(source);
         source.addNotification(new MessageTray.Notification({source, title, gicon: icon}));
     } catch (e) {
         // An older or newer GNOME without this API: its plain system note instead.
-        console.error(`Fedora Glass: update note: ${e}`);
+        console.error(`Everglass: update note: ${e}`);
         Main.notify?.(title, '');
     }
 }

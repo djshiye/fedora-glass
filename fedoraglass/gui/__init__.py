@@ -1,1 +1,1 @@
-"""The Fedora Glass customizer (PySide6 + Qt Quick)."""
+"""The Everglass customizer (PySide6 + Qt Quick)."""

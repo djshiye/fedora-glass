@@ -1,7 +1,7 @@
 // Apps without glass become solid (windows.js, config.js): a window of an app on the
 // user's list gets a plain opaque backdrop in the theme's window colour, with the glass's
 // corners, instead of glass, since the themes paint its background see-through for the
-// glass. The built-in apps without glass and Fedora Glass itself still get nothing, a
+// glass. The built-in apps without glass and Everglass itself still get nothing, a
 // full-screen window gets nothing in its actor, and the backdrop is as opaque as glass for
 // the windows below it.
 import assert from 'node:assert/strict';
@@ -122,7 +122,7 @@ beforeEach(() => {
     windowWatch.current = {listeners: new Set()};
 });
 
-test('who gets what: the user\'s own apps solid, the built-in ones glass behind their title bar, Fedora Glass nothing', () => {
+test('who gets what: the user\'s own apps solid, the built-in ones glass behind their title bar, Everglass nothing', () => {
     const c = config(['org.gnome.gedit', 'CODE', 'mpv', 'io.github.djshiye.LiquidGlass']).windows;
     assert.deepEqual(c.solid, ['org.gnome.gedit', 'CODE', 'mpv', 'io.github.djshiye.LiquidGlass']);
     assert.equal(windowKind(['org.gnome.gedit'], c.skip, c.solid), 'solid');

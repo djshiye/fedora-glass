@@ -1,4 +1,4 @@
-// Fedora Glass on the GDM login screen. Installed by the Fedora Glass package into
+// Everglass on the GDM login screen. Installed by the Everglass package into
 // GDM's own extension folder and switched on by its root helper (fedora-glass-login),
 // which writes /etc/fedora-glass/login/look.json and the picture. Runs only in the
 // "gdm" session mode.
@@ -37,7 +37,7 @@ export default class FedoraGlassLogin extends Extension {
             if (lookMissing()) {
                 // Switched off while this greeter still has the add-on on: nothing to do,
                 // nothing to say (the root helper no longer reads the note).
-                console.log('Fedora Glass login: switched off (no look.json)');
+                console.log('Everglass login: switched off (no look.json)');
                 return;
             }
             raw = readLook();
@@ -56,8 +56,8 @@ export default class FedoraGlassLogin extends Extension {
             if (crashed || loop) {
                 this._health.write('safe');
                 console.warn(crashed
-                    ? 'Fedora Glass login: the last start with this look did not finish, so no glass this time'
-                    : `Fedora Glass login: the login screen ended without a clean stop ${this._runNote.unclean} times in a row, so no glass this time`);
+                    ? 'Everglass login: the last start with this look did not finish, so no glass this time'
+                    : `Everglass login: the login screen ended without a clean stop ${this._runNote.unclean} times in a row, so no glass this time`);
                 return;
             }
             this._health.write('starting');
@@ -96,7 +96,7 @@ export default class FedoraGlassLogin extends Extension {
     _failed(e, run) {
         if (run !== this._run)
             return;
-        console.error(`Fedora Glass login: no glass on the login screen: ${e}`);
+        console.error(`Everglass login: no glass on the login screen: ${e}`);
         this._stop();
         try {
             this._health?.write('error');
@@ -110,7 +110,7 @@ export default class FedoraGlassLogin extends Extension {
         try {
             this._glass?.destroy();
         } catch (e) {
-            console.error(`Fedora Glass login: ${e}`);
+            console.error(`Everglass login: ${e}`);
         }
         this._glass = null;
     }

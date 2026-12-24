@@ -2,7 +2,7 @@
 """The glass login screen: the root helper, installed as /usr/libexec/fedora-glass-login.
 
 The login screen (GDM's greeter) is a second GNOME Shell that reads its settings through
-the dconf profile "gdm". This helper turns the Fedora Glass login add-on on there with one
+the dconf profile "gdm". This helper turns the Everglass login add-on on there with one
 locked dconf keyfile (the add-on's UUID in org.gnome.shell enabled-extensions, for that
 profile only) and writes the look the add-on reads (/etc/fedora-glass/login). Root never
 writes CSS or code: only checked colours, numbers, a few words and a picture whose bytes
@@ -1055,8 +1055,8 @@ def keyfile(base_list: list[str], values: dict, base_disabled: list[str] = ()) -
     """Our keyfile and our locks file. Every value is one this file built from checked parts."""
     names = [x for x in base_list if x != UUID] + [UUID]
     disabled = [x for x in base_disabled if x != UUID]
-    lines = ["# Fedora Glass: the glass login screen. Written by /usr/libexec/fedora-glass-login;",
-             "# `sudo fedora-glass login-screen off` takes it away again.",
+    lines = ["# Everglass: the glass login screen. Written by /usr/libexec/fedora-glass-login;",
+             "# `sudo everglass login-screen off` takes it away again.",
              "[org/gnome/shell]",
              "enabled-extensions=" + _strv(names),
              "disabled-extensions=" + _strv(disabled),
@@ -2071,6 +2071,21 @@ def _on_signal(signum, frame) -> None:
     raise Interrupted(f"stopped by signal {signum}")
 
 
+def _being_replaced() -> bool:
+    """The everglass rpm is taking the place of a fedora-glass one from before 2.0.0, whose
+    removal step asks for this: the login screen stays as it is (packaging/everglass.spec,
+    %pre makes the note and %posttrans takes it away). A note older than half an hour is
+    left from an update that was cut off, and says nothing any more."""
+    try:
+        fresh = 0 <= time.time() - os.stat("/run/everglass/replacing").st_mtime < 1800
+    except OSError:
+        return False
+    if fresh and os.path.exists("/usr/lib/everglass/main-package"):
+        print("Everglass is being updated: the login screen was left as it is.", file=sys.stderr)
+        return True
+    return False
+
+
 def main(argv: list[str] | None = None, stdin=None) -> int:
     os.umask(0o022)
     argv = list(sys.argv if argv is None else argv)[1:]
@@ -2091,6 +2106,8 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
         except BaseException as e:  # noqa: BLE001 - the guard never fails the boot
             did = f"error: {type(e).__name__}"
         print(f"fedora-glass-login guard {argv[1]}: {did}")
+        return 0
+    if argv == ["off"] and _being_replaced():
         return 0
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, _on_signal)

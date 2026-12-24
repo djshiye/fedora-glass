@@ -19,7 +19,7 @@ SHOWN = r"(text|title|subtitle|tip|label|caption|placeholderText|Accessible\.nam
         r"resetTip|autoTip|autoText|summary|state_|note|hint|detail|heading|message|what|when)"
 BARE = re.compile(r"\b" + SHOWN + r"\s*:\s*\"([^\"]*[A-Za-z][^\"]*)\"")
 # Shown as they are in every language.
-KEEP = {"Fedora Glass", "GNOME", "ArcMenu", "Dash to Panel", "Firefox", "GitHub", "Orchis", "Qt", "GTK", "Aa", "A",
+KEEP = {"Everglass", "GNOME", "ArcMenu", "Dash to Panel", "Firefox", "GitHub", "Orchis", "Qt", "GTK", "Aa", "A",
         "Liquid Glass", "Flatpak", "Bibata", "Adwaita", "Breeze"}
 
 

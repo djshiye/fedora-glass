@@ -5,7 +5,7 @@
 // disconnects nothing. GNOME switches User Themes off and on at every screen lock
 // (and whenever an extension before it is switched off), so each lock leaves one
 // more listener behind. Every one of them reloads the whole Shell theme when the
-// theme name changes, and Fedora Glass changes it twice at every dark/light switch:
+// theme name changes, and Everglass changes it twice at every dark/light switch:
 // after a day of locks, one switch reloaded the theme dozens of times in a row,
 // each reload restyling every widget on screen (seconds of stutter).
 //
@@ -88,10 +88,10 @@ export class UserThemesTidy {
             const n = tidyTrackers(SignalTracker.debugGetSignalTrackers(), owner, current, isUserThemeSettings);
             if (n > 0) {
                 this.tidied += n;
-                console.log(`Fedora Glass: let go of ${n} stale User Themes listener${n === 1 ? '' : 's'}`);
+                console.log(`Everglass: let go of ${n} stale User Themes listener${n === 1 ? '' : 's'}`);
             }
         } catch (e) {
-            console.warn(`Fedora Glass: could not tidy User Themes: ${e}`);
+            console.warn(`Everglass: could not tidy User Themes: ${e}`);
         }
     }
 

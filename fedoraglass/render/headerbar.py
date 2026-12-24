@@ -38,7 +38,7 @@ _BUTTON = 34            # libadwaita header bar button height
 _SLIM_BUTTON = 30       # button height used for bars under 40 px
 _COLLAPSE = 3           # padding libadwaita puts above and below bars in a .collapse-spacing box
 
-COMMENT = "/* ---- header bars: height and glass (Fedora Glass settings) ---- */\n"
+COMMENT = "/* ---- header bars: height and glass (Everglass settings) ---- */\n"
 
 
 # White title text on a header bar keeps at least this contrast: WCAG AA (4.5:1)
@@ -200,7 +200,7 @@ def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
     radius = "0" if style == "sharp" else "9999px"
     if gtk3:
         btn = ".titlebutton, headerbar .titlebutton, .titlebar .titlebutton"
-        out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
+        out = ["/* ---- window buttons: the style picked in Everglass ---- */",
                f"{btn} {{ border-radius: {radius}; }}"]
         if style == "dots":
             for cls, colour in DOT_COLOURS.items():
@@ -218,7 +218,7 @@ def window_buttons_css(s: Settings, gtk3: bool = False) -> str:
             out.append("headerbar .titlebutton:backdrop:not(:hover), .titlebar .titlebutton:backdrop:not(:hover) "
                        "{ background-color: alpha(@headerbar_fg_color, 0.25); }")
         return "\n".join(out) + "\n"
-    out = ["/* ---- window buttons: the style picked in Fedora Glass ---- */",
+    out = ["/* ---- window buttons: the style picked in Everglass ---- */",
            f"windowcontrols > button {{ border-radius: {radius}; }}"]
     if style == "dots":
         out.append("windowcontrols > button, windowcontrols > button:hover, windowcontrols > button:active, "

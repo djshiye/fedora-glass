@@ -1,5 +1,5 @@
 """Logic breaks found on purpose and fixed: the watcher in a process an update left behind,
-a wallpaper whose name has a ' in it, and `fedora-glass apply` with settings it can't save."""
+a wallpaper whose name has a ' in it, and `everglass apply` with settings it can't save."""
 from __future__ import annotations
 
 import errno
@@ -140,7 +140,7 @@ def test_the_watcher_follows_a_wallpaper_with_an_apostrophe(fake_env):
     assert fake_env.wallpaper() == blue
 
 
-# ---- `fedora-glass apply` with a settings file it can't write ------------------------------
+# ---- `everglass apply` with a settings file it can't write ------------------------------
 def test_apply_that_cannot_save_the_settings_changes_nothing(fake_env, monkeypatch, capsys):
     """Saved only after the Apply, the desktop took frost 0.9 while settings.json kept 0.2
     (and a traceback showed): the watcher then put 0.2 back on some parts at the next switch."""

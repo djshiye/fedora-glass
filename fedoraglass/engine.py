@@ -1,7 +1,7 @@
 """Apply and revert: runs target plans with a first-touch backup.
 
 Backup lives in ~/.local/state/liquid-glass/backup. For every file or
-gsettings key a target changes, the state from *before Fedora Glass ever
+gsettings key a target changes, the state from *before Everglass ever
 touched it* is recorded once, tagged with the target id. Reverting a target
 puts exactly those things back; reverting everything restores the desktop
 as it was before the first Apply. Shared lists (enabled extensions, Flatpak
@@ -50,13 +50,13 @@ class Result:
 
 
 # Shown for a Shell part that waits for the glass extension (see Engine._apply).
-WAITING = N_("Finishes after you log out and back in. GNOME only starts the Fedora Glass extension when you log in, "
+WAITING = N_("Finishes after you log out and back in. GNOME only starts the Everglass extension when you log in, "
            "and this part needs the glass behind it.")
 
 
 # Shown for a part none of whose settings this PC has (see Engine._run_actions).
 SETTINGS_MISSING = N_("The settings of {name} couldn't be found (this version of {name} may be too new or too "
-                      "old for Fedora Glass). Nothing was changed.")
+                      "old for Everglass). Nothing was changed.")
 
 
 # Shown for a part whose folder is a link Apply doesn't write through (see Backup.unsafe_link).
@@ -65,16 +65,16 @@ LINK_LEFT = N_("Left alone: {folder} is a link to a folder outside your home fol
 
 # The name in the header of every file Apply generates. Files written before the rename
 # carry the old name, and are still ours.
-MARKERS = (b"Fedora Glass", b"Liquid Glass")
+MARKERS = (b"Everglass", b"Fedora Glass", b"Liquid Glass")
 
 
-# A file whose own name, or a folder just above it, carries our name (the Fedora Glass Shell
+# A file whose own name, or a folder just above it, carries our name (the Everglass Shell
 # theme folder, the glass extension's folder, fedora-glass.toml): the name in its header is
 # enough. Files with plain names other themes use too (gtk.css, gtk-dark.css) count as ours only
 # with our generated header: the name on the first line, and one of the words it always carries.
 # Another theme that mentions the name ("based on the Liquid Glass theme") is not ours, and
 # Restore must never delete it as one of our own (Backup.record_file keeps no copy of ours).
-_OWN_NAME = re.compile(r"fedora[- ]?glass|liquid[- ]?glass", re.IGNORECASE)
+_OWN_NAME = re.compile(r"everglass|fedora[- ]?glass|liquid[- ]?glass", re.IGNORECASE)
 _GENERATED = (b"Generated", b"generated", b"Written by", b"do not edit", b"Restore original")
 
 
@@ -87,11 +87,14 @@ def _marked(head: bytes, path: Path | None = None) -> bool:
     return any(m in first for m in MARKERS) and any(w in head for w in _GENERATED)
 
 
-# Files earlier versions wrote under the old name ("Liquid Glass"), which now live under
-# "Fedora Glass": the theme folders and theme files apps list by name. Apply takes the old
+# Files earlier versions wrote under an old name ("Liquid Glass" up to 1.4.4, "Fedora
+# Glass" up to 1.9.2), which now live under
+# "Everglass": the theme folders and theme files apps list by name. Apply takes the old
 # ones away once the new ones are written (see Backup.retire).
 LEGACY_NAMES = frozenset({"LiquidGlass", "Liquid Glass", "Liquid Glass.palette",
-                          "liquid-glass.theme", "liquid-glass.micro"})
+                          "liquid-glass.theme", "liquid-glass.micro",
+                          "FedoraGlass", "Fedora Glass", "Fedora Glass.palette",
+                          "fedora-glass.theme", "fedora-glass.micro"})
 
 
 def is_legacy(path: Path) -> bool:
@@ -99,7 +102,7 @@ def is_legacy(path: Path) -> bool:
 
 
 def pending_path() -> Path:
-    """Shell parts that wait for the glass extension, finished by `fedora-glass watch` at login."""
+    """Shell parts that wait for the glass extension, finished by `everglass watch` at login."""
     return config_dir() / "pending-shell.json"
 
 
@@ -171,14 +174,14 @@ def _clear_restored(env: Env) -> None:
 
 
 def applied_version_path(env: Env) -> Path:
-    """The app version of the last Apply, for `fedora-glass watch` after an upgrade (the
+    """The app version of the last Apply, for `everglass watch` after an upgrade (the
     glass extension's own version says the same, but only while the glass part is on)."""
     return env.state / "liquid-glass/applied-version"
 
 
 def applied_style_path(env: Env) -> Path:
     """GNOME's style, dark or light, when the saved look was last put on: by the user's own
-    Apply, or by `fedora-glass watch` at a dark/light switch. At login the watcher tells a
+    Apply, or by `everglass watch` at a dark/light switch. At login the watcher tells a
     switch it missed (another style than noted) from a look the user applied on purpose."""
     return env.state / "liquid-glass/applied-style"
 
@@ -242,7 +245,7 @@ def read_applied_version(env: Env) -> str | None:
 
 def glass_after_apply(engine: "Engine", glass_wanted: bool) -> tuple[bool, bool]:
     """(the glass runs now, a new login is needed to finish), after an Apply. The app's
-    results sheet and the Glass menu in Quick Settings (`fedora-glass apply --json`) both
+    results sheet and the Glass menu in Quick Settings (`everglass apply --json`) both
     ask this, so they say "log out" for the same reasons. Never raises."""
     try:
         from .targets.shell import glass_blocked
@@ -356,7 +359,7 @@ def same_file(path: Path, data: bytes, mode: int) -> bool:
 
 
 def disk_version() -> str | None:
-    """The Fedora Glass version on disk now. After `dnf upgrade` it differs from the version
+    """The Everglass version on disk now. After `dnf upgrade` it differs from the version
     this process runs (the watcher, or an app left open across the update)."""
     import re
     try:
@@ -368,7 +371,7 @@ def disk_version() -> str | None:
 
 
 def runs_installed_version() -> bool:
-    """Whether this process runs the Fedora Glass that is installed. A process started before
+    """Whether this process runs the Everglass that is installed. A process started before
     an update still holds the old version's code, while the files it reads (the glass
     extension, the templates) are the new version's: an Apply from it would write a mix of
     both, such as the new extension without the files only the new one has (1.7.2's
@@ -378,7 +381,7 @@ def runs_installed_version() -> bool:
 
 
 # An Apply asked of an app left open across an update (see runs_installed_version).
-UPDATED_SINCE_OPENED = N_("Fedora Glass was updated while it was open. Close it and open it again, then press Apply.")
+UPDATED_SINCE_OPENED = N_("Everglass was updated while it was open. Close it and open it again, then press Apply.")
 
 
 def write_if_changed(path: Path, data: bytes, mode: int = 0o644) -> None:
@@ -398,7 +401,7 @@ ERR_NOT_YOURS_OUTSIDE = N_("{path} can't be changed by you.")
 ERR_READ_ONLY = N_("{path} is on a disk that can only be read.")
 ERR_FILE_NOT_FOLDER = N_("{path} is a file where a folder should be. Move it away and try again.")
 ERR_FOLDER_NOT_FILE = N_("{path} is a folder where a file should be. Move it away and try again.")
-ERR_UNEXPECTED = N_("Fedora Glass ran into a problem it didn't expect. Try again; if it keeps happening, "
+ERR_UNEXPECTED = N_("Everglass ran into a problem it didn't expect. Try again; if it keeps happening, "
                     "please report it with these details: {details}")
 
 
@@ -429,7 +432,7 @@ def plain_error(e: BaseException, home: Path, path: Path | None = None) -> str:
     the command line. The technical text goes to stderr (the journal, for the watcher), so
     a bug report still has it. `path`: the file it was about, when the error doesn't say."""
     import sys
-    print(f"fedora-glass: {path}: {type(e).__name__}: {e}" if path else f"fedora-glass: {type(e).__name__}: {e}",
+    print(f"everglass: {path}: {type(e).__name__}: {e}" if path else f"everglass: {type(e).__name__}: {e}",
           file=sys.stderr)
     if not isinstance(e, OSError):
         return tr(ERR_UNEXPECTED).format(details=f"{type(e).__name__}: {e}")
@@ -691,9 +694,9 @@ class Backup:
             loaded = json.loads(raw.decode("utf-8"))
         except RecursionError as err:
             # Nested thousands deep: unreadable like any other damaged file, not a crash.
-            raise ValueError("not a Fedora Glass backup") from err
+            raise ValueError("not an Everglass backup") from err
         if not isinstance(loaded, dict) or not all(isinstance(loaded.get(k, {}), dict) for k in cls.SECTIONS):
-            raise ValueError("not a Fedora Glass backup")
+            raise ValueError("not an Everglass backup")
         data = {k: dict(loaded.get(k, {})) for k in cls.SECTIONS}
         for section, entries in data.items():
             for key, e in entries.items():
@@ -738,7 +741,7 @@ class Backup:
         return True
 
     def _unreadable(self, err: Exception) -> str:
-        return _("Fedora Glass can't read its backup of your original look ({path}: {error}). "
+        return _("Everglass can't read its backup of your original look ({path}: {error}). "
                  "Nothing was changed, so that backup stays as it is. If you don't need your original "
                  "look back, move that file somewhere else and try again.").format(path=self.manifest_path, error=err)
 
@@ -1311,7 +1314,7 @@ class Backup:
                 # for good. The file stays as it is.
                 del self.data["files"][key]
                 return _("{path}: the saved copy of your original was lost, so this file was left "
-                         "as it is (it may still have the Fedora Glass look)").format(path=p)
+                         "as it is (it may still have the Everglass look)").format(path=p)
             if e.get("edits") and e.get("wrote") and e["kind"] in ("file", "missing") and \
                     fs.is_file(p) and not fs.is_symlink(p) and \
                     (e.get("changed") or not self.is_ours(p, e, fs)):
@@ -1579,7 +1582,7 @@ def _fs_covers(outer: str, inner: str) -> bool:
 
 
 def _users_rule(own: list[str], grant: str) -> str | None:
-    """What the user's own entries (`own`, Fedora Glass's taken out) already say about the
+    """What the user's own entries (`own`, Everglass's taken out) already say about the
     folder of our read-only `grant`: 'blocked' when they keep apps away from it, 'open'
     when apps can already read it (or write it), None when they say nothing. Flatpak takes
     the last entry for a folder; one for the folder itself counts before one for a folder
@@ -1662,7 +1665,7 @@ def _flatpak_apply(env: Env, target: str, a: FlatpakOverride, backup: Backup) ->
             if f not in rec["filesystems"]:
                 rec["filesystems"].append(f)
     for f in a.drop:
-        if f in rec["filesystems"]:     # only a grant Fedora Glass added, never the user's own
+        if f in rec["filesystems"]:     # only a grant Everglass added, never the user's own
             rec["filesystems"].remove(f)
             if f in fs:
                 fs.remove(f)
@@ -1742,7 +1745,7 @@ class Engine:
     @property
     def targets(self) -> list[Target]:
         # The parts' modules are loaded when the parts are first needed, not with the
-        # Engine: the step before login (fedora-glass before-login, at every login) almost
+        # Engine: the step before login (everglass before-login, at every login) almost
         # always finds the glass up to date and needs none of them.
         if self._targets is None:
             self._targets = all_targets()
@@ -1761,7 +1764,7 @@ class Engine:
             f = _open_lock(d / "lock")
         except OSError as e:
             # A folder or lock that isn't ours to write (left by a run as root, say).
-            raise LockUnavailable(_("Fedora Glass can't use its folder {folder} ({error}). Nothing was changed. "
+            raise LockUnavailable(_("Everglass can't use its folder {folder} ({error}). Nothing was changed. "
                                     "Check that the folder belongs to you.").format(folder=d, error=e.strerror or e)) from e
         with f:
             fcntl.flock(f, fcntl.LOCK_EX)
@@ -1844,7 +1847,7 @@ class Engine:
         return out
 
     def is_applied(self) -> bool:
-        """True while anything Fedora Glass changed is still in place."""
+        """True while anything Everglass changed is still in place."""
         try:
             return bool(Backup(self.env).targets_with_changes())
         except BackupUnreadable:
@@ -1902,7 +1905,7 @@ class Engine:
 
     def _apply(self, settings: Settings, only: set[str] | None, full: bool = False,
                progress: Progress | None = None, auto: bool = False, again: bool = False) -> list[Result]:
-        """`auto`: Fedora Glass applies by itself (the watcher, the update steps), so an
+        """`auto`: Everglass applies by itself (the watcher, the update steps), so an
         extension the user switched off since stays off (see _run_actions), except in a
         part the user's own Apply left waiting for the glass (read_pending_asked)."""
         # GNOME Shell is asked about the glass once for the whole Apply (see glass_state).
@@ -1957,7 +1960,7 @@ class Engine:
             # A see-through panel or menu with no glass behind it looks broken, and changing
             # Dash to Panel and ArcMenu mid-session for nothing only risks them. So Shell parts
             # wait until the glass extension runs (after the next login), and the watcher
-            # (`fedora-glass watch`) finishes them then.
+            # (`everglass watch`) finishes them then.
             if t.waits_for_glass and not ctx.glass_running:
                 waiting.add(t.id)
                 held.add(t.id)
@@ -2024,7 +2027,7 @@ class Engine:
         except OSError as e:
             results.append(Result("tokens", _("Colours for other apps"), "failed", plain_error(e, self.env.home)))
         # This Apply switched the glass extension back on (after Restore original, or after
-        # turning "Fedora Glass effects" off and on): GNOME Shell already knows it and starts
+        # turning "Everglass effects" off and on): GNOME Shell already knows it and starts
         # it right away, so the parts that wait for the glass are finished now, not after a
         # restart. A brand-new extension still waits for the next login.
         glass_on = any(r.target == GlassEffects.id and r.status == "applied" for r in results) \
@@ -2222,7 +2225,7 @@ class Engine:
                         continue    # only the user's own Apply sets it again
                     if not a.picked or (a.value == rec["ours"] and not a.own_apply_only):
                         continue    # the user picked their own value after ours: it stays, as on Restore
-                    # A new pick in Fedora Glass after one made elsewhere (a pointer from
+                    # A new pick in Everglass after one made elsewhere (a pointer from
                     # Tweaks): it is set, and Restore gives back that latest choice of theirs.
                     if not self.env.dry_run and (now := self.env.gsettings_get(a.schema, a.key, a.path)) is not None:
                         rec["value"] = now

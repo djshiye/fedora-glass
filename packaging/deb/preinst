@@ -1,10 +1,19 @@
 #!/bin/sh
 set -e
-# Up to 1.5.19 the apt source and pin were conffiles, which `apt remove` keeps while it
-# deletes the key they name: every later `apt update` then failed until a purge. They are
-# now made by postinst and removed by postrm. This moves the old conffiles out of dpkg's
-# hands (postinst finishes it). 1.5.20~ is the first version without them.
-for f in /etc/apt/sources.list.d/fedora-glass.sources /etc/apt/preferences.d/fedora-glass.pref; do
-    dpkg-maintscript-helper rm_conffile "$f" 1.5.20~ fedora-glass -- "$@"
-done
+# This file is the same in everglass and in the fedora-glass package that moves a PC to it
+# (build-deb.sh). Up to 1.5.19 the apt source and pin of fedora-glass were conffiles, which
+# `apt remove` keeps while it deletes the key they name. This moves them out of dpkg's hands.
+if [ "$DPKG_MAINTSCRIPT_PACKAGE" = fedora-glass ]; then
+    for f in /etc/apt/sources.list.d/fedora-glass.sources /etc/apt/preferences.d/fedora-glass.pref; do
+        dpkg-maintscript-helper rm_conffile "$f" 1.5.20~ fedora-glass -- "$@"
+    done
+elif [ "$1" = install ]; then
+    # Is the app here already, under its old name? Then this is an update for this PC, not a
+    # first install, so what its owner switched off stays off (see postinst). dpkg is asked,
+    # not the disk: the empty fedora-glass package may have been unpacked just before this.
+    case "$(dpkg-query -W -f='${db:Status-Status} ${Config-Version}' fedora-glass 2>/dev/null)" in
+        "installed "*|"unpacked "?*|"half-configured "?*|"triggers-"*)
+            mkdir -p /var/lib/fedora-glass && : > /var/lib/fedora-glass/taking-over ;;
+    esac
+fi
 exit 0
