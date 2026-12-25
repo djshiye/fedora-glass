@@ -23,16 +23,16 @@ from liquid to frosted.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/desktop.jpg" alt="Files and the terminal on glass over blue, teal and coral waves, with the glass taskbar"><br><sub><b>Your desktop in glass.</b> Apps, terminal and taskbar.</sub></td>
-    <td width="50%"><img src="docs/screenshots/arcmenu.jpg" alt="ArcMenu open as a glass panel over Files and the terminal"><br><sub><b>Menus made of glass.</b> ArcMenu and every pop-up.</sub></td>
+    <td width="50%"><img src="docs/screenshots/desktop.jpg" alt="Files and the terminal on glass over blue, teal and coral waves, with the glass taskbar"><br><b>Your desktop in glass.</b> Apps, terminal and taskbar.</td>
+    <td width="50%"><img src="docs/screenshots/arcmenu.jpg" alt="ArcMenu open as a glass panel over Files and the terminal"><br><b>Menus made of glass.</b> ArcMenu and every pop-up.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/snap-preview.jpg" alt="A window dragged to the left edge: the snap preview is a pane of glass that blurs Files behind it"><br><sub><b>Glass snap preview.</b> Drag a window to the edge.</sub></td>
-    <td><img src="docs/screenshots/calendar.jpg" alt="The calendar and notifications as glass over the terminal"><br><sub><b>Calendar and notifications.</b> The terminal shows through.</sub></td>
+    <td><img src="docs/screenshots/snap-preview.jpg" alt="A window dragged to the left edge: the snap preview is a pane of glass that blurs Files behind it"><br><b>Glass snap preview.</b> Drag a window to the edge.</td>
+    <td><img src="docs/screenshots/calendar.jpg" alt="The calendar and notifications as glass over the terminal"><br><b>Calendar and notifications.</b> The terminal shows through.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/quick-settings.jpg" alt="Quick Settings as glass, with the Glass quick toggle"><br><sub><b>Quick Settings.</b> With a Glass toggle.</sub></td>
-    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen: a thin clock over the softly blurred wallpaper, and your picture on the edge of a glass card for the password"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
+    <td><img src="docs/screenshots/quick-settings.jpg" alt="Quick Settings as glass, with the Glass quick toggle"><br><b>Quick Settings.</b> With a Glass toggle.</td>
+    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen: a thin clock over the softly blurred wallpaper, and your picture on the edge of a glass card for the password"><br><b>Lock screen.</b> A glass card for your password.</td>
   </tr>
 </table>
 
