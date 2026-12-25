@@ -29,6 +29,8 @@ SIGN = next(Path(__file__).resolve().parent.glob("*-sign"))
 TEXT = SIGN.read_text()
 TOOL = SIGN.name
 REPO = re.search(r"(?m)^REPO=(\S+)$", TEXT).group(1)
+# A signer that finds its repository by number (it keeps working when the repository is renamed).
+ID = (re.search(r"(?m)^REPO_ID=([0-9]+)$", TEXT) or re.match("()", "")).group(1)
 CONF = re.search(r'(?m)^CONF="\$\{XDG_CONFIG_HOME:-\$HOME/\.config\}/(\S+)"$', TEXT).group(1)
 NAME = re.search(r'notify "(.+?): the signer updated itself"', TEXT).group(1)
 BUNDLE = re.search(r'grep -qx (\S+-repo\.tar\.gz) <<<"\$assets"', TEXT).group(1)
@@ -66,7 +68,8 @@ if a[:2] == ["attestation", "verify"]:
           and ref == rd("attest_ref", ref) and "--deny-self-hosted-runners" in a)
     sys.exit(0 if ok else 1)
 if a[0] == "api":
-    path = [x for x in a[1:] if x.startswith("repos/")][0]
+    path = [x for x in a[1:] if x.startswith(("repos/", "repositories/"))][0]
+    if "@ID@" and path == "repositories/@ID@": print("@REPO@"); sys.exit(0)
     if "/contents/packaging/@TOOL@" in path:
         # The signer as it is in one commit: tests put it in signer-at-<commit>.
         src = "signer-at-" + path.split("?ref=")[1]
@@ -150,7 +153,7 @@ FETCH = ("gh api -H 'Accept: application/vnd.github.raw' "
 
 
 def named(text):
-    return (text.replace("@REPO@", REPO).replace("@TOOL@", TOOL).replace("@NAME@", NAME).replace("@FPR@", FPR)
+    return (text.replace("@REPO@", REPO).replace("@ID@", ID).replace("@TOOL@", TOOL).replace("@NAME@", NAME).replace("@FPR@", FPR)
             .replace("@FETCH@", FETCH))
 
 
@@ -432,7 +435,7 @@ class SelfUpdate(unittest.TestCase):
         self.came_with("v0.2.0")
         cases = {
             "not a signer": "echo hi\n",
-            "another repository's": TEXT.replace(f"REPO={REPO}", "REPO=someone/else"),
+            "another repository's": TEXT.replace(f"REPO={REPO}", "REPO=someone/else").replace(f"REPO_ID={ID}\n", "REPO_ID=1\n"),
             "broken": TEXT.replace("cmd_auto() {", "cmd_auto() {{", 1),
             "needs a tool this PC lacks": TEXT.replace('AUTO_NEEDS="gpg ', 'AUTO_NEEDS="no-such-tool gpg ', 1),
             "stops as it starts": TEXT.replace("set -euo pipefail\n", "set -euo pipefail\nexit 7\n", 1),

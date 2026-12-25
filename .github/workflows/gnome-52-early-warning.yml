@@ -35,7 +35,7 @@ concurrency:
 jobs:
   base:
     name: Is there a GNOME 52 base image yet
-    if: github.repository == 'djshiye/fedora-glass' && (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'gnome-next') && (github.event.action != 'labeled' || github.event.label.name == 'gnome-next')))
+    if: github.repository_id == '1439323451' && (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'gnome-next') && (github.event.action != 'labeled' || github.event.label.name == 'gnome-next')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:

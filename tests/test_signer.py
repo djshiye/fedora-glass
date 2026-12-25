@@ -38,20 +38,28 @@ if a[:2] == ["auth", "status"]: sys.exit(0)
 if a[:2] == ["attestation", "verify"]:
     if "--help" in a: sys.exit(0)
     ref, ident = opt("--source-ref"), opt("--cert-identity")
+    # The repository's name now (after a rename: everglass), and the name it had when it built the release.
+    now, built = rd("reponame", "fedora-glass").strip(), rd("builtname", "fedora-glass").strip()
     ok = (os.path.basename(a[2]) in rd("attested").split()
-          and opt("--repo") == "djshiye/fedora-glass" and opt("--source-digest") == rd("tagsha").strip()
-          and ident == f"https://github.com/djshiye/fedora-glass/.github/workflows/release.yml@{ref}"
+          and opt("--repo") == f"djshiye/{now}" and opt("--source-digest") == rd("tagsha").strip()
+          and ident == f"https://github.com/djshiye/{built}/.github/workflows/release.yml@{ref}"
           and ref == rd("attest_ref", ref) and "--deny-self-hosted-runners" in a)
     sys.exit(0 if ok else 1)
 if a[0] == "api":
-    path = [x for x in a[1:] if x.startswith("repos/")][0]
+    path = [x for x in a[1:] if x.startswith(("repos/", "repositories/"))][0]
+    # The repository by its number: its name now.
+    if path == "repositories/1439323451":
+        if rd("noanswer"): sys.exit(1)
+        print("djshiye/" + rd("reponame", "fedora-glass").strip()); sys.exit(0)
+    now = "repos/djshiye/" + rd("reponame", "fedora-glass").strip()
+    assert path == now or path.startswith(now + "/"), path
     if "/contents/packaging/" in path: print("PUBLIC KEY"); sys.exit(0)
     if "/git/ref/tags/" in path: print("commit " + rd("tagsha").strip()); sys.exit(0)
     if "/compare/main..." in path:
         assert path.endswith("..." + rd("tagsha").strip()), path
         print(rd("compare", "behind").strip()); sys.exit(0)
     # The repository itself: what the signer asks to tell "GitHub does not answer" from "no provenance".
-    if path == "repos/djshiye/fedora-glass": sys.exit(0)
+    if path == now: sys.exit(0)
     sys.exit(1)
 def newest_first():
     return sorted(os.listdir(rel), key=lambda t: [int(x) for x in t[1:].split(".")], reverse=True)
@@ -433,7 +441,8 @@ def test_signer_checks_provenance_before_signing():
     sign = SIGN.read_text()
     body = sign[sign.index("cmd_publish() {"):sign.index("\nnotify() {")]
     assert body.index('check_on_main "$tag"') < body.index("gh release download") < body.index("attested \"$f\"") < body.index("rpmsign --define")
-    assert "--cert-identity \"https://github.com/$REPO/.github/workflows/release.yml@$ref\"" in sign
+    assert "--cert-identity \"https://github.com/$name/.github/workflows/release.yml@$ref\"" in sign
+    assert 'for name in $REPO_NAMES; do' in sign
     assert "--source-digest \"$sha\"" in sign and "--deny-self-hosted-runners" in sign
     assert "behind|identical)" in sign
 
@@ -446,3 +455,66 @@ def test_old_liquid_glass_repo_file_checks_signatures():
     assert "gpgcheck=0" not in repo and "https://" not in repo.split("gpgkey=", 1)[1].split("\n")[0]
     # The bridge package's %posttrans still recognises the file and sets it aside.
     assert "baseurl=https://djshiye.github.io/fedora-glass/rpms/\n" in repo
+
+
+# The GitHub rename (fedora-glass -> everglass): the signer finds the repository by its number,
+# so it follows the rename, and accepts releases built under either name, and only those.
+
+def test_after_the_rename_the_signer_works_on_the_new_name(world):
+    fake, _, run = world
+    (fake / "reponame").write_text("everglass")
+    (fake / "builtname").write_text("everglass")
+    (fake / "drafts").write_text("v1.5.21")
+    r = run("v1.5.21")
+    assert r.returncode == 0, r.stderr + r.stdout
+    calls = _gh_calls(fake)
+    assert "release edit v1.5.21 --repo djshiye/everglass --draft=false" in calls
+    # Only the build provenance may still name the old repository (releases built before the rename).
+    assert not any("djshiye/fedora-glass" in c.split("--cert-identity")[0] for c in calls), calls
+
+
+def test_after_the_rename_releases_built_under_the_old_name_still_pass(world):
+    fake, _, run = world
+    (fake / "reponame").write_text("everglass")
+    assert run("v1.5.21").returncode == 0
+
+
+@pytest.mark.parametrize("built", ["someone-else", "Everglass2"])
+def test_provenance_from_any_other_repository_is_refused(world, built):
+    fake, _, run = world
+    (fake / "builtname").write_text(built)
+    assert run("v1.5.21").returncode == 3
+    assert not (fake / "rpmsign.log").exists()
+
+
+def test_a_name_the_signer_does_not_know_is_refused(world):
+    """GitHub answering with another repository for the number: nothing is signed."""
+    fake, _, run = world
+    (fake / "reponame").write_text("someone-else")
+    r = run("v1.5.21")
+    assert r.returncode != 0 and "repository's name" in r.stderr + r.stdout
+    assert not (fake / "rpmsign.log").exists()
+
+
+def test_auto_waits_quietly_when_the_name_can_not_be_looked_up(world):
+    fake, _, run = world
+    (fake / "noanswer").write_text("1")
+    assert run("auto").returncode == 0
+    assert not (fake / "notify.log").exists() and not (fake / "rpmsign.log").exists()
+
+
+def test_the_new_signer_is_taken_by_the_signer_of_2_0_0():
+    """Dino's PC runs the signer of 2.0.0 until it takes this one: its check for a whole signer
+    must accept this file, or the signer could never follow the rename."""
+    import re
+    old = subprocess.run(["git", "-C", str(ROOT), "show", "bc65fe2:packaging/fedora-glass-sign"],
+                         capture_output=True, text=True)
+    if old.returncode != 0:
+        pytest.skip("no git history here")
+    line = next(x for x in old.stdout.splitlines() if 'grep -q "^REPO=$REPO' in x).strip()
+    repo = re.search(r"(?m)^REPO=(\S+)$", old.stdout).group(1)
+    check = line.split("||")[0].replace('"$d/new"', '"$1"')
+    r = subprocess.run(["bash", "-c", f"REPO={repo}; {check}", "x", str(SIGN)])
+    assert r.returncode == 0, check
+    # And this signer asks the same of the next one, by number.
+    assert 'grep -qx "REPO_ID=$REPO_ID" "$d/new"' in SIGN.read_text()

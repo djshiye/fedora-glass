@@ -132,7 +132,8 @@ own copy came with, it:
    for exactly that commit; and every RPM in it is of the tag's version (so files that were
    really built for an older release can't pass under a new tag);
 2. takes `packaging/fedora-glass-sign` from exactly that commit;
-3. checks that it is a whole signer for `djshiye/fedora-glass`, and lets the new copy show on your PC
+3. checks that it is a whole signer for this repository (by its number, which stays when the
+   repository is renamed), and lets the new copy show on your PC
    that it starts (its tools are installed, it finds your key) and that it can do this same
    update itself. For that the new copy makes a trial run: a copy of it, noted as the signer of
    an older release and with its notes in a folder of its own, has to take the signer from this
@@ -287,3 +288,12 @@ updates, because nothing new is signed by the key they trust. To move on to a ne
 
 This step is by hand on purpose: if a PC took a new key from the website by itself, anyone who got
 into the GitHub account could swap the key and ship their own packages.
+
+## When the repository is renamed
+
+The signer finds the repository by its number (`REPO_ID`), so it follows a rename by itself:
+after `fedora-glass` became `everglass` it talks to `djshiye/everglass`. It accepts build
+provenance from the Release workflow under each name the repository has had (`REPO_NAMES`), and
+from no other repository. A signer can only take a new copy from a release that its own checks
+accept, so the release that brings a signer which knows a new name must be built before the
+rename.

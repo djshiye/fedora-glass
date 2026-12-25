@@ -10,7 +10,9 @@
 # liquid-glass.repo by hand, and those from 1.5.0 to 1.9.2 have fedora-glass.repo: each lets
 # through only the package of that name. So each release also has a liquid-glass and a
 # fedora-glass package that move them over. (The site's address and the key's file name are
-# still fedora-glass: PCs out there ask for exactly those.)
+# still fedora-glass: PCs out there ask for exactly those. Since the repository is called
+# everglass, its site is djshiye.github.io/everglass, and packaging/old-address keeps a copy
+# at djshiye.github.io/fedora-glass.)
 #
 # The site serves the release and the two before it (so `dnf downgrade` can roll
 # back), and never goes back to an older version than the one it serves.
@@ -39,7 +41,7 @@ jobs:
   # Before anything is published, apt and pacman themselves must accept the signed
   # Ubuntu and Arch repositories, trusting only the key on main.
   apt:
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd  # pinned; bump on purpose
     permissions:
@@ -74,7 +76,7 @@ jobs:
         shell: bash
 
   pacman:
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d  # pinned; bump on purpose
     permissions:
@@ -109,7 +111,7 @@ jobs:
   publish:
     needs: [apt, pacman]
     # Only in this repository (never a fork), and only when run on main.
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c  # pinned; bump on purpose
     permissions:
@@ -214,6 +216,10 @@ jobs:
           echo "$EVR" > site/version.txt
           # The project page (pages/): never replaces the files above or the signed repositories.
           sh packaging/build-pages.sh site "${TAG#v}"
+          # Every file of the site with its checksum, last: the copy at the old address
+          # (packaging/old-address) fetches exactly these files and checks each one.
+          (cd site && find . -type f -printf '%P\n' | LC_ALL=C sort | while IFS= read -r f; do sha256sum -- "$f"; done) > files.txt
+          mv files.txt site/files.txt
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
@@ -227,7 +233,7 @@ jobs:
   # and 1.7.11). The runner start-up in between covers that. Only this job may publish.
   deploy:
     needs: [publish]
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
