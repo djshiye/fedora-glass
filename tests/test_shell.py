@@ -269,7 +269,7 @@ def test_frost_changes_the_css():
 
 # Extensions Apply never switches on itself: installed here means installed and switched on,
 # as on a real desktop that uses them (one only installed counts as not there, see Env.extension_on).
-THEIRS = (ts.DASH_TO_PANEL, ts.ACTIONBAR, ts.ARCMENU, ts.SPAWN, ts.JUST_PERFECTION)
+THEIRS = (ts.DASH_TO_PANEL, ts.EVERBAR, ts.ARCMENU, ts.SPAWN, ts.JUST_PERFECTION)
 
 
 def install(env, *uuids, refraction=True, on=True):
@@ -296,14 +296,14 @@ def context(env, frost=0.5, dark=True, **kw):
 
 
 def test_targets_order_and_ids():
-    assert [t.id for t in ts.TARGETS] == ["shell", "glass", "dash-to-panel", "actionbar", "arcmenu", "spawn"]
+    assert [t.id for t in ts.TARGETS] == ["shell", "glass", "dash-to-panel", "everbar", "arcmenu", "spawn"]
     assert [t.group for t in ts.TARGETS] == ["Desktop", "Desktop", "Panel", "Panel", "Panel", "Panel"]
 
 
 def test_detect_needs_the_extension(fake_env):
     for t in ts.TARGETS:
         assert t.detect(fake_env).available == (t.id == "glass")   # ours ships with Everglass
-    install(fake_env, ts.USER_THEME, ts.BLUR, ts.DASH_TO_PANEL, ts.ACTIONBAR, ts.ARCMENU, ts.SPAWN)
+    install(fake_env, ts.USER_THEME, ts.BLUR, ts.DASH_TO_PANEL, ts.EVERBAR, ts.ARCMENU, ts.SPAWN)
     for t in ts.TARGETS:
         assert t.detect(fake_env).available
 
@@ -578,7 +578,7 @@ def test_apply_then_revert_restores_everything(fake_env):
     before = {k: dict(v) for k, v in fake_env.gs.items()}
     engine = Engine(fake_env, ts.TARGETS)
     results = engine.apply(Settings(frost=0.3))
-    assert [r.target for r in results if r.status != "applied"] == ["actionbar"], results    # not installed here
+    assert [r.target for r in results if r.status != "applied"] == ["everbar"], results    # not installed here
     gs = fake_env.gs
     assert gs[(ts.GlassEffects.BLUR_SCHEMA + ".panel", None)]["blur"] == "false"
     assert rg.UUID in gs[("org.gnome.shell", None)]["enabled-extensions"]

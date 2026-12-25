@@ -52,7 +52,7 @@ def test_overview_workspaces_are_lifted():
     ("['arcmenu@arcmenu.com']", set(), (False, False, False)),                 # switched on, but not installed
     ("@as []", {"dash-to-panel@jderose9.github.com"}, (False, False, False)),  # Dash to Panel installed, off
     ("['dash-to-panel@jderose9.github.com']", {"dash-to-panel@jderose9.github.com"}, (False, False, True)),
-    ("['actionbar@djshiye.github.io']", {"actionbar@djshiye.github.io"}, (False, False, True)),       # ActionBar takes its place
+    ("['everbar@djshiye.github.io']", {"everbar@djshiye.github.io"}, (False, False, True)),       # Everbar takes its place
 ])
 def test_the_app_knows_which_dock_and_menu_are_in_use(fake_env, enabled, installed, want):
     """The preview draws a dock, a start menu and Dash to Panel only for extensions that

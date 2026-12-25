@@ -6144,8 +6144,8 @@ msgid "Turns the panel into glass, floating or docked, with matching hover highl
 msgstr "Macht die Leiste zu Glas, schwebend oder angedockt, mit passender Hervorhebung unter dem Zeiger und passenden Punkten für laufende Apps."
 
 #: everglass/targets/shell.py:499
-msgid "Sets ActionBar's colours, border and hover effect so your panel looks like glass."
-msgstr "Setzt Farben, Rand und Hover-Effekt von ActionBar, damit Ihre Leiste wie Glas aussieht."
+msgid "Sets Everbar's colours, border and hover effect so your panel looks like glass."
+msgstr "Setzt Farben, Rand und Hover-Effekt von Everbar, damit Ihre Leiste wie Glas aussieht."
 
 #: everglass/targets/shell.py:511
 msgid "Sets ArcMenu's colours and corners so the menu and its button look like glass."

@@ -14,7 +14,7 @@ The longer answers. For installing, see the [README](../README.md#install).
 Everglass works on **GNOME as it comes**: the top bar, the overview and its dash, Quick Settings,
 the calendar and your apps all get glass, with no extensions to install first.
 
-If you use **ActionBar**, **Dash to Panel**, **Dash to Dock** or **Ubuntu Dock**, **ArcMenu** or **Spawn**, it
+If you use **Everbar**, **Dash to Panel**, **Dash to Dock** or **Ubuntu Dock**, **ArcMenu** or **Spawn**, it
 themes those to match as well. The app looks at what you have and only shows the options that apply
 to your desktop.
 

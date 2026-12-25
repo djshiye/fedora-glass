@@ -71,7 +71,7 @@ Item {
     readonly property bool glassOn: themed("glass") && !reduceTransparency
     readonly property bool gtkThemed: themed("gtk4")
     readonly property bool ptyxisThemed: themed("ptyxis")
-    readonly property bool dtpThemed: themed("dash-to-panel") && themed("actionbar")
+    readonly property bool dtpThemed: themed("dash-to-panel") && themed("everbar")
     readonly property bool shellThemed: themed("shell")
     // Glass quality: "lightest" shows only the wallpaper behind the glass; auto follows
     // what the desktop draws at now. "lighter" looks the same in a still picture.
