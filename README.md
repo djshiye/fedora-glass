@@ -43,8 +43,8 @@ from liquid to frosted.
 - **One slider, liquid to frosted.** Preview a look on your own wallpaper first. Your desktop
   changes only when you press **Apply**.
 - **Everything matches.** GNOME itself, GTK, libadwaita, Flatpak and Qt apps, and seven terminals.
-- **Fits what you have.** It works on GNOME as it comes, and themes Dash to Panel, Dash to Dock,
-  Ubuntu Dock, ArcMenu and Spawn if you use them.
+- **Fits what you have.** It works on GNOME as it comes, and themes ActionBar, Dash to Panel,
+  Dash to Dock, Ubuntu Dock, ArcMenu and Spawn if you use them.
 - **Safe to try.** It runs as you, has no network access, and **Restore original** puts everything
   back the way it was.
 - **Light on your PC.** Glass that isn't moving costs nothing.
