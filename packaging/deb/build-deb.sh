@@ -43,7 +43,9 @@ app() {
     # The source and the pin are not conffiles: postinst puts them in /etc/apt from here and
     # postrm takes them out again, so `apt remove` never leaves a source whose key is gone.
     # The ones of the old name are only there to know them by.
-    for f in everglass.sources everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref; do
+    # earlier/: the source as older versions put it there, so postinst knows it as ours.
+    for f in everglass.sources everglass-mirrors.list everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref \
+             earlier/everglass.sources; do
         install -Dm644 "packaging/deb/$f" "$root/usr/share/fedora-glass/apt/$f"
     done
     install -Dm644 packaging/RPM-GPG-KEY-fedora-glass "$root/usr/share/keyrings/fedora-glass.asc"

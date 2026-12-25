@@ -3,6 +3,8 @@
 # apt refuses anything that key didn't sign. The key comes with the package
 # (/usr/share/keyrings/fedora-glass.asc) and is never fetched from the web.
 Types: deb
-URIs: https://djshiye.github.io/fedora-glass/deb/
+# Two addresses, in the list below: the repository is moving from fedora-glass to everglass on
+# GitHub, and apt uses whichever answers.
+URIs: mirror+file:/usr/share/fedora-glass/apt/everglass-mirrors.list
 Suites: ./
 Signed-By: /usr/share/keyrings/fedora-glass.asc

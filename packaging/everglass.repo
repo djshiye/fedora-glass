@@ -1,6 +1,9 @@
 [everglass]
 name=Everglass
+# Two addresses: the repository is moving from fedora-glass to everglass on GitHub, and dnf
+# uses whichever answers, so updates go on before, during and after the move.
 baseurl=https://djshiye.github.io/fedora-glass/rpms/
+        https://djshiye.github.io/everglass/rpms/
 enabled=1
 # Only the everglass package is ever taken from here, whatever else appears.
 includepkgs=everglass

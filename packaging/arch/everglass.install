@@ -21,6 +21,7 @@ post_install() {
         post_upgrade
         return 0
     fi
+    fg_add_new_address
     # Turn the dark/light watcher on for everyone's sessions.
     systemctl --global enable liquid-glass-watch.service >/dev/null 2>&1 || :
     # Unlike the rpm and the .deb, no byte code is made here for this PC's Python: pacman refuses
@@ -28,7 +29,24 @@ post_install() {
     fg_drop_stray_byte_code
 }
 
+# The repository is moving from fedora-glass to everglass on GitHub, and its address with it.
+# pacman.conf is yours, so only a Server line exactly as the README wrote it gets the new address
+# on the line after it (pacman takes whichever answers), and only once.
+fg_add_new_address() {
+    conf=/etc/pacman.conf old='Server = https://djshiye.github.io/fedora-glass/arch'
+    new='Server = https://djshiye.github.io/everglass/arch'
+    [ -f "$conf" ] && ! [ -L "$conf" ] && grep -qx "$old" "$conf" && ! grep -qx "$new" "$conf" || return 0
+    tmp="$(mktemp /etc/pacman.conf.everglass.XXXXXX)" || return 0
+    if awk -v old="$old" -v new="$new" '{ print } $0 == old { print new }' "$conf" > "$tmp" \
+       && chmod --reference="$conf" "$tmp" && mv -f "$tmp" "$conf"; then
+        echo "everglass: added the new update address to /etc/pacman.conf (the old one stays until it stops answering)."
+    else
+        rm -f "$tmp"
+    fi
+}
+
 post_upgrade() {
+    fg_add_new_address
     # Glass on the login screen (only if a user turned it on): bring it up to this version's
     # rules with the colours of their last Apply, so no Apply or password is needed after an
     # update. Each user's own desktop parts follow at their next login (everglass watch).

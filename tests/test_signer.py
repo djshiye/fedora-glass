@@ -518,3 +518,4 @@ def test_the_new_signer_is_taken_by_the_signer_of_2_0_0():
     assert r.returncode == 0, check
     # And this signer asks the same of the next one, by number.
     assert 'grep -qx "REPO_ID=$REPO_ID" "$d/new"' in SIGN.read_text()
+

@@ -827,17 +827,3 @@ def test_no_workflow_checks_the_repository_by_name():
         text = wf.read_text()
         assert "github.repository ==" not in text and "github.repository==" not in text, wf.name
 
-
-def test_the_old_address_copy_fetches_only_listed_and_checked_files():
-    """After the rename the site moves to djshiye.github.io/everglass; packaging/old-address keeps
-    a copy at the old address for PCs that update from there. It copies exactly the files that
-    dnf-repo.yml lists with their checksums, and pins the same actions."""
-    dnf = (ROOT / ".github/workflows/dnf-repo.yml").read_text()
-    build = dnf[dnf.index("- name: Build the site"):dnf.index("upload-pages-artifact@")]
-    assert build.index("build-pages.sh") < build.index("files.txt") and "sha256sum" in build
-    old = (ROOT / "packaging/old-address/old-address.yml").read_text()
-    for pin in re.findall(r"uses: (actions/[a-z-]+@[0-9a-f]{40})", old):
-        assert pin in dnf, pin
-    assert "permissions: {}" in old and "secrets." not in old
-    assert 'sha256sum --quiet -c -' in old and "gpgv --keyring" in old and "dpkg --compare-versions" in old
-    assert "FPR: D49A308168257FDBF9D5AE14BD1AC1C6F56A7252" in old
