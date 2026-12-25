@@ -27,5 +27,6 @@ package_everglass() {
 
 package_fedora-glass() {
     pkgdesc="Fedora Glass is now called Everglass (empty package that brings it)"
-    depends=("everglass>=$pkgver")
+    # Any Everglass will do, not only this version: going back to an older one would be refused.
+    depends=('everglass>=2.0.0')
 }

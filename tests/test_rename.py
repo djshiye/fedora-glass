@@ -226,3 +226,10 @@ def test_programs_that_import_the_old_name_get_the_new_code(tmp_path):
     from everglass import __version__
     assert p.stdout.split()[:2] == [__version__, "fedoraglass.settings"]
     assert p.stdout.split()[2].endswith("everglass/engine.py")
+
+
+def test_the_empty_old_package_never_holds_back_an_older_everglass():
+    """Tied to its own version, it made apt and pacman refuse to go back from 2.0.1 to 2.0.0."""
+    root = Path(__file__).resolve().parent.parent
+    assert "Depends: everglass (>= 2.0.0-1)\n" in (root / "packaging/deb/build-deb.sh").read_text()
+    assert "depends=('everglass>=2.0.0')" in (root / "packaging/arch/PKGBUILD").read_text()

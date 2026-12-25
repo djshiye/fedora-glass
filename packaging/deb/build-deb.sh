@@ -62,6 +62,7 @@ elite="elite (<< 0.2.0~)"
 app everglass "$ver-1" "Provides: fedora-glass (= $ver-1)\\nReplaces: fedora-glass (<< $ver-1~), $elite\\nBreaks: fedora-glass (<< $ver-1~), $elite"
 app fedora-glass "$ver-0" "Replaces: $elite\\nBreaks: $elite"
 
+# Any Everglass will do, not only this version: going back to an older one would be refused.
 root="$work/moves"
 install -d "$root/DEBIAN" "$root/usr/share/doc/fedora-glass"
 echo "Everglass is MIT licensed; see /usr/share/doc/everglass." > "$root/usr/share/doc/fedora-glass/copyright"
@@ -70,7 +71,7 @@ Package: fedora-glass
 Version: $ver-1
 Architecture: all
 Maintainer: Dino Klisura <115914552+djshiye@users.noreply.github.com>
-Depends: everglass (>= $ver-1)
+Depends: everglass (>= 2.0.0-1)
 Section: oldlibs
 Priority: optional
 Homepage: https://github.com/djshiye/fedora-glass
