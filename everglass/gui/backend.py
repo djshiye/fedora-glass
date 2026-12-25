@@ -2162,7 +2162,7 @@ class Backend(QObject):
     @Property(str, constant=True)
     def hostName(self) -> str:
         import socket
-        return socket.gethostname().split(".")[0] or "fedora"
+        return socket.gethostname().split(".")[0] or "linux"
 
     @Property("QVariantList", constant=True)
     def dock(self) -> list[dict]:

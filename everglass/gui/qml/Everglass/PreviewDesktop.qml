@@ -797,9 +797,9 @@ Item {
             color: root.menuOpen ? (root.t.active || "transparent") : "transparent"
             Icon {
                 anchors.centerIn: parent
-                name: "fedora"
+                name: "dots"
                 size: root.u(root.topBar ? 20 : 28)
-                strokeWidth: Math.max(0.9, root.u(2))
+                strokeWidth: Math.max(1.2, root.u(root.topBar ? 2.6 : 3.6))
                 color: root.panelFg
             }
             TapHandler {
