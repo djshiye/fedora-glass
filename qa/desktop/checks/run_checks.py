@@ -1555,7 +1555,7 @@ def wait_healthy(ctx: Ctx, expected: list[str], glass: bool, seconds: float) -> 
 
 
 def run_lg(*args: str) -> tuple[int, str]:
-    p = lgqa.subprocess.run(["python3", "-m", "everglass", *args], cwd=str(lgqa.HOME / "everglass-src"),
+    p = lgqa.subprocess.run(["python3", "-m", "everglass", *args], cwd=str(lgqa.HOME / "fedora-glass-src"),
                             env=lgqa.ENV, capture_output=True, text=True, timeout=180)
     return p.returncode, (p.stdout + p.stderr).strip()
 

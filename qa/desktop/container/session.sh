@@ -16,7 +16,8 @@ EXT=$HOME/.local/share/gnome-shell/extensions; mkdir -p "$EXT" "$HOME/.themes" "
 cp -r /opt/lgqa/ext/. "$EXT"/
 cp -a /opt/lgqa/themes/Orchis-Dark "$HOME/.themes/"
 ln -sfn "$HOME/.themes/Orchis-Dark/gtk-4.0" "$HOME/.config/gtk-4.0"
-cp -r /src "$HOME/everglass-src"      # the version under test (read-only mount)
+# The version under test (read-only mount). Files shows this folder in the reference pictures: keep its name.
+cp -r /src "$HOME/fedora-glass-src"
 
 # GNOME settings
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
@@ -107,9 +108,9 @@ if [ -d "/from/$OLD_PKG" ]; then
     # Before GNOME Shell starts, the fedora-glass-before-login user service brings the glass
     # extension up to the new version (an update installed while logged out, as GNOME
     # Software does it, must not need a second restart).
-    (cd "$HOME/everglass-src" && python3 -m everglass before-login) > "$OUT/before-login.txt" 2>&1
+    (cd "$HOME/fedora-glass-src" && python3 -m everglass before-login) > "$OUT/before-login.txt" 2>&1
     start_shell shell-upgrade.log
-    (cd "$HOME/everglass-src" && exec python3 -m everglass watch) > "$OUT/watch-upgrade.txt" 2>&1 &
+    (cd "$HOME/fedora-glass-src" && exec python3 -m everglass watch) > "$OUT/watch-upgrade.txt" 2>&1 &
     WATCH_PID=$!
     for _ in $(seq 90); do grep -q "updating the applied look" "$OUT/watch-upgrade.txt" 2>/dev/null && break; sleep 1; done
     # Which glass GNOME Shell runs at this first login after the update.
@@ -129,7 +130,7 @@ if [ -d "/from/$OLD_PKG" ]; then
         echo "apply exit 1 (the login helper did not bring the look up to date)" > "$OUT/apply.txt"
     fi
 else
-    (cd "$HOME/everglass-src" && python3 -m everglass apply) > "$OUT/apply.txt" 2>&1
+    (cd "$HOME/fedora-glass-src" && python3 -m everglass apply) > "$OUT/apply.txt" 2>&1
     echo "apply exit $?" >> "$OUT/apply.txt"
 fi
 
@@ -153,7 +154,7 @@ echo "$quick" > "$OUT/quick-restarts.txt"
 
 # The fresh login: GNOME Shell, then the Everglass login helper (finishes held parts).
 start_shell
-(cd "$HOME/everglass-src" && exec python3 -m everglass watch) > "$OUT/watch.txt" 2>&1 &
+(cd "$HOME/fedora-glass-src" && exec python3 -m everglass watch) > "$OUT/watch.txt" 2>&1 &
 WATCH_PID=$!
 python3 /opt/lgqa/suite/checks/scale.py "${LGQA_SCALE:-1.25}" > "$OUT/scale.txt" 2>&1
 echo READY
