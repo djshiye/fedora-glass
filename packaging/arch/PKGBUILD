@@ -1,23 +1,32 @@
-# Fedora Glass for Arch Linux. Built by the Release workflow and served, signed with
+# Everglass for Arch Linux. Built by the Release workflow and served, signed with
 # Dino's own key, from the pacman repository at https://djshiye.github.io/fedora-glass/arch
-pkgname=fedora-glass
+pkgbase=everglass
+# fedora-glass, the old name, is an empty package that brings everglass: pacman upgrades to it
+# and hands the files over, so the removal step of the old one never runs.
+pkgname=('everglass' 'fedora-glass')
 pkgver=@VERSION@
 pkgrel=1
 pkgdesc="Glass theme for GNOME, with a customizer"
 arch=('any')
 url="https://github.com/djshiye/fedora-glass"
 license=('MIT' 'Apache-2.0' 'GPL-3.0-only' 'GPL-2.0-only' 'CC-BY-SA-4.0')
-depends=('python' 'python-gobject' 'pyside6' 'qt6-declarative' 'gnome-shell>=50' 'gnome-shell-extensions'
-         'glib2' 'glib2-devel' 'polkit' 'util-linux' 'dbus')
-optdepends=('kvantum: glass for Qt Widgets apps'
-            'adw-gtk-theme: every GTK 3 detail'
-            'dconf: glass on the login screen')
 options=('!debug' '!strip')
-install=fedora-glass.install
-source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgname-$pkgver.tar.gz")
+source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgbase-$pkgver.tar.gz")
 sha256sums=('@SHA256@')
 
-package() {
-    cd "$pkgname-$pkgver"
+package_everglass() {
+    depends=('python' 'python-gobject' 'pyside6' 'qt6-declarative' 'gnome-shell>=50' 'gnome-shell-extensions'
+             'glib2' 'glib2-devel' 'polkit' 'util-linux' 'dbus')
+    optdepends=('kvantum: glass for Qt Widgets apps'
+                'adw-gtk-theme: every GTK 3 detail'
+                'dconf: glass on the login screen')
+    install=everglass.install
+    cd "$pkgbase-$pkgver"
     sh packaging/install-tree.sh "$PWD" "$pkgdir"
+}
+
+package_fedora-glass() {
+    pkgdesc="Fedora Glass is now called Everglass (empty package that brings it)"
+    # Any Everglass will do, not only this version: going back to an older one would be refused.
+    depends=('everglass>=2.0.0')
 }

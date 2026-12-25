@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import settings as sm
-from fedoraglass.gui import changes, looks, wallcolour
-from fedoraglass.settings import Settings
+from everglass import settings as sm
+from everglass.gui import changes, looks, wallcolour
+from everglass.settings import Settings
 
 
 # ---------------------------------------------------------------- 1. saved and shared looks
@@ -78,7 +78,7 @@ def _file(tmp_path, data, name="look.json") -> Path:
     (b"\xff\xfe not text", "isn't text"),
     (b"{nope", "readable JSON"),
     ([1, 2, 3], "holds no settings"),
-    ({"format": "something-else", "version": 1, "settings": {"frost": 1}}, "isn't a Fedora Glass look"),
+    ({"format": "something-else", "version": 1, "settings": {"frost": 1}}, "isn't an Everglass look"),
     ({"format": "fedora-glass-look", "settings": {"frost": 1}}, "no version"),
     ({"format": "fedora-glass-look", "version": "1", "settings": {"frost": 1}}, "no version"),
     ({"format": "fedora-glass-look", "version": 1, "settings": [1]}, "holds no settings"),

@@ -5,13 +5,13 @@ import re
 
 import pytest
 
-from fedoraglass import palette, settings as settings_mod
-from fedoraglass.color import Color
-from fedoraglass.render import gtk3, headerbar
-from fedoraglass.settings import Settings
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Context, WriteFile
+from everglass import palette, settings as settings_mod
+from everglass.color import Color
+from everglass.render import gtk3, headerbar
+from everglass.settings import Settings
+from everglass.targets import gtk as tg
+from everglass.targets import terminal as tt
+from everglass.targets.base import Context, WriteFile
 from tests.gtk3sheet import LIGHT_HALF, written_out
 
 from test_gtk import balanced

@@ -6,7 +6,7 @@ out different depending on when it was redrawn, and a glow came and went.
 """
 from pathlib import Path
 
-EXT = Path(__file__).resolve().parent.parent / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = Path(__file__).resolve().parent.parent / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 def test_focused_window_keeps_the_windows_below_whole():

@@ -69,7 +69,7 @@ const clock = new Clock();
 const manager = new Manager();
 globalThis.fake = {timeouts: clock, extensionManager: manager};
 globalThis.console = {...console, log: () => {}};
-const mod = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/arcrescue.js');
+const mod = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/arcrescue.js');
 const {ArcMenuRescue, ARCMENU, DASH_TO_PANEL, MAX_RESCUES, GIVE_UP_MS, isPanelRace} = mod;
 
 function reset() {
@@ -152,7 +152,7 @@ test('at most a few times per session, however often it fails', () => {
     r.destroy();
 });
 
-test('switching Fedora Glass off stops it cleanly', () => {
+test('switching Everglass off stops it cleanly', () => {
     manager.add(ARCMENU, 1);
     manager.add(DASH_TO_PANEL, 1);
     const r = new ArcMenuRescue();

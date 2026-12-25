@@ -10,12 +10,12 @@ import zipfile
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import myapps
-from fedoraglass.targets.base import Command, Context, WriteFile
+from everglass import palette
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import myapps
+from everglass.targets.base import Command, Context, WriteFile
 
 CASES = [(d, f) for d in (True, False) for f in (0.0, 1.0)]
 HEX = re.compile(r"#[0-9a-f]{6}(?:[0-9a-f]{2})?")
@@ -109,8 +109,8 @@ def test_vscode_plan_installs_and_merges(fake_env):
     assert cmd.undo == ("code", "--uninstall-extension", "djshiye.liquid-glass-theme")
     assert cmd.argv[2].endswith("liquid-glass/vscode/liquid-glass.vsix")
     st = json.loads(by_name(plan)["settings.json"].content)
-    assert st["editor.fontSize"] == 15 and st["workbench.colorTheme"] == "Fedora Glass Dark"
-    assert st["workbench.preferredLightColorTheme"] == "Fedora Glass Light"
+    assert st["editor.fontSize"] == 15 and st["workbench.colorTheme"] == "Everglass Dark"
+    assert st["workbench.preferredLightColorTheme"] == "Everglass Light"
 
 
 def test_vscode_skips_commented_settings_and_unchanged_install(fake_env):
@@ -132,7 +132,7 @@ def test_vscode_skips_commented_settings_and_unchanged_install(fake_env):
 @pytest.mark.parametrize("dark,frost", CASES)
 def test_discord_css(dark, frost):
     css = ra.discord_css(toks(True, frost), toks(False, frost))
-    assert css.startswith("/**") and "@name Fedora Glass" in css
+    assert css.startswith("/**") and "@name Everglass" in css
     assert balanced(css) and "None" not in css and ".theme-dark" in css and ".theme-light" in css
 
 
@@ -163,9 +163,9 @@ def test_obsidian_plan(fake_env, tmp_path):
         "a": {"path": str(vault)}, "b": {"path": str(tmp_path / "gone")}, "c": {"path": "relative"}}}))
     plan = ta.Obsidian().plan(ctx_for(fake_env))
     files = by_name(plan)
-    assert files["theme.css"].path == vault / ".obsidian/themes/Fedora Glass/theme.css"
-    assert json.loads(files["manifest.json"].content)["name"] == "Fedora Glass"
-    assert json.loads(files["appearance.json"].content) == {"baseFontSize": 17, "cssTheme": "Fedora Glass"}
+    assert files["theme.css"].path == vault / ".obsidian/themes/Everglass/theme.css"
+    assert json.loads(files["manifest.json"].content)["name"] == "Everglass"
+    assert json.loads(files["appearance.json"].content) == {"baseFontSize": 17, "cssTheme": "Everglass"}
     assert len(plan) == 3
     assert balanced(files["theme.css"].content)
 
@@ -317,7 +317,7 @@ def test_browsers_plan_and_note(fake_env):
 def test_the_browsers_first_note_is_translated_like_the_other_two(fake_env):
     """The one step the user does by hand for Brave and Helium was a plain string, so it showed in
     English in every language, above two translated notes."""
-    from fedoraglass import i18n
+    from everglass import i18n
     t = next(t for t in ta.TARGETS if t.id == "browsers")
     folder = str(t.theme_dir(fake_env))
     english = t.live_notes(ctx_for(fake_env))
@@ -403,7 +403,7 @@ def test_vscode_fixed_style_after_follow_the_system(fake_env):
     sp.write_text('{"window.autoDetectColorScheme": true}')
     edit = by_name(ta.VSCode().plan(ctx_for(fake_env, dark=False)))["settings.json"]
     st = json.loads(edit.content)
-    assert st["window.autoDetectColorScheme"] is False and st["workbench.colorTheme"] == "Fedora Glass Light"
+    assert st["window.autoDetectColorScheme"] is False and st["workbench.colorTheme"] == "Everglass Light"
     assert set(edit.edits[1]) == {"workbench.colorTheme", "window.autoDetectColorScheme",
                                   "workbench.preferredDarkColorTheme", "workbench.preferredLightColorTheme"}
     auto = json.loads(by_name(ta.VSCode().plan(ctx_for(fake_env, scheme="auto")))["settings.json"].content)

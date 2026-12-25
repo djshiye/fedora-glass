@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import __version__
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Backup, Engine, applied_version_path
-from fedoraglass.settings import Settings, config_dir
+from everglass import __main__ as cli
+from everglass import __version__
+from everglass import settings as settings_mod
+from everglass.engine import Backup, Engine, applied_version_path
+from everglass.settings import Settings, config_dir
 from test_wait_for_glass import desktop
 
 
@@ -62,7 +62,7 @@ def test_an_apply_with_a_failed_part_does_not_stamp_the_version(fake_env):
 def test_a_part_that_fails_again_does_not_hold_the_stamp_back_for_ever(fake_env):
     """One part failing on every Apply after an upgrade must not have every login apply
     everything again: it gets a second try, then the version is stamped anyway."""
-    from fedoraglass.engine import failed_parts_path
+    from everglass.engine import failed_parts_path
     eng = desktop(fake_env)
     s = Settings(targets={"glass": False})
     settings_mod.save(s)
@@ -79,7 +79,7 @@ def test_a_part_that_fails_again_does_not_hold_the_stamp_back_for_ever(fake_env)
 
 
 def test_a_new_failure_still_holds_the_stamp_back(fake_env):
-    from fedoraglass.engine import failed_parts_path
+    from everglass.engine import failed_parts_path
     eng = desktop(fake_env)
     s = Settings(targets={"glass": False})
     eng.apply(s)
@@ -94,7 +94,7 @@ def test_a_new_failure_still_holds_the_stamp_back(fake_env):
 def test_the_glass_part_failing_twice_also_stops_the_reapplies(fake_env, monkeypatch):
     """With the glass on, the extension's version says what is applied; a glass part that
     keeps failing leaves it old, so the stamp must count too."""
-    from fedoraglass.targets import shell as ts
+    from everglass.targets import shell as ts
     eng = desktop(fake_env)
     s = Settings()
     settings_mod.save(s)

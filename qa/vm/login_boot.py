@@ -75,14 +75,14 @@ PROMPT_OFF_AT_MOST = 4
 # the step began). Looked for this many seconds more before the add-on counts as silent.
 PROMPT_SAID_WITHIN = 20
 
-# Fedora Glass's two background helpers for a person's own session: the watcher that follows
+# Everglass's two background helpers for a person's own session: the watcher that follows
 # dark and light, and the step that brings the glass up to date before GNOME Shell starts.
 # They have nothing to do in the login screen's own session, which has a service manager of
 # its own (GDM 49 and later run it as a throwaway user, gdm-greeter, that is no system user:
 # the login screen then waited for the step at every boot). systemd names a unit in its journal
 # lines by its file name, its description, or both, as the Linux is set.
-HELPERS = {"liquid-glass-watch.service": "Fedora Glass: follow GNOME dark and light style",
-           "fedora-glass-before-login.service": "Fedora Glass: bring the glass up to date before GNOME Shell starts"}
+HELPERS = {"liquid-glass-watch.service": "Everglass: follow GNOME dark and light style",
+           "fedora-glass-before-login.service": "Everglass: bring the glass up to date before GNOME Shell starts"}
 # After a login both must have run for the person: looked for this many seconds more, once
 # the login's other checks are done.
 HELPERS_WITHIN = 30
@@ -1151,16 +1151,16 @@ class Lane:
         return "\n".join(lines)
 
     def helpers_stay_out(self, g: dict) -> None:
-        """At the login screen neither of Fedora Glass's helpers may have run for the login
+        """At the login screen neither of Everglass's helpers may have run for the login
         screen's own user (see HELPERS), at any time in this boot: its session began before
         the step did."""
         journal = self.manager_journal(g["uid"], f"the login screen's own ({g['user']})")
         ran = helpers_run(journal, tried=True)
         said = [l for l in journal.splitlines() if any(u in l or d in l for u, d in HELPERS.items())]
-        log(f"  {g['user']}'s service manager: {len(journal.splitlines())} lines this boot, {len(said)} on Fedora Glass's helpers")
+        log(f"  {g['user']}'s service manager: {len(journal.splitlines())} lines this boot, {len(said)} on Everglass's helpers")
         for line in said[:12]:
             log(f"    {line[:300]}")
-        check(not ran, f"Fedora Glass's helpers stay out of the login screen's own session "
+        check(not ran, f"Everglass's helpers stay out of the login screen's own session "
                        f"({' and '.join(ran) + ' ran' if ran else 'none ran'} as {g['user']})")
 
     def helpers_run_for_the_user(self) -> None:
@@ -1178,7 +1178,7 @@ class Lane:
                 break
             time.sleep(2)
         missing = [u for u in HELPERS if u not in ran]
-        check(not missing, f"both of Fedora Glass's helpers ran for {USER} at this login "
+        check(not missing, f"both of Everglass's helpers ran for {USER} at this login "
                            f"({'both ran' if not missing else ' and '.join(missing) + ' did not'})")
 
     def wait_greeter(self, timeout: int = 180) -> dict:
@@ -1351,8 +1351,8 @@ class Lane:
 
     def login_and_judge(self) -> None:
         """A real login through the glass login screen, and what must hold with it: the trial
-        ends in time, the password prompt stood where the glass card wants it, and Fedora
-        Glass's two helpers ran for the person. Each is judged whatever the others say: a late
+        ends in time, the password prompt stood where the glass card wants it, and Everglass
+       's two helpers ran for the person. Each is judged whatever the others say: a late
         trial must not hide where the prompt stood, and where it stood is read even when the
         login did not work."""
         logged_in = False
@@ -1579,7 +1579,7 @@ class Lane:
             self.vm.sh(f"sudo cp -a {saved} {ext} && sudo rm -f {saved}", check=False)
 
     def step_off(self):
-        self.vm.sh("sudo fedora-glass login-screen off")
+        self.vm.sh("sudo everglass login-screen off")
         st = self.status()
         check(st.get("state") == "off", f"status says off (it says {st.get('state')})")
         now = self.vm.probe("dconf-state")
@@ -1668,9 +1668,9 @@ class Lane:
     def step_removal(self):
         self.reset()
         self._on_trial()
-        remove = {"fedora": "sudo dnf -y -q remove fedora-glass",
-                  "ubuntu": "sudo DEBIAN_FRONTEND=noninteractive apt-get -y -qq remove fedora-glass",
-                  "arch": "sudo pacman -R --noconfirm fedora-glass"}[self.vm.family]
+        remove = {"fedora": "sudo dnf -y -q remove everglass",
+                  "ubuntu": "sudo DEBIAN_FRONTEND=noninteractive apt-get -y -qq remove everglass",
+                  "arch": "sudo pacman -Rc --noconfirm everglass"}[self.vm.family]
         self.vm.sh(remove, timeout=600)
         o = self.vm.probe("ours")
         log(f"  left on the disk: {json.dumps(o)}")
@@ -1788,7 +1788,7 @@ def addon_errors(journal: str) -> list[str]:
 
 
 def helpers_run(journal: str, tried: bool = False) -> list[str]:
-    """Which of Fedora Glass's two helpers ran, from the journal of a user's own service
+    """Which of Everglass's two helpers ran, from the journal of a user's own service
     manager (plain `-o cat` text), in systemd's own words: "Started ..." for the watcher,
     "Finished ..." for the step before login. "Starting ..." alone is no run: a unit that is
     skipped by its ExecCondition says that too, and then "Skipped". tried=True also counts a
@@ -1815,16 +1815,16 @@ def gdm_retries(journal: str) -> tuple[list[str], list[str]]:
 
 # What the login add-on says about the prompt's place, as login.js writes it (keep the two
 # alike). Every such line begins like this:
-_PROMPT_SAID = "Fedora Glass login: the prompt "
+_PROMPT_SAID = "Everglass login: the prompt "
 # The line of _notePlace, once for each time the login screen was built and a prompt looked at:
 _PROMPT_PLACE = re.compile(
-    r"Fedora Glass login: the prompt stands (?P<top>-?\d+) px down the screen, wanted (?P<wanted>-?\d+)"
+    r"Everglass login: the prompt stands (?P<top>-?\d+) px down the screen, wanted (?P<wanted>-?\d+)"
     r"(?P<stuck>, and does not follow the margin)? \((?P<tall>\d+) px tall, margin (?P<margin>\d+), "
     r"set again: (?P<again>\d+), at first: (?P<first>-?\d+) px off, way: (?P<way>\w+), "
     r"screen: (?P<screen>\d+) px, scale: (?P<scale>\d+(?:\.\d+)?), text: (?P<text>\d+(?:\.\d+)?)\)")
 # The line of _givePromptRoom: the prompt has GNOME's own place again, so the line before it
 # no longer holds. What the add-on had tried follows in brackets, and is only shown.
-_PROMPT_OWN = "Fedora Glass login: the prompt has GNOME's own place"
+_PROMPT_OWN = "Everglass login: the prompt has GNOME's own place"
 
 
 def prompt_places(journal: str) -> tuple[list[dict], list[str]]:
@@ -1969,10 +1969,10 @@ def main(argv=None) -> int:
         vm.prepare(image)
         vm.start()
         vm.wait_ssh()
-        ver = re.search(r"^Version:\s*(\S+)", (ROOT / "packaging/fedora-glass.spec").read_text(), re.M).group(1)
-        tarball = work / f"fedora-glass-{ver}.tar.gz"
+        ver = re.search(r"^Version:\s*(\S+)", (ROOT / "packaging/everglass.spec").read_text(), re.M).group(1)
+        tarball = work / f"everglass-{ver}.tar.gz"
         log(f"Copying the source in (git archive HEAD, version {ver})")
-        subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar.gz", f"--prefix=fedora-glass-{ver}/",
+        subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar.gz", f"--prefix=everglass-{ver}/",
                         "-o", str(tarball), "HEAD"], check=True)
         vm.sh(f"mkdir -p {GUEST_DIR}", quiet=True)
         for local, name in ((tarball, tarball.name), (HERE / "guest/setup.sh", "setup.sh"),

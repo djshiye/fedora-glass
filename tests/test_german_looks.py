@@ -3,7 +3,7 @@ the light/dark style (and the motion style, the style files)."""
 
 import re
 
-from fedoraglass import i18n
+from everglass import i18n
 
 # "Stil" that really means the light/dark style stays.
 LIGHT_DARK = re.compile(r"(?:hellen|dunklen)(?: und| oder)? ?(?:hellen|dunklen)? Stil|Heller Stil|Dunkler Stil")

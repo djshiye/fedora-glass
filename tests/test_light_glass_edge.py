@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-EXT = Path(__file__).resolve().parent.parent / "fedoraglass/data/extension/liquid-glass@djshiye.github.io"
+EXT = Path(__file__).resolve().parent.parent / "everglass/data/extension/liquid-glass@djshiye.github.io"
 
 
 def _reflection_block() -> str:

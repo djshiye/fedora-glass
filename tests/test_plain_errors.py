@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import errno
 
-from fedoraglass.engine import Engine, plain_error
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk3, Gtk4
+from everglass.engine import Engine, plain_error
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk3, Gtk4
 
 
 def test_a_file_where_a_folder_should_be_and_the_other_way_round(fake_env, capsys):
@@ -57,7 +57,7 @@ def test_each_kind_of_error_in_plain_words(fake_env, tmp_path):
 
 def test_a_bug_in_a_part_says_so_with_the_details_to_report(fake_env):
     msg = plain_error(KeyError("token"), fake_env.home)
-    assert msg.startswith("Fedora Glass ran into a problem it didn't expect. Try again;")
+    assert msg.startswith("Everglass ran into a problem it didn't expect. Try again;")
     assert msg.endswith("details: KeyError: 'token'")
 
 
@@ -66,7 +66,7 @@ def test_a_broken_part_fails_in_plain_words(fake_env):
         def plan(self, ctx):
             raise TypeError("boom")
     (r,) = Engine(fake_env, [Broken()]).apply(Settings())
-    assert r.status == "failed" and r.message.startswith("Fedora Glass ran into a problem")
+    assert r.status == "failed" and r.message.startswith("Everglass ran into a problem")
     assert "TypeError: boom" in r.message
 
 

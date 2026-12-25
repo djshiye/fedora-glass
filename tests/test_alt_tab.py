@@ -6,11 +6,11 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from fedoraglass.engine import Engine, parse_strv
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import ListEdit
+from everglass.engine import Engine, parse_strv
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import ListEdit
 
 from test_shell import context, install, switch_on
 
@@ -51,7 +51,7 @@ def test_apply_switches_the_old_extension_off_only_when_ours_does_the_job(fake_e
     ctx = context(fake_env)
     assert ctx.glass_running
     assert len(removals(ts.GlassEffects().plan(ctx))) == 1
-    # Switched off in Fedora Glass: the old extension is left as it is.
+    # Switched off in Everglass: the old extension is left as it is.
     assert not removals(ts.GlassEffects().plan(context(fake_env, alt_tab_no_previews=False)))
     # The glass extension isn't running yet (first Apply, before a restart): the old one
     # keeps doing the job until then.

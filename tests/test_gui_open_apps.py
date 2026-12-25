@@ -13,9 +13,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass import engine as engine_mod  # noqa: E402
-from fedoraglass import openapps  # noqa: E402
-from fedoraglass.openapps import OpenApp  # noqa: E402
+from everglass import engine as engine_mod  # noqa: E402
+from everglass import openapps  # noqa: E402
+from everglass.openapps import OpenApp  # noqa: E402
 
 from tests.test_gui_ux_flow import (_Part, _apply, _backend, _items, _open_sheet, _probe,  # noqa: E402
                                     _spin, _spin_until)
@@ -129,9 +129,9 @@ def test_the_box_names_the_apps_and_follows_the_restart_of_files(qml, b, world):
 
 
 @pytest.mark.parametrize("doing, result, state, words", [
-    (None, "unknown", "unknown", "Fedora Glass can't tell whether Files is still copying, so it only closed its "
+    (None, "unknown", "unknown", "Everglass can't tell whether Files is still copying, so it only closed its "
                                  "windows. Files takes the new look once it is done."),
-    ("", "unknown", "unknown", "Fedora Glass can't tell"),
+    ("", "unknown", "unknown", "Everglass can't tell"),
     ("", "stuck", "failed", "Could not restart Files. Close all its windows instead."),
 ])
 def test_files_that_cannot_be_restarted_says_so(qml, b, world, doing, result, state, words):
@@ -268,7 +268,7 @@ def test_no_box_while_a_log_out_is_due(qml, b, world):
 def test_go_back_then_go_forward(qml, b, world, monkeypatch):
     from PySide6.QtCore import QMetaObject
 
-    from fedoraglass.settings import Previous, Settings
+    from everglass.settings import Previous, Settings
     went: list = []
     monkeypatch.setattr(type(b), "apply", lambda self: went.append(self._apply_step))
     before = b._previous, b._s
@@ -356,7 +356,7 @@ def test_the_footer_offers_new_apps_the_look(qml, b, world, monkeypatch):
 
 
 def test_new_parts_are_those_installed_on_and_without_the_look(qml, fake_env, tmp_path):
-    from fedoraglass.engine import Backup
+    from everglass.engine import Backup
     old, late = _Part("alpha", fake_env.home), _Part("discord", fake_env.home, available=False)
     off = _Part("firefox", fake_env.home, available=False)
     b = _backend(fake_env, [old, late, off], tmp_path)
@@ -387,7 +387,7 @@ def test_the_new_pill_on_the_apps_row(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     part = QQmlComponent(qml)
-    part.setData(b'import QtQuick\nimport FedoraGlass\nTargetRow { width: 600 }', QUrl())
+    part.setData(b'import QtQuick\nimport Everglass\nTargetRow { width: 600 }', QUrl())
     row = part.create()
     assert row is not None, part.errorString()
     named = lambda n: next(i for i in _items(row) if i.objectName() == n)
@@ -407,6 +407,6 @@ def test_the_new_texts_promise_no_more_than_happens():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     assert "straight\n" not in (root / "README.md").read_text()
-    welcome = (root / "fedoraglass/gui/qml/FedoraGlass/WelcomeSheet.qml").read_text()
+    welcome = (root / "everglass/gui/qml/Everglass/WelcomeSheet.qml").read_text()
     # An app takes the look when it is opened, open ones too: neither "at once" nor by themselves.
     assert "Apps take the look when you open them, the glass after one log out." in welcome

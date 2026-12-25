@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Command, Context, WriteFile
+from everglass import palette
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import terminal as tt
+from everglass.targets.base import Command, Context, WriteFile
 
 
 def ctx_for(env):
@@ -34,7 +34,7 @@ def test_alacritty_edits_the_file_it_reads_and_restore_undoes_it(alac, rel):
     assert alac.config / "alacritty/alacritty.toml" not in writes
     eng = Engine(alac, [tt.Alacritty()])
     assert [r.status for r in eng.apply(Settings())] == ["applied"]
-    assert "Fedora Glass" in main.read_text()
+    assert "Everglass" in main.read_text()
     assert not (alac.config / "alacritty/alacritty.toml").exists()
     assert eng.revert() == []
     assert main.read_text() == "[font]\nsize = 14\n"

@@ -18,7 +18,7 @@ const fake = {
 };
 globalThis.fake = fake;
 
-const {UpdateNote, decide, newer, forget} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/updatenote.js');
+const {UpdateNote, decide, newer, forget} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/updatenote.js');
 
 const FILE = '/home/u/.cache/liquid-glass/extension-version.json';
 const seen = () => (fake.fs.has(FILE) ? JSON.parse(fake.fs.get(FILE).text).version : null);
@@ -77,8 +77,8 @@ test('the first login after an update shows one note, the next logins none', () 
     assert.equal(fake.notes.length, 0, 'not right away: once the desktop has settled');
     runTimers();
     assert.equal(fake.notes.length, 1);
-    assert.equal(fake.notes[0].title, 'Fedora Glass updated to 1.7.13');
-    assert.equal(fake.sources[0].title, 'Fedora Glass');
+    assert.equal(fake.notes[0].title, 'Everglass updated to 1.7.13');
+    assert.equal(fake.sources[0].title, 'Everglass');
     assert.equal(seen(), '1.7.13');
     login('1.7.13');
     runTimers();

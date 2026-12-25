@@ -21,7 +21,7 @@ def test_a_code_folder_an_update_dropped_goes_with_the_removal(tree):  # noqa: F
     code, script = tree
     _retag(code, OTHER)
     shipped = _snapshot(code)
-    gone = code / "fedoraglass/oldpart"
+    gone = code / "everglass/oldpart"
     (gone / "__pycache__").mkdir(parents=True)
     (gone / "__pycache__/thing.cpython-388.pyc").write_bytes(b"made by fit for an older version")
     _run(script, "fit", str(code))          # %posttrans of the update
@@ -32,7 +32,7 @@ def test_a_code_folder_an_update_dropped_goes_with_the_removal(tree):  # noqa: F
 
 def _uninstall(tmp_path: Path, package: str | None):
     """./uninstall.sh in an empty home; `package`: the package manager that says the
-    fedora-glass package is installed (rpm, dpkg-query or pacman), or None."""
+    everglass package is installed (rpm, dpkg-query or pacman), or None."""
     import shutil
     bash = shutil.which("bash")
     if bash is None or not Path("/usr/bin/python3").exists():
@@ -43,7 +43,7 @@ def _uninstall(tmp_path: Path, package: str | None):
     fake_bin.mkdir()
     (fake_bin / "systemctl").write_text("#!/bin/sh\nexit 0\n")
     for tool in ("rpm", "dpkg-query", "pacman"):
-        said = "install ok installed" if tool == "dpkg-query" else ""
+        said = {"dpkg-query": "install ok installed", "pacman": "everglass\\n"}.get(tool, "")
         (fake_bin / tool).write_text(f"#!/bin/sh\nprintf '{said}'\nexit {0 if tool == package else 1}\n")
     for p in fake_bin.iterdir():
         p.chmod(0o755)
@@ -51,12 +51,12 @@ def _uninstall(tmp_path: Path, package: str | None):
                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
 
 
-@pytest.mark.parametrize("package, remove", [("rpm", "sudo dnf remove fedora-glass"),
-                                             ("dpkg-query", "sudo apt remove fedora-glass"),
-                                             ("pacman", "sudo pacman -R fedora-glass")])
+@pytest.mark.parametrize("package, remove", [("rpm", "sudo dnf remove everglass"),
+                                             ("dpkg-query", "sudo apt remove everglass"),
+                                             ("pacman", "sudo pacman -Rc everglass")])
 def test_uninstall_sh_says_the_package_is_still_there(tmp_path, package, remove):
     """./uninstall.sh takes away a copy installed from the source (next to the package with
-    --alongside-package, say). The package stays, with its app and watcher: "Fedora Glass is
+    --alongside-package, say). The package stays, with its app and watcher: "Everglass is
     removed" alone was untrue then."""
     r = _uninstall(tmp_path, package)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -66,7 +66,7 @@ def test_uninstall_sh_says_the_package_is_still_there(tmp_path, package, remove)
 def test_uninstall_sh_without_the_package_says_it_is_removed(tmp_path):
     r = _uninstall(tmp_path, None)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "Fedora Glass is removed." in r.stdout and "still installed" not in r.stdout
+    assert "Everglass is removed." in r.stdout and "still installed" not in r.stdout
 
 
 @pytest.mark.skipif(not os.access(PY, os.X_OK), reason="no /usr/bin/python3 here")
@@ -75,7 +75,7 @@ def test_drop_leaves_an_empty_folder_the_package_ships(tree):  # noqa: F811
     install and update, so an empty folder the package shipped would have gone too."""
     code, script = tree
     _retag(code, OTHER)
-    shipped = code / "fedoraglass/data/empty"
+    shipped = code / "everglass/data/empty"
     shipped.mkdir(parents=True)
     _run(script, "drop", str(code))
     assert shipped.is_dir()
@@ -83,7 +83,7 @@ def test_drop_leaves_an_empty_folder_the_package_ships(tree):  # noqa: F811
 
 def test_uninstall_sh_names_the_old_liquid_glass_package(tmp_path):
     """Review of bug hunt 3: with only the old liquid-glass rpm installed it said to run
-    `sudo dnf remove fedora-glass`, which removes nothing."""
+    `sudo dnf remove everglass`, which removes nothing."""
     import shutil
     if shutil.which("bash") is None or not Path("/usr/bin/python3").exists():
         pytest.skip("the copy's own command runs /usr/bin/python3")
@@ -105,8 +105,8 @@ def test_uninstall_sh_names_the_old_liquid_glass_package(tmp_path):
 
 def test_the_rpm_makes_byte_code_when_a_new_python_comes_in():
     """Bug hunt 3: after a Fedora upgrade (a new Python) there was no fitting byte code until
-    the next Fedora Glass release: the app and the watcher compiled in memory at every start."""
-    spec = (ROOT / "packaging/fedora-glass.spec").read_text()
+    the next Everglass release: the app and the watcher compiled in memory at every start."""
+    spec = (ROOT / "packaging/everglass.spec").read_text()
     head, _, body = spec.partition("%transfiletriggerin -- %{_bindir}/python3\n")
     assert body, "no file trigger on the system's Python"
     assert "fedora-glass-bytecode fit" in body.split("\n\n", 1)[0]

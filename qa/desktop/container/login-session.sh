@@ -5,7 +5,7 @@
 # a state folder per seat), and a user "Dino" with a password in the user list. GNOME's
 # own test switch GDM_GREETER_TEST=1 lets the login dialog run without GDM's daemon.
 #
-# Runs as root (the container's entry). It installs the Fedora Glass login add-on the way
+# Runs as root (the container's entry). It installs the Everglass login add-on the way
 # the package does (root-owned, into GDM's extension folder, with the shared modules
 # copied next to it), then starts the greeter. checks/login_checks.py switches the add-on
 # on and off (as the root helper does) and asks for a fresh greeter by creating
@@ -43,12 +43,12 @@ pkill -x accounts-daemon 2>/dev/null || true
 
 # The add-on, as the package installs it: its own files and the shared modules beside them.
 rm -rf "$EXT_DIR"; mkdir -p "$EXT_DIR"
-cp -r "$SRC/fedoraglass/data/login-extension/$UUID/." "$EXT_DIR/"
+cp -r "$SRC/everglass/data/login-extension/$UUID/." "$EXT_DIR/"
 while read -r name; do
     name=${name%%#*}; name=$(echo "$name" | tr -d '[:space:]')
     [ -n "$name" ] || continue
-    cp "$SRC/fedoraglass/data/extension/liquid-glass@djshiye.github.io/$name" "$EXT_DIR/$name"
-done < "$SRC/fedoraglass/data/login-extension/shared-modules.txt"
+    cp "$SRC/everglass/data/extension/liquid-glass@djshiye.github.io/$name" "$EXT_DIR/$name"
+done < "$SRC/everglass/data/login-extension/shared-modules.txt"
 chown -R root:root "$EXT_DIR"; chmod 0755 "$EXT_DIR"; chmod 0644 "$EXT_DIR"/*
 
 # GDM's dconf profile for its greeter (GDM ships it; here it is written by hand) and
@@ -61,7 +61,7 @@ printf "[org/gnome/mutter]\nexperimental-features=['scale-monitor-framebuffer']\
     > /etc/dconf/db/gdm.d/10-lgqa-test
 dconf update
 
-# What a real install has that a container lacks, so the root helper (fedoraglass/login_glass.py)
+# What a real install has that a container lacks, so the root helper (everglass/login_glass.py)
 # can run here: GDM as the display manager, and the helper's boot guard installed and enabled
 # (the package does both; systemd itself does not run here, so the guard never runs). The unit
 # file has to be there: the helper does not count a link that leads nowhere.

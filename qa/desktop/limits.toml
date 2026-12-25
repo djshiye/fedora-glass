@@ -1,4 +1,4 @@
-# Pass/fail limits for the Fedora Glass release checks.
+# Pass/fail limits for the Everglass release checks.
 #
 # The test desktop renders on the processor (no graphics card), so speed limits compare
 # glass on with glass off in the same run instead of using absolute numbers.
@@ -65,7 +65,7 @@ max_changed_share = 0.02
 
 [popups]
 # The volume pop-up, Alt+Tab, the taskbar's window previews and the Run dialog: the most of their own fill that may cover the glass
-# under them (Fedora Glass draws about 30 %; Just Perfection's theme paints 99-100 %).
+# under them (Everglass draws about 30 %; Just Perfection's theme paints 99-100 %).
 max_surface_alpha = 0.6
 # gedit's title bar corners: how much brighter than the desktop beside them the square
 # corner just outside the rounded one may be (0-255; the 1.5.2 square corners were about 13).

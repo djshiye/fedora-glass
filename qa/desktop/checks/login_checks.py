@@ -1,8 +1,8 @@
 """The glass login screen (run.sh --login-screen): GNOME Shell in GDM's own "gdm" mode with
-the Fedora Glass login add-on, as GDM runs it (see container/login-session.sh).
+the Everglass login add-on, as GDM runs it (see container/login-session.sh).
 
 Runs as root inside the test container: it switches the add-on on and off the way the root
-helper does (the real helper fedoraglass/login_glass.py when it works here, otherwise by
+helper does (the real helper everglass/login_glass.py when it works here, otherwise by
 hand, see turn_on), restarts the login screen for each look, and talks to the greeter's
 GNOME Shell over its session bus. Writes the same report as run_checks.py, and full-size
 pictures of each look in /out/pictures for people to judge.
@@ -46,7 +46,7 @@ NOTE = Path("/var/lib/gdm3/seat0/state/fedora-glass-login/health.json")
 STYLE = Path(f"/run/user/{G}/fedora-glass-login/login.css")
 DB = Path("/etc/dconf/db/gdm.d")
 KEYFILE, LOCKS = DB / "90-fedora-glass-login", DB / "locks" / "90-fedora-glass-login"
-HELPER = Path("/src/fedoraglass/login_glass.py")
+HELPER = Path("/src/everglass/login_glass.py")
 WALLPAPER = Path("/opt/lgqa/wallpaper.png")
 PICTURES = OUT / "pictures"
 GNOME = os.environ.get("LGQA_GNOME", "50")
@@ -76,7 +76,7 @@ PROMPT_UP_JS = f"const a = {DIALOG}._authPrompt; return a.mapped && a.opacity ==
 CANCEL_JS = f"{DIALOG}._authPrompt.cancel(); 1"
 LIST_UP_JS = f"const d = {DIALOG}; return d._userSelectionBox.visible && d._userList.mapped && !d._authPrompt.visible;"
 STATE_JS = """const g = Main.screenShield._lockDialogGroup, kids = g.get_children();
- const L = kids.find(k => k.name === 'fedora-glass-login');
+ const L = kids.find(k => k.name === 'everglass-login');
  const box = a => { if (!a || !a.mapped || !a.visible) return null; const [x, y] = a.get_transformed_position();
    const [w, h] = a.get_transformed_size(); return [x, y, w, h]; };
  let takes = 0; const all = []; const walk = a => { all.push(a); if (a.reactive || a.can_focus) takes++; a.get_children().forEach(walk); };
@@ -86,15 +86,15 @@ STATE_JS = """const g = Main.screenShield._lockDialogGroup, kids = g.get_childre
  const dm = Main.panel.statusArea.dateMenu?.container;
  return {layer: L ? kids.indexOf(L) : -1, children: kids.map(k => k.name || k.constructor.name),
    reactive: L ? L.reactive : null, takes, actors: all.length,
-   sheets: named('fedora-glass-login-sheet').map(s => { const b = box(s), p = s.pad ?? 0;
+   sheets: named('everglass-login-sheet').map(s => { const b = box(s), p = s.pad ?? 0;
      return b && [b[0] + p, b[1] + p, b[2] - 2 * p, b[3] - 2 * p]; }),
-   card: named('fedora-glass-login-card').map(s => { const b = box(s), p = s.pad ?? 0;
+   card: named('everglass-login-card').map(s => { const b = box(s), p = s.pad ?? 0;
      return b && [b[0] + p, b[1] + p, b[2] - 2 * p, b[3] - 2 * p]; })[0] ?? null,
    opacity: L ? L.opacity : null,
-   top: box(named('fedora-glass-login-top')[0]),
-   messageShown: Boolean(box(named('fedora-glass-login-message')[0])),
+   top: box(named('everglass-login-top')[0]),
+   messageShown: Boolean(box(named('everglass-login-message')[0])),
    time: all.find(a => a.style_class === 'unlock-dialog-clock-time')?.text ?? null,
-   message: named('fedora-glass-login-message')[0]?.text ?? null,
+   message: named('everglass-login-message')[0]?.text ?? null,
    smallClock: dm ? dm.visible : null,
    styles: theme.get_custom_stylesheets().filter(f => f).map(f => f.get_path()),
    monitors: Main.layoutManager.monitors.map(m => [m.x, m.y, m.width, m.height, m.geometry_scale]),
@@ -105,8 +105,8 @@ CENSUS_JS = "let n = 0; const w = a => { n++; a.get_children().forEach(w); }; w(
 # the children of its uiGroup out on their own): its box is set while the new actor above it has
 # none yet, then that one is laid out and the picture's box stays the same, so nothing tells the glass.
 LATE_MAKE_JS = """const {Clutter} = imports.gi;
- const L = Main.screenShield._lockDialogGroup.get_children().find(k => k.name === 'fedora-glass-login');
- const sheet = L.get_children().find(k => k.name === 'fedora-glass-login-sheet');
+ const L = Main.screenShield._lockDialogGroup.get_children().find(k => k.name === 'everglass-login');
+ const sheet = L.get_children().find(k => k.name === 'everglass-login-sheet');
  const outer = new Clutter.Actor({name: 'lgqa-late-outer', opacity: 0, x: 0, y: 0, width: 300, height: 200});
  const src = new Clutter.Actor({x: 0, y: 0, width: 300, height: 200});
  let pane = null;
@@ -118,7 +118,7 @@ LATE_MAKE_JS = """const {Clutter} = imports.gi;
    return {before: [...pane._clones.values()][0].visible};
  } catch (e) { pane?.destroy(); outer.destroy(); throw e; }"""
 # Reads the copy and takes the staging away again, whatever happens.
-LATE_READ_JS = """const kids = Main.screenShield._lockDialogGroup.get_children().find(k => k.name === 'fedora-glass-login').get_children();
+LATE_READ_JS = """const kids = Main.screenShield._lockDialogGroup.get_children().find(k => k.name === 'everglass-login').get_children();
  const pane = kids.find(k => k.name === 'lgqa-late-pane'), outer = kids.find(k => k.name === 'lgqa-late-outer');
  try {
    const copy = [...pane._clones.values()][0];
@@ -165,8 +165,8 @@ CARD_JS = """const St = imports.gi.St, p = """ + DIALOG + """._authPrompt;
    a.get_children().forEach(walk); };
  p.get_children().forEach(walk);
  const kids = []; const all = a => { kids.push(a); a.get_children().forEach(all); };
- Main.screenShield._lockDialogGroup.get_children().filter(k => k.name === 'fedora-glass-login').forEach(all);
- const c = kids.find(k => k.name === 'fedora-glass-login-card');
+ Main.screenShield._lockDialogGroup.get_children().filter(k => k.name === 'everglass-login').forEach(all);
+ const c = kids.find(k => k.name === 'everglass-login-card');
  const cb = c && c.visible ? box(c) : null, pad = c?.pad ?? 0;
  const d = """ + DIALOG + """, m = Main.layoutManager.primaryMonitor;
  let list = null, alone = null;
@@ -176,7 +176,7 @@ CARD_JS = """const St = imports.gi.St, p = """ + DIALOG + """._authPrompt;
    list = items.map(i => q(box(i))).reduce(u); if (d._notListedButton?.mapped) list = u(list, q(box(d._notListedButton)));
    if (items.length === 1) alone = box(items[0]._userWidget._avatar); }
  const face = p.mapped && p.opacity ? p._userWell?.get_child()?._avatar : null, back = p.cancelButton;
- const top = kids.find(k => k.name === 'fedora-glass-login-top');
+ const top = kids.find(k => k.name === 'everglass-login-top');
  return {card: cb && [cb[0] + pad, cb[1] + pad, cb[2] - 2 * pad, cb[3] - 2 * pad], content: r, text, prompt: box(p),
    face: face?.mapped ? box(face) : null, back: back.mapped && back.visible && back.opacity ? box(back) : null, list, alone,
    opacity: c ? c.opacity : null, screen: [m.x, m.y, m.width, m.height], top: top?.mapped ? box(top) : null,
@@ -187,8 +187,8 @@ ROW_JS = f"""const St = imports.gi.St, items = [...{DIALOG}._userList._items.val
  const it = items.find(i => i.has_key_focus()) ?? items[0], n = it.get_theme_node();
  const col = c => [c.red, c.green, c.blue, c.alpha], sh = n.get_box_shadow(), wide = a => a.get_transformed_size()[0];
  const kids = []; const all = a => {{ kids.push(a); a.get_children().forEach(all); }};
- Main.screenShield._lockDialogGroup.get_children().filter(k => k.name === 'fedora-glass-login').forEach(all);
- const edge = kids.find(k => k.name === 'fedora-glass-login-glow');
+ Main.screenShield._lockDialogGroup.get_children().filter(k => k.name === 'everglass-login').forEach(all);
+ const edge = kids.find(k => k.name === 'everglass-login-glow');
  return {{focus: it.has_key_focus(), border: col(n.get_border_color(St.Side.TOP)), fill: col(n.get_background_color()),
    shadow: sh ? {{inset: sh.inset, spread: sh.spread, color: col(sh.color)}} : null,
    edge: edge ? {{opacity: edge.opacity, out: (wide(edge) - wide(it._userWidget._avatar)) / 2,
@@ -206,11 +206,11 @@ TEXT_SCALE_JS = "new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.inte
 # does not start), and what of ours is seen then.
 FADE_JS = f"const d = {DIALOG}; d.ease({{opacity: %d, duration: 250, mode: imports.gi.Clutter.AnimationMode.EASE_OUT_QUAD}}); 1"
 PARTS_JS = f"""const all = []; const walk = a => {{ all.push(a); a.get_children().forEach(walk); }};
- const L = Main.screenShield._lockDialogGroup.get_children().find(k => k.name === 'fedora-glass-login'); if (L) walk(L);
+ const L = Main.screenShield._lockDialogGroup.get_children().find(k => k.name === 'everglass-login'); if (L) walk(L);
  const one = n => all.find(a => a.name === n);
- return {{dialog: {DIALOG}.opacity, layer: L?.opacity ?? null, card: one('fedora-glass-login-card')?.opacity ?? null,
-   top: one('fedora-glass-login-top')?.opacity ?? null,
-   sheets: all.filter(a => a.name === 'fedora-glass-login-sheet').map(a => a.visible ? a.opacity : 0)}};"""
+ return {{dialog: {DIALOG}.opacity, layer: L?.opacity ?? null, card: one('everglass-login-card')?.opacity ?? null,
+   top: one('everglass-login-top')?.opacity ?? null,
+   sheets: all.filter(a => a.name === 'everglass-login-sheet').map(a => a.visible ? a.opacity : 0)}};"""
 USERS_JS = f"return {DIALOG}._userList._items.size;"
 MORE_USERS = ["ana", "boris", "clara", "dmitri", "elena"]
 FACE = 144         # the user's picture, half of it above the card
@@ -689,8 +689,8 @@ def check_glass(lane: Lane) -> Check:
     c.add(back_to_list(sh), "Back to the user list.")
     hug_list(c, sh, "after the prompt went")
     errs = lane.errors_since(mark)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-          f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+          f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     # Last: a successful check (GNOME then tries to start the session, which GDM_GREETER_TEST can't).
     sh.eval(f"{DIALOG}._authPrompt._userVerifier.emit('verification-complete'); 1")
     time.sleep(1)
@@ -736,7 +736,7 @@ def check_disable(lane: Lane) -> Check:
         c.info(f"A fresh plain login screen has {base} actors.")
     # On again the way GNOME Shell does it.
     sh.eval(f"Main.extensionManager._callExtensionEnable('{UUID}'); 1")
-    back = sh.wait_for("return Main.screenShield._lockDialogGroup.get_children().some(k => k.name === 'fedora-glass-login');", 10)
+    back = sh.wait_for("return Main.screenShield._lockDialogGroup.get_children().some(k => k.name === 'everglass-login');", 10)
     c.add(back, "Switched on again in the running login screen, the glass is back."
           if back else "Switched on again, the glass did not come back.")
     return c
@@ -803,7 +803,7 @@ def check_contrast(lane: Lane) -> Check:
     restart(sh)
     a11y = "new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'})"
     sh.eval(f"{a11y}.set_boolean('high-contrast', true); 1")
-    gone = sh.wait_for("return !Main.screenShield._lockDialogGroup.get_children().some(k => k.name === 'fedora-glass-login');", 10)
+    gone = sh.wait_for("return !Main.screenShield._lockDialogGroup.get_children().some(k => k.name === 'everglass-login');", 10)
     time.sleep(2)
     st = state(sh)
     a = shot(sh, f"login-g{GNOME}-high-contrast")
@@ -811,7 +811,7 @@ def check_contrast(lane: Lane) -> Check:
           "High contrast on: no layer, no stylesheet, GNOME's own clock." if gone and str(STYLE) not in st["styles"]
           else f"High contrast on, but ours is still there ({st['children']}, {st['styles']}).", picture("high-contrast", a))
     sh.eval(f"{a11y}.set_boolean('high-contrast', false); 1")
-    back = sh.wait_for("return Main.screenShield._lockDialogGroup.get_children().some(k => k.name === 'fedora-glass-login');", 10)
+    back = sh.wait_for("return Main.screenShield._lockDialogGroup.get_children().some(k => k.name === 'everglass-login');", 10)
     c.add(back, "High contrast off again: the glass comes back." if back else "The glass did not come back after high contrast.")
     sh.eval(f"{a11y}.reset('high-contrast'); 1")
     return c
@@ -1054,8 +1054,8 @@ def check_room(lane: Lane) -> Check:
     finally:
         sh.eval(TEXT_SCALE_JS % "1.0")
     errs = lane.errors_since(mark)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-          f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+          f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     SWITCH.on({})
     restart(sh, monitors=1)
     return c
@@ -1127,8 +1127,8 @@ def check_users(lane: Lane) -> Check:
         c.add(ok, "Back at the list, its card is where it was." if ok else
               f"Back at the list its card moved: {[round(v) for v in card]} then {b['card'] and [round(v) for v in b['card']]}.")
         errs = lane.errors_since(mark)
-        c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-              f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+        c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+              f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     finally:
         PORTRAIT.unlink(missing_ok=True)
         set_users(1)
@@ -1182,8 +1182,8 @@ def check_leave(lane: Lane) -> Check:
           if ok else f"After GNOME's dialog came back: {now}.")
     hug_list(c, sh, "after the dialog came back")
     errs = lane.errors_since(mark)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log." if not errs else
-          f"{len(errs)} Fedora Glass errors in the log, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log." if not errs else
+          f"{len(errs)} Everglass errors in the log, first: {errs[0][-200:]}")
     return c
 
 
@@ -1328,7 +1328,7 @@ def main() -> int:
         print(f"The login screen did not start: {e}", file=sys.stderr)
         return 2
     lane = Lane(sh, args.update_references)
-    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/fedoraglass/__init__.py").read_text()).group(1)
+    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/everglass/__init__.py").read_text()).group(1)
     shell = subprocess.run(["gnome-shell", "--version"], capture_output=True, text=True).stdout.split()[-1]
     meta = {"version": version, "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
             "desktop": f"the GDM login screen, GNOME Shell {shell} in gdm mode"}

@@ -9,14 +9,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {CARD_FOOT, CLOCK_GAP, PORTRAIT} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
+import {CARD_FOOT, CLOCK_GAP, PORTRAIT} from '../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
 import {CSS_PATH, makeGreeter, ours, registerStubs} from './login-fake.mjs';
 
 makeGreeter();
 registerStubs();
-const {default: FedoraGlassLogin} =
-    await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
-const LOGIN_JS = '../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
+const {default: EverglassLogin} =
+    await import('../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
+const LOGIN_JS = '../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
 await import(LOGIN_JS);
 
 // A fixed time of day, well away from the minute's end (see login-extension.test.mjs).
@@ -33,10 +33,10 @@ console.warn = (...a) => logged.push(a.join(' '));
 // What the add-on says once it has looked at the prompt's place (one line for each build).
 const said = [];
 console.log = (...a) => said.push(a.join(' '));
-const SAID = /^Fedora Glass login: the prompt stands (-?\d+) px down the screen, wanted (-?\d+)(, and does not follow the margin)? \((\d+) px tall, margin (\d+), set again: (\d+), at first: (-?\d+) px off, way: (\w+), screen: (\d+) px, scale: ([\d.]+), text: ([\d.]+)\)$/;
+const SAID = /^Everglass login: the prompt stands (-?\d+) px down the screen, wanted (-?\d+)(, and does not follow the margin)? \((\d+) px tall, margin (\d+), set again: (\d+), at first: (-?\d+) px off, way: (\w+), screen: (\d+) px, scale: ([\d.]+), text: ([\d.]+)\)$/;
 // ...and what it says when it gives the place back to GNOME, with what it had tried (the
 // real-boot check reads both).
-const OWN_PLACE = /^Fedora Glass login: the prompt has GNOME's own place: with ours it would end below the screen \(margin (\d+), set again: (\d+), at first: (-?\d+ px off|not looked at), screen: (\d+) px\)$/;
+const OWN_PLACE = /^Everglass login: the prompt has GNOME's own place: with ours it would end below the screen \(margin (\d+), set again: (\d+), at first: (-?\d+ px off|not looked at), screen: (\d+) px\)$/;
 /** The one line said about the prompt's place, as numbers. */
 const place = () => {
     assert.equal(said.length, 1, `one line about the prompt's place: ${JSON.stringify(said)}`);
@@ -73,14 +73,14 @@ async function started({screen = 1080, textScale = 1, ...opts} = {}) {
     fake.layoutManager.monitors = [{x: 0, y: 0, width: 2048, height: screen}];
     fake.gsettings['org.gnome.desktop.interface']['text-scaling-factor'] = textScale;
     const d = fake.screenShield._dialog;
-    const ext = new FedoraGlassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
+    const ext = new EverglassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
     ext.enable();
     await settle();
     fake.laters.run();
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const card = ours().find(a => a.name === 'everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
-    const top = ours().find(a => a.name === 'fedora-glass-login-top');
+    const top = ours().find(a => a.name === 'everglass-login-top');
     const settleCard = () => {
         fake.laters.run();
         fake.now = (fake.now ?? 0) + 300000;
@@ -155,7 +155,7 @@ test('GNOME 51.1: the picture stands a little under the middle of the screen, an
     g.pick();
     // The margin: GNOME 51.1 centres its 550 px box and the margin, and moves it 50 px down.
     // 2 * (480 - 540 - 50) + 550 = 330.
-    assert.equal(said[0], 'Fedora Glass login: the prompt stands 480 px down the screen, wanted 480 ' +
+    assert.equal(said[0], 'Everglass login: the prompt stands 480 px down the screen, wanted 480 ' +
         '(247 px tall, margin 330, set again: 0, at first: 0 px off, way: offset, screen: 1080 px, scale: 1, text: 1)');
     g.ext.disable();
 });
@@ -328,7 +328,7 @@ test('a layout that takes no notice of the margin: a few tries, the first place 
     assert.equal(String(p.margin), first, said[0]);
     // The line itself, as the real-boot check reads it. Without the margin GNOME 51.1's box
     // begins 540 - 550/2 + 50 = 315 px down; all four tries are used.
-    assert.equal(said[0], 'Fedora Glass login: the prompt stands 315 px down the screen, wanted 480, and does not follow the margin ' +
+    assert.equal(said[0], 'Everglass login: the prompt stands 315 px down the screen, wanted 480, and does not follow the margin ' +
         '(247 px tall, margin 330, set again: 4, at first: -165 px off, way: offset, screen: 1080 px, scale: 1, text: 1)');
     g.ext.disable();
 });
@@ -368,7 +368,7 @@ test('GNOME 51.1 on a screen too short for what it shows: the prompt still gets 
     // Said once, and nothing about a place of ours: the prompt was never looked at with it.
     assert.equal(said.length, 1, JSON.stringify(said));
     assert.match(said[0], OWN_PLACE);
-    assert.equal(said[0], 'Fedora Glass login: the prompt has GNOME\'s own place: with ours it would end below the screen ' +
+    assert.equal(said[0], 'Everglass login: the prompt has GNOME\'s own place: with ours it would end below the screen ' +
         '(margin 0, set again: 0, at first: not looked at, screen: 360 px)');
     g.ext.disable();
 });
@@ -410,7 +410,7 @@ test('GNOME 51.1 at 864 px: a long message under the field still gives the promp
     assert.match(said[0], SAID);
     // The line itself, as the real-boot check reads it (tests/test_login_boot_lane.py has the same one).
     // The margin: 2 * (360 - 432 - 50) + 550.
-    assert.equal(said[1], 'Fedora Glass login: the prompt has GNOME\'s own place: with ours it would end below the screen ' +
+    assert.equal(said[1], 'Everglass login: the prompt has GNOME\'s own place: with ours it would end below the screen ' +
         '(margin 306, set again: 0, at first: 0 px off, screen: 864 px)');
     g.ext.disable();
 });

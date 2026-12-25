@@ -24,8 +24,8 @@ globalThis.fake = {
 };
 globalThis.global = {stage: {}};
 
-const M = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js');
-const C = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const M = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js');
+const C = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 const STATE = '/home/u/.cache/liquid-glass/weather-frost.json';
 
@@ -67,8 +67,8 @@ function settle() {
 
 
 const on = extra => ({weather: {enabled: true, ...extra}});
-const W = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
-const {WeatherFrost} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/frost.js');
+const W = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
+const {WeatherFrost} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/frost.js');
 
 
 /** A client like GNOME's: update() fetches, and offline the answer ends invalid. */

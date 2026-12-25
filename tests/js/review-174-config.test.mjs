@@ -44,10 +44,10 @@ globalThis.fakeMods = {
 globalThis.fake = {sessionMode: {isLocked: false, connect: () => 1, disconnect() {}}};
 globalThis.logError = () => {};
 
-const {default: FedoraGlassExtension} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
+const {default: EverglassExtension} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
 
 function start() {
-    const ext = Object.create(FedoraGlassExtension.prototype);
+    const ext = Object.create(EverglassExtension.prototype);
     ext.enable();
     calls.length = 0;
     errors.length = 0;

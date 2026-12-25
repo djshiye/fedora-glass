@@ -154,8 +154,8 @@ globalThis.fake = {
     },
 };
 globalThis.logError = () => {};
-const {GlassSwitch, subtitleFor} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js');
-const L = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lookmenu.js');
+const {GlassSwitch, subtitleFor} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/quicktoggle.js');
+const L = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lookmenu.js');
 
 const CHECK = 2, NONE = 0;
 
@@ -529,7 +529,7 @@ test('partly applied, and a look gone meanwhile: each says so plainly', () => {
     m._saved.items[1].activate();
     spawned.at(-1).answer(JSON.stringify({outcome: 'partly', logout: false, failed: ['GTK 4 apps']}), 1);
     spawned.at(-1).answer(looksJson({current: 'ete-bleu'}));
-    assert.equal(m._note.label.text, 'Applied, but some parts didn\'t change. Fedora Glass shows which.');
+    assert.equal(m._note.label.text, 'Applied, but some parts didn\'t change. Everglass shows which.');
     m._saved.items[1].activate();
     spawned.findLast(p => p.argv[1] === 'apply').answer(JSON.stringify({outcome: 'refused', logout: false}), 2);
     spawned.at(-1).answer(looksJson({looks: [], current: ''}));
@@ -569,7 +569,7 @@ test('no saved looks: the presets, and a dim line on where saved looks come from
     const {sw, m} = ready(looksJson({looks: [], current: ''}));
     assert.equal(m._saved.items.length, 0);
     assert.equal(m._empty.visible, true);
-    assert.equal(m._empty.label.text, 'Looks you save in Fedora Glass show up here.');
+    assert.equal(m._empty.label.text, 'Looks you save in Everglass show up here.');
     assert.ok(m._empty.label.classes.includes('device-subtitle'), 'GNOME\'s own dim words, no new style');
     assert.equal(m._empty.params.reactive, false);
     assert.equal(m._presets.items.length, 5);
@@ -614,7 +614,7 @@ test('removed mid-Apply: the Apply runs on, and its end touches nothing that is 
     assert.equal(m._gone, true);
 });
 
-test('Open Fedora Glass closes Quick Settings and starts the app', () => {
+test('Open Everglass closes Quick Settings and starts the app', () => {
     const {sw, m} = ready();
     const started = [];
     globalThis.fake.appSystem = {lookup_app: id => ({activate: () => started.push(id)})};

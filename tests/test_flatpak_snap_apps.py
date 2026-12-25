@@ -7,13 +7,13 @@ import json
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.engine import Engine
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import terminal as tt
-from fedoraglass.targets.base import Command, Context, WriteFile
+from everglass import palette
+from everglass.engine import Engine
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import terminal as tt
+from everglass.targets.base import Command, Context, WriteFile
 
 
 def ctx_for(env, dark=True, **kw):
@@ -88,7 +88,7 @@ def test_vscode_flatpak_only_uses_its_own_folders_and_command(only_flatpak):
     assert fh / "config/Code/User/settings.json" in paths
     assert not any(str(p).startswith(str(env.config / "Code")) for p in paths)
     assert json.loads(next(a for a in plan if isinstance(a, WriteFile) and a.path.name == "settings.json").content)[
-        "workbench.colorTheme"] == "Fedora Glass Dark"
+        "workbench.colorTheme"] == "Everglass Dark"
 
 
 def test_vscode_native_and_flatpak_are_both_themed(fake_env):
@@ -110,7 +110,7 @@ def test_vscode_flatpak_restore_is_byte_identical(only_flatpak, monkeypatch):
     eng = Engine(env, [ta.VSCode()])
     assert [r.status for r in eng.apply(Settings())] == ["applied"]
     assert (fh / "data/liquid-glass/liquid-glass.vsix").is_file()
-    assert "Fedora Glass" in (fh / "config/Code/User/settings.json").read_text()
+    assert "Everglass" in (fh / "config/Code/User/settings.json").read_text()
     assert ["flatpak", "run", "com.visualstudio.code"] == next(c for c in env.commands if "--install-extension" in c)[:3]
     assert eng.revert() == []
     assert ["flatpak", "run", "com.visualstudio.code", "--uninstall-extension", ra.VSCODE_ID] in env.commands
@@ -246,8 +246,8 @@ def test_ptyxis_flatpak_only_is_detected_and_written_to_its_own_file(only_flatpa
     eng = Engine(env, [tt.Ptyxis()])
     assert [r.status for r in eng.apply(Settings(terminal_colors=True))] == ["applied"]
     out = kf.read_text()
-    assert "palette='Fedora Glass'" in out and "opacity=1.0" not in out and "label='Mine'" in out
-    assert (fh / "data/org.gnome.Ptyxis/palettes/Fedora Glass.palette").is_file()
+    assert "palette='Everglass'" in out and "opacity=1.0" not in out and "label='Mine'" in out
+    assert (fh / "data/org.gnome.Ptyxis/palettes/Everglass.palette").is_file()
     # Nothing for the host: its desktop settings and palette folder are not touched.
     assert not (env.data / "org.gnome.Ptyxis").exists() and not env.gs.get(("org.gnome.Ptyxis", None))
     before_second = kf.read_bytes()
@@ -279,7 +279,7 @@ def test_ptyxis_flatpak_restore_keeps_what_the_app_wrote_since(only_flatpak):
     assert eng.revert() == []
     out = kf.read_text()
     assert "font-name='Mono 11'" in out and "palette='Gruvbox'" in out and "opacity=1.0" in out
-    assert "Fedora Glass" not in out
+    assert "Everglass" not in out
 
 
 def test_ptyxis_flatpak_without_profile_or_with_link_says_so(only_flatpak, tmp_path):
@@ -287,14 +287,14 @@ def test_ptyxis_flatpak_without_profile_or_with_link_says_so(only_flatpak, tmp_p
     install_flatpak(env, "app.devsuite.Ptyxis")
     c = ctx_for(env)
     plan = tt.Ptyxis().plan(c)
-    assert [a.path.name for a in plan] == ["Fedora Glass.palette"]       # no profile yet: nothing else
+    assert [a.path.name for a in plan] == ["Everglass.palette"]       # no profile yet: nothing else
     assert any("Flatpak" in n for n in tt.Ptyxis().live_notes(c))
     real = tmp_path / "dotfiles-keyfile"
     real.write_text(f"[org/gnome/Ptyxis]\nprofile-uuids=['{UUID}']\n")
     kf = env.home / ".var/app/app.devsuite.Ptyxis/config/glib-2.0/settings/keyfile"
     kf.parent.mkdir(parents=True)
     kf.symlink_to(real)
-    assert [a.path.name for a in tt.Ptyxis().plan(c)] == ["Fedora Glass.palette"]
+    assert [a.path.name for a in tt.Ptyxis().plan(c)] == ["Everglass.palette"]
     assert "can't be read" in tt.Ptyxis().live_notes(c)[0]
     Engine(env, [tt.Ptyxis()]).apply(Settings())
     assert kf.is_symlink() and "Fedora" not in real.read_text()
@@ -304,5 +304,5 @@ def test_ptyxis_native_and_flatpak_both(fake_env):
     install_flatpak(fake_env, "app.devsuite.Ptyxis")
     ptyxis_keyfile(fake_env)
     names = [a.path for a in tt.Ptyxis().plan(ctx_for(fake_env)) if isinstance(a, WriteFile)]
-    assert fake_env.data / "org.gnome.Ptyxis/palettes/Fedora Glass.palette" in names
+    assert fake_env.data / "org.gnome.Ptyxis/palettes/Everglass.palette" in names
     assert any(".var/app" in str(p) for p in names)

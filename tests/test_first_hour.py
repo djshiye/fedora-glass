@@ -1,4 +1,4 @@
-"""A new user's first hour: removing Fedora Glass cleanly, the command line without a desktop,
+"""A new user's first hour: removing Everglass cleanly, the command line without a desktop,
 and what the commands say when typed cold."""
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk3, Gtk4
+from everglass import __main__ as cli
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk3, Gtk4
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -99,20 +99,20 @@ def no_desktop(monkeypatch):
 
 @pytest.mark.parametrize("argv", [[], ["gui"], ["gui", "--page", "glass"]])
 def test_no_desktop_says_so_in_one_sentence(no_desktop, monkeypatch, capsys, argv):
-    from fedoraglass.gui import app
+    from everglass.gui import app
     monkeypatch.setattr(app, "main", lambda *_: pytest.fail("Qt must not start without a desktop"))
     assert cli.main(argv) == 1
     out = capsys.readouterr()
     said = " ".join(out.err.split())
     assert "needs a desktop session" in said
-    assert "fedora-glass apply | plan | status | revert" in said
+    assert "everglass apply | plan | status | revert" in said
     assert out.out == "" and len(out.err.strip().splitlines()) == 1
 
 
 @pytest.mark.parametrize("var", ["WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORM"])
 def test_any_display_variable_lets_the_app_start(no_desktop, monkeypatch, var):
     """Screenshot runs only set QT_QPA_PLATFORM: they must reach the app."""
-    from fedoraglass.gui import app
+    from everglass.gui import app
     seen = []
     monkeypatch.setattr(app, "main", lambda args: seen.append(args) or 0)
     monkeypatch.setenv(var, "offscreen")
@@ -121,7 +121,7 @@ def test_any_display_variable_lets_the_app_start(no_desktop, monkeypatch, var):
 
 
 def test_gui_help_works_without_a_desktop(no_desktop, monkeypatch, capsys):
-    from fedoraglass.gui import app
+    from everglass.gui import app
     monkeypatch.setattr(app, "main", lambda args: seen.append(args) or 0)
     seen = []
     assert cli.main(["gui", "--help"]) == 0
@@ -184,7 +184,7 @@ def test_status_explains_its_first_column(fake_env, monkeypatch, capsys):
 def test_apply_help_says_where_the_part_ids_are(capsys):
     with pytest.raises(SystemExit):
         cli.main(["apply", "--help"])
-    assert "fedora-glass status" in " ".join(capsys.readouterr().out.split())
+    assert "everglass status" in " ".join(capsys.readouterr().out.split())
 
 
 @pytest.mark.parametrize("flag", ["-h", "--help"])
@@ -207,17 +207,17 @@ def test_readme_says_only_the_package_commands_follow_the_keep_my_look_switch():
     """The Remove button in the app always puts the original look back first; only the
     package manager's removal looks at "Put my original look back"."""
     text = " ".join((ROOT / "README.md").read_text().split())
-    start = text.index("- **Remove Fedora Glass…**")
+    start = text.index("- **Remove Everglass…**")
     bullet = text[start:text.index(" - ", start + 3)]
     sentences = [x for x in bullet.replace(". ", ".|").split("|")]
-    button = next(x for x in sentences if "Remove Fedora Glass…" in x)
+    button = next(x for x in sentences if "Remove Everglass…" in x)
     switch = next(x for x in sentences if "Put my original look back" in x)
     assert "Put my original look back" not in button and "dnf remove" not in button
     assert "dnf remove" in switch
 
 
 def test_no_desktop_sentence_reads_cleanly():
-    assert "Without one, use: fedora-glass" in cli.NO_DESKTOP
+    assert "Without one, use: everglass" in cli.NO_DESKTOP
 
 
 def test_status_help_calls_them_parts_like_apply_only(capsys):
@@ -230,7 +230,7 @@ def test_status_help_calls_them_parts_like_apply_only(capsys):
 def test_the_switch_tip_does_not_promise_the_remove_button_follows_it():
     """Only the package commands look at the switch; the app's own Remove always restores
     first (its sheet says so). The switch's tip must say the same."""
-    qml = (ROOT / "fedoraglass/gui/qml/FedoraGlass/RemoveCard.qml").read_text(encoding="utf-8")
+    qml = (ROOT / "everglass/gui/qml/Everglass/RemoveCard.qml").read_text(encoding="utf-8")
     tip = qml[qml.index('objectName: "undoOnRemove"'):].split("tip: qsTr(", 1)[1].split("\n", 1)[0]
     assert "here, or with" not in tip
     assert "always restores first" in tip

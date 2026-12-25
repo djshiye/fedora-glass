@@ -15,10 +15,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.engine import Engine  # noqa: E402
-from fedoraglass.settings import Settings  # noqa: E402
-from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.engine import Engine  # noqa: E402
+from everglass.settings import Settings  # noqa: E402
+from everglass.targets.base import Detection, Target, WriteFile  # noqa: E402
 from tests.words import said
 
 _keep: list = []
@@ -50,7 +50,7 @@ def _cfg(tmp_path) -> Path:
 
 
 def _backend(fake_env, tmp_path):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     eng = _Engine(fake_env, [_Part("alpha", fake_env.home)])
     b = Backend(env=fake_env, engine_factory=lambda: eng, settings_path=_cfg(tmp_path), ui_dark=True, start=False)
     b._test_engine = eng
@@ -125,8 +125,8 @@ def test_save_pick_rename_and_delete_a_look(qml, fake_env, tmp_path):
 def test_moving_a_slider_does_not_work_every_saved_look_out_again(qml, fake_env, tmp_path, monkeypatch):
     """activeLook is read on every slider tick: each saved look is worked out once, when the
     list is read, and the pointer check once, not once per look per tick."""
-    from fedoraglass import cursors
-    from fedoraglass.gui import looks as looks_mod
+    from everglass import cursors
+    from everglass.gui import looks as looks_mod
     b = _backend(fake_env, tmp_path)
     for i in range(5):
         b.setProperty("frost", 0.1 * i)
@@ -221,8 +221,8 @@ def test_home_shows_saved_looks_after_the_presets(qml):
 def test_each_look_tile_has_the_glass_that_look_would_give(qml, fake_env, tmp_path):
     """Backend.tileGlass: the tokens the preview would get with that look picked (LookTile.qml
     draws them with the preview's own glass), and a key that changes only with the glass."""
-    from fedoraglass import palette
-    from fedoraglass.render import glass as render_glass
+    from everglass import palette
+    from everglass.render import glass as render_glass
     b = _backend(fake_env, tmp_path)
     presets = {name: b.tileGlass("preset:" + name) for name in settings_mod.PRESETS}
     assert len({t["key"] for t in presets.values()}) == len(presets)
@@ -371,7 +371,7 @@ def test_see_changes_lists_each_change_and_a_click_goes_to_it(qml):
 
 def test_every_change_row_lands_on_a_real_control(qml):
     """Like search: each control a change row goes to exists on its page."""
-    from fedoraglass.gui import changes
+    from everglass.gui import changes
     from tests.test_gui_reliability import _find, _items, _window
     win = _window(qml)
     try:
@@ -491,7 +491,7 @@ def test_an_apply_that_is_refused_keeps_the_day_the_look_was_applied(qml, fake_e
     _apply(b)
     applied_a = _aged(tmp_path)
     b = _backend(fake_env, tmp_path)
-    from fedoraglass import engine as engine_mod
+    from everglass import engine as engine_mod
     monkeypatch.setattr(engine_mod, "disk_version", lambda: "9.9.9")    # updated while the app was open
     failed: list = []
     b.failed.connect(failed.append)
@@ -735,7 +735,7 @@ def test_a_wallpaper_picture_qt_cannot_read_is_said_so_not_called_colourless(qml
     b.setProperty("tintFromWallpaper", True)
     _settle(lambda: not b.property("wallpaperMatchBusy"))
     assert b.settings().tint == own
-    assert b.property("wallpaperMatchNote") == "Fedora Glass can't read this wallpaper's picture, so the colour stays as it is."
+    assert b.property("wallpaperMatchNote") == "Everglass can't read this wallpaper's picture, so the colour stays as it is."
 
 
 def test_a_slideshow_wallpaper_gives_the_colour_of_its_first_picture(qml, fake_env, tmp_path):
@@ -832,7 +832,7 @@ def test_light_dark_switch_with_two_wallpapers_is_not_a_change(qml, fake_env, tm
     assert not b.property("wallpaperChangedSince")
     # an old (1.5.24) key without a style still compares with the picture showing now
     from dataclasses import replace
-    from fedoraglass.gui import wallcolour
+    from everglass.gui import wallcolour
     cur = b._match_path(b._saved)
     b._saved = replace(b._saved, wallpaper_match=wallcolour.picture_key(cur))
     assert not b.property("wallpaperChangedSince")

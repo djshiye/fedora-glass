@@ -1,5 +1,5 @@
 """Glass behind the snap preview (a window dragged to a screen edge): tile.js puts a
-pane behind GNOME's TilePreview and marks it .fedora-glass-tile; the Shell theme then
+pane behind GNOME's TilePreview and marks it .everglass-tile; the Shell theme then
 makes the box nearly clear with a thin accent rim and the menus' corners. Without the
 glass (paused, safe mode, menu glass off) it stays a tinted box. The extension side runs
 in Node (tests/js/tile-preview.test.mjs)."""
@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.palette import build
-from fedoraglass.render import glass as rg
-from fedoraglass.render import shell
-from fedoraglass.settings import Settings
+from everglass.palette import build
+from everglass.render import glass as rg
+from everglass.render import shell
+from everglass.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
@@ -36,7 +36,7 @@ def _alpha(colour: str) -> float:
 def test_the_theme_makes_the_preview_nearly_clear_only_with_glass_behind(dark):
     t = build(Settings(), dark=dark)
     css = shell.render_css(t)
-    plain, glass = _rule(css, ".tile-preview "), _rule(css, ".tile-preview.fedora-glass-tile")
+    plain, glass = _rule(css, ".tile-preview "), _rule(css, ".tile-preview.everglass-tile")
     r = shell.radii(t)["r_m"]
     assert plain["border-radius"] == glass["border-radius"] == f"{r}px", "the menus' corners"
     assert _alpha(glass["background-color"]) <= 0.15, "nearly clear over its glass"
@@ -48,7 +48,7 @@ def test_the_theme_makes_the_preview_nearly_clear_only_with_glass_behind(dark):
 def test_paused_or_safe_mode_gives_it_a_tinted_box(dark):
     t = build(Settings(), dark=dark)
     css = shell.render_paused_css(t)
-    rule = _rule(css, "#uiGroup .tile-preview.fedora-glass-tile")
+    rule = _rule(css, "#uiGroup .tile-preview.everglass-tile")
     assert _alpha(rule["background-color"]) >= 0.3
     assert len(css.encode()) < 16 * 1024 and not re.search(r"@|url\s*\(|\\\\", css)
 

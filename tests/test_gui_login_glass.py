@@ -21,8 +21,8 @@ QtCore = pytest.importorskip("PySide6.QtCore")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: E402,F401 - the window comes back as a QQuickWindow
 
-from fedoraglass.gui import loginlook  # noqa: E402
-from fedoraglass.settings import Settings  # noqa: E402
+from everglass.gui import loginlook  # noqa: E402
+from everglass.settings import Settings  # noqa: E402
 from tests.test_bug_hunt_3_pages import LANGS, _page_window, _shown, _walk, speaking  # noqa: E402,F401
 from tests.test_gui_polish import _backend as _qml_backend, _find, _goto, _spin, _window  # noqa: E402
 from tests.words import said  # noqa: E402
@@ -120,7 +120,7 @@ def helper(tmp_path, monkeypatch):
     """A fake fedora-glass-login and pkexec, put where the Backend looks. The owner check is
     the real one where the tests run as root; elsewhere files only have to exist (the real
     check has its own test below)."""
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     d = tmp_path / "gl"
     d.mkdir()
     h = d / "fedora-glass-login"
@@ -149,8 +149,8 @@ def _wallpaper(path: Path, w: int, h: int, colour: str = "#3366aa") -> Path:
 
 @pytest.fixture
 def backend(app_qt, fake_env, tmp_path, helper):
-    from fedoraglass.engine import Engine
-    from fedoraglass.gui.backend import Backend
+    from everglass.engine import Engine
+    from everglass.gui.backend import Backend
     wall = _wallpaper(tmp_path / "wall.png", 640, 360)
     fake_env.gs[("org.gnome.desktop.background", None)] = {"picture-uri": f"'file://{wall}'"}
 
@@ -213,7 +213,7 @@ def test_the_real_helpers_status_answer_is_read():
     answers whatever this machine is): it must parse, available or not."""
     import subprocess
     repo = Path(__file__).resolve().parents[1]
-    out = subprocess.run([sys.executable, "-I", "-S", str(repo / "fedoraglass/login_glass.py"), "status"],
+    out = subprocess.run([sys.executable, "-I", "-S", str(repo / "everglass/login_glass.py"), "status"],
                          capture_output=True, text=True, timeout=60, cwd=repo)
     assert out.returncode == 0, out.stderr
     st = loginlook.parse_status(out.stdout)
@@ -282,7 +282,7 @@ def test_status_answers_are_checked():
     ({"state": "off", "stopped": "error"}, "stopped", "Turned itself off: something went wrong when the PC started"),
     ({"available": False, "why": "no-gdm"}, "unavailable", "Not available: it needs GDM, GNOME's own login screen"),
     ({"available": False, "why": "not-gdm"}, "unavailable", "Not available: this PC uses a different login screen"),
-    ({"available": False, "why": "no-addon"}, "unavailable", "Not available: a part of Fedora Glass is missing"),
+    ({"available": False, "why": "no-addon"}, "unavailable", "Not available: a part of Everglass is missing"),
     ({"available": False, "why": "no-dconf"}, "unavailable", "Not available: a system part it needs (dconf) is missing"),
     ({"available": False, "why": "gnome-version"}, "unavailable", "Not available: this GNOME version is not supported yet"),
     ({"available": False, "why": "policy"}, "unavailable", "Not available: the permission it needs is missing"),
@@ -304,7 +304,7 @@ def test_status_line_for_every_code(backend, helper, st, state, words):
 
 
 def test_the_old_card_shows_only_when_the_new_one_is_not_available(backend, helper, tmp_path, monkeypatch):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     old = tmp_path / "gl/old-helper"
     old.write_text("#!/bin/sh\n")
     old.chmod(0o755)
@@ -326,7 +326,7 @@ def test_the_old_card_shows_only_when_the_new_one_is_not_available(backend, help
 
 
 def test_a_helper_others_can_change_is_never_run(app_qt, tmp_path):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     f = tmp_path / "helper"
     f.write_text("#!/bin/sh\n")
     f.chmod(0o777)
@@ -410,7 +410,7 @@ def test_turning_on_over_the_painted_glass_asks_once(backend, helper, tmp_path, 
     """The helper's `on` takes the painted glass off itself (after the new glass is in, and
     rolled back if it can't): the app runs only `on`, one password prompt, then reads the
     painted glass's state again so its card and flags are right."""
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     old = tmp_path / "gl/old-helper"
     old.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp_path}/old.log\n")
     old.chmod(0o755)
@@ -544,7 +544,7 @@ def test_a_failed_update_keeps_the_glass_that_is_on(backend, helper):
 
 
 def test_a_failed_update_that_cannot_undo_says_the_glass_login_screen_is_off():
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     said = Backend._glass_failure(
         4, "", "fedora-glass-login on: no room; could not undo: [Errno 28] No space left on device", "on", True)
     assert said == ("The new look could not be set up and the one before could not be put back, "
@@ -570,7 +570,7 @@ def test_an_unfinished_turn_off_is_only_ever_finished(backend, helper, tmp_path,
     """The helper says leaving (still trial or on, the picture already gone): the card says
     it is not fully off and offers Turn off only; Apply never sends `on` (that would start
     the glass again), and the painted glass is not offered meanwhile."""
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     old = tmp_path / "gl/old-helper"
     old.write_text("#!/bin/sh\n")
     old.chmod(0o755)
@@ -610,7 +610,7 @@ def test_restore_finishes_an_unfinished_turn_off(backend, helper):
 def test_a_status_that_cannot_be_read_offers_nothing(backend, helper, tmp_path, monkeypatch):
     """Not "off": it can't be told whether the glass is on, so neither card offers to turn
     anything on, and the page asks again when it shows."""
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     old = tmp_path / "gl/old-helper"
     old.write_text("#!/bin/sh\n")
     old.chmod(0o755)
@@ -630,7 +630,7 @@ def test_a_status_that_cannot_be_read_offers_nothing(backend, helper, tmp_path, 
 
 
 def test_a_status_too_slow_to_answer_is_not_off(backend, helper, monkeypatch):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     monkeypatch.setattr(Backend, "GLASS_STATUS_TIMEOUT", 300)
     helper.status(state="on", values=loginlook.DEFAULTS)
     helper.slow("status", 3)
@@ -787,7 +787,7 @@ def test_remove_leaves_it_to_the_package(backend, helper, monkeypatch):
     b = backend()
     ran: list = []
     monkeypatch.setattr(b, "_run_login_steps", lambda steps: ran.append(steps) or True)
-    b._remove_package = "fedora-glass"
+    b._remove_package = "everglass"
     b.removeApp()
     assert b.waitIdle()
     assert ran == []
@@ -1126,8 +1126,8 @@ def test_the_way_out_from_a_text_console_is_never_broken(qml, helper, speaking, 
         assert len(lines) == 1
         words = lines[0].property("text")
         command = words[words.index("sudo"):]
-        assert command.replace("\u2060", "").replace("\u00a0", " ") == "sudo fedora-glass login-screen off"
-        assert " " not in command and command.count("\u2060-\u2060") == command.count("-") == 2
+        assert command.replace("\u2060", "").replace("\u00a0", " ") == "sudo everglass login-screen off"
+        assert " " not in command and command.count("\u2060-\u2060") == command.count("-") == 1
     finally:
         b.discardChanges()
         win.close()

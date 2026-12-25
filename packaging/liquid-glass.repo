@@ -1,14 +1,14 @@
 [liquid-glass]
-name=Liquid Glass (now Fedora Glass)
+name=Liquid Glass (now Everglass)
 baseurl=https://djshiye.github.io/fedora-glass/rpms/
 enabled=1
 # Only the liquid-glass package is ever taken from here, whatever else appears.
 includepkgs=liquid-glass
 # Old Liquid Glass installs only: this is the file their setup instructions downloaded
 # from the website. PCs that already have it keep their own copy (no package owns it);
-# the liquid-glass bridge package moves them to fedora-glass, whose fedora-glass.repo
+# the liquid-glass bridge package moves them to everglass, whose everglass.repo
 # then takes over and this file is set aside. A copy fetched now checks signatures like
-# fedora-glass.repo: the key must already be at the path below (see the README).
+# everglass.repo: the key must already be at the path below (see the README).
 gpgcheck=1
 repo_gpgcheck=1
 gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass

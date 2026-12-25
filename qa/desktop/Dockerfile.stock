@@ -1,5 +1,5 @@
 # Stock GNOME desktop for the stock checks (run.sh --stock-desktop): the test desktop image
-# plus Dash to Dock, so the checks can also try Fedora Glass beside a dock. Dash to Dock
+# plus Dash to Dock, so the checks can also try Everglass beside a dock. Dash to Dock
 # stays off unless the run asks for it (LGQA_STOCK_EXTS). Ubuntu does not package it, so
 # it is put together like the other extensions: a pinned commit, checked after cloning,
 # and only distribution tools (sassc for its stylesheet, glib for its settings).

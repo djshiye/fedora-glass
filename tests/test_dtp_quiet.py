@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass.render import glass as rg
+from everglass.render import glass as rg
 
 ROOT = Path(__file__).resolve().parents[1]
 

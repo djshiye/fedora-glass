@@ -40,12 +40,12 @@ def preview(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml)
     comp.setData(b"""
 import QtQuick
-import FedoraGlass
-import FedoraGlass.Core
+import Everglass
+import Everglass.Core
 PreviewDesktop {
     width: 960; height: 540
     t: Backend.tokens
@@ -129,7 +129,7 @@ def test_how_liquid_slider_plays_a_press_on_the_preview_taskbar(preview):
     from PySide6.QtCore import QCoreApplication, QElapsedTimer
     from PySide6.QtQuick import QQuickItem
 
-    from fedoraglass.render.glass import liquid_factor
+    from everglass.render.glass import liquid_factor
     pv, b = preview
     saved = b.property("liquidStrength")
     try:

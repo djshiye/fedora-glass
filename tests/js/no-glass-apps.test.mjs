@@ -12,8 +12,8 @@ class Actor {
 globalThis.fake = {Actor, ui: new Actor(), overview: {visible: false}};
 globalThis.global = {workspace_manager: {get_active_workspace: () => ({})}, get_window_actors: () => []};
 
-const {appIds, withoutGlass} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
-const {parse} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {appIds, withoutGlass} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+const {parse} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 // What appIds() gives for a few real windows: wm_class, wm_class_instance, gtk_application_id, sandboxed_app_id.
 const NAUTILUS = ['org.gnome.Nautilus', 'org.gnome.Nautilus', 'org.gnome.Nautilus'];
@@ -62,7 +62,7 @@ test('the built-in games and video players stay without glass with an empty list
     for (const ids of [['steam_app_1145360'], ['mpv'], ['org.gnome.Showtime'], ['com.github.rafostar.Clapper'], ['vlc']])
         assert.equal(withoutGlass(ids, []), true, ids[0]);
     assert.equal(withoutGlass(CODE, []), false, 'Code is in the app\'s built-in list, which comes in skip');
-    assert.equal(withoutGlass(['io.github.djshiye.LiquidGlass'], []), false, 'Fedora Glass gets glass too');
+    assert.equal(withoutGlass(['io.github.djshiye.LiquidGlass'], []), false, 'Everglass gets glass too');
 });
 
 test('config.js keeps at most 200 ids, each under 200 characters, strings only', () => {

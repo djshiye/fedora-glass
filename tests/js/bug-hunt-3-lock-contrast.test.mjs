@@ -100,9 +100,9 @@ globalThis.global = {
 const errors = [];
 console.error = m => errors.push(String(m));
 
-const {LockGlass} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lock.js');
-const {LockWidgets} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
-const {parse} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {LockGlass} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lock.js');
+const {LockWidgets} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lockwidgets.js');
+const {parse} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 function runLaters() {
     while (laters.length)
@@ -114,8 +114,8 @@ const cfg = {lock: {enabled: true, wanted: true, card: true, clockPosition: 'top
     widgets: {battery: false, weather: false, weatherPlace: false, greeting: false, message: 'Back soon',
         style: 'chips', hideNotifications: false}}};
 
-const glassIn = d => d.get_children().filter(c => c.name === 'fedora-glass-lock-sheet' || c.name === 'full');
-const plainIn = d => d.get_children().filter(c => c.name === 'fedora-glass-lock-plain');
+const glassIn = d => d.get_children().filter(c => c.name === 'everglass-lock-sheet' || c.name === 'full');
+const plainIn = d => d.get_children().filter(c => c.name === 'everglass-lock-plain');
 
 function lock(highContrast) {
     stSettings.high_contrast = highContrast;
@@ -248,7 +248,7 @@ test('the plain black stays under GNOME\'s words while they slide away, and goes
 test('the lock widgets are plain text under High Contrast, without see-through boxes', () => {
     const d = lock(true);
     const w = new LockWidgets(cfg);
-    const msg = () => d._clock.get_children().flatMap(c => c.get_children()).find(c => c.name === 'fedora-glass-lock-message');
+    const msg = () => d._clock.get_children().flatMap(c => c.get_children()).find(c => c.name === 'everglass-lock-message');
     assert.ok(msg());
     assert.doesNotMatch(msg().style, /background|border|box-shadow/);
     stSettings.high_contrast = false;

@@ -48,9 +48,9 @@ globalThis.global = {
         remove: id => laters.delete(id)})},
 };
 
-const {Windows} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+const {Windows} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
 const on = {windows: {enabled: true, skip: []}};
-const MENU = 'fedora-glass-menu-no-cull';
+const MENU = 'everglass-menu-no-cull';
 
 let added;
 beforeEach(() => {

@@ -9,12 +9,12 @@ import re
 import subprocess
 from pathlib import Path
 
-from fedoraglass import __main__ as cli
-from fedoraglass import __version__
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import applied_version_path
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass import __version__
+from everglass import settings as settings_mod
+from everglass.engine import applied_version_path
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from test_update_after_upgrade import _age, _meta
 from test_wait_for_glass import desktop
 
@@ -94,11 +94,11 @@ def _unit(text: str) -> str:
 
 
 def test_the_packages_ship_the_same_unit_before_gnomes_session():
-    spec, tree = (PKG / "fedora-glass.spec").read_text(), (PKG / "install-tree.sh").read_text()
+    spec, tree = (PKG / "everglass.spec").read_text(), (PKG / "install-tree.sh").read_text()
     unit = _unit(tree)
     assert _unit(spec) == unit, "rpm, deb and Arch run the same step"
     assert "Before=gnome-session-pre.target" in unit and "Type=oneshot" in unit
-    assert "ExecStart=/usr/bin/fedora-glass before-login" in unit
+    assert "ExecStart=/usr/bin/everglass before-login" in unit
     assert "TimeoutStartSec=" in unit, "a stuck step can't hold the login for long"
     assert "[Install]" not in unit, "pulled in by the shipped link, so upgrades get it without enabling"
     link = "gnome-session-pre.target.wants/fedora-glass-before-login.service"

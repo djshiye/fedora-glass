@@ -1,5 +1,5 @@
-"""The command line under the Glass menu in Quick Settings: `fedora-glass apply --look NAME`,
-`--back` and `--forward`, and `fedora-glass looks`. They use the app's own rules (saved looks,
+"""The command line under the Glass menu in Quick Settings: `everglass apply --look NAME`,
+`--back` and `--forward`, and `everglass looks`. They use the app's own rules (saved looks,
 the way back, which look is on the desktop), so the menu and the app never disagree."""
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ import json
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import looks
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Engine, Result
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk3, Gtk4
+from everglass import __main__ as cli
+from everglass import looks
+from everglass import settings as settings_mod
+from everglass.engine import Engine, Result
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk3, Gtk4
 
 
 def _use(monkeypatch, fake_env):
@@ -204,7 +204,7 @@ def test_some_parts_failing_is_said_and_the_rest_counts(fake_env, monkeypatch, c
 
 def test_json_says_when_a_log_out_finishes_it(fake_env, monkeypatch, capsys):
     violet, _blue = _start(monkeypatch, fake_env)
-    import fedoraglass.engine as engine_mod
+    import everglass.engine as engine_mod
     monkeypatch.setattr(engine_mod, "glass_after_apply", lambda eng, wanted: (False, True))
     capsys.readouterr()
     assert cli.main(["apply", "--look", violet, "--json"]) == 0
@@ -237,7 +237,7 @@ def test_looks_marks_the_one_on_the_desktop_and_where_go_back_leads(fake_env, mo
     # For a person: the same, readable.
     assert cli.main(["looks"]) == 0
     text = capsys.readouterr().out
-    assert "✓ Abend Violett ✨" in text and "fedora-glass apply --forward" in text
+    assert "✓ Abend Violett ✨" in text and "everglass apply --forward" in text
 
 
 def test_looks_marks_nothing_before_a_look_is_applied_or_after_restore(fake_env, monkeypatch, capsys):
@@ -254,7 +254,7 @@ def test_looks_marks_nothing_before_a_look_is_applied_or_after_restore(fake_env,
 
 
 def test_preset_names_come_in_the_sessions_language(fake_env, monkeypatch, capsys):
-    from fedoraglass import i18n
+    from everglass import i18n
     _use(monkeypatch, fake_env)
     i18n.reset("de")
     try:

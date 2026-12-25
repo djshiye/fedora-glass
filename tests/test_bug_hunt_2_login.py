@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_screen as ls
+from everglass import login_screen as ls
 from tests.test_login_screen import make_theme, needs_tools
 
 
@@ -37,7 +37,7 @@ def test_painted_glass_state_stays_readable_whatever_the_umask(tmp_path, monkeyp
 
 # ---- the glass login screen's helper (login_glass.py) -----------------------------------------
 
-from fedoraglass import login_glass as lg  # noqa: E402
+from everglass import login_glass as lg  # noqa: E402
 from tests.test_login_glass import make_system, needs_dconf  # noqa: E402
 
 
@@ -46,7 +46,7 @@ def test_status_as_the_person_is_not_stopped_by_an_admin_keyfile_only_root_can_r
     """`status` runs as the person (no root). An administrator's own GDM setting written
     under a strict umask (sudo keeps 077: a 0600 file in /etc/dconf/db/gdm.d) could not be
     read, and the app said the glass login screen was not available, "the permission it
-    needs is missing (installing Fedora Glass again brings it back)": it is not, and
+    needs is missing (installing Everglass again brings it back)": it is not, and
     reinstalling never helped. Root's own check (on, the guard) still reads every file."""
     paths = make_system(tmp_path / "root", "fedora")
     admin = Path(paths.root) / "etc/dconf/db/gdm.d/00-admin"

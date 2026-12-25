@@ -12,8 +12,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass.engine import Engine  # noqa: E402
-from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from everglass.engine import Engine  # noqa: E402
+from everglass.targets.base import Detection, Target, WriteFile  # noqa: E402
 from tests.words import said
 
 _keep: list = []
@@ -43,7 +43,7 @@ class _Engine(Engine):
 
 
 def _backend(fake_env, tmp_path, targets=None):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     targets = targets if targets is not None else [_Part("alpha", fake_env.home), _Part("beta", fake_env.home)]
     eng = _Engine(fake_env, targets)
     b = Backend(env=fake_env, engine_factory=lambda: eng,
@@ -70,7 +70,7 @@ def _probe(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     obj = comp.create()
     _keep.append((comp, obj))
     return obj.property("b")
@@ -82,7 +82,7 @@ def _window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()
@@ -309,7 +309,7 @@ def test_apply_and_lock_waits_for_the_login_screen_password(qml, fake_env, tmp_p
     that same moment would put the lock screen over the password prompt."""
     from PySide6.QtCore import QCoreApplication, QElapsedTimer
 
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     pkexec = tmp_path / "pkexec"
     pkexec.write_text("#!/bin/sh\nsleep 0.3\nexit 0\n")
     pkexec.chmod(0o755)

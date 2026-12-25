@@ -1,4 +1,4 @@
-"""`fedora-glass report`: a bug report with nothing in it that names the person."""
+"""`everglass report`: a bug report with nothing in it that names the person."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,8 @@ import socket
 
 import pytest
 
-from fedoraglass import __main__ as cli, report
-from fedoraglass.env import RunResult
+from everglass import __main__ as cli, report
+from everglass.env import RunResult
 
 
 def _entry(msg, ident="gnome-shell", ts=1_700_000_000_000_000):
@@ -45,7 +45,7 @@ def private(fake_env, monkeypatch):
 
 def test_report_has_versions_extensions_scales_and_log_lines(private):
     text = report.build(private)
-    assert "Fedora Glass: " in text and "GNOME Shell: 50.1" in text
+    assert "Everglass: " in text and "GNOME Shell: 50.1" in text
     assert "dash-to-panel@jderose9.github.com" in text and "liquid-glass@djshiye.github.io" in text
     assert "Monitor scales: 1.25, 1.0" in text
     assert "apply finished" in text and "unrelated line" not in text
@@ -76,7 +76,7 @@ def test_report_survives_missing_tools(fake_env, monkeypatch):
 
 
 def test_report_leaves_out_free_text_settings(fake_env, tmp_path):
-    from fedoraglass import settings as settings_mod
+    from everglass import settings as settings_mod
     s = settings_mod.Settings(lock_message="Call mum on 555-0100", lock_greeting=True, frost=0.9)
     path = tmp_path / "s.json"
     settings_mod.save(s, path, backup=False)

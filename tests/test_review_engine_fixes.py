@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli, engine, login_screen
-from fedoraglass.engine import Backup, BackupUnreadable, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import FlatpakOverride
-from fedoraglass.targets.qt import QtKvantum
-from fedoraglass.targets.terminal import Btop, Kitty
+from everglass import __main__ as cli, engine, login_screen
+from everglass.engine import Backup, BackupUnreadable, Engine
+from everglass.settings import Settings
+from everglass.targets.base import FlatpakOverride
+from everglass.targets.qt import QtKvantum
+from everglass.targets.terminal import Btop, Kitty
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -169,10 +169,10 @@ def test_restore_does_not_recreate_a_merged_file_whose_folder_stays(fake_env):
 def test_restore_still_puts_back_the_original_of_a_file_only_we_removed(fake_env):
     """A whole file of ours over the user's own, its folder still there: the original returns."""
     css = _seed(fake_env, ".config/gtk-3.0/gtk.css", "/* mine */\n")
-    from fedoraglass.engine import Backup as B
+    from everglass.engine import Backup as B
     b = B(fake_env)
     b.record_file("t", css)
-    css.write_text("/* Fedora Glass */\n")      # what Apply wrote
+    css.write_text("/* Everglass */\n")      # what Apply wrote
     b.data["files"][str(css)]["wrote"] = "x"
     b.save()
     css.unlink()
@@ -228,7 +228,7 @@ def test_the_manifest_the_engine_writes_is_valid(fake_env):
 
 # ---- 5. CRLF -------------------------------------------------------------------------
 def test_crlf_app_configs_keep_their_line_endings(fake_env):
-    from fedoraglass.render import apps as ra
+    from everglass.render import apps as ra
     q = fake_env.config / "qBittorrent/qBittorrent.conf"
     q.parent.mkdir(parents=True)
     q.write_bytes(b"[Preferences]\r\nGeneral\\Locale=de\r\n")
@@ -240,7 +240,7 @@ def test_crlf_app_configs_keep_their_line_endings(fake_env):
 
 
 def test_qbittorrent_crlf_through_apply_and_restore(fake_env):
-    from fedoraglass.targets.apps import QBittorrent
+    from everglass.targets.apps import QBittorrent
     q = _seed(fake_env, ".config/qBittorrent/qBittorrent.conf", "")
     q.write_bytes(b"[Preferences]\r\nGeneral\\Locale=de\r\n")
     eng = Engine(fake_env, [QBittorrent()])
@@ -270,7 +270,7 @@ def test_kvantum_main_config_as_a_link_is_left_alone(fake_env):
     t = QtKvantum()
     paths = [getattr(a, "path", None) for a in t.plan(ctx)]
     assert kv / "kvantum.kvconfig" not in paths
-    assert kv / "FedoraGlass/FedoraGlass.kvconfig" in paths
+    assert kv / "Everglass/Everglass.kvconfig" in paths
     assert any("kvantum.kvconfig" in n for n in t.live_notes(ctx))
     assert other.read_text() == "[General]\ntheme=Mine\n"
 
@@ -305,7 +305,7 @@ def test_a_non_utf8_login_sheet_is_a_clean_error(monkeypatch, tmp_path):
 
 # ---- 6c. the CLI says a damaged settings file ----------------------------------------
 def test_apply_says_when_the_settings_file_was_damaged(fake_env, monkeypatch, capsys):
-    from fedoraglass import settings as S
+    from everglass import settings as S
     path = S.settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{ not json")
@@ -324,7 +324,7 @@ def test_apply_with_good_settings_prints_nothing_on_stderr(fake_env, monkeypatch
 
 # ---- 6d. user units are not for system users -----------------------------------------
 @pytest.mark.parametrize("name", ["liquid-glass-watch.service", "fedora-glass-before-login.service"])
-@pytest.mark.parametrize("script", ["packaging/fedora-glass.spec", "packaging/install-tree.sh"])
+@pytest.mark.parametrize("script", ["packaging/everglass.spec", "packaging/install-tree.sh"])
 def test_user_units_skip_system_users(script, name):
     text = (ROOT / script).read_text()
     unit = text.split(f"{name} <<'UNIT'\n", 1)[1].split("\nUNIT\n", 1)[0] if f"{name} <<'UNIT'" in text \
@@ -333,7 +333,7 @@ def test_user_units_skip_system_users(script, name):
 
 
 USER_UNITS = ("liquid-glass-watch.service", "fedora-glass-before-login.service")
-UNIT_SCRIPTS = ("packaging/fedora-glass.spec", "packaging/install-tree.sh")
+UNIT_SCRIPTS = ("packaging/everglass.spec", "packaging/install-tree.sh")
 
 
 def _user_unit(script, name):
@@ -387,7 +387,7 @@ def test_systemd_reads_the_user_units_without_a_complaint(tmp_path, name):
     for script in UNIT_SCRIPTS:
         # The launcher of the package is not on this machine: the unit points at a stand-in.
         f = units / name
-        f.write_text(_user_unit(script, name).replace("=/usr/bin/fedora-glass ", f"={launcher} ") + "\n")
+        f.write_text(_user_unit(script, name).replace("=/usr/bin/everglass ", f"={launcher} ") + "\n")
         runtime = tmp_path / "run"
         runtime.mkdir(mode=0o700, exist_ok=True)
         r = subprocess.run(["systemd-analyze", "verify", "--user", "--man=no", str(f)],

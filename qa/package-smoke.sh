@@ -3,7 +3,7 @@
 # must give the glass look, Restore must bring the user's own file back byte for byte,
 # and the window must open. Run by the package jobs (packages.yml) after the install,
 # so a missing dependency or a file the package forgot shows up before a release.
-#   sh qa/package-smoke.sh [command]     (default: the installed fedora-glass)
+#   sh qa/package-smoke.sh [command]     (default: the installed everglass)
 #   bash qa/package-smoke.sh --removed   after the package was removed: nothing of the glass
 #                                        login screen may be left on the system
 set -euo pipefail
@@ -48,7 +48,7 @@ if [ "${1:-}" = --removed ]; then
     fi
     exit 0
 fi
-app="${1:-fedora-glass}"
+app="${1:-everglass}"
 home="$(mktemp -d)"
 trap 'rm -rf "$home"' EXIT
 export HOME="$home" QT_QPA_PLATFORM=offscreen
@@ -65,7 +65,7 @@ code=/usr/share/fedora-glass
 code = pathlib.Path(sys.argv[1])
 mine = sys.implementation.cache_tag
 shipped = (code / "bytecode-tag").read_text().strip()
-assert (code / f"fedoraglass/__pycache__/__main__.{mine}.pyc").is_file(), f"no byte code for this Python ({mine})"
+assert (code / f"everglass/__pycache__/__main__.{mine}.pyc").is_file(), f"no byte code for this Python ({mine})"
 for p in code.rglob("*.pyc"):
     tag = p.name.split(".")[-2] if ".opt-" not in p.name else p.name.split(".")[-3]
     assert tag in (shipped, mine), f"{p}: neither shipped nor made for this Python"
@@ -80,7 +80,7 @@ run() { if command -v dbus-run-session >/dev/null; then dbus-run-session -- "$@"
 $app --version >/dev/null
 run $app status >/dev/null
 run $app apply >/dev/null
-grep -q 'Fedora Glass' "$home/.config/gtk-4.0/gtk.css" || { echo "Apply did not write the GTK 4 look"; exit 1; }
+grep -q 'Everglass' "$home/.config/gtk-4.0/gtk.css" || { echo "Apply did not write the GTK 4 look"; exit 1; }
 run $app revert >/dev/null
 [ "$(cat "$home/.config/gtk-4.0/gtk.css")" = '/* my own look */' ] || { echo "Restore did not bring the original file back"; exit 1; }
 [ -z "$(find "$home/.local/state/liquid-glass/backup/files" -type f 2>/dev/null)" ] || { echo "Restore left stored originals behind"; exit 1; }
@@ -95,7 +95,7 @@ for f in metadata.json extension.js; do
     [ -f "$addon/$f" ] || { echo "login add-on file missing: $f"; exit 1; }
 done
 # Every shared module named in the list (the same list the package was built from).
-shared_list=/usr/share/fedora-glass/fedoraglass/data/login-extension/shared-modules.txt
+shared_list=/usr/share/fedora-glass/everglass/data/login-extension/shared-modules.txt
 [ -f "$shared_list" ] || { echo "shared-modules.txt is not installed"; exit 1; }
 n=0
 for name in $(sed -e 's/#.*//' "$shared_list"); do

@@ -1,5 +1,5 @@
 // Settings sweep (gcsweep.js): the Gio.Settings that switched-off extensions leave behind are
-// collected at once, at a moment the Fedora Glass app is waiting for GNOME, never left for
+// collected at once, at a moment the Everglass app is waiting for GNOME, never left for
 // GJS's own collection that can land while the app writes settings (GJS + GLib deadlock:
 // the Shell froze for good). The rule: another extension switched off or failed -> one
 // collection at high priority (before GNOME answers the app's next state question); this
@@ -36,7 +36,7 @@ const manager = new Manager();
 let gcs = 0;
 globalThis.fake = {timeouts: idles, extensionManager: manager, gc: () => gcs++};
 const realWarn = console.warn;
-const {SettingsSweep, collect, _forget} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/gcsweep.js');
+const {SettingsSweep, collect, _forget} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/gcsweep.js');
 
 beforeEach(() => {
     _forget();

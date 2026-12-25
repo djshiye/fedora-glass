@@ -10,9 +10,9 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtGui")
 
-from fedoraglass.gui.backend import _missing_text  # noqa: E402
-from fedoraglass.targets import myapps  # noqa: E402
-from fedoraglass.targets import shell as ts  # noqa: E402
+from everglass.gui.backend import _missing_text  # noqa: E402
+from everglass.targets import myapps  # noqa: E402
+from everglass.targets import shell as ts  # noqa: E402
 
 from test_gui_backend import FakeTarget, make_backend, home, app  # noqa: E402,F401
 
@@ -68,7 +68,7 @@ def test_missing_text_is_calm_and_keeps_one_command_installs():
 
 
 def test_user_themes_missing_gives_the_install_command(tmp_path):
-    from fedoraglass.env import Env
+    from everglass.env import Env
     det = ts.GnomeShell().detect(Env(home=tmp_path))
     if det.available:
         pytest.skip("User Themes is installed system-wide here")
@@ -106,7 +106,7 @@ def page(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     holder = probe.create()
     b = holder.property("b")
     saved = (b._targets, b._targets_ready)
@@ -116,7 +116,7 @@ def page(qml):
     b._targets_ready = True
     b.targetsChanged.emit()
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass\nAppsPage { width: 900; height: 600 }", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass\nAppsPage { width: 900; height: 600 }", QUrl())
     root = comp.create()
     assert root is not None, comp.errorString()
     _spin()

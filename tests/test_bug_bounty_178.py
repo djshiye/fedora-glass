@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from fedoraglass.settings import Settings
+from everglass.settings import Settings
 
 
 def test_dtp_hover_switch_is_checked_like_every_other_switch():
@@ -21,8 +21,8 @@ def test_match_my_lock_screen_off_and_on_again_is_no_change():
     back on left them there, and the app said "2 changes not applied yet" for a login screen that
     would look exactly the same."""
     pytest.importorskip("PySide6")
-    from fedoraglass.gui import changes
-    from fedoraglass.gui.backend import _effective
+    from everglass.gui import changes
+    from everglass.gui.backend import _effective
 
     was = Settings(lock_blur=30, lock_message="call me").normalized()
     now = replace(was, login_blur=30, login_message="call me").normalized()      # off, then on again
@@ -35,7 +35,7 @@ def test_match_my_lock_screen_off_and_on_again_is_no_change():
 
 
 def test_terminal_colours_can_be_switched_off_again_after_apply(qml):
-    """After Apply Terminal is on the Fedora Glass palette; the box with the only switch for it was
+    """After Apply Terminal is on the Everglass palette; the box with the only switch for it was
     shown just while Terminal had another palette, so there was no way back but a Reset."""
     pytest.importorskip("PySide6")
     import test_gui_polish as g
@@ -51,7 +51,7 @@ def test_terminal_colours_can_be_switched_off_again_after_apply(qml):
         box, btn = g._find(win, "terminalColors"), g._find(win, "useTerminalColors")
         assert box.property("visible") is True
         b.setProperty("terminalColors", True)
-        b._terminal_pal = "Fedora Glass"          # what Terminal reports after Apply
+        b._terminal_pal = "Everglass"          # what Terminal reports after Apply
         b.targetsChanged.emit()
         g._spin(100)
         assert box.property("visible") is True
@@ -60,7 +60,7 @@ def test_terminal_colours_can_be_switched_off_again_after_apply(qml):
         g._spin(50)
         assert b.property("terminalColors") is False
         assert box.property("visible") is True, "and it can be chosen again before Apply"
-        assert btn.property("text") == "Use Fedora Glass terminal colours"
+        assert btn.property("text") == "Use Everglass terminal colours"
         b._terminal_pal = ""                      # no Terminal profile: nothing to offer
         b.targetsChanged.emit()
         g._spin(50)

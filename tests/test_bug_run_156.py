@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 
-from fedoraglass import unmerge
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.apps import QBittorrent
-from fedoraglass.env import RunResult
+from everglass import unmerge
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.apps import QBittorrent
+from everglass.env import RunResult
 
 from test_restore_safety import edit_engine
 from test_shell import seeded_env
@@ -100,7 +100,7 @@ def test_an_original_that_already_held_our_keys_is_not_put_back():
     now = '[Preferences]\nGeneral\\Locale=de\nGeneral\\CustomUIThemePath=/home/d/.local/share/liquid-glass/qbittorrent/config.json\n'
     out = unmerge.unmerge(now, before, ("ini", "Preferences", ("General\\CustomUIThemePath",)))
     assert "CustomUIThemePath" not in out and "Locale=de" in out
-    assert unmerge.unmerge('color_theme = "fedora-glass"\n', 'color_theme = "fedora-glass"\n',
+    assert unmerge.unmerge('color_theme = "everglass"\n', 'color_theme = "everglass"\n',
                            ("conf", ("color_theme",))) == ""
     out = unmerge.unmerge('{"enabledThemes": ["a.css", "fedora-glass.css"]}',
                           '{"enabledThemes": ["a.css", "fedora-glass.css"]}', ("json", ("enabledThemes",)))

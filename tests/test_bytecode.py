@@ -40,7 +40,7 @@ def built(tmp_path_factory):
     base = tmp_path_factory.mktemp("bytecode")
     work, dest = base / "src", base / "dest"
     work.mkdir()
-    for name in ("fedoraglass", "data", "packaging", "LICENSE", "LICENSES", "THIRD-PARTY-NOTICES.md"):
+    for name in ("everglass", "data", "packaging", "LICENSE", "LICENSES", "THIRD-PARTY-NOTICES.md"):
         src = ROOT / name
         if src.is_dir():
             shutil.copytree(src, work / name, ignore=shutil.ignore_patterns("__pycache__"))
@@ -104,9 +104,9 @@ def _modules(code: Path):
 
 
 def _version(code: Path, *flags: str) -> str:
-    """fedoraglass.__version__ as the PC's Python sees it, without writing byte code."""
+    """everglass.__version__ as the PC's Python sees it, without writing byte code."""
     r = subprocess.run([PY, "-I", "-B", *flags, "-c",
-                        "import sys; sys.path.insert(0, sys.argv[1]); import fedoraglass; print(fedoraglass.__version__)",
+                        "import sys; sys.path.insert(0, sys.argv[1]); import everglass; print(everglass.__version__)",
                         str(code)], capture_output=True, text=True, check=True, timeout=60)
     return r.stdout.strip()
 
@@ -127,7 +127,7 @@ def test_fit_compiles_for_another_python_and_keeps_what_was_shipped(tree):
     code, script = tree
     _retag(code, OTHER)
     shipped = {p: p.read_bytes() for p in code.rglob(f"*.{OTHER}.pyc")}
-    stale = code / "fedoraglass/__pycache__/stale.cpython-388.pyc"
+    stale = code / "everglass/__pycache__/stale.cpython-388.pyc"
     stale.write_bytes(b"left by a root run of an older Python")
     _run(script, "fit", str(code))
     mine = _tag_of(PY)
@@ -150,7 +150,7 @@ def test_a_changed_file_with_the_same_size_and_date_is_never_run_from_old_byte_c
     code, script = tree
     _retag(code, OTHER)
     _run(script, "fit", str(code))
-    init = code / "fedoraglass/__init__.py"
+    init = code / "everglass/__init__.py"
     before = init.stat()
     old = init.read_text()
     current = re.search(r'__version__ = "([0-9.]+)"', old).group(1)
@@ -162,14 +162,14 @@ def test_a_changed_file_with_the_same_size_and_date_is_never_run_from_old_byte_c
     subprocess.run([PY, "-I", "-m", "compileall", "-q", "-f", "--invalidation-mode", "timestamp", str(dated)],
                    check=True, capture_output=True)
     for folder in (code, dated):
-        f = folder / "fedoraglass/__init__.py"
+        f = folder / "everglass/__init__.py"
         f.write_text(old.replace(f'"{current}"', f'"{newer}"'))
         os.utime(f, ns=(before.st_atime_ns, before.st_mtime_ns))
         assert f.stat().st_size == before.st_size
     assert _version(dated) == current                       # the old code runs: the trap
     assert _version(code) == newer                          # hash-checked: the new code runs
     _run(script, "fit", str(code))
-    pyc = code / f"fedoraglass/__pycache__/__init__.{_tag_of(PY)}.pyc"
+    pyc = code / f"everglass/__pycache__/__init__.{_tag_of(PY)}.pyc"
     assert _flags(pyc) == 0b11
     # It holds the new source's hash (as the PC's Python works it out).
     want = subprocess.run([PY, "-I", "-c", "import importlib.util, sys; "
@@ -193,9 +193,9 @@ def test_drop_leaves_exactly_what_was_shipped(tree):
     shipped = _snapshot(code)
     _run(script, "fit", str(code))
     assert _snapshot(code) != shipped
-    (code / "fedoraglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
-    (code / "fedoraglass/__pycache__/stale.cpython-388.opt-1.pyc").write_bytes(b"x")
-    alone = code / "fedoraglass/data/__pycache__"
+    (code / "everglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
+    (code / "everglass/__pycache__/stale.cpython-388.opt-1.pyc").write_bytes(b"x")
+    alone = code / "everglass/data/__pycache__"
     assert not alone.exists()
     alone.mkdir()
     (alone / "only.cpython-315.pyc").write_bytes(b"x")
@@ -209,7 +209,7 @@ def test_drop_after_a_build_with_the_same_python_keeps_the_rpms_opt_files(tree):
     """The rpm also ships .opt-1.pyc files (Fedora's %py_byte_compile makes both)."""
     code, script = tree
     tag = _shipped_tag(code)
-    opt = code / f"fedoraglass/__pycache__/__init__.{tag}.opt-1.pyc"
+    opt = code / f"everglass/__pycache__/__init__.{tag}.opt-1.pyc"
     opt.write_bytes(b"shipped too")
     before = _snapshot(code)
     _run(script, "drop", str(code))
@@ -225,7 +225,7 @@ def test_drop_after_a_build_with_the_same_python_keeps_the_rpms_opt_files(tree):
 def test_an_unusual_tag_makes_both_steps_do_nothing(tree, tmp_path, tag):
     code, script = tree
     _retag(code, OTHER)
-    (code / "fedoraglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
+    (code / "everglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
     if tag is None:
         (code / "bytecode-tag").unlink()
     elif tag == "link":
@@ -249,20 +249,20 @@ def test_links_are_never_followed(tree, tmp_path, step):
     (outside / "keep.pyc").write_bytes(b"not ours")
     (outside / "gui.cpython-388.pyc").write_bytes(b"not ours either")
     # A link named like byte code, and a cache folder that is a link to a folder outside.
-    (code / "fedoraglass/__pycache__/x.pyc").symlink_to(outside / "keep.pyc")
-    cache = code / "fedoraglass/gui/__pycache__"
+    (code / "everglass/__pycache__/x.pyc").symlink_to(outside / "keep.pyc")
+    cache = code / "everglass/gui/__pycache__"
     shutil.rmtree(cache)
     cache.symlink_to(outside, target_is_directory=True)
     before = _snapshot(outside)
     _run(script, step, str(code))
     assert _snapshot(outside) == before
-    assert (code / "fedoraglass/__pycache__/x.pyc").is_symlink() and cache.is_symlink()
+    assert (code / "everglass/__pycache__/x.pyc").is_symlink() and cache.is_symlink()
 
 
 def test_a_code_folder_that_is_a_link_is_left_alone(tree, tmp_path):
     code, script = tree
     _retag(code, OTHER)
-    (code / "fedoraglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
+    (code / "everglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
     link = tmp_path / "linked"
     link.symlink_to(code, target_is_directory=True)
     before = _snapshot(code)
@@ -295,7 +295,7 @@ def _launcher(text: str) -> str:
 def test_the_launcher_never_writes_byte_code_next_to_the_code(tree):
     """As root, Python would write byte code for its own version into /usr/share/fedora-glass,
     files no package owns (`dnf remove` then leaves the folder behind). -B stops that."""
-    spec, inst = (PKG / "fedora-glass.spec").read_text(), (PKG / "install-tree.sh").read_text()
+    spec, inst = (PKG / "everglass.spec").read_text(), (PKG / "install-tree.sh").read_text()
     assert _launcher(spec) == _launcher(inst)
     line = _launcher(inst).splitlines()[1]
     argv = shlex.split(line)
@@ -317,7 +317,7 @@ def test_the_launcher_never_writes_byte_code_next_to_the_code(tree):
 
 
 def test_the_built_launcher_is_the_one_in_the_scripts(built):
-    text = (built / "usr/bin/fedora-glass").read_text()
+    text = (built / "usr/bin/everglass").read_text()
     assert text == _launcher((PKG / "install-tree.sh").read_text()) + "\n"
 
 
@@ -337,9 +337,9 @@ def _spec_sections():
 def test_rpm_fits_after_every_install_and_drops_only_on_a_removal():
     secs = _spec_sections()
     for name, body in secs.items():
-        if name in ("%posttrans", "%posttrans -n liquid-glass", "%transfiletriggerin -- %{_bindir}/python3"):
+        if name in ("%posttrans", "%posttrans -n fedora-glass", "%posttrans -n liquid-glass", "%transfiletriggerin -- %{_bindir}/python3"):
             assert body.count(FIT) == 1 and "bytecode drop" not in body, name
-        elif name in ("%preun", "%preun -n liquid-glass"):
+        elif name in ("%preun", "%preun -n fedora-glass", "%preun -n liquid-glass"):
             # inside the removal-only block, after the undo and the login screen's off
             block = re.search(r"^if \[ \$1 -eq 0 \].*?; then\n(.*)^fi\n", body, re.M | re.S).group(1)
             assert block.rstrip().splitlines()[-1] == DROP, name
@@ -347,7 +347,7 @@ def test_rpm_fits_after_every_install_and_drops_only_on_a_removal():
             assert body.count("fedora-glass-bytecode") == 1, name
         else:
             assert "fedora-glass-bytecode" not in body, name
-    spec = (PKG / "fedora-glass.spec").read_text()
+    spec = (PKG / "everglass.spec").read_text()
     assert "install -Dm755 packaging/bytecode.sh %{buildroot}%{_libexecdir}/fedora-glass-bytecode" in spec
     for files in spec.split("\n%files")[1:]:
         assert "\n%{_libexecdir}/fedora-glass-bytecode\n" in files.split("\n%changelog")[0]
@@ -369,7 +369,7 @@ def test_the_tree_writes_the_tag_with_the_python_that_compiled():
 
 
 def _arch_calls(tmp_path, func):
-    text = (PKG / "arch/fedora-glass.install").read_text()
+    text = (PKG / "arch/everglass.install").read_text()
     libexec, log = tmp_path / "libexec", tmp_path / f"log-{func}"
     libexec.mkdir(exist_ok=True)
     bin_ = tmp_path / "bin"
@@ -381,11 +381,22 @@ def _arch_calls(tmp_path, func):
     (bin_ / "systemctl").write_text('#!/bin/sh\necho "systemctl $*" >> "$LOG"\n')
     (bin_ / "systemctl").chmod(0o755)
     body = text.replace("/usr/libexec/", f"{libexec}/").replace("/var/lib/", f"{tmp_path}/var/lib/")
+    body = body.replace("/usr/share/fedora-glass/", f"{tmp_path}/share/")
     assert "/usr/" not in body
     r = subprocess.run(["sh", "-e", "-c", body + f"\n{func}\n"], capture_output=True, text=True, timeout=30,
                        env={"PATH": f"{bin_}:/usr/bin:/bin", "LOG": str(log)})
     assert r.returncode == 0, r.stderr
-    return [x for x in (log.read_text().splitlines() if log.exists() else []) if "bytecode" in x or "off" in x]
+    return [x for x in (log.read_text().splitlines() if log.exists() else []) if "bytecode" in x or "off" in x or "enable" in x]
+
+
+def test_arch_taking_over_from_fedora_glass_is_an_update_not_a_first_install(tmp_path):
+    """pacman installs everglass and calls post_install, also on a PC that had fedora-glass:
+    a watcher its owner had turned off must not come back on."""
+    (tmp_path / "share").mkdir()
+    (tmp_path / "share/bytecode-tag").write_text("cpython-314\n")      # the old package's files
+    assert _arch_calls(tmp_path, "pre_install") == []
+    assert _arch_calls(tmp_path, "post_install") == ["fedora-glass-bytecode drop"]
+    assert not (tmp_path / "var/lib/fedora-glass").exists()
 
 
 def test_arch_never_makes_byte_code_that_would_block_the_next_upgrade(tmp_path):
@@ -393,11 +404,12 @@ def test_arch_never_makes_byte_code_that_would_block_the_next_upgrade(tmp_path):
     # Python would stop the next upgrade, whose package ships exactly those files. So Arch only
     # drops what is not the package's own: on a removal, and after every install and update
     # (what a root run of an older release left could run old code, or block a later upgrade).
-    assert _arch_calls(tmp_path, "post_install") == ["fedora-glass-bytecode drop"]
+    assert _arch_calls(tmp_path, "post_install") == ["systemctl --global enable liquid-glass-watch.service",
+                                                     "fedora-glass-bytecode drop"]
     assert _arch_calls(tmp_path, "post_upgrade") == ["fedora-glass-bytecode drop"]
     assert _arch_calls(tmp_path, "pre_remove") == ["fedora-glass-login off", "fedora-glass-bytecode drop"]
     assert _arch_calls(tmp_path, "post_remove") == []
-    text = (PKG / "arch/fedora-glass.install").read_text()
+    text = (PKG / "arch/everglass.install").read_text()
     assert "bytecode fit" not in text and text.count(DROP) == 1      # one helper, called three times
 
 
@@ -425,13 +437,13 @@ def test_the_package_jobs_check_the_byte_code_of_the_install(tree):
     r = check()
     assert r.returncode == 0, r.stderr
     # A file Python wrote by itself (checked by date) is caught, and so is one of a third Python.
-    init = code / "fedoraglass/__init__.py"
+    init = code / "everglass/__init__.py"
     subprocess.run([PY, "-I", "-c", "import py_compile, sys; py_compile.compile(sys.argv[1], "
                     "invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)", str(init)], check=True)
     assert "not hash-checked" in check().stderr
     _run(script, "fit", str(code))
     assert check().returncode == 0
-    (code / "fedoraglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
+    (code / "everglass/__pycache__/stale.cpython-388.pyc").write_bytes(b"x")
     assert "neither shipped nor made" in check().stderr
     smoke = (ROOT / "qa/package-smoke.sh").read_text()
     assert smoke.index("files_before=") < smoke.index("$app --version") < smoke.index("files_after=")

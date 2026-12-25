@@ -1,4 +1,4 @@
-"""About > Copy bug report: the same text as `fedora-glass report`, on the clipboard, with a toast."""
+"""About > Copy bug report: the same text as `everglass report`, on the clipboard, with a toast."""
 from __future__ import annotations
 
 import os
@@ -16,7 +16,7 @@ from test_gui_ux_keys import _backend, _spin  # noqa: E402
 def test_copy_bug_report_puts_the_report_on_the_clipboard_and_says_copied(qml, monkeypatch):
     from PySide6.QtGui import QGuiApplication
 
-    from fedoraglass import report
+    from everglass import report
     monkeypatch.setattr(report, "build", lambda env=None, path=None: "THE REPORT\n")
     b = _backend(qml)
     said = []
@@ -32,7 +32,7 @@ def test_copy_bug_report_puts_the_report_on_the_clipboard_and_says_copied(qml, m
 
 
 def test_copy_bug_report_says_when_it_fails(qml, monkeypatch):
-    from fedoraglass import report
+    from everglass import report
 
     def boom(env=None, path=None):
         raise RuntimeError("no journal")
@@ -49,6 +49,6 @@ def test_copy_bug_report_says_when_it_fails(qml, monkeypatch):
 
 
 def test_the_about_sheet_has_the_button():
-    from fedoraglass.gui import app as gui_app
-    qml = (Path(gui_app.QML_DIR) / "FedoraGlass/AboutSheet.qml").read_text()
+    from everglass.gui import app as gui_app
+    qml = (Path(gui_app.QML_DIR) / "Everglass/AboutSheet.qml").read_text()
     assert 'objectName: "aboutCopyReport"' in qml and "Backend.copyBugReport()" in qml

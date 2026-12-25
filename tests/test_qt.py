@@ -9,11 +9,11 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import kvantum
-from fedoraglass.settings import Settings
-from fedoraglass.targets import qt
-from fedoraglass.targets.base import Context, FlatpakOverride, WriteFile
+from everglass import palette
+from everglass.render import kvantum
+from everglass.settings import Settings
+from everglass.targets import qt
+from everglass.targets.base import Context, FlatpakOverride, WriteFile
 
 SIDES = kvantum.SIDES
 CASES = [(f, d) for f in (0.0, 0.5, 1.0) for d in (True, False)]
@@ -135,14 +135,14 @@ def test_light_windows_keep_body_over_dark_wallpapers():
 
 
 def test_main_config_merge():
-    assert kvantum.build_main_config(None) == "[General]\ntheme=FedoraGlass\n"
+    assert kvantum.build_main_config(None) == "[General]\ntheme=Everglass\n"
     merged = kvantum.build_main_config("[General]\ntheme=KvFlat\nx=1\n\n[Applications]\nKvFlat=qbittorrent\n")
     cp = parse_config(merged)
-    assert cp["General"]["theme"] == "FedoraGlass" and cp["General"]["x"] == "1"
+    assert cp["General"]["theme"] == "Everglass" and cp["General"]["x"] == "1"
     assert cp["Applications"]["KvFlat"] == "qbittorrent"
     assert merged.count("theme=") == 1
-    assert "theme=FedoraGlass" in kvantum.build_main_config("[Applications]\na=b\n")
-    assert "theme=FedoraGlass" in kvantum.build_main_config("[General]\nfoo=bar\n[Other]\nz=1\n").split("[Other]")[0]
+    assert "theme=Everglass" in kvantum.build_main_config("[Applications]\na=b\n")
+    assert "theme=Everglass" in kvantum.build_main_config("[General]\nfoo=bar\n[Other]\nz=1\n").split("[Other]")[0]
 
 
 def ctx(fake_env, frost=0.45, dark=True):
@@ -156,10 +156,10 @@ def test_plan_writes_theme_main_config_and_env(fake_env):
     paths = {a.path.name: a for a in actions if isinstance(a, WriteFile)}
     cfg = fake_env.config
     assert {a.path for a in actions if isinstance(a, WriteFile)} == {
-        cfg / "Kvantum/FedoraGlass/FedoraGlass.kvconfig", cfg / "Kvantum/FedoraGlass/FedoraGlass.svg",
+        cfg / "Kvantum/Everglass/Everglass.kvconfig", cfg / "Kvantum/Everglass/Everglass.svg",
         cfg / "Kvantum/kvantum.kvconfig", cfg / "environment.d/90-liquid-glass-qt.conf"}
     assert paths["90-liquid-glass-qt.conf"].content == "QT_STYLE_OVERRIDE=kvantum\n"
-    assert "theme=FedoraGlass" in paths["kvantum.kvconfig"].content
+    assert "theme=Everglass" in paths["kvantum.kvconfig"].content
 
 
 def test_plan_preserves_existing_kvantum_config(fake_env):
@@ -168,7 +168,7 @@ def test_plan_preserves_existing_kvantum_config(fake_env):
     main.write_text("[General]\ntheme=KvArc\n\n[Applications]\nKvFlat=vlc\n")
     actions = qt.TARGETS[0].plan(ctx(fake_env))
     new = next(a for a in actions if isinstance(a, WriteFile) and a.path == main).content
-    assert "theme=FedoraGlass" in new and "KvFlat=vlc" in new and "KvArc" not in new
+    assert "theme=Everglass" in new and "KvFlat=vlc" in new and "KvArc" not in new
 
 
 def test_plan_flatpak_override(fake_env):
@@ -179,9 +179,9 @@ def test_plan_flatpak_override(fake_env):
 
 def test_plan_follows_scheme(fake_env):
     d = next(a for a in qt.TARGETS[0].plan(ctx(fake_env, dark=True))
-             if isinstance(a, WriteFile) and a.path.suffix == ".kvconfig" and "FedoraGlass/" in str(a.path))
+             if isinstance(a, WriteFile) and a.path.suffix == ".kvconfig" and "Everglass/" in str(a.path))
     l = next(a for a in qt.TARGETS[0].plan(ctx(fake_env, dark=False))
-             if isinstance(a, WriteFile) and a.path.suffix == ".kvconfig" and "FedoraGlass/" in str(a.path))
+             if isinstance(a, WriteFile) and a.path.suffix == ".kvconfig" and "Everglass/" in str(a.path))
     assert d.content != l.content
 
 
@@ -212,13 +212,13 @@ def test_qt_title_bars_like_gnome_are_opt_in_and_fall_back_to_wayland(fake_env):
 
 
 def test_the_customizer_itself_stays_on_wayland():
-    src = (Path(__file__).resolve().parents[1] / "fedoraglass/gui/app.py").read_text()
+    src = (Path(__file__).resolve().parents[1] / "everglass/gui/app.py").read_text()
     assert 'os.environ.get("QT_QPA_PLATFORM") == "xcb;wayland"' in src
     assert 'os.environ["QT_QPA_PLATFORM"] = "wayland;xcb"' in src
 
 
 def test_qt_title_bar_switch_names_the_x11_trade_off():
-    qml = (Path(__file__).resolve().parents[1] / "fedoraglass/gui/qml/FedoraGlass/HeaderBarCard.qml").read_text()
+    qml = (Path(__file__).resolve().parents[1] / "everglass/gui/qml/Everglass/HeaderBarCard.qml").read_text()
     tip = qml[qml.index('objectName: "qtGnomeTitlebars"'):]
     assert "other X11 apps can see what you type" in tip and "fractional scaling" in tip
     # Security council: the warning shows under the switch whenever it is on.

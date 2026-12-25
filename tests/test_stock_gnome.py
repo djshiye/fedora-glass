@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import shell as rs
-from fedoraglass.settings import Settings
+from everglass import palette
+from everglass.render import shell as rs
+from everglass.settings import Settings
 
 NODE = shutil.which("node")
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,7 +57,7 @@ def test_the_app_knows_which_dock_and_menu_are_in_use(fake_env, enabled, install
     """The preview draws a dock, a start menu and Dash to Panel only for extensions that
     are installed AND on."""
     pytest.importorskip("PySide6")
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     from test_shell import install
     install(fake_env, *installed, on=False)
     fake_env.gs[("org.gnome.shell", None)] = {"enabled-extensions": enabled}

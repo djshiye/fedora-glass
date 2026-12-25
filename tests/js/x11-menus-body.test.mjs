@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {bodyIn, spanOf, isX11Popup} = await import(`${EXT}/x11menus.js`);
 
 // One line of the X11 Files menu's picture, as it was measured (every second point): shadow, the dark

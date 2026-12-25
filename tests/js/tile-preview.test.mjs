@@ -119,7 +119,7 @@ globalThis.global = {
 };
 
 const {TileGlass, GLASS_CLASS, tilePreviewOf, behindPreview} =
-    await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/tile.js');
+    await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/tile.js');
 
 const cfg = (enabled = true, behind = 'windows') => ({menus: {enabled, behind, look: {}},
     parts: {quicksettings: {enabled, behind, look: {}}}});

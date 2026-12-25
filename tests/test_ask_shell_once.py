@@ -10,11 +10,11 @@ import sys
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import wallcolour
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass import wallcolour
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from tests.ci_guard import required
 from test_shell import switch_on
 from test_wait_for_glass import desktop, statuses
@@ -62,7 +62,7 @@ def test_the_answer_is_asked_again_once_an_extension_list_changes(fake_env):
 
 
 def test_switching_an_extension_through_the_shell_forgets_the_answer(tmp_path):
-    from fedoraglass.env import Env, RunResult
+    from everglass.env import Env, RunResult
 
     class Shell(Env):
         def _shell_call_here(self, argv, timeout):
@@ -92,7 +92,7 @@ def test_the_memo_ends_with_the_apply_even_when_a_part_fails(fake_env, monkeypat
 # ---- the wallpaper, read in a helper ---------------------------------------------------
 
 def _cant_read(why):
-    """Where CI says GdkPixbuf is installed (FEDORAGLASS_REQUIRE=gdkpixbuf), this is a failure, not a skip."""
+    """Where CI says GdkPixbuf is installed (EVERGLASS_REQUIRE=gdkpixbuf), this is a failure, not a skip."""
     assert not required("gdkpixbuf"), why
     pytest.skip(why)
 

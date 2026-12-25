@@ -87,7 +87,7 @@ const frame = () => {
     now.forEach(fn => fn());
 };
 
-const {default: FedoraGlassExtension} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
+const {default: EverglassExtension} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
 
 beforeEach(() => {
     live = new Set();
@@ -102,7 +102,7 @@ afterEach(() => assert.deepEqual(overlaps, [], 'the glass sheet and the solid on
 
 function start(rebase = false) {
     clock += rebase ? 0.2e6 : 60e6;
-    const ext = Object.create(FedoraGlassExtension.prototype);
+    const ext = Object.create(EverglassExtension.prototype);
     ext.path = '/ext';
     ext.enable();
     if (rebase)

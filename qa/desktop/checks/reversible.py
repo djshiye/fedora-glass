@@ -2,7 +2,7 @@
 
 For each setting: Apply with the defaults (the baseline), Apply with the setting changed,
 Apply with the defaults again, and compare the desktop (every dconf key and every file
-Fedora Glass writes) with the baseline. Anything that stays behind is a setting the user
+Everglass writes) with the baseline. Anything that stays behind is a setting the user
 can't undo. Run inside the test desktop:
 
     docker exec -u dino -e LGQA_OUT=/out NAME python3 /opt/lgqa/suite/checks/reversible.py [name ...]
@@ -21,7 +21,7 @@ import lgqa  # noqa: E402
 from run_checks import RESTORE_IGNORE, dconf_keys, run_lg, same_value, schema_defaults  # noqa: E402
 
 SETTINGS = lgqa.HOME / ".config/liquid-glass/settings.json"
-# Files Fedora Glass writes, plus the folders apps read their themes from.
+# Files Everglass writes, plus the folders apps read their themes from.
 WATCH = [".config/gtk-3.0", ".config/gtk-4.0", ".config/Kvantum", ".config/liquid-glass",
          ".local/share/themes", ".local/share/icons", ".config/environment.d",
          ".local/share/applications", ".config/qt5ct", ".config/qt6ct", ".config/btop",

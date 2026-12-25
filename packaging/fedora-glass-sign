@@ -1,5 +1,5 @@
 #!/bin/bash
-# fedora-glass-sign: signs Fedora Glass releases with your own OpenPGP key, on your own
+# fedora-glass-sign: signs Everglass releases with your own OpenPGP key, on your own
 # PC, and publishes them to the dnf (Fedora), apt (Ubuntu) and pacman (Arch) repositories.
 # The private key never leaves this PC:
 # GitHub only ever sees signed packages and your public key.
@@ -152,7 +152,7 @@ def apt_index(d):
         with open(os.path.join(d, name), "wb") as f:
             f.write(data)
     date = time.strftime("%a, %d %b %Y %H:%M:%S UTC", time.gmtime(int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))))
-    rel = ["Origin: Fedora Glass", "Label: Fedora Glass", "Architectures: all", f"Date: {date}",
+    rel = ["Origin: Everglass", "Label: Everglass", "Architectures: all", f"Date: {date}",
            "Acquire-By-Hash: no", "SHA256:"]
     rel += [f" {hashlib.sha256(v).hexdigest()} {len(v)} {k}" for k, v in files.items()]
     with open(os.path.join(d, "Release"), "w") as f:
@@ -375,7 +375,7 @@ bundle_ok() {
     awk '{ print substr($1, 1, 1) }' "$work/bundle.lst" > "$work/bundle.types"
     ! grep -qv '^[-d]$' "$work/bundle.types" || return 1
     tar -tzf "$1" > "$work/bundle.names" || return 1
-    ! grep -Evx 'rpms/?|rpms/repodata/?|rpms/[A-Za-z0-9._+~^-]+\.rpm|rpms/repodata/[A-Za-z0-9._-]+|apt/?|apt/[A-Za-z0-9._+~-]+|arch/?|arch/[A-Za-z0-9._+~-]+' "$work/bundle.names" >/dev/null || return 1
+    ! grep -Evx 'rpms/?|rpms/repodata/?|rpms/[A-Za-z0-9._+~^-]+\.rpm|rpms/repodata/[A-Za-z0-9._-]+|apt/?|apt/[A-Za-z0-9._+~-]+|deb/?|deb/[A-Za-z0-9._+~-]+|arch/?|arch/[A-Za-z0-9._+~-]+' "$work/bundle.names" >/dev/null || return 1
     ! grep -Eq '(^|/)\.\.?(/|$)' "$work/bundle.names"
 }
 
@@ -385,7 +385,7 @@ bundle_ok() {
 # is kept only if your key's signature on it (or, for Ubuntu, on the index that lists
 # its hash) verifies and its name and version belong to one of those releases.
 carry_over() {
-    local from="" t p n pn pv h want a kept=0
+    local from="" t p n pn pv h want a part kept=0
     [ -n "$older" ] || return 0
     for t in $older; do
         rm -rf "$work/old"; mkdir -p "$work/old"
@@ -400,13 +400,15 @@ carry_over() {
         rpmkeys --root "$work/root" --define '_pkgverify_level all' --checksig "$p" >/dev/null 2>&1 \
             || { say "Not kept (not signed by your key): $(basename "$p")"; continue; }
         read -r pn pv < <(rpm -qp --nosignature --qf '%{name} v%{version}\n' "$p") || continue
-        case "$pn" in fedora-glass|liquid-glass) ;; *) continue ;; esac
+        case "$pn" in everglass|fedora-glass|liquid-glass) ;; *) continue ;; esac
         case " $older " in *" $pv "*) ;; *) continue ;; esac
         n="$(rpm -qp --nosignature --qf '%{name}-%{version}-%{release}' "$p").noarch.rpm"
         [ -e "$work/site/rpms/$n" ] || { cp "$p" "$work/site/rpms/$n"; kept=$((kept + 1)); }
     done
     # Ubuntu: a .deb carries no signature of its own; its hash is in the signed index.
-    a="$work/old/x/apt"
+    # deb/ holds everglass, apt/ the packages under the old name, for the PCs still on it.
+    for part in deb apt; do
+    a="$work/old/x/$part"
     if [ -f "$a/Release" ] && [ -f "$a/Release.gpg" ] && [ -f "$a/Packages" ] \
        && gpgv --keyring "$work/main.gpg" "$a/Release.gpg" "$a/Release" 2>/dev/null \
        && grep -Eqx " $(sha256sum < "$a/Packages" | cut -d' ' -f1) [0-9]+ Packages" "$a/Release"; then
@@ -419,12 +421,13 @@ carry_over() {
             h="$(sha256sum < "$p" | cut -d' ' -f1)"
             [ -n "$want" ] && [ "$h" = "$want" ] || { say "Not kept (not in the signed apt index): $(basename "$p")"; continue; }
             read -r pn pv < <(repo_index deb-info "$p") || continue
-            [ "$pn" = fedora-glass ] || continue
+            case "$pn" in everglass|fedora-glass) ;; *) continue ;; esac
             case " $older " in *" v${pv%-*} "*) ;; *) continue ;; esac
-            n="fedora-glass_${pv}_all.deb"
-            [ -e "$work/site/apt/$n" ] || { cp "$p" "$work/site/apt/$n"; kept=$((kept + 1)); }
+            n="${pn}_${pv}_all.deb"
+            [ -e "$work/site/$part/$n" ] || { cp "$p" "$work/site/$part/$n"; kept=$((kept + 1)); }
         done
     fi
+    done
     # Arch: each package has its own signature.
     for p in "$work"/old/x/arch/*.pkg.tar.xz; do
         [ -f "$p" ] || continue
@@ -432,9 +435,9 @@ carry_over() {
             say "Not kept (not signed by your key): $(basename "$p")"; continue
         fi
         read -r pn pv < <(repo_index pkg-info "$p") || continue
-        [ "$pn" = fedora-glass ] || continue
+        case "$pn" in everglass|fedora-glass) ;; *) continue ;; esac
         case " $older " in *" v${pv%-*} "*) ;; *) continue ;; esac
-        n="fedora-glass-${pv}-any.pkg.tar.xz"
+        n="$pn-${pv}-any.pkg.tar.xz"
         [ -e "$work/site/arch/$n" ] || { cp "$p" "$work/site/arch/$n"; cp "$p.sig" "$work/site/arch/$n.sig"; kept=$((kept + 1)); }
     done
     say "Kept $kept already signed packages of the releases before $tag (from the signed repository of $from)."
@@ -472,11 +475,19 @@ cmd_publish() {
     # release proves nothing about who uploaded it).
     check_on_main "$tag"
 
-    mkdir -p "$work/site/rpms" "$work/site/apt" "$work/site/arch"
+    mkdir -p "$work/site/rpms" "$work/site/apt" "$work/site/deb" "$work/site/arch"
     d="$work/dl/$tag"; mkdir -p "$d"
     gh release download "$tag" --repo "$REPO" -D "$d" -p SHA256SUMS 2>/dev/null || die "$tag has no SHA256SUMS."
-    for n in fedora-glass.noarch.rpm liquid-glass.noarch.rpm fedora-glass.deb fedora-glass.pkg.tar.xz; do
-        grep -q " $n\$" "$d/SHA256SUMS" || continue
+    # The app was called Fedora Glass up to 1.9.2. Since then a release has the everglass packages
+    # and, under the old names, the ones that move a PC over: all of them, or nothing is signed.
+    main=fedora-glass
+    if grep -q ' everglass\.noarch\.rpm$' "$d/SHA256SUMS"; then main=everglass; fi
+    for n in everglass.noarch.rpm fedora-glass.noarch.rpm liquid-glass.noarch.rpm everglass.deb fedora-glass.deb \
+             fedora-glass-moves.deb everglass.pkg.tar.xz fedora-glass.pkg.tar.xz; do
+        if ! grep -q " $n\$" "$d/SHA256SUMS"; then
+            [ "$main" = fedora-glass ] || die "$tag has no $n."
+            continue
+        fi
         gh release download "$tag" --repo "$REPO" -D "$d" -p "$n" || die "could not download $n from $tag."
         (cd "$d" && grep " $n\$" SHA256SUMS | sha256sum --quiet -c -) || die "$tag $n does not match its SHA256SUMS."
         f="$d/$n"
@@ -488,15 +499,22 @@ cmd_publish() {
                 cp "$f" "$work/site/rpms/$(rpm -qp --nosignature --qf '%{name}-%{version}-%{release}' "$f").noarch.rpm" ;;
             *.deb)
                 read -r pn pv < <(repo_index deb-info "$f") || die "$tag $n can't be read."
-                [ "$pn" = fedora-glass ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not fedora-glass $tag."
-                cp "$f" "$work/site/apt/fedora-glass_${pv}_all.deb" ;;
+                want="${n%.deb}"; want="${want%-moves}"
+                [ "$pn" = "$want" ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not $want $tag."
+                part=deb
+                if [ "$n" = fedora-glass.deb ]; then
+                    part=apt
+                    [ "$main" = fedora-glass ] || [ "$pv" = "${tag#v}-0" ] || die "$tag $n is $pv, not ${tag#v}-0."
+                fi
+                cp "$f" "$work/site/$part/${pn}_${pv}_all.deb" ;;
             *.pkg.tar.xz)
                 read -r pn pv < <(repo_index pkg-info "$f") || die "$tag $n can't be read."
-                [ "$pn" = fedora-glass ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not fedora-glass $tag."
-                cp "$f" "$work/site/arch/fedora-glass-${pv}-any.pkg.tar.xz" ;;
+                want="${n%.pkg.tar.xz}"
+                [ "$pn" = "$want" ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not $want $tag."
+                cp "$f" "$work/site/arch/$pn-${pv}-any.pkg.tar.xz" ;;
         esac
     done
-    ls "$work"/site/rpms/fedora-glass-"${tag#v}"-*.noarch.rpm >/dev/null 2>&1 || die "$tag has no fedora-glass RPM."
+    ls "$work"/site/rpms/"$main-${tag#v}"-*.noarch.rpm >/dev/null 2>&1 || die "$tag has no $main RPM."
 
     # Only this release's packages are signed now; the older ones are already signed.
     say "Signing $(ls "$work/site/rpms" | wc -l) packages for $tag (gpg may ask for your passphrase)..."
@@ -520,24 +538,31 @@ cmd_publish() {
 
     # Ubuntu: apt checks the signed index (InRelease), which holds the hash of each package.
     parts=rpms
-    if ls "$work"/site/apt/*.deb >/dev/null 2>&1; then
-        SOURCE_DATE_EPOCH="$(date +%s)" repo_index apt "$work/site/apt"
-        gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --clearsign -o "$work/site/apt/InRelease" "$work/site/apt/Release"
-        gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --armor --detach-sign -o "$work/site/apt/Release.gpg" "$work/site/apt/Release"
-        gpgv --keyring "$work/main.gpg" "$work/site/apt/InRelease" 2>/dev/null || die "the apt index signature did not verify."
-        parts="$parts apt"
-    fi
+    # Two of them: deb/ (everglass) and apt/ (the old name, for PCs that have not moved yet).
+    for part in apt deb; do
+        s="$work/site/$part"
+        ls "$s"/*.deb >/dev/null 2>&1 || continue
+        SOURCE_DATE_EPOCH="$(date +%s)" repo_index apt "$s"
+        gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --clearsign -o "$s/InRelease" "$s/Release"
+        gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --armor --detach-sign -o "$s/Release.gpg" "$s/Release"
+        gpgv --keyring "$work/main.gpg" "$s/InRelease" 2>/dev/null || die "the $part index signature did not verify."
+        parts="$parts $part"
+    done
     # Arch: pacman checks each package's own signature and the signed database.
     if ls "$work"/site/arch/*.pkg.tar.xz >/dev/null 2>&1; then
         for p in "$work"/site/arch/*.pkg.tar.xz; do
             gpgv --keyring "$work/main.gpg" "$p.sig" "$p" 2>/dev/null || die "$(basename "$p") is not signed by your key."
         done
-        SOURCE_DATE_EPOCH="$(date +%s)" repo_index arch "$work/site/arch" fedora-glass
-        for db in fedora-glass.db fedora-glass.db.tar.gz; do
-            gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --detach-sign -o "$work/site/arch/$db.sig" "$work/site/arch/$db"
+        # The same database under both names: pacman.conf's section names the file it asks for,
+        # and older installs have a [fedora-glass] section.
+        for name in everglass fedora-glass; do
+            SOURCE_DATE_EPOCH="$(date +%s)" repo_index arch "$work/site/arch" "$name"
+            for db in "$name.db" "$name.db.tar.gz"; do
+                gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --detach-sign -o "$work/site/arch/$db.sig" "$work/site/arch/$db"
+                gpgv --keyring "$work/main.gpg" "$work/site/arch/$db.sig" "$work/site/arch/$db" 2>/dev/null \
+                    || die "the pacman database signature did not verify."
+            done
         done
-        gpgv --keyring "$work/main.gpg" "$work/site/arch/fedora-glass.db.sig" "$work/site/arch/fedora-glass.db" 2>/dev/null \
-            || die "the pacman database signature did not verify."
         parts="$parts arch"
     fi
 
@@ -568,7 +593,7 @@ newest_release() {
 
 notify() {
     command -v notify-send >/dev/null || return 0
-    notify-send -a "Fedora Glass" -i io.github.djshiye.LiquidGlass "$1" "${2:-}" 2>/dev/null || :
+    notify-send -an "Everglass" -i io.github.djshiye.LiquidGlass "$1" "${2:-}" 2>/dev/null || :
 }
 
 # How many times `auto` starts the publish workflow again when the site stays behind.
@@ -585,7 +610,7 @@ site_check() {
     if [ "${served%-*}" = "$v" ]; then
         if [ -f "$marker" ]; then
             rm -f "$marker" "$tries" "$gaveup"
-            notify "Fedora Glass $v is published" "sudo dnf upgrade (apt upgrade, pacman -Syu) picks it up now."
+            notify "Everglass $v is published" "sudo dnf upgrade (apt upgrade, pacman -Syu) picks it up now."
         fi
         return 0
     fi
@@ -601,13 +626,13 @@ site_check() {
     if [ "$n" -ge "$PUBLISH_TRIES" ]; then
         [ -f "$gaveup" ] && return 0
         : > "$gaveup"
-        notify "Fedora Glass $v is signed but NOT published" "Publishing failed $((n + 1)) times, so it is not tried again. See https://github.com/$REPO/actions/workflows/dnf-repo.yml"
+        notify "Everglass $v is signed but NOT published" "Publishing failed $((n + 1)) times, so it is not tried again. See https://github.com/$REPO/actions/workflows/dnf-repo.yml"
         return 1
     fi
     gh workflow run dnf-repo.yml --repo "$REPO" --ref main -f tag="$tag" >/dev/null 2>&1 || return 0
     echo $((n + 1)) > "$tries"
     : > "$marker"
-    notify "Fedora Glass $v is signed, publishing again" "The website did not get it last time (try $((n + 1)) of $PUBLISH_TRIES)."
+    notify "Everglass $v is signed, publishing again" "The website did not get it last time (try $((n + 1)) of $PUBLISH_TRIES)."
 }
 
 # Run by the systemd user timer: if the newest release has no signed repository yet,
@@ -804,7 +829,7 @@ self_update() {
     rm -f "$tried" "$CONF/signer-refused"
     cleanup; work=""
     if [ -n "${SIGN_TRIAL:-}" ]; then echo "trial done"; exit 0; fi
-    notify "Fedora Glass: the signer updated itself" "It now runs the one that came with Fedora Glass ${tag#v}. What changed: https://github.com/$REPO/commits/$tag/$SELF_PATH"
+    notify "Everglass: the signer updated itself" "It now runs the one that came with Everglass ${tag#v}. What changed: https://github.com/$REPO/commits/$tag/$SELF_PATH"
     SIGN_SELF_UPDATED=1 exec "$self" auto
 }
 
@@ -866,7 +891,7 @@ cmd_auto() {
         # Signed and public already: if its signer could not be taken, say so once.
         if [ "$settled" = 1 ] && [ "$(cat "$CONF/signer-refused" 2>/dev/null || :)" != "$tag" ]; then
             keep "$CONF/signer-refused" "$tag" || :
-            notify "Fedora Glass: the signer could not update itself" "${why%.}. The signer you have keeps working, and it tries again every hour."
+            notify "Everglass: the signer could not update itself" "${why%.}. The signer you have keeps working, and it tries again every hour."
         fi
         site_check "$tag"
         exit
@@ -879,9 +904,9 @@ cmd_auto() {
     case "$settled" in
         1)  touch "$failed"
             if [ -n "$sure" ]; then
-                notify "Fedora Glass ${tag#v} was NOT signed" "$why"
+                notify "Everglass ${tag#v} was NOT signed" "$why"
             else
-                notify "Fedora Glass ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
+                notify "Everglass ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
             fi
             exit 1 ;;
         2)  exit 0 ;;
@@ -890,16 +915,16 @@ cmd_auto() {
     if [ -f "$failed" ] && [ "$(age "$failed")" -lt 3600 ]; then exit 0; fi
     if "$(readlink -f "$0")" "$tag" > "$CONF/auto.log" 2>&1; then
         rm -f "$failed"
-        notify "Fedora Glass ${tag#v} is signed, publishing it now" "You get another notification once it is published."
+        notify "Everglass ${tag#v} is signed, publishing it now" "You get another notification once it is published."
     else
         rc=$?
         touch "$failed"
         why="$(grep -v '^$' "$CONF/auto.log" | tail -1 | sed 's/\x1b\[[0-9;]*m//g')"
         [ -n "$why" ] || why="see $CONF/auto.log"
         if [ "$rc" -eq 3 ]; then
-            notify "Fedora Glass ${tag#v} was NOT signed" "${why#NOT signed: }"
+            notify "Everglass ${tag#v} was NOT signed" "${why#NOT signed: }"
         else
-            notify "Fedora Glass ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
+            notify "Everglass ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
         fi
         exit 1
     fi
@@ -918,7 +943,7 @@ cmd_enable_auto() {
     umask 022
     cat > "$units/fedora-glass-sign.service" <<UNIT
 [Unit]
-Description=Fedora Glass: sign and publish a new release
+Description=Everglass: sign and publish a new release
 After=graphical-session.target
 
 [Service]
@@ -927,7 +952,7 @@ ExecStart=$self auto
 UNIT
     cat > "$units/fedora-glass-sign.timer" <<UNIT
 [Unit]
-Description=Fedora Glass: look for a new release to sign every 10 minutes
+Description=Everglass: look for a new release to sign every 10 minutes
 
 [Timer]
 OnStartupSec=3min

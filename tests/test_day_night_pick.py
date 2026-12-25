@@ -9,14 +9,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import looks, palette
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.engine import Engine
-from fedoraglass.render import gtk4
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk4
+from everglass import __main__ as cli
+from everglass import looks, palette
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.engine import Engine
+from everglass.render import gtk4
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk4
 from tests.test_day_night_open_apps import IFACE, _context, _desktop, _gtk_css, _scheme_blocks
 from tests.test_gui_ux_flow import _apply, _backend
 

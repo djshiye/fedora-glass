@@ -131,8 +131,8 @@ globalThis.global = {compositor: {get_laters: () => laters, get_input_panel_grou
     stage: Object.assign(new Actor(), {queue_redraw() {}})};
 
 const {BoxPointer} = await import('resource:///org/gnome/shell/ui/boxpointer.js');
-const {motion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
-const {Popups} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
+const {motion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+const {Popups} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/popups.js');
 
 const look = {enabled: true, behind: 'wallpaper', look: {}};
 const cfg = {menus: look, parts: {quicksettings: look, calendar: look}};

@@ -8,12 +8,12 @@ from dataclasses import replace
 
 import pytest
 
-from fedoraglass import looks, palette
-from fedoraglass import settings as settings_mod
-from fedoraglass.color import BLACK, WHITE, Color
-from fedoraglass.gui import changes
-from fedoraglass.render import apps, buttons, gtk3, gtk4, kvantum, shell
-from fedoraglass.settings import BUTTON_STYLES, GNOME_ACCENTS, Settings
+from everglass import looks, palette
+from everglass import settings as settings_mod
+from everglass.color import BLACK, WHITE, Color
+from everglass.gui import changes
+from everglass.render import apps, buttons, gtk3, gtk4, kvantum, shell
+from everglass.settings import BUTTON_STYLES, GNOME_ACCENTS, Settings
 from tests.test_gui_backend import app, home, make_backend  # noqa: F401 - fixtures
 
 _rng = random.Random(1721)
@@ -312,7 +312,7 @@ def test_a_look_carries_the_style_and_an_old_one_means_soft():
 
 
 def test_the_app_resets_it_and_hands_the_styles_to_qml():
-    from fedoraglass.gui.backend import _button_faces
+    from everglass.gui.backend import _button_faces
 
     t = _tokens("flat")
     faces = _button_faces(t)
@@ -335,7 +335,7 @@ def test_reset_puts_the_style_back(make_backend):     # noqa: F811 - the fixture
 
 def test_the_table_is_worked_out_only_for_who_shows_it(make_backend, monkeypatch):     # noqa: F811 - the fixture
     """A tick of the glass slider changes it, and only the preview and the card with the styles read it."""
-    from fedoraglass.gui import backend as mod
+    from everglass.gui import backend as mod
     b = make_backend()
     asked = []
     real = mod._button_faces

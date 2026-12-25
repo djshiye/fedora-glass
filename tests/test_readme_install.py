@@ -19,7 +19,7 @@ SITE = "https://djshiye.github.io/fedora-glass"
 
 
 def _block(distro: str) -> str:
-    m = re.search(rf"\*\*{distro}\*\*\n\n```sh\n(.*?)```", README, re.S)
+    m = re.search(rf"<summary><b>{distro}</b>[^\n]*</summary>\n\n```sh\n(.*?)```", README, re.S)
     assert m, distro
     return m.group(1)
 
@@ -32,28 +32,28 @@ def test_every_install_block_pins_the_key_and_uses_the_signed_repository():
         # Never an unsigned package straight from a GitHub release.
         assert "releases/latest/download" not in block and ".rpm" not in block and ".deb" not in block, distro
     fedora, ubuntu, arch = _block("Fedora"), _block("Ubuntu"), _block("Arch Linux")
-    assert "sudo dnf install fedora-glass\n" in fedora and f"baseurl={SITE}/rpms/" in fedora
+    assert "sudo dnf install everglass\n" in fedora and f"baseurl={SITE}/rpms/" in fedora
     for line in ("gpgcheck=1", "repo_gpgcheck=1", "metadata_expire=1h",
-                 "gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass", "includepkgs=fedora-glass"):
+                 "gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass", "includepkgs=everglass"):
         assert f"\\n{line}\\n" in fedora, line
-    assert "sudo apt install fedora-glass\n" in ubuntu and f"URIs: {SITE}/apt/" in ubuntu
+    assert "sudo apt install everglass\n" in ubuntu and f"URIs: {SITE}/deb/" in ubuntu
     # The same key path the .deb's own sources file uses, so the two never disagree.
-    sources = (ROOT / "packaging/deb/fedora-glass.sources").read_text()
+    sources = (ROOT / "packaging/deb/everglass.sources").read_text()
     assert "Signed-By: /usr/share/keyrings/fedora-glass.asc" in sources
     assert "Signed-By: /usr/share/keyrings/fedora-glass.asc\\n" in ubuntu
-    # The setup files have their own names: the packages own fedora-glass.repo / .sources.
-    assert "/etc/yum.repos.d/fedora-glass-setup.repo" in fedora and "/etc/yum.repos.d/fedora-glass.repo" not in fedora
-    assert "/etc/apt/sources.list.d/fedora-glass-setup.sources" in ubuntu
+    # The setup files have their own names: the packages own everglass.repo / .sources.
+    assert "/etc/yum.repos.d/everglass-setup.repo" in fedora and "/etc/yum.repos.d/everglass.repo" not in fedora
+    assert "/etc/apt/sources.list.d/everglass-setup.sources" in ubuntu
     assert "--lsign-key D49A308168257FDBF9D5AE14BD1AC1C6F56A7252" in arch
     # The key goes to a private temporary file (not a fixed name in /tmp that someone else
     # could have made first), and is added to pacman only after its fingerprint is checked.
     assert arch.startswith('k=$(mktemp) && curl -fsSLo "$k" ') and "/tmp/" not in arch
-    assert arch.index("Stopped: not the Fedora Glass key.") < arch.index('pacman-key --add "$k"') < arch.index("--lsign-key")
+    assert arch.index("Stopped: not the Everglass key.") < arch.index('pacman-key --add "$k"') < arch.index("--lsign-key")
     assert "SigLevel = Required DatabaseRequired" in arch
-    assert "grep -q '^\\[fedora-glass\\]' /etc/pacman.conf ||" in arch   # pasting it twice adds it once
+    assert "grep -q '^\\[everglass\\]' /etc/pacman.conf ||" in arch   # pasting it twice adds it once
     # The site serves what the blocks fetch (dnf-repo.yml builds the site).
     pages = (ROOT / ".github/workflows/dnf-repo.yml").read_text()
-    assert "cp packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/" in pages
+    assert "cp packaging/everglass.repo packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/" in pages
     # One chain per block: every line but the last two ends in && (the last one cleans up).
     for distro in ("Fedora", "Ubuntu"):
         lines = _block(distro).strip().splitlines()
@@ -116,9 +116,9 @@ def box(tmp_path):
     _stop_agent(tmp_path / "home" / ".gnupg")
 
 
-@pytest.mark.parametrize("distro, installer", [("Fedora", "dnf install fedora-glass"),
-                                               ("Ubuntu", "apt install fedora-glass"),
-                                               ("Arch Linux", "pacman -Syu fedora-glass")])
+@pytest.mark.parametrize("distro, installer", [("Fedora", "dnf install everglass"),
+                                               ("Ubuntu", "apt install everglass"),
+                                               ("Arch Linux", "pacman -Syu everglass")])
 def test_install_block_runs_with_the_real_key(box, distro, installer):
     _, run = box
     r, log = run(distro, KEY.read_bytes())
@@ -136,6 +136,6 @@ def test_install_block_stops_on_a_swapped_key(box, distro, installer):
     other = _gpg_key(tmp / "other", "Someone Else <x@example.com>")
     for key in (other, KEY.read_bytes() + other, other + KEY.read_bytes(), b"not a key"):
         r, log = run(distro, key)
-        assert "Stopped: not the Fedora Glass key." in r.stdout
+        assert "Stopped: not the Everglass key." in r.stdout
         assert installer not in log and "install -Dm644" not in log and "tee " not in log
         assert "rpm --import" not in log and "pacman-key" not in log

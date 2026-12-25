@@ -39,7 +39,7 @@ globalThis.fakeMods = {
 globalThis.fake = {sessionMode: {isLocked: false, connect: () => 1, disconnect() {}}};
 globalThis.logError = () => {};
 
-const {default: FedoraGlassExtension} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
+const {default: EverglassExtension} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/extension.js');
 
 function quietly(fn) {
     const was = console.error;
@@ -56,7 +56,7 @@ function quietly(fn) {
 test('the glass still starts when the desktop behaviour fails', () => {
     made.length = 0;
     globalThis.fakeMods['desktop.js'].DesktopBehaviour = fail('desktop');
-    const ext = Object.create(FedoraGlassExtension.prototype);
+    const ext = Object.create(EverglassExtension.prototype);
     const said = quietly(() => assert.doesNotThrow(() => ext.enable()));
     assert.ok(made.includes('glass'), 'the glass did not start');
     assert.ok(made.includes('speed') && made.includes('rescue'), 'the parts after it did not start');
@@ -72,7 +72,7 @@ test('the glass still starts when the desktop behaviour fails', () => {
 
 test('with every part working, desktop behaviour starts as before', () => {
     made.length = 0;
-    const ext = Object.create(FedoraGlassExtension.prototype);
+    const ext = Object.create(EverglassExtension.prototype);
     ext.enable();
     assert.ok(made.includes('desktop') && made.includes('glass'));
     ext.disable();

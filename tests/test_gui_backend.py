@@ -16,10 +16,10 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtGui = pytest.importorskip("PySide6.QtGui")
 
-from fedoraglass import settings as settings_mod  # noqa: E402
-from fedoraglass.env import Env, RunResult  # noqa: E402
-from fedoraglass.settings import PRESETS  # noqa: E402
-from fedoraglass.targets.base import Detection, Target, WriteFile  # noqa: E402
+from everglass import settings as settings_mod  # noqa: E402
+from everglass.env import Env, RunResult  # noqa: E402
+from everglass.settings import PRESETS  # noqa: E402
+from everglass.targets.base import Detection, Target, WriteFile  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -61,7 +61,7 @@ class FakeTarget(Target):
 
 class FakeEngine:
     def __init__(self, env, targets):
-        from fedoraglass.engine import Engine
+        from everglass.engine import Engine
         self._real = Engine(env, targets)
         self.env = env
         self.targets = targets
@@ -80,7 +80,7 @@ def home(tmp_path, monkeypatch):
 
 @pytest.fixture
 def make_backend(app, home):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
 
     def make(targets=None, start=False):
         env = FakeEnv(home=home)
@@ -238,7 +238,7 @@ def test_qml_loads(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     assert comp.status() == QQmlComponent.Status.Ready, comp.errorString()
 
@@ -248,11 +248,11 @@ def test_popups_compile_on_glass(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml)
     comp.setData(b"""
 import QtQuick
-import FedoraGlass
+import Everglass
 Item {
     width: 400; height: 300
     LgDropdown { model: [{ value: "a", label: "A", tip: "first" }]; value: "a"; tip: "pick" }
@@ -265,7 +265,7 @@ Item {
 
 def test_missing_icon_is_transparent_not_black(app):
     from PySide6.QtCore import QSize
-    from fedoraglass.gui.icons import IconProvider
+    from everglass.gui.icons import IconProvider
     pm = IconProvider().requestPixmap("no-such-icon-xyz", QSize(), QSize(16, 16))
     assert pm.toImage().pixelColor(0, 0).alpha() == 0
 
@@ -301,7 +301,7 @@ _CLOSED_WHILE_IT_READS = """
 import sys, time
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
-from fedoraglass.gui import app, backend
+from everglass.gui import app, backend
 
 class Reading(backend.Backend):
     def __init__(self, *a, **k):
@@ -371,7 +371,7 @@ def test_header_bar_properties(make_backend):
 
 
 def test_restart_files_only_after_header_change_and_only_on_click(make_backend, monkeypatch):
-    from fedoraglass import openapps
+    from everglass import openapps
 
     asked = []
     monkeypatch.setattr(openapps, "restart_files", lambda *a: asked.append("restart") or "done")
@@ -402,8 +402,8 @@ def test_restart_files_only_after_header_change_and_only_on_click(make_backend, 
 
 
 def test_terminal_palette_is_reported_not_changed(make_backend, home, monkeypatch):
-    from fedoraglass.targets.base import Detection
-    from fedoraglass.targets.terminal import Ptyxis
+    from everglass.targets.base import Detection
+    from everglass.targets.terminal import Ptyxis
 
     gs = {("org.gnome.Ptyxis", None): {"profile-uuids": "['aaaabbbbcccc']", "default-profile-uuid": "'aaaabbbbcccc'"},
           ("org.gnome.Ptyxis.Profile", "/org/gnome/Ptyxis/Profiles/aaaabbbbcccc/"): {"palette": "'gooey'"}}
@@ -412,7 +412,7 @@ def test_terminal_palette_is_reported_not_changed(make_backend, home, monkeypatc
     b = make_backend(targets=[Ptyxis()], start=True)
     assert b.waitIdle()
     assert b.property("terminalPalette") == "gooey"
-    assert b.property("fedoraGlassPalette") == "Fedora Glass"
+    assert b.property("everglassPalette") == "Everglass"
     assert b.property("terminalColors") is False
     b.setProperty("terminalColors", True)
     assert b.settings().terminal_colors is True
@@ -440,10 +440,10 @@ def test_an_app_saving_over_our_keys_says_to_quit_it_first(make_backend):
     b = make_backend(start=True)
     assert b.waitIdle()
     b._lost, b._lost_apps = ["Discord"], ["Discord"]
-    assert b.property("lostNote") == ("Discord turned the Fedora Glass look off when it saved its own "
+    assert b.property("lostNote") == ("Discord turned the Everglass look off when it saved its own "
                                       "settings. Quit Discord completely, then Apply again.")
     b._lost = ["Alpha", "Discord"]
-    assert b.property("lostNote").startswith("Another app replaced the Fedora Glass look for Alpha. ")
+    assert b.property("lostNote").startswith("Another app replaced the Everglass look for Alpha. ")
 
 
 def test_replaced_files_show_a_reapply_note(make_backend, home):
@@ -459,7 +459,7 @@ def test_replaced_files_show_a_reapply_note(make_backend, home):
     out.symlink_to(home / "elsewhere.css")
     b.refreshTargets()
     assert b.waitIdle()
-    assert b.property("lostNote") == "Another app replaced the Fedora Glass look for Alpha. Apply again to bring it back."
+    assert b.property("lostNote") == "Another app replaced the Everglass look for Alpha. Apply again to bring it back."
     assert out.is_symlink()                     # only reported, nothing rewritten
     b.apply()
     assert b.waitIdle()
@@ -471,7 +471,7 @@ def test_replaced_files_show_a_reapply_note(make_backend, home):
 def test_login_glass_hidden_without_a_root_owned_helper(make_backend, tmp_path, monkeypatch):
     import os
 
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     helper = tmp_path / "liquid-glass-login-screen"
     helper.write_text("#!/bin/sh\n")
     monkeypatch.setattr(Backend, "LOGIN_HELPER", helper)
@@ -485,7 +485,7 @@ def test_login_glass_hidden_without_a_root_owned_helper(make_backend, tmp_path, 
 def test_login_glass_gets_only_the_current_colours(make_backend):
     b = make_backend()
     accent, tint, frost = b.login_values()
-    from fedoraglass import login_screen as ls
+    from everglass import login_screen as ls
     ls.check_values(accent, tint, float(frost))
     assert tint == b.settings().normalized().tint.lower()
 
@@ -495,7 +495,7 @@ def test_login_values_follow_every_change_of_the_looks_and_the_accent(make_backe
     # a new applied look and a new system accent each give the answer worked out afresh.
     from dataclasses import replace
 
-    from fedoraglass import palette
+    from everglass import palette
     b = make_backend()
     b.setProperty("accent", "system")
     first = b.login_values()
@@ -520,8 +520,8 @@ def test_login_values_follow_every_change_of_the_looks_and_the_accent(make_backe
 @pytest.mark.parametrize("fresh", [False, True])
 def test_apply_brings_the_login_screen_glass_up_to_date(make_backend, app, monkeypatch, fresh):
     """Glass on the login screen kept its old look after Apply and after app updates (1.5.9)."""
-    from fedoraglass import login_screen as ls
-    from fedoraglass.gui.backend import Backend
+    from everglass import login_screen as ls
+    from everglass.gui.backend import Backend
     monkeypatch.setattr(Backend, "_read_login_state", lambda self: "on")
     seen = []
     monkeypatch.setattr(ls, "up_to_date", lambda a, t, f: seen.append((a, t, f)) or fresh)
@@ -561,7 +561,7 @@ def _wait_for(sig_list, app, ms=10000):
 
 @pytest.mark.parametrize("code, removed", [(0, True), (126, False)])
 def test_remove_app_restores_then_removes_the_package(make_backend, home, app, tmp_path, monkeypatch, code, removed):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     log = tmp_path / "pkexec.log"
     pkexec = tmp_path / "pkexec"
     pkexec.write_text(f"#!/bin/sh\necho \"$@\" > {log}\nexit {code}\n")
@@ -571,20 +571,20 @@ def test_remove_app_restores_then_removes_the_package(make_backend, home, app, t
     assert b.waitIdle()
     b.apply()
     assert b.waitIdle() and (home / "out/alpha.css").exists()
-    b._remove_package = "fedora-glass"          # as when installed by dnf
+    b._remove_package = "everglass"          # as when installed by dnf
     done, errors = [], []
     b.removeFinished.connect(done.append)
     b.failed.connect(errors.append)
     b.removeApp()
     assert _wait_for(done, app) == [removed]
     assert not (home / "out/alpha.css").exists()          # the original look came back first
-    assert log.read_text().split() == ["/usr/bin/dnf", "remove", "-y", "--no-autoremove", "fedora-glass"]
+    assert log.read_text().split() == ["/usr/bin/dnf", "remove", "-y", "--no-autoremove", "everglass"]
     assert b.property("removing") is False
     assert bool(errors) == (not removed) and (removed or "password wasn't given" in errors[0])
 
 
 def test_lock_screen_tab_properties(make_backend, tmp_path):
-    from fedoraglass.gui import backend as backend_mod
+    from everglass.gui import backend as backend_mod
     b = make_backend()
     for name, value in {"lockWidgetBattery": False, "lockWidgetWeather": True, "lockWeatherPlace": True,
                         "lockGreeting": True, "lockWidgetStyle": "plain", "lockHideNotifications": True}.items():
@@ -610,7 +610,7 @@ def test_lock_screen_tab_properties(make_backend, tmp_path):
 def test_weather_switch_says_when_gnome_weather_has_nothing_to_show(tmp_path, monkeypatch):
     """The lock screen's weather comes from GNOME Weather: without the app, or without a
     place, the switch says so instead of showing nothing without a word."""
-    from fedoraglass.gui import backend as backend_mod
+    from everglass.gui import backend as backend_mod
     env = FakeEnv(home=tmp_path)
     monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "sys"))
     gs = {}

@@ -1,17 +1,17 @@
 """Logic breaks found on purpose and fixed: the watcher in a process an update left behind,
-a wallpaper whose name has a ' in it, and `fedora-glass apply` with settings it can't save."""
+a wallpaper whose name has a ' in it, and `everglass apply` with settings it can't save."""
 from __future__ import annotations
 
 import errno
 
-from fedoraglass import __main__ as cli
-from fedoraglass import engine
-from fedoraglass import looks
-from fedoraglass import settings as settings_mod
-from fedoraglass import wallcolour
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.gtk import Gtk4
+from everglass import __main__ as cli
+from everglass import engine
+from everglass import looks
+from everglass import settings as settings_mod
+from everglass import wallcolour
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.gtk import Gtk4
 from tests.test_day_night_looks import _saved, _style
 from tests.test_watch_wallpaper import BLUE, RED, Eng as WallEng, _pic, _reader
 
@@ -140,7 +140,7 @@ def test_the_watcher_follows_a_wallpaper_with_an_apostrophe(fake_env):
     assert fake_env.wallpaper() == blue
 
 
-# ---- `fedora-glass apply` with a settings file it can't write ------------------------------
+# ---- `everglass apply` with a settings file it can't write ------------------------------
 def test_apply_that_cannot_save_the_settings_changes_nothing(fake_env, monkeypatch, capsys):
     """Saved only after the Apply, the desktop took frost 0.9 while settings.json kept 0.2
     (and a traceback showed): the watcher then put 0.2 back on some parts at the next switch."""
@@ -197,8 +197,8 @@ def test_login_does_not_wait_for_a_glass_the_user_switched_off(fake_env, capsys)
     glass off in the Extensions app: GNOME will never start it, so the watcher must not hang
     two minutes at every login before it catches up on anything else."""
     from tests.test_wait_for_glass import desktop
-    from fedoraglass.engine import read_pending
-    from fedoraglass.render import glass as rg
+    from everglass.engine import read_pending
+    from everglass.render import glass as rg
     engine_ = desktop(fake_env)
     fake_env.glass_loaded = False
     engine_.apply(Settings())

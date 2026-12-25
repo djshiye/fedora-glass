@@ -28,7 +28,7 @@ const lm = Main.layoutManager;
 Object.assign(lm, new Signals());
 for (const k of ['connect', 'disconnect', 'emit', 'count'])
     lm[k] = Signals.prototype[k].bind(lm);
-const {DesktopBehaviour} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/desktop.js');
+const {DesktopBehaviour} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/desktop.js');
 
 const CFG = {desktop: {overviewOff: true, startOnDesktop: true}};
 
@@ -59,14 +59,14 @@ test('after start-up an open overview is closed at once', () => {
     d.destroy();
 });
 
-test('turning Fedora Glass off during start-up leaves no handler behind', () => {
+test('turning Everglass off during start-up leaves no handler behind', () => {
     lm._startingUp = true;
     overview.visible = true;
     const d = new DesktopBehaviour({desktop: {overviewOff: true, startOnDesktop: false}});
     d.destroy();
     assert.equal(lm.count('startup-complete'), 0);
     lm.emit('startup-complete');
-    assert.equal(overview.hides, 0, 'closed the overview after Fedora Glass was turned off');
+    assert.equal(overview.hides, 0, 'closed the overview after Everglass was turned off');
 });
 
 // With the overview off, the app grid stays reachable only while no start menu (ArcMenu, Spawn) is running.
@@ -94,13 +94,13 @@ test('locking the screen never brings Activities back onto the lock screen', () 
         const d = new DesktopBehaviour(CFG);
         assert.equal(activities.visible, false, 'Activities shows with the overview off');
         // Locking: GNOME's panel hides every button the lock screen has no use for, then
-        // Fedora Glass stops its desktop part.
+        // Everglass stops its desktop part.
         sessionMode.isLocked = true;
         activities.hide();
         d.destroy();
         assert.equal(activities.visible, false, 'Activities came back on the lock screen');
-        // Unlocking: GNOME's panel shows it again, Fedora Glass hides it again, and when
-        // Fedora Glass is turned off normally it comes back.
+        // Unlocking: GNOME's panel shows it again, Everglass hides it again, and when
+        // Everglass is turned off normally it comes back.
         sessionMode.isLocked = false;
         activities.show();
         const d2 = new DesktopBehaviour(CFG);

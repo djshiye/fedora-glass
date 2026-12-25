@@ -1,4 +1,4 @@
-"""Fedora Glass release checks. Runs inside the test desktop (see ../run.sh).
+"""Everglass release checks. Runs inside the test desktop (see ../run.sh).
 
     python3 run_checks.py [--only looks,leftovers,...] [--update-references]
 
@@ -46,7 +46,7 @@ NAMES = {
     "dash-to-panel@jderose9.github.com": "Dash to Panel", "appindicatorsupport@rgcjonas.gmail.com": "AppIndicator",
     "blur-my-shell@aunetx": "Blur my Shell", "just-perfection-desktop@just-perfection": "Just Perfection",
     "deja-window@mcast.gnomext.com": "Deja Window", "user-theme@gnome-shell-extensions.gcampax.github.com": "User Themes",
-    LG: "Fedora Glass", "spawn@djshiye.github.io": "Spawn",
+    LG: "Everglass", "spawn@djshiye.github.io": "Spawn",
 }
 SPAWN = "spawn@djshiye.github.io"
 ARCMENU_UUID = "arcmenu@arcmenu.com"
@@ -107,13 +107,13 @@ class Ctx:
         return our_errors_in(self.log.read_text(errors="replace").splitlines()[since:], also)
 
 
-ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Liquid|Fedora) Glass:.*(fail|error)", re.I)
+ERROR_LINE = re.compile(r"JS ERROR|TypeError|ReferenceError|Gjs-CRITICAL|(Everglass|(Liquid|Fedora) Glass):.*(fail|error)", re.I)
 
 
 def ours(line: str) -> bool:
-    """A log line from this project, under its old name or its new one (Fedora Glass)."""
+    """A log line from this project, under its old name or its new one (Everglass)."""
     low = line.lower()
-    return "liquid-glass" in low or "liquid glass" in low or "fedora glass" in low or "fedora-glass" in low
+    return "everglass" in low or "liquid-glass" in low or "liquid glass" in low or "fedora glass" in low or "fedora-glass" in low
 
 
 def error_blocks(lines: list[str]) -> list[tuple[str, list[str]]]:
@@ -410,7 +410,7 @@ def check_looks(ctx: Ctx) -> Check:
           "The glass's speed watch could not be read, so its quality is not known." if level < 0 else
           f"The glass had stepped itself down to level {level} (glass_quality was not full), "
           "so it shows only the wallpaper behind windows.")
-    # The glass alone: hide Files' own content, keep only what Fedora Glass draws under it.
+    # The glass alone: hide Files' own content, keep only what Everglass draws under it.
     sh.win_js(files["id"], "a.get_children().filter(c => !c.name).forEach(c => c.opacity = 0); return 1;")
     settle(1.5)
     now = lgqa.load(sh.shot("looks-glass-only"))
@@ -483,7 +483,7 @@ class Leftovers:
 
 
 def fresh_screen(ctx: Ctx, name: str) -> np.ndarray:
-    """The same screen with all glass rebuilt from scratch (Fedora Glass switched off and on)."""
+    """The same screen with all glass rebuilt from scratch (Everglass switched off and on)."""
     sh = ctx.sh
     # GNOME 51 renamed GNOME 50's _callExtensionDisable(uuid) to _callExtensionDisableWithRebase(uuid)
     # (_callExtensionDisable now takes the extension object and only calls its disable()).
@@ -819,7 +819,7 @@ PROBE_JS = """(() => { const GLib = imports.gi.GLib; const S = global.stage; con
  return 1; })()"""
 STOP_JS = ("(() => { const p = globalThis._lgqaProbe; global.stage.disconnect(p.a); global.stage.disconnect(p.b);"
            " return JSON.stringify(p.frames); })()")
-PANES_JS = ("const r = []; const w = a => { for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'FedoraGlassEffect'"
+PANES_JS = ("const r = []; const w = a => { for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'EverglassEffect'"
             " && a.mapped) { const [x, y] = a.get_transformed_position(); const [W, H] = a.get_transformed_size();"
             " r.push({x, y, w: W, h: H, renders: e.renders ?? 0, name: a.name || a.constructor.name}); }"
             " for (const c of a.get_children()) w(c); }; w(global.stage); return r;")
@@ -851,7 +851,7 @@ def pointer_near_panel(ctx: Ctx, x: float, y: float) -> dict:
     worst = 0.0
     for p in sh.json(PANES_JS):
         before = next((q for q in panes0 if abs(q["x"] - p["x"]) < 1 and abs(q["y"] - p["y"]) < 1 and q["name"] == p["name"]), None)
-        if p["name"] != "fedora-glass-reflections":    # the panel's own content may light up under the pointer
+        if p["name"] != "everglass-reflections":    # the panel's own content may light up under the pointer
             worst = max(worst, (p["renders"] - (before["renders"] if before else 0)) / wall)
     return {"rate": worst, "seconds": wall}
 
@@ -889,7 +889,7 @@ def set_glass(ctx: Ctx, on: bool) -> bool:
     sh = ctx.sh
     lgqa.subprocess.run(["gnome-extensions", "enable" if on else "disable", LG], env=lgqa.ENV, check=False)
     return sh.wait_for(f"return Main.extensionManager.lookup('{LG}').state === {1 if on else 2};", 20) and \
-        (not on or sh.wait_for("let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane') n++;"
+        (not on or sh.wait_for("let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane') n++;"
                                " for (const c of a.get_children()) w(c); }; w(global.stage); return n > 0;", 15))
 
 
@@ -1030,7 +1030,7 @@ def lock_mask(ctx: Ctx, shape) -> np.ndarray:
 # A prompt GNOME has not laid out yet does not count: it says the size it would like.
 LOCK_CARD_JS = """
  const d = Main.screenShield._dialog; const p = d._promptBox.get_first_child();
- const card = d.get_children().find(k => k.constructor.name === 'FedoraGlassPane' && k.name !== 'fedora-glass-lock-sheet');
+ const card = d.get_children().find(k => k.constructor.name === 'EverglassPane' && k.name !== 'everglass-lock-sheet');
  const round = v => v.map(n => Math.round(n));
  const box = a => { const [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size(); return [x, y, w, h]; };
  const picture = p?.visible && p.has_allocation() ? p._userWell?.get_child()?._avatar : null;
@@ -1133,7 +1133,7 @@ def check_lock(ctx: Ctx) -> Check:
         if cycle == 1:
             now = lgqa.load(sh.shot("lock-screen"))
             against_reference(ctx, c, "lock", "Lock screen", now, lock_mask(ctx, now.shape), LIMITS["lock"])
-            bad = sh.json("const g = []; const w = a => { if (/FedoraGlass/.test(a.constructor.name) && (a.reactive || a.can_focus))"
+            bad = sh.json("const g = []; const w = a => { if (/Everglass/.test(a.constructor.name) && (a.reactive || a.can_focus))"
                           " g.push(a.constructor.name); a.get_children().forEach(w); }; w(global.stage); return g;")
             c.add(not bad, "The lock screen glass never takes clicks or keyboard focus." if not bad else
                   f"{len(bad)} glass pieces on the lock screen can take clicks or focus.")
@@ -1170,8 +1170,8 @@ def check_lock(ctx: Ctx) -> Check:
     c.add(panes >= 1 and panes <= panes0 + 6, f"Glass pieces before locking: {panes0}, after three locks: {panes}."
           + ("" if panes >= 1 and panes <= panes0 + 6 else " Glass is missing or piling up."))
     errs = ctx.our_errors(log0)
-    c.add(not errs, "No Fedora Glass errors while locking." if not errs else
-          f"{len(errs)} Fedora Glass errors while locking, first: {errs[0][-160:]}")
+    c.add(not errs, "No Everglass errors while locking." if not errs else
+          f"{len(errs)} Everglass errors while locking, first: {errs[0][-160:]}")
     theme_reloads_after_locks(ctx, c)
     sh.close_all()
     lgqa.kill_apps()
@@ -1193,7 +1193,7 @@ def _theme_reloads(log: Path) -> int | None:
 
 def theme_reloads_after_locks(ctx: Ctx, c: Check) -> None:
     """GNOME's User Themes leaves one more listener behind at every lock, and each one
-    reloads the whole Shell theme when the theme name changes (Fedora Glass changes it
+    reloads the whole Shell theme when the theme name changes (Everglass changes it
     twice at every dark/light switch). After the three locks above, one change of the
     name must reload the theme once."""
     sheets = ctx.sh.json("return imports.gi.St.ThemeContext.get_for_stage(global.stage).get_theme()"
@@ -1249,8 +1249,8 @@ for i, ((conn, *_), modes, _mp) in enumerate(sorted(monitors, key=lambda m: m[0]
 call("ApplyMonitorsConfig", GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (serial, 1, layout, {})))
 """
 
-PANEL_GLASS_JS = """(() => { let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane' && a.mapped
-  && a.name === 'fedora-glass-glass' && a.height < 200 && a.width > 400) n++; a.get_children().forEach(w); };
+PANEL_GLASS_JS = """(() => { let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane' && a.mapped
+  && a.name === 'everglass-glass' && a.height < 200 && a.width > 400) n++; a.get_children().forEach(w); };
   w(global.stage); return JSON.stringify({screens: global.display.get_n_monitors(),
   panels: global.dashToPanel?.panels?.length ?? 0, glass: n}); })()"""
 
@@ -1286,7 +1286,7 @@ def screen_unplugged(ctx: Ctx, c: Check) -> None:
 
 LOCK_SHEETS_JS = """
 const d = Main.screenShield._dialog;
-const sheets = (d ? d.get_children() : []).filter(a => a.name === 'fedora-glass-lock-sheet').map(a => {
+const sheets = (d ? d.get_children() : []).filter(a => a.name === 'everglass-lock-sheet').map(a => {
     const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size();
     return [x, y, w, h].map(Math.round); });
 return {monitors: Main.layoutManager.monitors.map(m => [m.x, m.y, m.width, m.height]), sheets};
@@ -1359,7 +1359,7 @@ def login_backdrop(ctx: Ctx, c: Check) -> None:
     """
     sh = ctx.sh
     sys.path.insert(0, "/src")
-    from fedoraglass import login_screen
+    from everglass import login_screen
     css = Path("/tmp/lgqa-login.css")
     css.write_text(login_screen.css("#3584e4", "#6a3fb5", 0.4, shared=True))
     css.chmod(0o644)
@@ -1438,7 +1438,7 @@ def login_prompt(ctx: Ctx, c: Check) -> None:
     """
     sh = ctx.sh
     sys.path.insert(0, "/src")
-    from fedoraglass import login_screen
+    from everglass import login_screen
     css = Path("/tmp/lgqa-login.css")
     css.write_text(login_screen.css("#3584e4", "#6a3fb5", 0.4, shared=True))
     css.chmod(0o644)
@@ -1489,7 +1489,7 @@ HEALTH_JS = """const m = Main.extensionManager, o = {};
  const arc = m.lookup('arcmenu@arcmenu.com')?.stateObj?.menuControllers;
  o.arcmenu_ok = !!(arc && arc.length && arc[0]._menuButton && arc[0]._menuButton.get_parent());
  o.panels = global.dashToPanel?.panels?.length ?? 0;
- let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane') n++; for (const c of a.get_children()) w(c); }; w(global.stage);
+ let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane') n++; for (const c of a.get_children()) w(c); }; w(global.stage);
  o.panes = n; return o;"""
 
 
@@ -1504,7 +1504,7 @@ def healthy(h: dict, expected: list[str], glass: bool = True) -> list[str]:
     if not h["panels"]:
         bad.append("Dash to Panel has no panel")
     if glass and not h["panes"]:
-        bad.append("Fedora Glass draws no glass")
+        bad.append("Everglass draws no glass")
     return bad
 
 
@@ -1540,7 +1540,7 @@ def check_restart(ctx: Ctx) -> Check:
             c.add(False, f"After switching {NAMES[u]} off and on: " + "; ".join(bad) + f" after {lim['settle_seconds']} s.")
         else:
             c.add(not errs, f"After switching {NAMES[u]} off and on, everything was back in {took:.0f} s"
-                  + ("." if not errs else f", but Fedora Glass logged {len(errs)} errors: {errs[0][-140:]}"))
+                  + ("." if not errs else f", but Everglass logged {len(errs)} errors: {errs[0][-140:]}"))
     return c
 
 
@@ -1555,13 +1555,13 @@ def wait_healthy(ctx: Ctx, expected: list[str], glass: bool, seconds: float) -> 
 
 
 def run_lg(*args: str) -> tuple[int, str]:
-    p = lgqa.subprocess.run(["python3", "-m", "fedoraglass", *args], cwd=str(lgqa.HOME / "fedora-glass-src"),
+    p = lgqa.subprocess.run(["python3", "-m", "everglass", *args], cwd=str(lgqa.HOME / "fedora-glass-src"),
                             env=lgqa.ENV, capture_output=True, text=True, timeout=180)
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
 # Keys GNOME, the apps and the other extensions write by themselves while the test desktop
-# runs, not Fedora Glass: window sizes, a terminal's first profile, the order GNOME restarts
+# runs, not Everglass: window sizes, a terminal's first profile, the order GNOME restarts
 # extensions in, Blur my Shell's and Dash to Panel's own settings upgrades (panel keys move
 # to monitor names), Deja Window's remembered windows, ArcMenu taking the Super key.
 RESTORE_IGNORE = re.compile(r"^/org/gnome/(Ptyxis/|nautilus/|gedit/state/|portal/|evolution-data-server/|shell/(enabled-extensions|"
@@ -1622,7 +1622,7 @@ def same_value(a: str | None, b: str | None) -> bool:
 
 def back_as_before(c: Check) -> None:
     """After Restore original, Dino's settings are what they were before the first Apply,
-    and no Fedora Glass file is left in the home folder."""
+    and no Everglass file is left in the home folder."""
     before_file = OUT / "dconf-before.ini"
     if not before_file.exists():
         c.info("No record of the settings from before the first Apply, so they were not compared.")
@@ -1658,27 +1658,27 @@ def back_as_before(c: Check) -> None:
     leftovers = [str(ext.relative_to(lgqa.HOME))] if ext.exists() else []
     for base in (lgqa.HOME / ".config", lgqa.HOME / ".local/share"):
         for f in base.rglob("*"):
-            # Fedora Glass's own settings folder stays on purpose; other extensions are not ours.
+            # Everglass's own settings folder stays on purpose; other extensions are not ours.
             if "liquid-glass" in f.parts or "extensions" in f.parts or not f.is_file() or f.is_symlink():
                 continue
             try:
                 head = f.open("rb").read(512)
             except OSError:
                 continue
-            if b"Fedora Glass" in head or b"Liquid Glass" in head:
+            if any(n in head for n in (b"Everglass", b"Fedora Glass", b"Liquid Glass")):
                 leftovers.append(str(f.relative_to(lgqa.HOME)))
-    c.add(not leftovers, "No Fedora Glass files are left in the home folder (its own settings folder aside)."
-          if not leftovers else f"{len(leftovers)} Fedora Glass files left behind, first: {', '.join(leftovers[:3])}")
+    c.add(not leftovers, "No Everglass files are left in the home folder (its own settings folder aside)."
+          if not leftovers else f"{len(leftovers)} Everglass files left behind, first: {', '.join(leftovers[:3])}")
 
 
 def check_restore(ctx: Ctx) -> Check:
     c = Check("restore", "Restore original and Apply keep the desktop working",
-              "Runs Restore original (it switches Fedora Glass off, so GNOME restarts the extensions after it), "
+              "Runs Restore original (it switches Everglass off, so GNOME restarts the extensions after it), "
               "then Apply again, and checks every extension comes back each time, ArcMenu included.")
     sh, lim = ctx.sh, LIMITS["restart"]
     others = [u for u in DINO_EXTENSIONS if u not in (LG, "user-theme@gnome-shell-extensions.gcampax.github.com")
               and sh.ext_states().get(u) == 1]
-    # The order that broke 1.4.3: GNOME's start order ending with Fedora Glass, ArcMenu,
+    # The order that broke 1.4.3: GNOME's start order ending with Everglass, ArcMenu,
     # Dash to Panel (it gets there when those are switched off and on in this order).
     for u in ("arcmenu@arcmenu.com", LG, "arcmenu@arcmenu.com", "dash-to-panel@jderose9.github.com"):
         sh.eval(f"Main.extensionManager.disableExtension('{u}'); 1")
@@ -1687,7 +1687,7 @@ def check_restore(ctx: Ctx) -> Check:
         wait_healthy(ctx, others + [LG], True, lim["settle_seconds"])
     order = sh.json("return Main.extensionManager._extensionOrder.slice(-3);")
     want = [LG, "arcmenu@arcmenu.com", "dash-to-panel@jderose9.github.com"]
-    c.add(order == want, "Set up GNOME's start order to end with Fedora Glass, ArcMenu, Dash to Panel." if order == want
+    c.add(order == want, "Set up GNOME's start order to end with Everglass, ArcMenu, Dash to Panel." if order == want
           else f"Could not set up the start order (it ends with {', '.join(NAMES.get(u, u) for u in order)}).")
     log0 = ctx.log_lines()
     rc, out = run_lg("revert")
@@ -1705,8 +1705,8 @@ def check_restore(ctx: Ctx) -> Check:
     shell_parts_done(c, "After Restore original and Apply")
     glass_part_off(ctx, c, others)
     errs = ctx.our_errors(log0)
-    c.add(not errs, "No Fedora Glass errors during Restore original and Apply." if not errs else
-          f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
+    c.add(not errs, "No Everglass errors during Restore original and Apply." if not errs else
+          f"{len(errs)} Everglass errors, first: {errs[0][-160:]}")
     return c
 
 
@@ -1718,7 +1718,7 @@ def _set_target(name: str, on: bool) -> None:
 
 
 def glass_part_off(ctx: Ctx, c: Check, others: list[str]) -> None:
-    """Only "Fedora Glass effects" turned off in the app, then Apply: the glass extension goes
+    """Only "Everglass effects" turned off in the app, then Apply: the glass extension goes
     off mid-session like in Restore original, so ArcMenu must survive that too (1.5.2 left
     it red), and the Shell theme's User Themes stays on (it shares GNOME's list)."""
     sh, lim = ctx.sh, LIMITS["restart"]
@@ -1730,11 +1730,11 @@ def glass_part_off(ctx: Ctx, c: Check, others: list[str]) -> None:
     _set_target("glass", False)
     try:
         rc, out = run_lg("apply")
-        c.add(rc == 0, "Apply with only Fedora Glass effects turned off finished." if rc == 0 else
-              f"Apply with Fedora Glass effects off failed: {out[-200:]}")
+        c.add(rc == 0, "Apply with only Everglass effects turned off finished." if rc == 0 else
+              f"Apply with Everglass effects off failed: {out[-200:]}")
         bad, took = wait_healthy(ctx, others, False, lim["settle_seconds"])
-        c.add(not bad, f"With Fedora Glass effects turned off, Dino's other extensions were all working in {took:.0f} s."
-              if not bad else "With Fedora Glass effects turned off: " + "; ".join(bad) + ".")
+        c.add(not bad, f"With Everglass effects turned off, Dino's other extensions were all working in {took:.0f} s."
+              if not bad else "With Everglass effects turned off: " + "; ".join(bad) + ".")
         on = sh.json("return global.settings.get_strv('enabled-extensions');")
         theme = "user-theme@gnome-shell-extensions.gcampax.github.com"
         ok = theme in on and LG not in on
@@ -1746,8 +1746,8 @@ def glass_part_off(ctx: Ctx, c: Check, others: list[str]) -> None:
     rc, out = run_lg("apply")
     bad, took = wait_healthy(ctx, others + [LG], True, lim["settle_seconds"] + 15)
     c.add(rc == 0 and not bad, f"Turned back on, the glass and every extension were back in {took:.0f} s." if rc == 0 and not bad
-          else "Turning Fedora Glass effects back on: " + ("; ".join(bad) or out[-200:]) + ".")
-    shell_parts_done(c, "With Fedora Glass effects turned back on")
+          else "Turning Everglass effects back on: " + ("; ".join(bad) or out[-200:]) + ".")
+    shell_parts_done(c, "With Everglass effects turned back on")
 
 
 def shell_parts_done(c: Check, when: str) -> None:
@@ -1760,7 +1760,7 @@ def shell_parts_done(c: Check, when: str) -> None:
         waiting = ["unreadable"]
     theme = lgqa.subprocess.run(["gsettings", "get", "org.gnome.shell.extensions.user-theme", "name"], env=lgqa.ENV,
                                 capture_output=True, text=True).stdout.strip()
-    ok = not waiting and theme == "'FedoraGlass'"
+    ok = not waiting and theme == "'Everglass'"
     c.add(ok, f"{when}, the Shell theme, panel and menus were finished at once, with no restart needed." if ok else
           f"{when}, parts still wait for a restart ({', '.join(waiting) or 'none'}; Shell theme {theme}).")
 
@@ -1775,7 +1775,7 @@ def shell_parts_done(c: Check, when: str) -> None:
 # (covers at least 90 % of it and reaches at most 60 px past each side, which leaves out other glass).
 SURFACE_JS = """const a = %s; if (!a || !a.mapped) return null;
  const [x, y] = a.get_transformed_position(), [w, h] = a.get_transformed_size();
- let glass = false; const walk = b => { if (!b.visible) return; if (b.constructor.name === 'FedoraGlassPane' && b.mapped && b.opacity > 0) {
+ let glass = false; const walk = b => { if (!b.visible) return; if (b.constructor.name === 'EverglassPane' && b.mapped && b.opacity > 0) {
    const [px, py] = b.get_transformed_position(), [pw, ph] = b.get_transformed_size();
    const ix = Math.max(0, Math.min(x + w, px + pw) - Math.max(x, px)), iy = Math.max(0, Math.min(y + h, py + ph) - Math.max(y, py));
    if (ix * iy >= 0.9 * w * h && pw <= w + 120 && ph <= h + 120) glass = true; } b.get_children().forEach(walk); };
@@ -1827,7 +1827,7 @@ def screenshot_window_picker(ctx: Ctx, c: Check) -> None:
     lgqa.open_terminal()      # paints its whole area green, easy to find in the picture
     term = sh.wait_window(r"ptyxis|terminal|dino@|bash")
     sh.put(term["id"], 300, 200, 900, 560, focus=True)
-    settle(2.5)                # opened with Fedora Glass's own open animation
+    settle(2.5)                # opened with Everglass's own open animation
     sh.eval("Main.screenshotUI.open(); 1")
     try:
         settle(1.5)
@@ -1886,7 +1886,7 @@ def check_popups(ctx: Ctx) -> Check:
     term = sh.wait_window(r"ptyxis|terminal|dino@")
     sh.focus(term["id"])
     settle(2)
-    # Fedora Glass's "Alt+Tab without window previews" (on by default): the Down key, which
+    # Everglass's "Alt+Tab without window previews" (on by default): the Down key, which
     # opens an app's window previews in GNOME, keeps to the app.
     def alt_tab(check_previews: bool) -> None:
         _key(ctx, "alt", True)
@@ -1961,20 +1961,20 @@ def check_popups(ctx: Ctx) -> Check:
     sh.close_all()
     lgqa.kill_apps()
     errs = ctx.our_errors(log0)
-    c.add(not errs, "No Fedora Glass errors." if not errs else f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
+    c.add(not errs, "No Everglass errors." if not errs else f"{len(errs)} Everglass errors, first: {errs[0][-160:]}")
     return c
 
 
 def check_log(ctx: Ctx) -> Check:
-    c = Check("log", "No errors from Fedora Glass",
+    c = Check("log", "No errors from Everglass",
               "Reads GNOME Shell's log for the whole run and the output of Apply.")
     apply_txt = (OUT / "apply.txt").read_text(errors="replace")
     failed = [l for l in apply_txt.splitlines() if l.startswith("✗")]
     c.add("apply exit 0" in apply_txt and not failed,
           "Apply finished without problems." if not failed else f"Apply reported: {failed[0]}")
     errs = ctx.our_errors(0)
-    c.add(not errs, "GNOME Shell logged no Fedora Glass errors." if not errs else
-          f"GNOME Shell logged {len(errs)} Fedora Glass errors. First: {errs[0][-200:]}")
+    c.add(not errs, "GNOME Shell logged no Everglass errors." if not errs else
+          f"GNOME Shell logged {len(errs)} Everglass errors. First: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0
     c.add(alive, "GNOME Shell kept running for the whole test." if alive else "GNOME Shell crashed.")
     return c
@@ -1999,7 +1999,7 @@ def check_safe(ctx: Ctx) -> Check:
     c.add(not tripped, "Safe mode stayed off." if not tripped else
           f"Safe mode turned on (reason: {state.get('reason', '?')}): the glass is off.")
     panes = ctx.sh.glass_panes()
-    c.add(panes > 0, f"The glass draws ({panes} glass pieces)." if panes > 0 else "Fedora Glass draws no glass.")
+    c.add(panes > 0, f"The glass draws ({panes} glass pieces)." if panes > 0 else "Everglass draws no glass.")
     return c
 
 
@@ -2007,8 +2007,8 @@ def check_safe(ctx: Ctx) -> Check:
 # 8. Upgrade from the last release (only with run.sh --from)
 # ---------------------------------------------------------------------------------------------
 def _code_dir(tree: Path) -> Path:
-    """The app's code folder in a source tree: fedoraglass, or liquidglass up to 1.5.10."""
-    return tree / "fedoraglass" if (tree / "fedoraglass").is_dir() else tree / "liquidglass"
+    """The app's code folder in a source tree: everglass, fedoraglass up to 1.9.2, liquidglass up to 1.5.10."""
+    return next((tree / n for n in ("everglass", "fedoraglass") if (tree / n).is_dir()), tree / "liquidglass")
 
 
 def _version_of(tree: Path) -> str:
@@ -2032,8 +2032,8 @@ def check_upgrade(ctx: Ctx) -> Check:
     c.add("apply exit 0" in txt, f"{old} was applied." if "apply exit 0" in txt else
           f"Applying {old} failed: {txt.strip().splitlines()[-1][-160:] if txt.strip() else 'no output'}")
     errs = _lg_errors("shell-old.log")
-    c.add(not errs, f"{old} ran its session without Fedora Glass errors." if not errs else
-          f"{old} logged {len(errs)} Fedora Glass errors (this is the old version): {errs[0][-140:]}")
+    c.add(not errs, f"{old} ran its session without Everglass errors." if not errs else
+          f"{old} logged {len(errs)} Everglass errors (this is the old version): {errs[0][-140:]}")
     watch = (OUT / "watch-upgrade.txt").read_text(errors="replace") if (OUT / "watch-upgrade.txt").exists() else ""
     said = f"updating the applied look from {old} to {new}" in watch
     c.add(said, f"At the first login after the upgrade, the look was brought up to {new} by itself." if said else
@@ -2046,8 +2046,8 @@ def check_upgrade(ctx: Ctx) -> Check:
           if first == new else f"At the first login after the update GNOME Shell ran the {first or 'no'} glass, not {new}: "
           "the new glass would need a second restart.")
     errs = _lg_errors("shell-upgrade.log")
-    c.add(not errs, "No Fedora Glass errors in the first session after the update." if not errs else
-          f"{len(errs)} Fedora Glass errors in the session between the update and the restart: {errs[0][-140:]}")
+    c.add(not errs, "No Everglass errors in the first session after the update." if not errs else
+          f"{len(errs)} Everglass errors in the session between the update and the restart: {errs[0][-140:]}")
     running = sh.json(f"return Main.extensionManager.lookup('{LG}')?.metadata?.['version-name'] ?? null;")
     c.add(running == new, f"After the next restart GNOME Shell runs the {new} glass." if running == new else
           f"After the next restart GNOME Shell runs the {running or 'no'} glass, not {new}.")
@@ -2070,7 +2070,7 @@ def check_upgrade(ctx: Ctx) -> Check:
 # Dino's PC runs ArcMenu, so the test desktop does too; this check switches to Spawn the way a
 # person does (ArcMenu off, Spawn on) and back at the end, so it runs last.
 SPAWN_KEYS = "/org/gnome/shell/extensions/spawn/"
-# The glass parts of the popups that sit inside Spawn's menu: which look Fedora Glass gave each.
+# The glass parts of the popups that sit inside Spawn's menu: which look Everglass gave each.
 SPAWN_PARTS_JS = """const ext = Main.extensionManager.lookup('%s')?.stateObj;
  const pops = ext?._manager?._parts?.find(p => p.constructor.name === 'Popups');
  if (!pops?._followers) return null;
@@ -2115,7 +2115,7 @@ def spawn_bad(ctx: Ctx, expected: list[str], glass: bool = True) -> list[str]:
     if not h["panels"]:
         bad.append("Dash to Panel has no panel")
     if glass and not h["panes"]:
-        bad.append("Fedora Glass draws no glass")
+        bad.append("Everglass draws no glass")
     return bad
 
 
@@ -2130,7 +2130,7 @@ def spawn_wait_ok(ctx: Ctx, expected: list[str], seconds: float, glass: bool = T
 
 
 def spawn_menu_glass(ctx: Ctx, c: Check, label: str, shot: str, look: str = "") -> None:
-    """Open Spawn's menu: its box pointer has the glass, and Fedora Glass treated it as the ArcMenu part.
+    """Open Spawn's menu: its box pointer has the glass, and Everglass treated it as the ArcMenu part.
     With `look`, also the picture, compared with the reference picture of that name."""
     sh, lim = ctx.sh, LIMITS["popups"]
     spawn_toggle(ctx)
@@ -2162,8 +2162,8 @@ def spawn_menu_glass(ctx: Ctx, c: Check, label: str, shot: str, look: str = "") 
                                                     + [v + 80 for v in ctx.px(s["box"][2:])]), width=700))
         parts = sh.json(SPAWN_PARTS_JS)
         c.add(parts == ["arcmenu"],
-              f"{label}: Fedora Glass gave Spawn's menu the ArcMenu look (part 'arcmenu')." if parts == ["arcmenu"] else
-              f"{label}: Fedora Glass gave Spawn's menu {parts if parts is not None else 'no glass at all'} "
+              f"{label}: Everglass gave Spawn's menu the ArcMenu look (part 'arcmenu')." if parts == ["arcmenu"] else
+              f"{label}: Everglass gave Spawn's menu {parts if parts is not None else 'no glass at all'} "
               "instead of the 'arcmenu' part.")
     finally:
         if spawn_popup_boxes(ctx):
@@ -2174,7 +2174,7 @@ def spawn_menu_glass(ctx: Ctx, c: Check, label: str, shot: str, look: str = "") 
 
 def check_spawn(ctx: Ctx) -> Check:
     c = Check("spawn", "Spawn, the other start menu, gets the glass",
-              "Switches ArcMenu off and Spawn on (the way a person changes menus), Applies Fedora Glass with its "
+              "Switches ArcMenu off and Spawn on (the way a person changes menus), Applies Everglass with its "
               "Spawn target, opens Spawn's menu and looks at it, switches the glass off and on, then Restore original, "
               "and puts ArcMenu back. Spawn must come back running (not red) each time and the menu must be glass.")
     sh, lim = ctx.sh, LIMITS["restart"]
@@ -2210,7 +2210,7 @@ def check_spawn(ctx: Ctx) -> Check:
         c.add(not bad, f"With Spawn instead of ArcMenu everything is running in {took:.0f} s." if not bad else
               "With Spawn instead of ArcMenu: " + "; ".join(bad) + ".")
 
-        # Apply, with Fedora Glass's Spawn target.
+        # Apply, with Everglass's Spawn target.
         rc, out = run_lg("apply")
         failed = [l for l in out.splitlines() if l.startswith("✗")]
         c.add(rc == 0 and not failed, "Apply finished." if rc == 0 and not failed else
@@ -2233,8 +2233,8 @@ def check_spawn(ctx: Ctx) -> Check:
         time.sleep(3)
         sh.eval(f"Main.extensionManager.enableExtension('{LG}'); 1")
         bad, took = spawn_wait_ok(ctx, running, lim["settle_seconds"])
-        c.add(not bad, f"After switching Fedora Glass off and on, Spawn was running again (state 1, not red) and the glass "
-              f"was back in {took:.0f} s." if not bad else "After switching Fedora Glass off and on: " + "; ".join(bad) + ".")
+        c.add(not bad, f"After switching Everglass off and on, Spawn was running again (state 1, not red) and the glass "
+              f"was back in {took:.0f} s." if not bad else "After switching Everglass off and on: " + "; ".join(bad) + ".")
         spawn_menu_glass(ctx, c, "After the restart", "spawn-restarted")
 
         # Restore original: Spawn's keys go back to what they were before the first Apply.
@@ -2269,7 +2269,7 @@ def check_spawn(ctx: Ctx) -> Check:
     c.add(not bad and spawn_off, f"Spawn switched off and ArcMenu on again: everything was back in {took:.0f} s." if not bad and spawn_off
           else "Putting ArcMenu back: " + "; ".join(bad + ([] if spawn_off else ["Spawn is still running"])) + ".")
     errs = ctx.our_errors(log0, lambda t: "spawn" in t.lower())
-    c.add(not errs, "No Fedora Glass or Spawn errors." if not errs else f"{len(errs)} Fedora Glass or Spawn errors, first: {errs[0][-160:]}")
+    c.add(not errs, "No Everglass or Spawn errors." if not errs else f"{len(errs)} Everglass or Spawn errors, first: {errs[0][-160:]}")
     return c
 
 
@@ -2277,7 +2277,7 @@ def check_spawn(ctx: Ctx) -> Check:
 # Title bars of apps on the built-in "no glass" list
 # ---------------------------------------------------------------------------------------------
 # Electron and Chromium apps (Slack, Discord, Brave...) paint their own solid body but draw
-# their title bar from the GTK theme, which Fedora Glass makes see-through for the glass
+# their title bar from the GTK theme, which Everglass makes see-through for the glass
 # behind it. In 1.5.23 to 1.5.27 those apps got no glass, so Slack's title bar showed the
 # desktop sharp. Their windows get glass behind the title bar only.
 HOME_DINO = Path("/home/dino")
@@ -2327,7 +2327,7 @@ def check_titlebars(ctx: Ctx) -> Check:
               "built-in list counts it." if w["wm_class"].lower() == "slack" else
               f"The stand-in's WM class is {w['wm_class']!r}, not Slack: the check can't test the built-in list.")
         holders = sh.json("const a = global.get_window_actors().find(a => a.meta_window.get_id() == %d);"
-                          " return a ? a.get_children().filter(k => k.name === 'fedora-glass-holder' && k.visible)"
+                          " return a ? a.get_children().filter(k => k.name === 'everglass-holder' && k.visible)"
                           ".map(k => [k.width, k.height]) : [];" % w["id"])
         fx, fy, fw, fh = w["frame"]
         tall = max((h for _, h in holders), default=0)
@@ -2364,8 +2364,8 @@ def check_titlebars(ctx: Ctx) -> Check:
 SNAP_JS = """const p = Main.wm._tilePreview; if (!p || !p.mapped || p.opacity < 250) return null;
  const [x, y] = p.get_transformed_position(), [w, h] = p.get_transformed_size();
  const kids = p.get_parent().get_children(), i = kids.indexOf(p);
- const glass = kids.slice(0, i).filter(k => k.constructor.name === 'FedoraGlassPane' && k.visible).length;
- return {box: [x, y, w, h], glass, marked: p.has_style_class_name('fedora-glass-tile')};"""
+ const glass = kids.slice(0, i).filter(k => k.constructor.name === 'EverglassPane' && k.visible).length;
+ return {box: [x, y, w, h], glass, marked: p.has_style_class_name('everglass-tile')};"""
 
 _MOVE_BEGIN_JS = """const {Clutter, Meta, GLib} = imports.gi; const be = global.stage.context.get_backend();
  const v = globalThis._lgqaVp || (globalThis._lgqaVp = be.get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE));
@@ -2489,7 +2489,7 @@ def check_snap(ctx: Ctx) -> Check:
         m0 = mons[0]
         _snap(ctx, c, term["id"], (m0[0] + 1, m0[1] + m0[3] / 2), "Left edge of the first screen", "snap-left")
         gone = sh.wait_for("const p = Main.wm._tilePreview; const kids = p?.get_parent()?.get_children() ?? [];"
-                           " return !kids.some(k => k.constructor.name === 'FedoraGlassPane' && k.visible);", 6)
+                           " return !kids.some(k => k.constructor.name === 'EverglassPane' && k.visible);", 6)
         c.add(gone, "Let go, the snap preview's glass is gone with it." if gone else
               "Let go, the snap preview's glass is still showing.")
         _snapped_edge(ctx, c, term["id"])
@@ -2511,7 +2511,7 @@ def check_snap(ctx: Ctx) -> Check:
 # Per-app glass strength
 # ---------------------------------------------------------------------------------------------
 def _glass_only(ctx: Ctx, wid: int, name: str) -> np.ndarray:
-    """The window's glass alone: its own content hidden, only what Fedora Glass draws under it."""
+    """The window's glass alone: its own content hidden, only what Everglass draws under it."""
     sh = ctx.sh
     sh.win_js(wid, "a.get_children().filter(c => !c.name).forEach(c => c.opacity = 0); return 1;")
     settle(1.5)
@@ -2901,7 +2901,7 @@ GLASS_CALL_JS = """(() => { globalThis._lgqaCall = null;
 # How many panes may read the screen now, how many times the glass has read it so far, and how
 # many shown panes show a picture they read (their last render was a read).
 READS_JS = """let panes = 0, reads = 0, shown = 0; const walk = a => { if (a._reads === true) panes++;
- for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'FedoraGlassEffect') { reads += e.reads ?? 0;
+ for (const e of a.get_effects?.() ?? []) if (e.constructor.name === 'EverglassEffect') { reads += e.reads ?? 0;
    if (a._reads === true && a.mapped && e._readAt !== undefined && e._readAt === e._renderedAt) shown++; }
  for (const c of a.get_children()) walk(c); }; walk(global.stage); return {panes, reads, shown};"""
 QS_MENU = "Main.panel.statusArea.quickSettings.menu"
@@ -3106,7 +3106,7 @@ def check_smooth(ctx: Ctx) -> Check:
         sh.close_all()
         lgqa.kill_apps()
     errs = ctx.our_errors(log0)
-    c.add(not errs, "No Fedora Glass errors." if not errs else f"{len(errs)} Fedora Glass errors, first: {errs[0][-160:]}")
+    c.add(not errs, "No Everglass errors." if not errs else f"{len(errs)} Everglass errors, first: {errs[0][-160:]}")
     return c
 
 
@@ -3119,7 +3119,7 @@ ALL["smooth"] = check_smooth
 def write_report(checks: list[Check], meta: dict) -> bool:
     REPORT.mkdir(parents=True, exist_ok=True)
     passed = all(c.ok for c in checks)
-    head = f"Fedora Glass {meta['version']}: " + ("all release checks passed" if passed else "release checks FAILED")
+    head = f"Everglass {meta['version']}: " + ("all release checks passed" if passed else "release checks FAILED")
     md = [f"## {'✅' if passed else '❌'} {head}", "",
           f"Test desktop: {meta['desktop']}.", "", "| Check | Result | What we saw |", "|---|---|---|"]
     for c in checks:
@@ -3143,7 +3143,7 @@ img{display:block;max-width:100%;border-radius:8px;margin:8px 0 2px;border:1px s
 .banner{border-radius:14px;padding:16px 20px;margin:0 0 20px;color:#fff;font-weight:600;font-size:17px}.banner.ok{background:var(--ok)}.banner.bad{background:var(--bad)}"""
     h = [f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
          f"<title>Release checks {html.escape(meta['version'])}</title><style>{css}</style></head><body><main>",
-         f"<h1>Fedora Glass {html.escape(meta['version'])}</h1><p class=sub>Release checks on {html.escape(meta['desktop'])}. "
+         f"<h1>Everglass {html.escape(meta['version'])}</h1><p class=sub>Release checks on {html.escape(meta['desktop'])}. "
          f"{html.escape(meta['when'])}</p>",
          f"<div class='banner {'ok' if passed else 'bad'}'>{'Every check passed. This version can be released.' if passed else 'Some checks failed. The release is blocked until they pass.'}</div>"]
     for c in checks:
@@ -3232,7 +3232,7 @@ def main() -> int:
         return 2
     ctx = Ctx(sh, args.update_references)
     version = args.version or re.search(r"__version__\s*=\s*['\"]([^'\"]+)",
-                                        Path("/src/fedoraglass/__init__.py").read_text()).group(1)
+                                        Path("/src/everglass/__init__.py").read_text()).group(1)
     meta = {"version": version, "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
             "desktop": f"GNOME {GNOME}{shell_versions()} on Wayland, {sh.scale * 100:.0f} % scaling, Orchis Dark, "
                        "Dino's extensions, overview off"}

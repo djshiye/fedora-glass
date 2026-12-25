@@ -32,7 +32,7 @@ const stage = Object.assign(new Sig(), {get_event_actor: () => null});
 globalThis.global = {stage, backend: {get_cursor_tracker: () => new Sig()}, get_pointer: () => [2000, 200, 0],
     compositor: {get_laters: () => ({add: (_t, fn) => laters.push(fn), remove() {}})}};
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 await import('gi://Clutter');
 const {followers} = await import(`${EXT}/common.js`);
 const {Motion} = await import(`${EXT}/motion.js`);

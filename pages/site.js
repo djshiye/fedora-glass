@@ -1,4 +1,4 @@
-// Fedora Glass project page: copy buttons on the install blocks, and no moving demo
+// Everglass project page: copy buttons on the install blocks, and no moving demo
 // for people who asked their system for less motion. Nothing is sent anywhere.
 "use strict";
 

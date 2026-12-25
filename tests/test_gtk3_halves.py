@@ -11,13 +11,13 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import BLACK, WHITE, Color
-from fedoraglass.render import gtk3, halves
-from fedoraglass.render.halves import over
-from fedoraglass.settings import PRESETS, Settings, apply_preset
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets.base import Context, WriteFile
+from everglass import palette
+from everglass.color import BLACK, WHITE, Color
+from everglass.render import gtk3, halves
+from everglass.render.halves import over
+from everglass.settings import PRESETS, Settings, apply_preset
+from everglass.targets import gtk as tg
+from everglass.targets.base import Context, WriteFile
 from tests.gtk3sheet import DARK_HALF, LIGHT_HALF, colour, style, written_out
 
 IFACE = ("org.gnome.desktop.interface", None)

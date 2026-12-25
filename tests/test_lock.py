@@ -7,10 +7,10 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import glass as rg
-from fedoraglass.render import shell
-from fedoraglass.settings import LOCK_CHOICES, Settings
+from everglass import palette
+from everglass.render import glass as rg
+from everglass.render import shell
+from everglass.settings import LOCK_CHOICES, Settings
 
 EXT = rg.SOURCE
 

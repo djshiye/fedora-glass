@@ -8,10 +8,10 @@ import os
 import shutil
 from pathlib import Path
 
-from fedoraglass import __main__ as cli
-from fedoraglass.engine import Backup, Engine, applied_version_path, restored_path
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import GSet, Target, WriteFile
+from everglass import __main__ as cli
+from everglass.engine import Backup, Engine, applied_version_path, restored_path
+from everglass.settings import Settings
+from everglass.targets.base import GSet, Target, WriteFile
 from test_linked_folders import gtk4, link_config, orchis
 
 
@@ -111,7 +111,7 @@ def test_a_folder_relinked_after_apply_is_never_written_through(fake_env):
     eng.apply(Settings())
     assert (theme / "gtk.css").read_text() == "/* orchis */"
     assert (theme / "gtk-dark.css").read_text() == "/* orchis dark */"
-    assert not d.is_symlink() and "Fedora Glass" in (d / "gtk.css").read_text()
+    assert not d.is_symlink() and "Everglass" in (d / "gtk.css").read_text()
     assert eng.revert() == []
     assert d.is_symlink() and os.readlink(d) == str(theme)
     assert (theme / "gtk.css").read_text() == "/* orchis */"
@@ -130,11 +130,11 @@ def test_a_theme_an_older_version_wrote_through_is_repaired(fake_env, monkeypatc
         m.setattr(Backup, "unlink_folder",
                   lambda self, t, f: None if str(f) in self.data["dirlinks"] else real(self, t, f))
         eng.apply(Settings())
-    assert "Fedora Glass" in (theme / "gtk.css").read_text()
+    assert "Everglass" in (theme / "gtk.css").read_text()
     eng.apply(Settings())
     assert (theme / "gtk.css").read_text() == "/* orchis */"
     assert (theme / "gtk-dark.css").read_text() == "/* orchis dark */"
-    assert not d.is_symlink() and "Fedora Glass" in (d / "gtk.css").read_text()
+    assert not d.is_symlink() and "Everglass" in (d / "gtk.css").read_text()
 
 
 # ---- E6: the watcher only re-applies what is applied --------------------------------

@@ -1,4 +1,4 @@
-"""fedora-glass watch: stops cleanly, and merges quick switches into one apply."""
+"""everglass watch: stops cleanly, and merges quick switches into one apply."""
 from __future__ import annotations
 
 import queue
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
+from everglass import __main__ as cli
 
 _HAS_ACCENT_KEY = cli._has_accent_key
 _GIO = cli._gio         # before the tests' stand-in (see conftest.py)
@@ -26,7 +26,7 @@ def _watcher_env(monkeypatch, fake_env):
     """The watcher reads GNOME's dark/light style and notes it (Watcher.catch_up) through
     the fake gsettings in a throwaway home, never through the real `gsettings` (which
     would also use up the faked monitor processes) nor into the real home."""
-    from fedoraglass import env as env_mod
+    from everglass import env as env_mod
     monkeypatch.setattr(env_mod, "Env", lambda *a, **k: fake_env)
     return fake_env
 
@@ -149,7 +149,7 @@ def test_the_watcher_restarts_itself_when_dnf_installs_a_new_version(monkeypatch
 
 
 def test_the_version_on_disk_is_read_from_the_package():
-    from fedoraglass import __version__
+    from everglass import __version__
     assert cli.disk_version() == __version__
 
 
@@ -227,7 +227,7 @@ def test_without_an_accent_setting_it_is_not_watched(monkeypatch):
 
 
 def test_the_accent_key_is_found_on_gnome(monkeypatch, fake_env):
-    from fedoraglass import env as env_mod
+    from everglass import env as env_mod
     monkeypatch.setattr(env_mod, "Env", lambda: fake_env)
     assert _HAS_ACCENT_KEY() is True              # FakeEnv knows accent-color
     del fake_env.gs[("org.gnome.desktop.interface", None)]["accent-color"]
@@ -236,10 +236,10 @@ def test_the_accent_key_is_found_on_gnome(monkeypatch, fake_env):
 
 def test_the_refresh_brings_the_new_accent_into_the_gtk4_theme(fake_env):
     """What the watcher's refresh does: the applied parts, made again with the system's new accent."""
-    from fedoraglass import palette
-    from fedoraglass.engine import Engine
-    from fedoraglass.settings import Settings
-    from fedoraglass.targets.gtk import Gtk4
+    from everglass import palette
+    from everglass.engine import Engine
+    from everglass.settings import Settings
+    from everglass.targets.gtk import Gtk4
     s = Settings(accent="system")
     purple = palette.build(s, dark=True, system_accent="purple").accent.css
     eng = Engine(fake_env, [Gtk4()])
@@ -501,7 +501,7 @@ def test_signals_with_the_real_gio(tmp_path):
     subprocess.run(["glib-compile-schemas", str(tmp_path)], check=True)
     script = """
 import sys
-from fedoraglass import __main__ as cli
+from everglass import __main__ as cli
 from gi.repository import GLib, Gio
 class Eng:
     targets = (type("T", (), {"id": "shell", "scheme_dependent": True})(),)
@@ -541,7 +541,7 @@ def test_the_style_note_lands_in_the_test_home_without_running_gsettings(monkeyp
     """Watcher.catch_up notes GNOME's style at the first login with this version. In a test it
     reads the fake gsettings and writes into the throwaway home, wherever `gsettings` is
     installed (it was the real `gsettings` and the real ~/.local/state before)."""
-    from fedoraglass.engine import applied_style_path
+    from everglass.engine import applied_style_path
 
     def no_command(*a, **k):
         raise AssertionError(f"a real command ran: {a[0] if a else k}")

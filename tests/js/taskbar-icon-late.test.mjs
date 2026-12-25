@@ -10,8 +10,8 @@ fake.fs = new Map();
 const app = {id: 'files'};
 fake.windowTracker.get_window_app = () => app;
 
-const {Animations} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
-const {cleanMotion} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
+const {Animations} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/animations.js');
+const {cleanMotion} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/curves.js');
 
 function makeIcon() {
     const inner = new Actor({width: 48, height: 40});

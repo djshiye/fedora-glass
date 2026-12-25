@@ -19,6 +19,6 @@ systemctl list-units --legend=no --plain 'user@*.service' 2>/dev/null |
     while read -r uid; do
         # Detached from root's terminal, and given up after a while, like undo-for-users.
         setsid -w timeout 30 systemctl --user -M "$uid@" stop "$unit" </dev/null >/dev/null 2>&1 ||
-            echo "Fedora Glass: the watcher of user $uid could not be stopped; it ends at their next logout"
+            echo "Everglass: the watcher of user $uid could not be stopped; it ends at their next logout"
     done
 exit 0

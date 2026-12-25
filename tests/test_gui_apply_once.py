@@ -9,8 +9,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtGui = pytest.importorskip("PySide6.QtGui")
 
-from fedoraglass.engine import WAITING, Engine, Result, read_applied_version  # noqa: E402
-from fedoraglass.i18n import gettext as tr  # noqa: E402
+from everglass.engine import WAITING, Engine, Result, read_applied_version  # noqa: E402
+from everglass.i18n import gettext as tr  # noqa: E402
 
 from test_gui_backend import FakeEnv, FakeTarget, _KEEP  # noqa: E402
 
@@ -55,7 +55,7 @@ class CountingEngine:
 
 
 def _backend(home, engine):
-    from fedoraglass.gui.backend import Backend
+    from everglass.gui.backend import Backend
     b = Backend(env=engine.env, engine_factory=lambda: engine,
                 settings_path=home / "config/liquid-glass/settings.json", ui_dark=True, start=False)
     _KEEP.append(b)

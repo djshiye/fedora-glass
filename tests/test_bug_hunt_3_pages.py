@@ -43,7 +43,7 @@ def speaking(qml):
     QML loader thread waits on it while the test waits on the loader)."""
     from PySide6.QtGui import QGuiApplication
 
-    from fedoraglass import i18n
+    from everglass import i18n
     app = QGuiApplication.instance()
     if not _warm:
         _close(_window(qml))

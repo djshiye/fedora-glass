@@ -13,8 +13,8 @@ class Actor {
 globalThis.fake = {Actor, ui: new Actor(), overview: {visible: false}};
 globalThis.global = {workspace_manager: {get_active_workspace: () => ({})}, get_window_actors: () => []};
 
-const {lookFor, windowKind} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
-const {parse, cleanAppGlass, cleanAppLooks} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const {lookFor, windowKind} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+const {parse, cleanAppGlass, cleanAppLooks} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 const FILE = {windows: {
     look: {blur: 24, refraction: 14},

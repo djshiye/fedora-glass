@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import i18n
+from everglass import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
-QML = ROOT / "fedoraglass" / "gui" / "qml"
+QML = ROOT / "everglass" / "gui" / "qml"
 sys.path.insert(0, str(ROOT / "packaging"))
 import translations  # noqa: E402
 
@@ -19,7 +19,7 @@ SHOWN = r"(text|title|subtitle|tip|label|caption|placeholderText|Accessible\.nam
         r"resetTip|autoTip|autoText|summary|state_|note|hint|detail|heading|message|what|when)"
 BARE = re.compile(r"\b" + SHOWN + r"\s*:\s*\"([^\"]*[A-Za-z][^\"]*)\"")
 # Shown as they are in every language.
-KEEP = {"Fedora Glass", "GNOME", "ArcMenu", "Dash to Panel", "Firefox", "GitHub", "Orchis", "Qt", "GTK", "Aa", "A",
+KEEP = {"Everglass", "GNOME", "ArcMenu", "Dash to Panel", "Firefox", "GitHub", "Orchis", "Qt", "GTK", "Aa", "A",
         "Liquid Glass", "Flatpak", "Bibata", "Adwaita", "Breeze"}
 
 
@@ -58,7 +58,7 @@ def test_every_language_has_a_file():
     ({"LANG": "en_GB.UTF-8", "LANGUAGE": "it:en"}, "it"),
     ({"LANG": "C", "LANGUAGE": "de"}, None),
     ({"LC_ALL": "es_ES.UTF-8", "LANG": "de_DE.UTF-8"}, "es"),
-    ({"LANG": "de_DE.UTF-8", "FEDORA_GLASS_LANG": "fr"}, "fr"),
+    ({"LANG": "de_DE.UTF-8", "EVERGLASS_LANG": "fr"}, "fr"),
     ({"LANG": "sr_RS@latin"}, None),
 ])
 def test_language_follows_the_session(env, want):
@@ -107,7 +107,7 @@ def test_check_command_passes():
 
 
 def test_open_the_verb_and_open_the_motion_are_told_apart():
-    from fedoraglass import i18n
+    from everglass import i18n
     try:
         for lang, verb, noun in (("fr", "Ouvrir", "Ouverture"), ("it", "Apri", "Apertura"),
                                  ("de", "Öffnen", "Öffnen"), ("es", "Abrir", "Apertura"),

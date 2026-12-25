@@ -8,8 +8,8 @@ import {makeGreeter, registerStubs} from './login-fake.mjs';
 let fake = makeGreeter();
 registerStubs();
 const {default: St} = await import('gi://St');
-const P = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/promptcard.js');
-const {SOLID} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
+const P = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/promptcard.js');
+const {SOLID} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
 
 const {Actor, Label, Entry, Button, Icon} = fake;
 
@@ -306,7 +306,7 @@ function behind(part = null, before = null) {
 
 test('all that is behind a question of GNOME\'s makes way for it, and is back as it closes', () => {
     const {part, aside, told, frame, group} = behind();
-    assert.ok(group.has_style_class_name('fedora-glass-alone'), 'the stylesheet makes the question a pane of glass');
+    assert.ok(group.has_style_class_name('everglass-alone'), 'the stylesheet makes the question a pane of glass');
     const q = new fake.ModalDialog();
     assert.deepEqual([aside.k, told.length], [1, 0], 'one that is not open');
     q.open();
@@ -368,7 +368,7 @@ test('the screen locks behind an open question: the clock and the password field
     const hidden = behind(null, lockBehind(false));
     hidden.frame(20);
     assert.deepEqual([hidden.aside.k, hidden.part.get_opacity_override()], [1, -1], 'nothing made way for it');
-    assert.ok(hidden.group.has_style_class_name('fedora-glass-alone'));
+    assert.ok(hidden.group.has_style_class_name('everglass-alone'));
     // One of the lock screen's own still has the screen alone.
     const own = new fake.ModalDialog();
     own.open();
@@ -380,14 +380,14 @@ test('the screen locks behind an open question: the clock and the password field
     // Unlocked: it is seen again, over what slides away, and is no see-through pane.
     q.visible = true;
     hidden.frame(20);
-    assert.deepEqual([hidden.aside.k, hidden.group.has_style_class_name('fedora-glass-alone')], [1, false]);
+    assert.deepEqual([hidden.aside.k, hidden.group.has_style_class_name('everglass-alone')], [1, false]);
 
     // Any other question stays in front of the lock screen, which has the keys: nearly solid.
     const front = behind(null, lockBehind(true));
     front.frame(20);
-    assert.deepEqual([front.aside.k, front.group.has_style_class_name('fedora-glass-alone')], [1, false]);
+    assert.deepEqual([front.aside.k, front.group.has_style_class_name('everglass-alone')], [1, false]);
     q.close();
-    assert.ok(front.group.has_style_class_name('fedora-glass-alone'));
+    assert.ok(front.group.has_style_class_name('everglass-alone'));
 
     // A screen plugged in while a question of the lock screen's own is open: built again behind it.
     const again = behind(null, f => new f.ModalDialog().open());
@@ -407,7 +407,7 @@ test('nothing happens to GNOME\'s part before the start, and the end undoes a st
     assert.throws(() => aside.start(), /on purpose/);
     assert.equal(part.get_opacity_override(), 0);
     aside.end();
-    assert.deepEqual([part.get_opacity_override(), fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone')], [-1, false]);
+    assert.deepEqual([part.get_opacity_override(), fake.layoutManager.modalDialogGroup.has_style_class_name('everglass-alone')], [-1, false]);
     fake.stSettings.enable_animations = true;
 });
 
@@ -427,7 +427,7 @@ test('the end of it: GNOME\'s part and its group as they were, whatever is open'
     new fake.ModalDialog().open();
     frame(2);
     aside.end();
-    assert.deepEqual([aside.k, part.get_opacity_override(), group.has_style_class_name('fedora-glass-alone')], [1, -1, false]);
+    assert.deepEqual([aside.k, part.get_opacity_override(), group.has_style_class_name('everglass-alone')], [1, -1, false]);
     assert.equal(fake.timeouts.list.size, 0);
     const n = told.length;
     new fake.ModalDialog().open();
@@ -447,7 +447,7 @@ test('a GNOME that cannot paint a part more faintly: all stays, and its question
     frame(20);
     aside.paint();
     aside.end();
-    assert.deepEqual([aside.k, listening.length, group.has_style_class_name('fedora-glass-alone')], [1, 0, false]);
+    assert.deepEqual([aside.k, listening.length, group.has_style_class_name('everglass-alone')], [1, 0, false]);
 });
 
 test('whoever asks hears of each place the card takes, and that it has none any more', () => {

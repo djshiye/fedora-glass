@@ -31,7 +31,7 @@ globalThis.global = {stage: {}};
 globalThis.fake = {fs: new Map(), Actor: class {}, Widget: class {}, extensionManager: manager,
     themeContext: {get_theme: () => new Theme(), connect: () => 1, disconnect() {}},
     timeouts: {add: () => 1, remove() {}}};
-const DIR = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const DIR = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {PausedStyle} = await import(`${DIR}/paused.js`);
 
 function dtpWith(dt) {

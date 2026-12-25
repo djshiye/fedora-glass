@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import BLACK, WHITE, Color
-from fedoraglass.engine import Engine
-from fedoraglass.render import glass as rg
-from fedoraglass.render import shell as rs
-from fedoraglass.render.kvantum import over
-from fedoraglass.settings import Settings, apply_preset
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import GReset, GSet, ListEdit, WriteFile
+from everglass import palette
+from everglass.color import BLACK, WHITE, Color
+from everglass.engine import Engine
+from everglass.render import glass as rg
+from everglass.render import shell as rs
+from everglass.render.kvantum import over
+from everglass.settings import Settings, apply_preset
+from everglass.targets import shell as ts
+from everglass.targets.base import GReset, GSet, ListEdit, WriteFile
 
 GRID = [(f, d) for f in (0.0, 0.5, 1.0) for d in (True, False)]
 
@@ -184,7 +184,7 @@ def test_paused_stylesheet_makes_the_theme_surfaces_solid_in_its_own_colours(fro
     # Every fill is nearly solid, but the snap preview: it marks where a dragged window will
     # go, over the windows there, so it is a half see-through tinted box (as GNOME's own).
     tile = sels.pop("#uiGroup .tile-preview")
-    sels.pop("#uiGroup .tile-preview.fedora-glass-tile")
+    sels.pop("#uiGroup .tile-preview.everglass-tile")
     assert re.search(r"background-color: rgba\(\d+,\d+,\d+,0\.350\)", tile)
     for body in sels.values():
         for m in re.finditer(r"rgba\(\d+,\d+,\d+,([\d.]+)\)", body):
@@ -284,7 +284,7 @@ def install(env, *uuids, refraction=True, on=True):
 
 
 def switch_on(env, *uuids):
-    from fedoraglass.engine import format_strv, parse_strv
+    from everglass.engine import format_strv, parse_strv
     gs = env.gs.setdefault(("org.gnome.shell", None), {})
     have = parse_strv(gs.get("enabled-extensions"))
     gs["enabled-extensions"] = format_strv(have + [u for u in uuids if u not in have])
@@ -302,7 +302,7 @@ def test_targets_order_and_ids():
 
 def test_detect_needs_the_extension(fake_env):
     for t in ts.TARGETS:
-        assert t.detect(fake_env).available == (t.id == "glass")   # ours ships with Fedora Glass
+        assert t.detect(fake_env).available == (t.id == "glass")   # ours ships with Everglass
     install(fake_env, ts.USER_THEME, ts.BLUR, ts.DASH_TO_PANEL, ts.ARCMENU, ts.SPAWN)
     for t in ts.TARGETS:
         assert t.detect(fake_env).available
@@ -326,12 +326,12 @@ def test_shell_target_writes_theme_and_enables_user_themes(fake_env):
     }
     acts = ts.GnomeShell().plan(context(fake_env))
     write = next(a for a in acts if isinstance(a, WriteFile))
-    assert write.path == fake_env.data / "themes/FedoraGlass/gnome-shell/gnome-shell.css"
+    assert write.path == fake_env.data / "themes/Everglass/gnome-shell/gnome-shell.css"
     sets = {(a.schema, a.key): a.value for a in acts if isinstance(a, GSet)}
     edits = {(a.schema, a.key): (a.add, a.remove) for a in acts if isinstance(a, ListEdit)}
     assert edits[("org.gnome.shell", "enabled-extensions")] == ((ts.USER_THEME,), ())
     assert edits[("org.gnome.shell", "disabled-extensions")] == ((), (ts.USER_THEME,))
-    assert sets[("org.gnome.shell.extensions.user-theme", "name")] == "'FedoraGlass'"
+    assert sets[("org.gnome.shell.extensions.user-theme", "name")] == "'Everglass'"
     # Through the engine: only our item is added/removed, and revert undoes only that.
     gs = fake_env.gs[("org.gnome.shell", None)]
     Engine(fake_env, [ts.GnomeShell()]).apply(Settings())
@@ -356,14 +356,14 @@ def test_shell_target_leaves_extension_lists_alone_when_already_enabled(fake_env
 def test_shell_target_bounces_the_theme_name_only_when_css_changed(fake_env):
     install(fake_env, ts.USER_THEME)
     schema = ("org.gnome.shell.extensions.user-theme", None)
-    fake_env.gs[schema] = {"name": "'FedoraGlass'"}
+    fake_env.gs[schema] = {"name": "'Everglass'"}
     target, ctx = ts.GnomeShell(), context(fake_env)
     names = lambda: [a.value for a in target.plan(ctx) if isinstance(a, GSet) and a.key == "name"]  # noqa: E731
-    assert names() == ["''", "'FedoraGlass'"]       # new CSS: bounce so User Themes reloads it
+    assert names() == ["''", "'Everglass'"]       # new CSS: bounce so User Themes reloads it
     path = target.css_path(fake_env)
     path.parent.mkdir(parents=True)
     path.write_text(rs.render_css(ctx.tokens))
-    assert names() == ["'FedoraGlass'"]             # same CSS: nothing to reload
+    assert names() == ["'Everglass'"]             # same CSS: nothing to reload
 
 
 def test_glass_target_installs_extension_and_config(fake_env):
@@ -431,7 +431,7 @@ def test_window_glass_has_a_lens_and_no_bleed(fake_env):
 
 
 def test_content_views_let_a_little_glass_through():
-    from fedoraglass.render.gtk4 import view_color
+    from everglass.render.gtk4 import view_color
     for dark in (True, False):
         for f in (0.0, 0.45, 1.0):
             t = palette.build(Settings(frost=f), dark=dark)
@@ -470,7 +470,7 @@ def test_dash_to_panel_hover_colour_is_clear_while_the_highlight_glides(fake_env
 
 def test_dash_to_panel_keeps_its_own_hover_when_the_glass_part_is_off(fake_env):
     """The gliding highlight and the icons' hover motion are drawn by the glass extension.
-    With "Fedora Glass effects" switched off on the Apps page nothing draws them, but Dash to
+    With "Everglass effects" switched off on the Apps page nothing draws them, but Dash to
     Panel's hover colour was still made clear and its own hover animation still switched off:
     a taskbar icon under the pointer showed nothing at all."""
     install(fake_env, ts.DASH_TO_PANEL)
@@ -584,10 +584,10 @@ def test_apply_then_revert_restores_everything(fake_env):
     assert rg.UUID in gs[("org.gnome.shell", None)]["enabled-extensions"]
     assert (fake_env.data / "gnome-shell/extensions" / rg.UUID / "extension.js").is_file()
     assert ts.USER_THEME in gs[("org.gnome.shell", None)]["enabled-extensions"]
-    assert (fake_env.data / "themes/FedoraGlass/gnome-shell/gnome-shell.css").is_file()
+    assert (fake_env.data / "themes/Everglass/gnome-shell/gnome-shell.css").is_file()
 
     assert engine.revert() == []
-    assert not (fake_env.data / "themes/FedoraGlass/gnome-shell/gnome-shell.css").exists()
+    assert not (fake_env.data / "themes/Everglass/gnome-shell/gnome-shell.css").exists()
     assert not (fake_env.data / "gnome-shell/extensions" / rg.UUID / "extension.js").exists()
     assert not (fake_env.config / "liquid-glass/shell-glass.json").exists()
     assert {k: dict(v) for k, v in fake_env.gs.items()} == before
@@ -598,10 +598,10 @@ def test_reapplying_changes_nothing(fake_env):
     engine = Engine(fake_env, ts.TARGETS)
     engine.apply(Settings(frost=0.6, scheme="light"))
     first = {k: dict(v) for k, v in fake_env.gs.items()}
-    css = (fake_env.data / "themes/FedoraGlass/gnome-shell/gnome-shell.css").read_text()
+    css = (fake_env.data / "themes/Everglass/gnome-shell/gnome-shell.css").read_text()
     engine.apply(Settings(frost=0.6, scheme="light"))
     assert {k: dict(v) for k, v in fake_env.gs.items()} == first
-    assert (fake_env.data / "themes/FedoraGlass/gnome-shell/gnome-shell.css").read_text() == css
+    assert (fake_env.data / "themes/Everglass/gnome-shell/gnome-shell.css").read_text() == css
 
 
 def test_template_has_no_hardcoded_colours_outside_neutral_ones():
@@ -612,7 +612,7 @@ def test_template_has_no_hardcoded_colours_outside_neutral_ones():
 
 
 def test_glass_running_reads_the_shell_state(fake_env, monkeypatch):
-    from fedoraglass.env import RunResult
+    from everglass.env import RunResult
     for out, code, want in (("({'uuid': <'x'>, 'state': <1.0>, 'path': <'/p'>},)", 0, True),
                             ("({'uuid': <'x'>, 'state': <6.0>},)", 0, False),   # initialized, not running yet
                             ("({},)", 0, False), ("", 1, False)):
@@ -796,7 +796,7 @@ def test_start_on_desktop_keeps_dash_to_panel_and_just_perfection_in_step(fake_e
 def test_the_extension_keeps_the_roundest_window_corners_python_writes(fake_env):
     """At the top of the Corner roundness slider the windows get 43 px corners. The extension
     cut the radius it read at 40, so their glass and the solid backdrop were less round."""
-    from fedoraglass.radius import scale
+    from everglass.radius import scale
     cfg = json.loads(rg.render_config(Settings(radius=32), tokens(0.5, True, radius=32)))
     assert cfg["windows"]["radius"] == scale(32)["l"] == 43
     own = Settings(parts={"windows": {"radius": 32}}).normalized()     # the windows' own Corners
@@ -814,7 +814,7 @@ def test_desktop_options_are_checked_in_the_extension():
 
 
 def test_their_own_start_up_choice_comes_back_not_the_default(fake_env):
-    """A value the user picked before Fedora Glass came along is what Restore original and
+    """A value the user picked before Everglass came along is what Restore original and
     turning ours off put back, never the schema default."""
     dtp, jp = "org.gnome.shell.extensions.dash-to-panel", "org.gnome.shell.extensions.just-perfection"
     install(fake_env, ts.DASH_TO_PANEL, ts.JUST_PERFECTION)
@@ -869,7 +869,7 @@ def test_a_change_made_in_their_settings_while_ours_is_on_is_kept(fake_env):
 
 
 def engine_backup_keys(env):
-    from fedoraglass.engine import Backup
+    from everglass.engine import Backup
     return list(Backup(env).data["gsettings"])
 
 

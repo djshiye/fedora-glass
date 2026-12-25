@@ -98,7 +98,7 @@ const ORIGINAL = {...Object.fromEntries(Object.getOwnPropertyNames(AppSwitcherPo
     .map(k => [k, AppSwitcherPopup.prototype[k]]))};
 globalThis.fake = {AppSwitcherPopup, Actor: class {}};
 
-const {AltTabApps} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/alttab.js');
+const {AltTabApps} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/alttab.js');
 
 const ON = {desktop: {altTabApps: true}};
 const OFF = {desktop: {altTabApps: false}};

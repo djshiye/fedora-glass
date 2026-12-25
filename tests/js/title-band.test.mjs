@@ -93,7 +93,7 @@ globalThis.global = {
         remove: id => laters.delete(id)})},
 };
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {Windows} = await import(`${EXT}/windows.js`);
 const {parse} = await import(`${EXT}/config.js`);
 const {windowWatch} = await import(`${EXT}/common.js`);

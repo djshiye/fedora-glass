@@ -24,7 +24,7 @@ let n = 0;
 async function startAtLogin() {
     sessionMode.hasOverview = true;
     lm._startingUp = true;
-    const {DesktopBehaviour} = await import(`../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/desktop.js?login=${n++}`);
+    const {DesktopBehaviour} = await import(`../../everglass/data/extension/liquid-glass@djshiye.github.io/desktop.js?login=${n++}`);
     const d = new DesktopBehaviour({desktop: {overviewOff: false, startOnDesktop: true}});
     const touched = sessionMode.hasOverview === false;
     d.destroy();

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Keeps the byte code in Fedora Glass's code folder right for this PC's Python. Run as root
+# Keeps the byte code in Everglass's code folder right for this PC's Python. Run as root
 # by the package scripts, installed as /usr/libexec/fedora-glass-bytecode:
 #
 #   fedora-glass-bytecode fit    at the end of an install or an update (rpm and .deb only:
@@ -15,7 +15,7 @@
 # Python too, hash-checked: Python compares the source's content, never its date, as all
 # files of a release share one date. `drop` takes away all byte code the package did not
 # ship, so the package manager can remove the folder. Shipped byte code is never touched.
-# After an update of Python alone, the byte code fits again at the next Fedora Glass update.
+# After an update of Python alone, the byte code fits again at the next Everglass update.
 #
 # Nothing is done when the folder or its tag is missing or unusual, links are never
 # followed, and it always ends with 0: it must never fail an install or a removal.
@@ -36,8 +36,8 @@ case "$dir" in */|*/.|*/..) exit 0 ;; esac
 tag="$(cat "$dir/bytecode-tag" 2>/dev/null)" || exit 0
 plain "$tag" || exit 0
 # The tag must name byte code the package really shipped, or every shipped file would go.
-{ [ -f "$dir/fedoraglass/__pycache__/__main__.$tag.pyc" ] &&
-    ! [ -L "$dir/fedoraglass/__pycache__/__main__.$tag.pyc" ]; } || exit 0
+{ [ -f "$dir/everglass/__pycache__/__main__.$tag.pyc" ] &&
+    ! [ -L "$dir/everglass/__pycache__/__main__.$tag.pyc" ]; } || exit 0
 
 # Byte code that is not the package's own: Python's cache folders only, real files only.
 find "$dir" -type f -path '*/__pycache__/*.pyc' ! -name "*.$tag.pyc" ! -name "*.$tag.opt-[0-9].pyc" \

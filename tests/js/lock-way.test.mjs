@@ -20,8 +20,8 @@ globalThis.fake = {timeouts: {add: () => 1, remove() {}}, Actor: class {}, St: {
     layoutManager: {panelBox: {allocation: {y1: 0, y2: 32}}}};
 globalThis.global = {stage: {}};
 
-const {LockGlass} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/lock.js');
-const {promptSize} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
+const {LockGlass} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/lock.js');
+const {promptSize} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
 const {evenWay, stage, showCard, markDetails, pictureTop} = Object.fromEntries(
     Object.entries({evenWay: '_evenWay', stage: '_stage', showCard: '_showCard', markDetails: '_markDetails', pictureTop: '_pictureTop'})
         .map(([k, v]) => [k, LockGlass.prototype[v]]));
@@ -176,7 +176,7 @@ test('a message that shows what is in it is marked, one with a number is not', (
     const music = {};       // not one of GNOME's rows
     const lock = {_dialog: {_notificationsBox: {_notificationBox: new Box({kids: [number, details, music]})}}};
     markDetails.call(lock);
-    const marked = () => [number, details].map(m => m.has_style_class_name('fedora-glass-details'));
+    const marked = () => [number, details].map(m => m.has_style_class_name('everglass-details'));
     assert.deepEqual(marked(), [false, true]);
     // The person switches the details off and on.
     details.kids[1].orientation = 0;

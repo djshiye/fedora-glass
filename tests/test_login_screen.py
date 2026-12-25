@@ -1,4 +1,4 @@
-"""Glass on the login screen (fedoraglass/login_screen.py), the only part that runs as root.
+"""Glass on the login screen (everglass/login_screen.py), the only part that runs as root.
 
 The apply/undo tests build a small theme file with the real GLib tools in a temporary
 folder that stands in for /usr/share/gnome-shell, so nothing outside it is touched.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_screen as ls
+from everglass import login_screen as ls
 from tests.ci_guard import required
 
 TOOLS = shutil.which("gresource") and shutil.which("glib-compile-resources")
@@ -22,7 +22,7 @@ needs_tools = pytest.mark.skipif(not TOOLS, reason="needs gresource and glib-com
 
 
 def test_ci_has_the_glib_tools_so_the_tests_below_do_not_skip():
-    """Where CI says the tools are installed (FEDORAGLASS_REQUIRE=glib: Ubuntu libglib2.0-bin
+    """Where CI says the tools are installed (EVERGLASS_REQUIRE=glib: Ubuntu libglib2.0-bin
     and libglib2.0-dev-bin, Fedora glib2-devel), their absence is a failure, not a skip."""
     if not required("glib"):
         pytest.skip("not a CI run that installs the GLib tools")
@@ -113,11 +113,11 @@ def test_needs_root_and_takes_no_paths(capsys):
 
 
 def test_runs_with_only_the_standard_library():
-    """pkexec runs it as root with python3 -I -S: no fedoraglass, no site packages."""
+    """pkexec runs it as root with python3 -I -S: no everglass, no site packages."""
     src = Path(ls.__file__).read_text()
     assert src.startswith("#!/usr/bin/python3 -IS\n")
     imports = {l.split()[1].split(".")[0] for l in src.splitlines() if l.startswith(("import ", "from "))}
-    assert imports <= {"__future__", "fcntl", "hashlib", "json", "os", "re", "shutil", "subprocess", "sys", "tempfile"}
+    assert imports <= {"__future__", "fcntl", "hashlib", "json", "os", "re", "shutil", "subprocess", "sys", "tempfile", "time"}
 
 
 # ---- apply and undo -------------------------------------------------------------------
@@ -186,9 +186,9 @@ def test_state_file_holds_only_hashes_and_the_three_values(dirs):
     assert s["values"] == ["#3584e4", "#6a3fb5", 0.4]
 
 
-# ---- refresh: the package's step after an update of Fedora Glass ---------------------
+# ---- refresh: the package's step after an update of Everglass ---------------------
 def _old_rules(state):
-    """Pretend an older Fedora Glass put the glass in (other rules, so another look)."""
+    """Pretend an older Everglass put the glass in (other rules, so another look)."""
     p = Path(state, ls.STATE)
     s = json.loads(p.read_text())
     s["look"] = "0" * 64

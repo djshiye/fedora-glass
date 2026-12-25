@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_glass as lg
+from everglass import login_glass as lg
 from tests.test_login_glass import BOOT_A, make_system, needs_dconf, note, on
 
 
@@ -98,12 +98,12 @@ def test_off_still_finishes_when_the_notes_folder_cannot_be_opened(fedora, monke
 
 # ---- a Flatpak override kept as a link (dotfiles) gets the look ------------------------------
 
-from fedoraglass.engine import Engine  # noqa: E402
-from fedoraglass.settings import Settings  # noqa: E402
+from everglass.engine import Engine  # noqa: E402
+from everglass.settings import Settings  # noqa: E402
 
 
 def _flatpak_engine(env):
-    from fedoraglass.targets.gtk import Flatpak, Gtk3
+    from everglass.targets.gtk import Flatpak, Gtk3
     return Engine(env, [Gtk3(), Flatpak()])
 
 
@@ -245,7 +245,7 @@ def _undo(tmp_path, people, logged_in=(), owners=None, local=()):
         f.chmod(0o755)
     script = (ROOT / "packaging/undo-for-users.sh").read_text()
     for old, new in (("PATH=/usr/sbin:/usr/bin:/sbin:/bin", f"PATH={bin_}:/usr/bin:/bin"),
-                     ("app=/usr/bin/fedora-glass", f"app={bin_}/getent"),
+                     ("app=/usr/bin/everglass", f"app={bin_}/getent"),
                      ('homes="/home /var/home"', f'homes="{tmp_path}/home"')):
         assert old in script
         script = script.replace(old, new)
@@ -295,7 +295,7 @@ def test_removal_checks_each_person_once_however_they_were_found(tmp_path):
 
 # ---- the bug report takes out every path under a home, spaces and all --------------------------
 
-from fedoraglass import report  # noqa: E402
+from everglass import report  # noqa: E402
 
 
 @pytest.mark.parametrize("line, want", [
@@ -321,7 +321,7 @@ def test_the_bug_report_takes_out_every_path_under_a_home(line, want):
 
 def test_the_bug_report_names_no_folder_of_a_picture_that_is_not_the_wallpaper(fake_env, monkeypatch):
     import socket
-    from fedoraglass.env import RunResult
+    from everglass.env import RunResult
     home = fake_env.home
     monkeypatch.setattr(report, "_user_name", lambda: "zelda")
     monkeypatch.setattr(socket, "gethostname", lambda: "hyrule-pc")
@@ -356,7 +356,7 @@ def test_removal_never_runs_a_person_under_a_name_that_leads_to_another_account(
 def test_the_bug_report_takes_out_paths_with_quotes_brackets_and_dots_in_their_names(line, want):
     """Review of bug hunt 3: a quote, a bracket or a dot inside a folder's name ended the path
     there, and the rest of the names went into the report."""
-    from fedoraglass.report import Scrubber
+    from everglass.report import Scrubber
     assert Scrubber(Path("/home/alice"), user="alice", host="box")(line) == want
 
 

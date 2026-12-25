@@ -9,13 +9,13 @@ import re
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import palette
-from fedoraglass.engine import Engine, read_pending
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import all_targets
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass import palette
+from everglass.engine import Engine, read_pending
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import all_targets
+from everglass.targets import shell as ts
 from test_shell import install
 
 WINDOWS = {"gtk4", "gtk3", "qt", "ptyxis", "gnome-terminal", "kitty", "ghostty", "alacritty", "foot"}

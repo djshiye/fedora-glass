@@ -42,8 +42,8 @@ globalThis.global = {stage, display: {get_n_monitors: () => 1, get_monitor_geome
 
 const G = await loadGlass();
 
-const LL = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
-const C = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const LL = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js');
+const C = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 
 function lockPanes() {

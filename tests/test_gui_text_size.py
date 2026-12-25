@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from fedoraglass.gui import textsize
+from everglass.gui import textsize
 
 
 class Mutter:
@@ -62,7 +62,7 @@ def test_the_scale_is_for_the_app_and_not_for_the_programs_it_starts(tmp_path):
     pytest.importorskip("PySide6.QtQuick")
     probe = """
 import os, sys
-from fedoraglass.gui import app, backend, textsize
+from everglass.gui import app, backend, textsize
 textsize.app_scale = lambda env: 1.25
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication

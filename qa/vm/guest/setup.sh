@@ -2,14 +2,14 @@
 # Turns a fresh cloud image into a PC with a real login screen and the real package:
 #   sudo bash setup.sh FAMILY VERSION      (FAMILY: fedora, ubuntu or arch)
 # Run inside the test VM by qa/vm/login_boot.py, from /home/tester/lgv, which holds the source
-# tarball fedora-glass-VERSION.tar.gz (made with `git archive`). The package is built here the
+# tarball everglass-VERSION.tar.gz (made with `git archive`). The package is built here the
 # same way .github/workflows/packages.yml builds it for that Linux, and installed with the
 # Linux's own package manager, so its dependencies and scriptlets run as on a real PC.
 set -euo pipefail
 family="$1"
 ver="$2"
 here=/home/tester/lgv
-tarball="$here/fedora-glass-$ver.tar.gz"
+tarball="$here/everglass-$ver.tar.gz"
 case "$ver" in *[!0-9.]*|'') echo "bad version: $ver" >&2; exit 1 ;; esac
 test -f "$tarball"
 
@@ -25,7 +25,7 @@ say "Kernel $(uname -r); graphics: $(ls /dev/dri 2>/dev/null | tr '\n' ' ' || ec
 src="$here/src"
 rm -rf "$src" && mkdir -p "$src"
 tar -xzf "$tarball" -C "$src"
-tree="$src/fedora-glass-$ver"
+tree="$src/everglass-$ver"
 
 case "$family" in
 fedora)
@@ -39,13 +39,13 @@ fedora)
     dnf -y -q --setopt=install_weak_deps=False install --skip-unavailable \
         gnome-session-wayland-session adwaita-sans-fonts cantarell-fonts audit policycoreutils kernel-modules
     say "Installing what the spec builds with"
-    mapfile -t breq < <(awk '/^BuildRequires:/ { print $2 }' "$tree/packaging/fedora-glass.spec")
+    mapfile -t breq < <(awk '/^BuildRequires:/ { print $2 }' "$tree/packaging/everglass.spec")
     dnf -y -q --setopt=install_weak_deps=False install "${breq[@]}"
     say "Building the rpm (rpmbuild --nocheck: the tests ran in the other workflows)"
     mkdir -p /root/rpmbuild/SOURCES
     cp "$tarball" /root/rpmbuild/SOURCES/
-    rpmbuild -bb --nocheck "$tree/packaging/fedora-glass.spec" >"$here/rpmbuild.log" 2>&1 || { tail -n 60 "$here/rpmbuild.log"; exit 1; }
-    rpm="$(ls /root/rpmbuild/RPMS/noarch/fedora-glass-[0-9]*.noarch.rpm)"
+    rpmbuild -bb --nocheck "$tree/packaging/everglass.spec" >"$here/rpmbuild.log" 2>&1 || { tail -n 60 "$here/rpmbuild.log"; exit 1; }
+    rpm="$(ls /root/rpmbuild/RPMS/noarch/everglass-[0-9]*.noarch.rpm)"
     say "Installing $rpm (dnf)"
     dnf -y -q install "$rpm"
     ;;
@@ -66,7 +66,7 @@ ubuntu)
     say "Building the deb (packaging/deb/build-deb.sh)"
     (cd "$tree" && sh packaging/deb/build-deb.sh "$ver" out)
     say "Installing the deb (apt)"
-    apt_get install -y -qq "$tree/out/fedora-glass_${ver}-1_all.deb" >/dev/null
+    apt_get install -y -qq "$tree/out/everglass_${ver}-1_all.deb" >/dev/null
     ;;
 arch)
     if ! pacman-key --list-keys >/dev/null 2>&1; then
@@ -79,7 +79,7 @@ arch)
     chown -R tester: "$src"
     su tester -c "cd '$tree' && FG_TARBALL='$tarball' sh packaging/arch/build-pkg.sh '$ver' out"
     say "Installing the package (pacman)"
-    pacman -U --noconfirm "$tree"/out/fedora-glass-"$ver"-1-any.pkg.tar.xz >/dev/null
+    pacman -U --noconfirm "$tree"/out/everglass-"$ver"-1-any.pkg.tar.xz >/dev/null
     ;;
 *)
     echo "unknown family: $family" >&2; exit 1 ;;
@@ -121,9 +121,9 @@ echo "$gdm_unit" > "$here/gdm-unit"
 say "Installed:"
 gnome-shell --version || true
 case "$family" in
-fedora) rpm -q fedora-glass gdm gnome-shell ;;
-ubuntu) dpkg-query -W fedora-glass gdm3 gnome-shell ;;
-arch) pacman -Q fedora-glass gdm gnome-shell ;;
+fedora) rpm -q everglass gdm gnome-shell ;;
+ubuntu) dpkg-query -W everglass gdm3 gnome-shell ;;
+arch) pacman -Q everglass gdm gnome-shell ;;
 esac
 ls -l /usr/libexec/fedora-glass-login
 ls /usr/share/gdm/greeter/gnome-shell/extensions/ || true

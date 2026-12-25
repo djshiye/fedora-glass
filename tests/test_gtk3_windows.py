@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import Color
-from fedoraglass.render import glass, gtk3, gtk4
-from fedoraglass.render.halves import over
-from fedoraglass.settings import PRESETS, Settings, apply_preset
+from everglass import palette
+from everglass.color import Color
+from everglass.render import glass, gtk3, gtk4
+from everglass.render.halves import over
+from everglass.settings import PRESETS, Settings, apply_preset
 from tests.gtk3sheet import colour, style
 
 EXT = Path(glass.__file__).parent.parent / "data/extension/liquid-glass@djshiye.github.io"
@@ -392,8 +392,8 @@ def test_the_arrow_of_a_field_lies_beside_the_field(part):
 def test_apps_under_a_gtk4_title_bar_get_the_shadow_of_the_gtk4_sheet(dark):
     # Slack and VS Code draw their body under a title bar from our GTK 4 sheet, inside the room of that
     # sheet's window shadow (window.csd): the pieces below their cut corners are that shadow.
-    from fedoraglass.render import gtk4
-    tpl = (ROOT / "fedoraglass/data/gtk/gtk4.css.tpl").read_text(encoding="utf-8")
+    from everglass.render import gtk4
+    tpl = (ROOT / "everglass/data/gtk/gtk4.css.tpl").read_text(encoding="utf-8")
     colours = gtk4.glass_colors(palette.build(Settings(), dark=dark))
     ours = _extension("SHADOWS")
     for name, selector in (("gtk4", "window.csd {"), ("gtk4Other", "window.csd:backdrop {")):

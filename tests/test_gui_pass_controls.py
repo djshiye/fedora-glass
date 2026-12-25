@@ -9,13 +9,13 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtQuick")
 
-from fedoraglass.settings import BUTTON_STYLES  # noqa: E402
+from everglass.settings import BUTTON_STYLES  # noqa: E402
 from test_gui_backend import app  # noqa: F401,E402
 from test_gui_ux_keys import _backend, _find, _goto, _key, _spin, _window  # noqa: E402
 
 
 def _theme(qml):
-    return qml.singletonInstance("FedoraGlass", "Theme")
+    return qml.singletonInstance("Everglass", "Theme")
 
 
 def _popup(dd):
@@ -254,7 +254,7 @@ def test_segmented_switch_clicked_with_the_mouse_shows_no_focus_ring(qml):
 _SLIDERS = b"""
 import QtQuick
 import QtQuick.Window
-import FedoraGlass
+import Everglass
 Window {
     width: 600; height: 300; visible: true
     property real held: 0.5
@@ -276,7 +276,7 @@ def _slider_window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     comp = QQmlComponent(qml)
-    comp.setData(_SLIDERS, QUrl.fromLocalFile(os.path.abspath("fedoraglass/gui/qml/x.qml")))
+    comp.setData(_SLIDERS, QUrl.fromLocalFile(os.path.abspath("everglass/gui/qml/x.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()
     _keep_alive.append(comp)
@@ -462,7 +462,7 @@ def _smallest_window(qml, lang):
     """The app in its smallest size, in one of its languages."""
     from PySide6.QtGui import QGuiApplication
 
-    from fedoraglass import i18n
+    from everglass import i18n
     app = QGuiApplication.instance()
     i18n.reset(lang)
     i18n.install_qt(app)

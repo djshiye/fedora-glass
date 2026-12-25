@@ -2,10 +2,10 @@
 update renamed) says "skipped" with the reason, not "applied" after changing nothing."""
 from __future__ import annotations
 
-from fedoraglass.engine import Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import GSet, Target, WriteFile
-from fedoraglass.targets.shell import DASH_TO_PANEL, DashToPanel
+from everglass.engine import Engine
+from everglass.settings import Settings
+from everglass.targets.base import GSet, Target, WriteFile
+from everglass.targets.shell import DASH_TO_PANEL, DashToPanel
 
 DTP = ("org.gnome.shell.extensions.dash-to-panel", None)
 
@@ -23,7 +23,7 @@ def test_dash_to_panel_without_its_schema_is_skipped_with_the_reason(fake_env):
     (r,) = Engine(fake_env, [DashToPanel()]).apply(Settings())
     assert r.status == "skipped", r
     assert r.message == ("The settings of Dash to Panel couldn't be found (this version of Dash to Panel may "
-                         "be too new or too old for Fedora Glass). Nothing was changed.")
+                         "be too new or too old for Everglass). Nothing was changed.")
     assert DTP not in fake_env.gs
 
 
@@ -33,7 +33,7 @@ class _Part(Target):
         self._acts = acts
 
     def detect(self, env):
-        from fedoraglass.targets.base import Detection
+        from everglass.targets.base import Detection
         return Detection(True)
 
     def plan(self, ctx):

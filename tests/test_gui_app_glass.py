@@ -102,8 +102,8 @@ def test_see_changes_never_reads_the_same_on_both_sides_for_an_app_taken_off_and
 
 
 def test_see_changes_reset_and_apply(make_backend, apps_dirs):
-    from fedoraglass import palette
-    from fedoraglass.render import glass as rg
+    from everglass import palette
+    from everglass.render import glass as rg
     b = make_backend()
     _loaded(b)
     b.addNoGlassApp("org.gnome.Nautilus.desktop")

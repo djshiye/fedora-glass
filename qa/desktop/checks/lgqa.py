@@ -137,7 +137,7 @@ class Shell:
         raise ShellError(f"window {wid} would not stay at {x},{y}")
 
     # A real drag: grab the window's bottom-right corner with a virtual pointer and move it,
-    # the way a person resizes (GNOME and Fedora Glass treat that differently from a
+    # the way a person resizes (GNOME and Everglass treat that differently from a
     # resize asked for by an app).
     def drag_begin(self, wid: int) -> bool:
         return self.win_js(wid, _DRAG_BEGIN_JS) == "true"
@@ -167,7 +167,7 @@ class Shell:
         return self.json("const o = {}; for (const [u, e] of Main.extensionManager._extensions) o[u] = e.state; return o;")
 
     def glass_panes(self) -> int:
-        return int(self.eval("(() => { let n = 0; const w = a => { if (a.constructor.name === 'FedoraGlassPane') n++;"
+        return int(self.eval("(() => { let n = 0; const w = a => { if (a.constructor.name === 'EverglassPane') n++;"
                              " for (const c of a.get_children()) w(c); }; w(global.stage); return n; })()"))
 
     def uninhibit_animations(self) -> None:

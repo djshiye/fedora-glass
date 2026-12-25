@@ -54,7 +54,7 @@ const wallpaper = {name: 'the wallpaper'};
 globalThis.fake = {Actor, Clone: Actor, ShaderEffect, layoutManager: {overviewGroup, _backgroundGroup: wallpaper}};
 globalThis.global = {stage: {}};
 
-const ext = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/';
+const ext = '../../everglass/data/extension/liquid-glass@djshiye.github.io/';
 const {OverviewBackdrop} = await import(`${ext}backdrop.js`);
 const {parse} = await import(`${ext}config.js`);
 

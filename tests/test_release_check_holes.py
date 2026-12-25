@@ -59,7 +59,7 @@ def test_the_same_error_from_another_extension_is_not_ours(rc):
 
 
 def test_our_own_one_line_messages_are_still_found(rc):
-    lines = ["Fedora Glass: could not draw the panel: error 5", "Liquid Glass: hover glide failed"]
+    lines = ["Everglass: could not draw the panel: error 5", "Liquid Glass: hover glide failed"]
     assert rc.our_errors_in(lines) == lines
 
 
@@ -184,7 +184,7 @@ def _reload_step(rc, monkeypatch, tmp_path, lines_per_set, log_exists=True):
 
     def run(cmd, *a, **k):
         if cmd[:2] == ["gsettings", "get"]:
-            return Done("'FedoraGlass'\n")
+            return Done("'Everglass'\n")
         if cmd[:2] == ["gsettings", "set"] and log_exists:
             with log.open("a") as f:
                 f.write("loading user theme: /x/gnome-shell.css\n" * lines_per_set)

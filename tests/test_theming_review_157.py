@@ -6,7 +6,7 @@ Each test here failed before its fix:
 - After a Restore that couldn't put everything back, a dark/light switch, an upgrade or
   the next login brought the glass look back.
 - A slider moved in the app (shown live on the desktop) made the app say "Another app
-  replaced the Fedora Glass look", which wasn't true.
+  replaced the Everglass look", which wasn't true.
 - With the backup lost (the state folder wiped), the next Apply saved our own files as
   "your original", so Restore put the glass back instead of taking it away.
 """
@@ -17,15 +17,15 @@ import json
 import os
 from pathlib import Path
 
-from fedoraglass import __main__ as cli
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.settings import Settings
-from fedoraglass.targets.base import Target, WriteFile
+from everglass import __main__ as cli
+from everglass.engine import Backup, Engine
+from everglass.settings import Settings
+from everglass.targets.base import Target, WriteFile
 from tests.test_linked_folders import gtk4, link_config, orchis
 
 
 class Writes(Target):
-    def __init__(self, path: Path, text: str = "/* Fedora Glass, generated */\n", tid: str = "probe",
+    def __init__(self, path: Path, text: str = "/* Everglass, generated */\n", tid: str = "probe",
                  edits: tuple = ()):
         super().__init__(id=tid, name="Probe")
         self.path, self.text, self.edits = path, text, edits
@@ -75,7 +75,7 @@ def test_dark_light_switch_after_restore_with_leftovers_stays_restored(fake_env)
 def test_upgrade_after_restore_with_leftovers_does_not_bring_the_look_back(fake_env, monkeypatch):
     d = _restore_with_a_kept_folder(fake_env)
     eng = Engine(fake_env, targets=[gtk4()])
-    from fedoraglass import engine as engine_mod
+    from everglass import engine as engine_mod
     engine_mod.atomic_write(engine_mod.applied_version_path(fake_env), b"1.0.0\n", 0o600)
     monkeypatch.setattr(cli.settings_mod, "load", lambda path=None: Settings())
     assert cli.update_after_upgrade(eng) is False
@@ -105,8 +105,8 @@ def test_dnf_remove_still_cleans_up_leftovers(fake_env):
 
 # ---- 3. the live preview is not "another app" ---------------------------------------------
 def test_live_preview_write_is_not_reported_as_replaced(fake_env):
-    from fedoraglass.render import glass as rg
-    from fedoraglass import palette
+    from everglass.render import glass as rg
+    from everglass import palette
     path = fake_env.config / "liquid-glass/shell-glass.json"
     s = Settings()
     Engine(fake_env, targets=[Writes(path, rg.render_config(s, palette.build(s, dark=True)), "glass")]).apply(s)
@@ -132,13 +132,13 @@ def test_lost_backup_does_not_keep_our_file_as_the_original(fake_env):
 
 
 def test_lost_backup_keeps_a_settings_file_that_names_us(fake_env):
-    """An app's own settings file can mention Fedora Glass near the top (VS Code's theme
+    """An app's own settings file can mention Everglass near the top (VS Code's theme
     name): it is still the user's file and must survive Restore."""
     import shutil
     path = fake_env.config / "Code/User/settings.json"
     path.parent.mkdir(parents=True)
-    path.write_text('{"workbench.colorTheme": "Fedora Glass Dark", "editor.fontSize": 15}\n')
-    new = json.dumps({"workbench.colorTheme": "Fedora Glass Dark", "editor.fontSize": 15}, indent=2) + "\n"
+    path.write_text('{"workbench.colorTheme": "Everglass Dark", "editor.fontSize": 15}\n')
+    new = json.dumps({"workbench.colorTheme": "Everglass Dark", "editor.fontSize": 15}, indent=2) + "\n"
     eng = Engine(fake_env, targets=[Writes(path, new, "vscode", ("json", ("workbench.colorTheme",)))])
     shutil.rmtree(fake_env.state / "liquid-glass", ignore_errors=True)
     eng.apply(Settings())

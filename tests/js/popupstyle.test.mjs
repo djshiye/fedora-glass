@@ -54,10 +54,10 @@ class Timeouts {
 
 globalThis.global = {stage: {}};
 globalThis.fake = {fs: new Map(), themeContext: new Context(), Actor: class {}, Widget: class {}, timeouts: new Timeouts()};
-const DIR = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const DIR = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {PopupStyle, SETTLE_MS} = await import(`${DIR}/popupstyle.js`);
 const {cleanPopupCss, POPUP_CSS_MAX} = await import(`${DIR}/config.js`);
-const FILE = '/run/user/1000/fedora-glass/popups.css';
+const FILE = '/run/user/1000/everglass/popups.css';
 const CSS = '#uiGroup .switcher-list { background-color: rgba(0,0,0,0.3); }\n';
 
 test('loads the rules from a private runtime file and follows changes and theme reloads', () => {

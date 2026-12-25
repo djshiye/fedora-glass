@@ -1,7 +1,7 @@
 #!/bin/bash
 # A stock Ubuntu desktop (run.sh --ubuntu-desktop): the Ubuntu session as Ubuntu ships it,
 # with Ubuntu Dock, Desktop Icons, AppIndicator, Tiling Assistant and Yaru, Ubuntu's default
-# settings, one screen at 100 %, and nobody's own extensions or theme. Fedora Glass is not
+# settings, one screen at 100 %, and nobody's own extensions or theme. Everglass is not
 # applied here: the Ubuntu checks (checks/ubuntu_checks.py) take a picture of the stock
 # desktop first, then Apply from the running desktop and log in again, the way a new user
 # does it. They ask for the new login by creating /out/relogin; this script then stops
@@ -16,7 +16,8 @@ OUT=/out; mkdir -p "$OUT"
 
 for d in Desktop Documents Downloads Music Pictures Videos; do mkdir -p "$HOME/$d"; done
 mkdir -p "$HOME/.config/liquid-glass"
-cp -r /src "$HOME/fedora-glass-src"      # the version under test (read-only mount)
+# The version under test (read-only mount). Files shows this folder in the reference pictures: keep its name.
+cp -r /src "$HOME/fedora-glass-src"
 
 # Only what a container needs (no screen lock timer, no welcome tour). Everything else
 # stays at Ubuntu's defaults.
@@ -42,12 +43,12 @@ start_shell
 echo READY
 while true; do
     if [ -e "$OUT/relogin" ]; then
-        # Log out and in again: GNOME Shell and the Fedora Glass login helper stop, then start.
+        # Log out and in again: GNOME Shell and the Everglass login helper stop, then start.
         [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null
         kill "$SHELL_PID" 2>/dev/null; wait "$SHELL_PID" 2>/dev/null
         rm -f "$XDG_RUNTIME_DIR"/wayland-0 "$XDG_RUNTIME_DIR"/wayland-0.lock "$OUT/relogin"
         start_shell
-        (cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) >> "$OUT/watch.txt" 2>&1 &
+        (cd "$HOME/fedora-glass-src" && exec python3 -m everglass watch) >> "$OUT/watch.txt" 2>&1 &
         WATCH_PID=$!
         touch "$OUT/relogged-in"
     fi

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Fedora Glass
+Name=Everglass
 GenericName=Theme Customizer
 GenericName[de]=Design-Anpassung
 GenericName[es]=Personalizador de temas
@@ -13,7 +13,7 @@ Comment[es]=Un aspecto de cristal para GNOME y tus aplicaciones, de transparente
 Comment[fr]=Un style verre pour GNOME et vos applications, du transparent au dépoli
 Comment[it]=Un aspetto in vetro per GNOME e le tue app, da trasparente a satinato
 Comment[pt_BR]=Um visual de vidro para o GNOME e seus aplicativos, do transparente ao fosco
-Exec=python3 -m fedoraglass gui
+Exec=python3 -m everglass gui
 Icon=io.github.djshiye.LiquidGlass
 Terminal=false
 Categories=GNOME;Qt;Settings;DesktopSettings;

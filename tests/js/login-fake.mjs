@@ -570,7 +570,7 @@ function layOutList(fake, d) {
     const spacing = parseFloat(valueOf(rules, `${view} .login-dialog-user-list`, 'spacing')) * s;
     const room = Math.round(parseFloat(valueOf(rules, '.login-dialog .login-dialog-user-selection-box', 'padding-top')) * p.em);
     const rows = list._box.get_children();
-    const heights = rows.map(r => (r.has_style_class_name('fedora-glass-only') ? p.header : 84 * s));
+    const heights = rows.map(r => (r.has_style_class_name('everglass-only') ? p.header : 84 * s));
     const listH = heights.reduce((a, h) => a + h, 0) + spacing * Math.max(0, rows.length - 1);
     const was = JSON.stringify([list.x, list.y, list.width, list.height]);
     Object.assign(d, {x: m.x, y: m.y, width: m.width, height: m.height});
@@ -894,9 +894,9 @@ function layOut(fake, d, gnome, {foreign, ignoreMargin}) {
     prompt.emit('notify::allocation');
 }
 
-/** Ours: the actors named fedora-glass-* anywhere under the stage. */
+/** Ours: the actors named everglass-* anywhere under the stage. */
 export function ours() {
-    return globalThis.global.stage.all().filter(a => /^fedora-glass/.test(a.name ?? ''));
+    return globalThis.global.stage.all().filter(a => /^everglass/.test(a.name ?? ''));
 }
 
 export function note() {

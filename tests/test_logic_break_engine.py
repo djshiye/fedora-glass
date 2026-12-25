@@ -7,13 +7,13 @@ import json
 
 import pytest
 
-from fedoraglass import engine as engine_mod, looks, palette
-from fedoraglass import settings as settings_mod
-from fedoraglass.engine import Backup, Engine, pending_path
-from fedoraglass.render import apps as ra
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
-from fedoraglass.targets.base import Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
+from everglass import engine as engine_mod, looks, palette
+from everglass import settings as settings_mod
+from everglass.engine import Backup, Engine, pending_path
+from everglass.render import apps as ra
+from everglass.settings import Settings
+from everglass.targets import shell as ts
+from everglass.targets.base import Context, FlatpakOverride, GReset, GSet, ListEdit, Target, WriteFile
 
 IFACE = "org.gnome.desktop.interface"
 SHELL = "org.gnome.shell"
@@ -50,8 +50,8 @@ def test_a_lock_file_that_is_a_link_never_empties_the_file_it_leads_to(fake_env)
 class Full(Target):
     def plan(self, ctx):
         e = ctx.env
-        return [WriteFile(e.config / "gtk-4.0/gtk.css", "/* Fedora Glass */\nwindow {}\n"),
-                WriteFile(e.config / "new/sub/x.css", "/* Fedora Glass */\nx {}\n"),
+        return [WriteFile(e.config / "gtk-4.0/gtk.css", "/* Everglass */\nwindow {}\n"),
+                WriteFile(e.config / "new/sub/x.css", "/* Everglass */\nx {}\n"),
                 GSet(IFACE, "gtk-theme", "'adw-gtk3-dark'"),
                 ListEdit(SHELL, "enabled-extensions", add=("glass@test",)),
                 ListEdit(SHELL, "disabled-extensions", remove=("glass@test",)),
@@ -124,7 +124,7 @@ class InShared(Target):
         self.sub = sub
 
     def plan(self, ctx):
-        return [WriteFile(ctx.env.data / "liquid-glass" / self.sub / "x.txt", f"/* Fedora Glass */ {self.sub}\n")]
+        return [WriteFile(ctx.env.data / "liquid-glass" / self.sub / "x.txt", f"/* Everglass */ {self.sub}\n")]
 
 
 def test_a_new_folder_two_parts_share_goes_when_the_last_of_them_does(fake_env):
@@ -214,7 +214,7 @@ def test_restore_leaves_an_app_file_nested_too_deep_to_read(fake_env):
     class Code(Target):
         def plan(self, ctx):
             # As the VS Code part does: a file it can't read as plain JSON is left alone.
-            merged = ra.merge_json_text(ra.read_text(p), {"workbench.colorTheme": "Fedora Glass Dark"})
+            merged = ra.merge_json_text(ra.read_text(p), {"workbench.colorTheme": "Everglass Dark"})
             return [] if merged is None else [WriteFile(p, merged, edits=("json", ("workbench.colorTheme",)))]
     eng = Engine(fake_env, targets=[Code(id="code", name="Code")])
     eng.apply(Settings())

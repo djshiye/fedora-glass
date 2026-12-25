@@ -43,7 +43,7 @@ globalThis.global = {stage, display: {get_n_monitors: () => 1, get_monitor_geome
     compositor: {get_laters: () => ({add: () => 1, remove() {}})}};
 
 const G = await loadGlass();
-const {ICE_LINGER_US} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js');
+const {ICE_LINGER_US} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js');
 
 /** Let the ice's clock tick for `seconds`; returns how many times it ticked. */
 function run(seconds) {

@@ -80,8 +80,8 @@ globalThis.global = {
         remove: id => laters.delete(id)})},
 };
 
-const {Windows, uncovered, joined, fewParts} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
-const {windowWatch} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/common.js');
+const {Windows, uncovered, joined, fewParts} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+const {windowWatch} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/common.js');
 
 const CFG = {windows: {enabled: true, behind: 'windows', skip: [], radius: 12, look: {}, terminalLook: null}};
 const group = new Actor();

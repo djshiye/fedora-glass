@@ -1,7 +1,7 @@
 // Apps without glass become solid (windows.js, config.js): a window of an app on the
 // user's list gets a plain opaque backdrop in the theme's window colour, with the glass's
 // corners, instead of glass, since the themes paint its background see-through for the
-// glass. The built-in apps without glass and Fedora Glass itself still get nothing, a
+// glass. The built-in apps without glass and Everglass itself still get nothing, a
 // full-screen window gets nothing in its actor, and the backdrop is as opaque as glass for
 // the windows below it.
 import assert from 'node:assert/strict';
@@ -91,7 +91,7 @@ globalThis.global = {
         remove: id => laters.delete(id)})},
 };
 
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io';
 const {Windows, windowKind, allSolid} = await import(`${EXT}/windows.js`);
 const {parse, cleanSkip} = await import(`${EXT}/config.js`);
 const {windowWatch} = await import(`${EXT}/common.js`);
@@ -103,7 +103,7 @@ function config(own, color = '#1d1e23') {
         solidColor: color, radius: 12}}));
 }
 
-const solidOf = a => a.get_children().find(c => c.name === 'fedora-glass-solid') ?? null;
+const solidOf = a => a.get_children().find(c => c.name === 'everglass-solid') ?? null;
 
 function windowAt(id, x, y, width, height, wmClass = 'org.gnome.gedit') {
     const win = new Win(id, {x, y, width, height}, wmClass);
@@ -122,7 +122,7 @@ beforeEach(() => {
     windowWatch.current = {listeners: new Set()};
 });
 
-test('who gets what: the user\'s own apps solid, the built-in ones glass behind their title bar, Fedora Glass nothing', () => {
+test('who gets what: the user\'s own apps solid, the built-in ones glass behind their title bar, Everglass nothing', () => {
     const c = config(['org.gnome.gedit', 'CODE', 'mpv', 'io.github.djshiye.LiquidGlass']).windows;
     assert.deepEqual(c.solid, ['org.gnome.gedit', 'CODE', 'mpv', 'io.github.djshiye.LiquidGlass']);
     assert.equal(windowKind(['org.gnome.gedit'], c.skip, c.solid), 'solid');
@@ -180,7 +180,7 @@ test('a listed window gets one solid box under its surface, on its frame, with t
     assert.equal(box.reactive, false);
     assert.equal(g.pane, null, 'no glass, so nothing blurred or copied');
     assert.equal(g.shown, false);
-    assert.equal(a.get_effect('fedora-glass-no-cull'), null);
+    assert.equal(a.get_effect('everglass-no-cull'), null);
     // Maximized: square corners, like the glass and the app.
     a.meta_window.maximized = true;
     a.meta_window.emit('notify::maximized-horizontally');

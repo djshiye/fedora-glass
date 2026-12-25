@@ -1,7 +1,7 @@
 #!/bin/bash
 # Dino's desktop, as close as a container gets: GNOME 50 on Wayland on two screens, Orchis Dark
 # with ~/.config/gtk-4.0 linked into it, Dino's extensions in Dino's order with Dino's panel
-# and menu settings, the overview turned off, 125 % scaling, then Fedora Glass applied the
+# and menu settings, the overview turned off, 125 % scaling, then Everglass applied the
 # way an update does it (Apply, then a fresh login).
 set -u
 export HOME=/home/dino USER=dino XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
@@ -16,7 +16,8 @@ EXT=$HOME/.local/share/gnome-shell/extensions; mkdir -p "$EXT" "$HOME/.themes" "
 cp -r /opt/lgqa/ext/. "$EXT"/
 cp -a /opt/lgqa/themes/Orchis-Dark "$HOME/.themes/"
 ln -sfn "$HOME/.themes/Orchis-Dark/gtk-4.0" "$HOME/.config/gtk-4.0"
-cp -r /src "$HOME/fedora-glass-src"      # the version under test (read-only mount)
+# The version under test (read-only mount). Files shows this folder in the reference pictures: keep its name.
+cp -r /src "$HOME/fedora-glass-src"
 
 # GNOME settings
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
@@ -32,7 +33,7 @@ gsettings set org.gnome.mutter experimental-features "['scale-monitor-framebuffe
 gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
 gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop']"
-# Dino's order (from their PC), Fedora Glass last as an update leaves it.
+# Dino's order (from their PC), Everglass last as an update leaves it.
 gsettings set org.gnome.shell enabled-extensions "['extension-list@tu.berry', 'arcmenu@arcmenu.com', 'dash-to-panel@jderose9.github.com', 'appindicatorsupport@rgcjonas.gmail.com', 'blur-my-shell@aunetx', 'just-perfection-desktop@just-perfection', 'deja-window@mcast.gnomext.com']"
 dconf load /org/gnome/shell/extensions/ < /opt/lgqa/suite/dino-settings.ini
 
@@ -53,7 +54,7 @@ stop_session() {
     rm -f "$XDG_RUNTIME_DIR"/wayland-0 "$XDG_RUNTIME_DIR"/wayland-0.lock
 }
 
-# Fedora Glass: Dino's choices (start on the desktop, no overview), then Apply.
+# Everglass: Dino's choices (start on the desktop, no overview), then Apply.
 # glass_quality "full": the automatic quality steps the glass down when frames are late,
 # which always happens without a graphics card, so the checks pin full quality (versions
 # without the setting ignore it).
@@ -77,21 +78,21 @@ if d.get("running") and not d.get("tripped"):
     json.dump(d, open(p, "w"))
 PY
 }
-# Dino's settings before Fedora Glass ever ran: Restore original must bring these back
+# Dino's settings before Everglass ever ran: Restore original must bring these back
 # (the restore check compares them).
 dconf dump / > "$OUT/dconf-before.ini"
-# The last release's code folder: fedoraglass, or liquidglass up to 1.5.10.
-OLD_PKG=fedoraglass; [ -d /from/fedoraglass ] || OLD_PKG=liquidglass
+# The last release's code folder: everglass, fedoraglass up to 1.9.2, liquidglass up to 1.5.10.
+for OLD_PKG in everglass fedoraglass liquidglass; do [ ! -d "/from/$OLD_PKG" ] || break; done
 if [ -d "/from/$OLD_PKG" ]; then
     # The upgrade check: Dino's PC on the last release, then `dnf upgrade` and a restart.
     # The older version is applied and runs for one session; then the new app arrives
     # (nobody presses Apply) and the PC restarts twice: at the first login the new login
     # helper brings the look up to date, at the second GNOME Shell loads the new glass.
-    cp -r /from "$HOME/.fedora-glass-old"      # hidden, so Files shows the same home folder
-    (cd "$HOME/.fedora-glass-old" && python3 -m "$OLD_PKG" apply) > "$OUT/apply-old.txt" 2>&1
+    cp -r /from "$HOME/.everglass-old"      # hidden, so Files shows the same home folder
+    (cd "$HOME/.everglass-old" && python3 -m "$OLD_PKG" apply) > "$OUT/apply-old.txt" 2>&1
     echo "apply exit $?" >> "$OUT/apply-old.txt"
     start_shell shell-old.log
-    (cd "$HOME/.fedora-glass-old" && exec python3 -m "$OLD_PKG" watch) > "$OUT/watch-old.txt" 2>&1 &
+    (cd "$HOME/.everglass-old" && exec python3 -m "$OLD_PKG" watch) > "$OUT/watch-old.txt" 2>&1 &
     WATCH_PID=$!
     for _ in $(seq 60); do [ -e "$HOME/.config/liquid-glass/pending-shell.json" ] || break; sleep 1; done
     sleep 5
@@ -107,9 +108,9 @@ if [ -d "/from/$OLD_PKG" ]; then
     # Before GNOME Shell starts, the fedora-glass-before-login user service brings the glass
     # extension up to the new version (an update installed while logged out, as GNOME
     # Software does it, must not need a second restart).
-    (cd "$HOME/fedora-glass-src" && python3 -m fedoraglass before-login) > "$OUT/before-login.txt" 2>&1
+    (cd "$HOME/fedora-glass-src" && python3 -m everglass before-login) > "$OUT/before-login.txt" 2>&1
     start_shell shell-upgrade.log
-    (cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) > "$OUT/watch-upgrade.txt" 2>&1 &
+    (cd "$HOME/fedora-glass-src" && exec python3 -m everglass watch) > "$OUT/watch-upgrade.txt" 2>&1 &
     WATCH_PID=$!
     for _ in $(seq 90); do grep -q "updating the applied look" "$OUT/watch-upgrade.txt" 2>/dev/null && break; sleep 1; done
     # Which glass GNOME Shell runs at this first login after the update.
@@ -129,7 +130,7 @@ if [ -d "/from/$OLD_PKG" ]; then
         echo "apply exit 1 (the login helper did not bring the look up to date)" > "$OUT/apply.txt"
     fi
 else
-    (cd "$HOME/fedora-glass-src" && python3 -m fedoraglass apply) > "$OUT/apply.txt" 2>&1
+    (cd "$HOME/fedora-glass-src" && python3 -m everglass apply) > "$OUT/apply.txt" 2>&1
     echo "apply exit $?" >> "$OUT/apply.txt"
 fi
 
@@ -151,9 +152,9 @@ for i in 1 2; do
 done
 echo "$quick" > "$OUT/quick-restarts.txt"
 
-# The fresh login: GNOME Shell, then the Fedora Glass login helper (finishes held parts).
+# The fresh login: GNOME Shell, then the Everglass login helper (finishes held parts).
 start_shell
-(cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) > "$OUT/watch.txt" 2>&1 &
+(cd "$HOME/fedora-glass-src" && exec python3 -m everglass watch) > "$OUT/watch.txt" 2>&1 &
 WATCH_PID=$!
 python3 /opt/lgqa/suite/checks/scale.py "${LGQA_SCALE:-1.25}" > "$OUT/scale.txt" 2>&1
 echo READY

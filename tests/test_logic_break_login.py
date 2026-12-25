@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import login_glass as lg
-from fedoraglass import login_screen as ls
+from everglass import login_glass as lg
+from everglass import login_screen as ls
 from tests import test_login_glass as tl
 from tests.test_login_glass import BOOT_A, BOOT_B, JPEG, PROFILES, UUID, effective, make_system, on, snapshot
 
@@ -199,7 +199,7 @@ def test_off_finishes_after_a_power_cut_left_a_temporary_file_in_our_own_db(tmp_
     before = stock(root)
     assert on(paths)[0] == 0
     own = root / "etc/dconf/db" / (lg.OWN_DB + ".d")
-    (own / ".fedora-glass-k3x9q2a1").write_bytes(b"# Fedora Glass: the glass log")       # cut short
+    (own / ".fedora-glass-k3x9q2a1").write_bytes(b"# Everglass: the glass log")       # cut short
     (own / "locks/.fedora-glass-0m4b7c2d").write_bytes(b"")
     assert lg.turn_off(paths) == []
     assert lg.switch_gone(paths) == [] and UUID not in effective(paths)

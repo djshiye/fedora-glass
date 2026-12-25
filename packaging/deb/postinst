@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
 watch_mark=/var/lib/fedora-glass/watch-was-on
-if [ "$1" = configure ] && { [ -z "${2:-}" ] || [ -e "$watch_mark" ]; }; then
+over_mark=/var/lib/fedora-glass/taking-over      # preinst: it takes over from fedora-glass
+if [ "$1" = configure ] && { { [ -z "${2:-}" ] && ! [ -e "$over_mark" ]; } || [ -e "$watch_mark" ]; }; then
     # First install, or installed again after `apt remove` (prerm left the mark because it
     # was on): turn the dark/light watcher on for everyone's sessions. An ordinary upgrade
     # leaves it as it is, so an admin who turned it off keeps it off.
@@ -9,46 +10,59 @@ if [ "$1" = configure ] && { [ -z "${2:-}" ] || [ -e "$watch_mark" ]; }; then
 fi
 
 if [ "$1" = configure ]; then
-    # The apt source that `apt upgrade` updates from, and the pin that lets only
-    # fedora-glass through. They are not conffiles (see preinst), so the rules are ours:
+    # The apt source that `apt upgrade` updates from, and the pin that lets only our package
+    # through. They are not conffiles, so the rules are ours:
     #  - a file with the same entries as ours (comments aside, such as the one made by
     #    hand from the README before the first install) is kept up to date with ours;
     #  - a file you changed (or turned off with "Enabled: no") is left as you made it;
-    #  - a missing file is only put back at the first install or where we took it away
-    #    ourselves (an earlier `apt remove`, or the move off conffiles): a file you deleted
-    #    stays deleted.
+    #  - a missing file is only put there at the first install, where we took it away
+    #    ourselves (an earlier `apt remove`), or in place of the one under the old name:
+    #    a file you deleted stays deleted.
     removed_mark=/var/lib/fedora-glass/apt-entry-removed
     entries() { sed -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' "$1"; }
-    for pair in sources.list.d/fedora-glass.sources preferences.d/fedora-glass.pref; do
+    old_src=/etc/apt/sources.list.d/fedora-glass.sources
+    add=
+    if [ -z "${2:-}" ] && ! [ -e "$over_mark" ]; then add=1; fi
+    if [ -e "$removed_mark" ]; then add=1; fi
+    for f in "$old_src" "$old_src.dpkg-remove" "$old_src.dpkg-backup"; do
+        if [ -f "$f" ] && ! grep -Eiq '^Enabled:[[:space:]]*no[[:space:]]*$' "$f"; then add=1; fi
+    done
+    for pair in sources.list.d/everglass.sources preferences.d/everglass.pref; do
         f="/etc/apt/$pair"
         new="/usr/share/fedora-glass/apt/${pair#*/}"
-        moved=
-        # Coming from a version where it was a conffile: preinst set it aside.
-        [ -e "$f.dpkg-remove" ] && moved=1
-        # One you had changed goes back where it was (dpkg would leave it as .dpkg-bak,
-        # which apt ignores, and that would quietly undo your change).
-        if [ -e "$f.dpkg-backup" ] && ! [ -e "$f" ]; then
-            mv -f "$f.dpkg-backup" "$f"
-        fi
-        dpkg-maintscript-helper rm_conffile "$f" 1.5.20~ fedora-glass -- "$@"
         if [ -L "$f" ] || { [ -e "$f" ] && ! [ -f "$f" ]; }; then
             :                                   # something unusual there: not ours to touch
         elif [ -f "$f" ]; then
             if [ "$(entries "$f")" = "$(entries "$new")" ] && ! cmp -s "$f" "$new"; then
                 install -m644 "$new" "$f"
             fi
-        elif [ -z "${2:-}" ] || [ -n "$moved" ] || [ -e "$removed_mark" ]; then
+        elif [ -n "$add" ]; then
             install -Dm644 "$new" "$f"
         fi
     done
-    rm -f "$removed_mark" "$watch_mark"
+    # The entries under the old name go, now that the new ones do their job, but only when
+    # they are exactly ours: one you changed or turned off stays (its key is still here).
+    for pair in sources.list.d/fedora-glass.sources preferences.d/fedora-glass.pref; do
+        f="/etc/apt/$pair"
+        if [ "$DPKG_MAINTSCRIPT_PACKAGE" = fedora-glass ]; then
+            # Coming from 1.5.19 or older, where it was a conffile: preinst set it aside, and
+            # one you had changed goes back where it was.
+            if [ -e "$f.dpkg-backup" ] && ! [ -e "$f" ]; then mv -f "$f.dpkg-backup" "$f"; fi
+            dpkg-maintscript-helper rm_conffile "$f" 1.5.20~ fedora-glass -- "$@"
+        fi
+        if [ -f "$f" ] && ! [ -L "$f" ] && [ -e "/etc/apt/sources.list.d/everglass.sources" ] \
+           && [ "$(entries "$f")" = "$(entries "/usr/share/fedora-glass/apt/old-name/${pair#*/}")" ]; then
+            rm -f "$f"
+        fi
+    done
+    rm -f "$removed_mark" "$watch_mark" "$over_mark"
     rmdir /var/lib/fedora-glass 2>/dev/null || :
 fi
 
 if [ "$1" = configure ]; then
     # Glass on the login screen (only if a user turned it on): bring it up to this version's
     # rules with the colours of their last Apply, so no Apply or password is needed after an
-    # update. Each user's own desktop parts follow at their next login (fedora-glass watch).
+    # update. Each user's own desktop parts follow at their next login (everglass watch).
     /usr/libexec/liquid-glass-login-screen refresh >/dev/null 2>&1 || :
     # Byte code for this PC's own Python when it is not the one the package was built with.
     /usr/libexec/fedora-glass-bytecode fit >/dev/null 2>&1 || :

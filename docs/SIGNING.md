@@ -1,6 +1,6 @@
 # How the packages are signed
 
-The Fedora Glass packages in the dnf, apt and pacman repositories, and each repository's own
+The Everglass packages in the dnf, apt and pacman repositories, and each repository's own
 index, are signed with Dino's own OpenPGP key. The signing happens on Dino's PC. The private key
 is never on GitHub, in GitHub Actions, or anywhere online.
 
@@ -57,13 +57,13 @@ Signing key: Dino Klisura (djshiye package signing), RSA 4096, fingerprint
 
 The install commands in the [README](../README.md#install) download the key from the site and
 refuse it unless its fingerprint is exactly the one above (and it is the only key in the file).
-Only then do they trust it and install `fedora-glass` from the signed repository:
+Only then do they trust it and install `everglass` from the signed repository:
 
 - **Fedora**: the key goes to `/etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass` and into rpm, a
-  temporary `fedora-glass-setup.repo` (with `gpgcheck=1` and `repo_gpgcheck=1`) installs the
-  package, and is removed again. From then on the package's own `fedora-glass.repo` is used.
+  temporary `everglass-setup.repo` (with `gpgcheck=1` and `repo_gpgcheck=1`) installs the
+  package, and is removed again. From then on the package's own `everglass.repo` is used.
 - **Ubuntu**: the key goes to `/usr/share/keyrings/fedora-glass.asc` (the same file the package
-  ships), a temporary `fedora-glass-setup.sources` with `Signed-By` installs the package, and is
+  ships), a temporary `everglass-setup.sources` with `Signed-By` installs the package, and is
   removed again.
 - **Arch**: the key goes to a private temporary file and is added with `pacman-key --add` only
   after its fingerprint is checked; `pacman-key --lsign-key` then trusts only the key with that
@@ -99,8 +99,8 @@ Not protected:
   stay as they are (still signed by the same key), and are only carried along while they are among
   the last three releases.
 - **The fingerprint you check.** It is printed here and in the README. If both were changed on
-  GitHub, a new install that follows them would trust the wrong key; PCs that already have Fedora
-  Glass would not.
+  GitHub, a new install that follows them would trust the wrong key; PCs that already have Everglass
+  would not.
 
 ## One-time setup (Dino's PC)
 
@@ -272,7 +272,7 @@ checks has no attestation, so it can't be signed again.
 
 ## Lost key
 
-If the key is gone and there is no backup, PCs with Fedora Glass keep working: they only refuse new
+If the key is gone and there is no backup, PCs with Everglass keep working: they only refuse new
 updates, because nothing new is signed by the key they trust. To move on to a new key:
 
 1. Make a new key (`gpg --quick-gen-key "Your Name <you@example.com>" default default never`) and

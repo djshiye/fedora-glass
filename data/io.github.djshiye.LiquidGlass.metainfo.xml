@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- What software centres show about Fedora Glass. Installed to /usr/share/metainfo by the
+<!-- What software centres show about Everglass. Installed to /usr/share/metainfo by the
      Fedora, Ubuntu and Arch packages. The id is the name of the .desktop file without
      ".desktop". Add the new version at the top of <releases> with each release. -->
 <component type="desktop-application">
   <id>io.github.djshiye.LiquidGlass</id>
-  <name>Fedora Glass</name>
+  <name>Everglass</name>
   <summary>A glass look for GNOME and your apps, from clear to frosted</summary>
   <summary xml:lang="de">Ein Glas-Look für GNOME und Ihre Apps, von klar bis milchig</summary>
   <summary xml:lang="es">Un aspecto de cristal para GNOME y tus aplicaciones, de transparente a esmerilado</summary>
@@ -18,24 +18,24 @@
   </developer>
   <description>
     <p>
-      Fedora Glass gives GNOME Shell, GTK and Qt apps a glass look, drawn by its own GNOME Shell
+      Everglass gives GNOME Shell, GTK and Qt apps a glass look, drawn by its own GNOME Shell
       extension: the top bar, menus, the overview, the lock screen and the windows. A customizer
       app tunes it from clear liquid glass to calm frost.
     </p>
     <p xml:lang="de">
-      Fedora Glass gibt GNOME Shell sowie GTK- und Qt-Apps einen Glas-Look, gezeichnet von einer eigenen GNOME-Shell-Erweiterung: obere Leiste, Menüs, Übersicht, Sperrbildschirm und Fenster. Eine Anpassungs-App stellt ihn von klarem Flüssigglas bis zu ruhigem Milchglas ein.
+      Everglass gibt GNOME Shell sowie GTK- und Qt-Apps einen Glas-Look, gezeichnet von einer eigenen GNOME-Shell-Erweiterung: obere Leiste, Menüs, Übersicht, Sperrbildschirm und Fenster. Eine Anpassungs-App stellt ihn von klarem Flüssigglas bis zu ruhigem Milchglas ein.
     </p>
     <p xml:lang="es">
-      Fedora Glass da a GNOME Shell y a las aplicaciones GTK y Qt un aspecto de cristal, dibujado por su propia extensión de GNOME Shell: la barra superior, los menús, la vista de actividades, la pantalla de bloqueo y las ventanas. Una aplicación de personalización lo ajusta desde el cristal líquido transparente hasta el esmerilado suave.
+      Everglass da a GNOME Shell y a las aplicaciones GTK y Qt un aspecto de cristal, dibujado por su propia extensión de GNOME Shell: la barra superior, los menús, la vista de actividades, la pantalla de bloqueo y las ventanas. Una aplicación de personalización lo ajusta desde el cristal líquido transparente hasta el esmerilado suave.
     </p>
     <p xml:lang="fr">
-      Fedora Glass donne à GNOME Shell et aux applications GTK et Qt un style verre, dessiné par sa propre extension de GNOME Shell : la barre supérieure, les menus, la vue d’ensemble, l’écran de verrouillage et les fenêtres. Une application de personnalisation permet de le régler, du verre liquide transparent au verre dépoli.
+      Everglass donne à GNOME Shell et aux applications GTK et Qt un style verre, dessiné par sa propre extension de GNOME Shell : la barre supérieure, les menus, la vue d’ensemble, l’écran de verrouillage et les fenêtres. Une application de personnalisation permet de le régler, du verre liquide transparent au verre dépoli.
     </p>
     <p xml:lang="it">
-      Fedora Glass dà a GNOME Shell e alle app GTK e Qt un aspetto in vetro, disegnato da una propria estensione di GNOME Shell: la barra superiore, i menu, la panoramica, la schermata di blocco e le finestre. Un’app di personalizzazione lo regola dal vetro liquido trasparente al satinato.
+      Everglass dà a GNOME Shell e alle app GTK e Qt un aspetto in vetro, disegnato da una propria estensione di GNOME Shell: la barra superiore, i menu, la panoramica, la schermata di blocco e le finestre. Un’app di personalizzazione lo regola dal vetro liquido trasparente al satinato.
     </p>
     <p xml:lang="pt_BR">
-      O Fedora Glass dá ao GNOME Shell e aos aplicativos GTK e Qt um visual de vidro, desenhado por uma extensão própria do GNOME Shell: a barra superior, os menus, a visão geral, a tela de bloqueio e as janelas. Um aplicativo de personalização ajusta o efeito, do vidro líquido transparente ao vidro fosco.
+      O Everglass dá ao GNOME Shell e aos aplicativos GTK e Qt um visual de vidro, desenhado por uma extensão própria do GNOME Shell: a barra superior, os menus, a visão geral, a tela de bloqueio e as janelas. Um aplicativo de personalização ajusta o efeito, do vidro líquido transparente ao vidro fosco.
     </p>
     <p>
       It changes only your own user settings, can put your original look back at any time, and
@@ -92,6 +92,7 @@
   </description>
   <launchable type="desktop-id">io.github.djshiye.LiquidGlass.desktop</launchable>
   <provides>
+    <binary>everglass</binary>
     <binary>fedora-glass</binary>
   </provides>
   <url type="homepage">https://github.com/djshiye/fedora-glass</url>
@@ -131,6 +132,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="2.0.0" date="2026-12-24">
+      <description>
+        <p>Fedora Glass is now called Everglass: it always worked on Ubuntu and Arch too.</p>
+        <p>Your look, your settings and your login screen stay as they are.</p>
+      </description>
+    </release>
     <release version="1.9.2" date="2026-12-23">
       <description>
         <p>No more "Another app replaced the look" note for Discord after Vencord was removed.</p>

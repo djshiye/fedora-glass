@@ -19,7 +19,7 @@ def _backend(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     return probe.create().property("b")
 
 
@@ -27,7 +27,7 @@ def _window(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
     assert win is not None, comp.errorString()
@@ -207,9 +207,9 @@ def test_results_sheet_asks_for_a_restart_only_when_needed(qml):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.engine import WAITING
-    from fedoraglass.gui import app as gui_app
-    comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "FedoraGlass" / "ResultsSheet.qml")))
+    from everglass.engine import WAITING
+    from everglass.gui import app as gui_app
+    comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Everglass" / "ResultsSheet.qml")))
     sheet = comp.create()
     assert sheet is not None, comp.errorString()
     _keep.append(comp)
@@ -223,11 +223,11 @@ def test_results_sheet_asks_for_a_restart_only_when_needed(qml):
     gtk = {"id": "gtk4", "name": "GTK 4", "status": "applied", "message": ""}
     assert title([gtk]) == "Your new look is applied"
     assert "Restart" not in sheet.property("subtitle") and "Log out" not in sheet.property("subtitle")
-    glass = {"id": "glass", "name": "Fedora Glass effects", "status": "applied", "message": ""}
+    glass = {"id": "glass", "name": "Everglass effects", "status": "applied", "message": ""}
     assert title([gtk, glass]) == "Applied. Log out to finish"
     waiting = {"id": "shell", "name": "GNOME Shell", "status": "info", "message": WAITING, "restart": True}
     assert title([gtk, waiting]) == "Applied. Log out to finish"
-    skipped = {"id": "glass", "name": "Fedora Glass effects", "status": "skipped", "message": "GNOME Shell is not installed"}
+    skipped = {"id": "glass", "name": "Everglass effects", "status": "skipped", "message": "GNOME Shell is not installed"}
     assert title([gtk, skipped]) == "Your new look is applied"
     sheet.deleteLater()
 
@@ -263,7 +263,7 @@ class _Rect:
     (None, (1280, 820)),
 ])
 def test_first_window_size_fits_the_screen(screen, want):
-    from fedoraglass.gui.app import fit_size
+    from everglass.gui.app import fit_size
     avail = None if screen is None else _Rect(*screen)
     w, h = fit_size(avail, 18)
     assert (w, h) == want

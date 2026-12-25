@@ -9,7 +9,7 @@ import {rulesOf} from './css-rules.mjs';
 
 globalThis.fake = {Actor: class {}};
 globalThis.global = {stage: {}};
-const EXT = '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/';
+const EXT = '../../everglass/data/extension/liquid-glass@djshiye.github.io/';
 const L = await import(`${EXT}locklook.js`);
 const C = await import(`${EXT}config.js`);
 

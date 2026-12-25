@@ -7,10 +7,10 @@ import json
 
 import pytest
 
-from fedoraglass import __version__
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __version__
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from test_wait_for_glass import desktop
 
 OLD = "1.0.0"
@@ -45,7 +45,7 @@ def test_a_newer_version_is_left_as_it_was(fake_env):
 
 @pytest.mark.parametrize("same, restart", [(True, False), (False, True)])
 def test_the_app_asks_to_log_out_only_for_another_glass(fake_env, same, restart):
-    Backend = pytest.importorskip("fedoraglass.gui.backend").Backend
+    Backend = pytest.importorskip("everglass.gui.backend").Backend
     engine = desktop(fake_env)
     engine.apply(Settings())
     _loaded(fake_env, rg.own_glass_id() if same else "0123456789abcdef")
@@ -87,7 +87,7 @@ def test_an_update_with_the_same_glass_applies_the_shell_parts_at_once(fake_env)
 
 
 def test_a_second_apply_writes_nothing_and_the_login_step_sees_current_files(fake_env):
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     engine = desktop(fake_env)
     engine.apply(Settings())
     d = ts.GlassEffects().ext_dir(fake_env)

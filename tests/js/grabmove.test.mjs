@@ -20,7 +20,7 @@ function later(s) {
     }
 }
 
-const {GrabMove} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/grabmove.js');
+const {GrabMove} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/grabmove.js');
 
 class Emitter {
     constructor() {

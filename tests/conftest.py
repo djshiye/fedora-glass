@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fedoraglass.env import Env, RunResult  # noqa: E402
+from everglass.env import Env, RunResult  # noqa: E402
 
 
 class FakeEnv(Env):
@@ -111,14 +111,14 @@ def fake_env(tmp_path, monkeypatch):
 
 
 def pytest_sessionstart(session):
-    """CI names PySide6 in FEDORAGLASS_REQUIRE when it installed it: a run that then cannot
+    """CI names PySide6 in EVERGLASS_REQUIRE when it installed it: a run that then cannot
     load it fails at the start, instead of skipping 40 files of GUI tests (tests/ci_guard.py)."""
     from tests.ci_guard import required
     if required("pyside6"):
         try:
             import PySide6.QtGui, PySide6.QtQml, PySide6.QtQuick  # noqa: F401
         except ImportError as e:
-            pytest.exit(f"FEDORAGLASS_REQUIRE names pyside6, but PySide6 can't be loaded: {e}", returncode=3)
+            pytest.exit(f"EVERGLASS_REQUIRE names pyside6, but PySide6 can't be loaded: {e}", returncode=3)
 
 
 @pytest.fixture(scope="session")
@@ -134,9 +134,9 @@ def qml(tmp_path_factory):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlEngine, qmlRegisterSingletonInstance
 
-    from fedoraglass.engine import Engine
-    from fedoraglass.gui import app as gui_app
-    from fedoraglass.gui.backend import Backend
+    from everglass.engine import Engine
+    from everglass.gui import app as gui_app
+    from everglass.gui.backend import Backend
     qapp = QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
     # The app's own font (Adwaita Sans, Cantarell or Inter, as on a GNOME PC), not whatever the
     # machine falls back to: the tests that no text is cut measure with what people see.
@@ -149,10 +149,10 @@ def qml(tmp_path_factory):
     b = Backend(env=env, engine_factory=lambda: Engine(env, []),
                 settings_path=home / "config/liquid-glass/settings.json", ui_dark=True, start=False)
     mp.undo()        # a session fixture: don't leave its home for the tests after it
-    qmlRegisterSingletonInstance(Backend, "FedoraGlass.Core", 1, 0, "Backend", b)
-    from fedoraglass.gui.cursor_picker import CursorImages, CursorPicker
+    qmlRegisterSingletonInstance(Backend, "Everglass.Core", 1, 0, "Backend", b)
+    from everglass.gui.cursor_picker import CursorImages, CursorPicker
     picker = CursorPicker(env)
-    qmlRegisterSingletonInstance(CursorPicker, "FedoraGlass.Core", 1, 0, "Cursors", picker)
+    qmlRegisterSingletonInstance(CursorPicker, "Everglass.Core", 1, 0, "Cursors", picker)
     engine = QQmlEngine()
     engine.addImageProvider("lgcursor", CursorImages(env))
     engine.addImportPath(str(gui_app.QML_DIR))
@@ -177,7 +177,7 @@ def _throwaway_home(tmp_path_factory, monkeypatch):
 def _no_session_bus(monkeypatch):
     """No test asks the apps open on this PC anything, and none restarts its Files;
     tests/test_openapps.py and test_gui_open_apps.py give a fake bus."""
-    from fedoraglass import openapps
+    from everglass import openapps
     monkeypatch.setattr(openapps, "session_bus", lambda: None)
 
 
@@ -185,7 +185,7 @@ def _no_session_bus(monkeypatch):
 def _not_root(monkeypatch):
     """Tests run the commands as a person, also where the suite runs as root (a container);
     tests/test_root_refused.py covers root."""
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     monkeypatch.setattr(cli, "_is_root", lambda: False)
 
 
@@ -193,7 +193,7 @@ def _not_root(monkeypatch):
 def _fedora_by_default(monkeypatch):
     """Tests see a Fedora PC wherever they run (install hints, remove command);
     tests/test_distro.py covers Ubuntu and Arch."""
-    from fedoraglass import distro
+    from everglass import distro
     monkeypatch.setattr(distro, "current", lambda: distro.FEDORA)
 
 
@@ -203,7 +203,7 @@ def _watcher_logs_afresh(monkeypatch):
     watches through faked `gsettings monitor` processes, wherever PyGObject is installed
     (and without the wallpaper's two, whatever GNOME this runs on);
     tests/test_watch.py drives the GSettings signal path with a fake Gio."""
-    from fedoraglass import __main__ as cli
+    from everglass import __main__ as cli
     cli._said.clear()
     monkeypatch.setattr(cli, "_gio", lambda: None)
     # No wallpaper monitors unless a test asks for them (tests/test_watch_wallpaper.py).

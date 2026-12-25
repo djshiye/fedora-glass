@@ -17,7 +17,7 @@ README = (ROOT / "README.md").read_text()
 
 
 def _readme_block(distro: str) -> str:
-    m = re.search(rf"\*\*{distro}\*\*\n\n```sh\n(.*?)```", README, re.S)
+    m = re.search(rf"<summary><b>{distro}</b>[^\n]*</summary>\n\n```sh\n(.*?)```", README, re.S)
     assert m, distro
     return m.group(1)
 
@@ -39,7 +39,7 @@ def test_page_loads_nothing_from_other_sites():
         assert not attr.startswith(("http:", "//")), attr
         if attr.startswith("https:"):
             # Links people click, never something the page loads.
-            assert attr.startswith("https://github.com/djshiye/fedora-glass"), attr
+            assert attr.startswith(("https://github.com/djshiye/fedora-glass", "https://github.com/djshiye/Elite")), attr
     loaded = re.findall(r'<(?:script|img|video|link)\b[^>]*\b(?:src|href)="([^"]+)"', PAGE)
     assert loaded and all(not u.startswith("https:") for u in loaded), loaded
     css = (ROOT / "pages" / "style.css").read_text()
@@ -56,7 +56,7 @@ def test_page_never_takes_a_repository_name():
 
 def test_workflow_builds_the_page_after_the_repository_files():
     wf = (ROOT / ".github/workflows/dnf-repo.yml").read_text()
-    cp = wf.index("cp packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/")
+    cp = wf.index("cp packaging/everglass.repo packaging/fedora-glass.repo packaging/liquid-glass.repo packaging/RPM-GPG-KEY-fedora-glass site/")
     build = wf.index('sh packaging/build-pages.sh site "${TAG#v}"')
     assert cp < build < wf.index("upload-pages-artifact")
 
@@ -70,7 +70,7 @@ def test_build_adds_the_page_and_refuses_to_replace(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     index = (site / "index.html").read_text()
     assert "Version 1.7.3" in index and "@VERSION@" not in index
-    for f in ("style.css", "site.js", "icon.svg", "media/demo.mp4", "media/starfield.jpg", "screenshots/desktop.jpg"):
+    for f in ("style.css", "site.js", "icon.svg", "media/demo.mp4", "media/waves.jpg", "screenshots/desktop.jpg"):
         assert (site / f).is_file(), f
     # Every image the page shows is in the site.
     for src in re.findall(r'(?:src|poster|href)="((?:screenshots|media)/[^"]+)"', index):

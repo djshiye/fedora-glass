@@ -4,11 +4,11 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.render import gtk3, gtk4
-from fedoraglass.settings import Settings
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets.base import Context, FlatpakOverride, GSet, WriteFile
+from everglass import palette
+from everglass.render import gtk3, gtk4
+from everglass.settings import Settings
+from everglass.targets import gtk as tg
+from everglass.targets.base import Context, FlatpakOverride, GSet, WriteFile
 from tests.gtk3sheet import LIGHT_HALF, written_out
 
 CASES = [(d, f) for d in (True, False) for f in (0.0, 0.5, 1.0)]
@@ -120,7 +120,7 @@ def _worked_out(expr: str, parent: tuple[int, int, int]) -> tuple[float, float, 
 
 def test_gtk4_terminal_menus_get_their_own_fill():
     # Ptyxis fills its menus with its top bar colour from a style sheet that outranks ours (and
-    # Fedora Glass makes that colour clear), and writes their words in its own palette's colour:
+    # Everglass makes that colour clear), and writes their words in its own palette's colour:
     # a dark terminal on a light desktop writes white words (2.6 to 1 on our light glass). So its
     # menus get a fill of their own through background-image (Ptyxis sets only background-color),
     # worked out from those words: our menu colour while they read on it, the other style's when
@@ -333,7 +333,7 @@ def test_flatpak_absent(fake_env, monkeypatch):
 
 def test_engine_replaces_symlinked_gtk_css(fake_env):
     """A user's gtk.css is often a link into another theme: applying must not write through it."""
-    from fedoraglass.engine import Engine
+    from everglass.engine import Engine
     theme = fake_env.home / ".themes/Orchis-Dark/gtk-4.0"
     theme.mkdir(parents=True)
     (theme / "gtk.css").write_text("/* orchis */")
@@ -343,7 +343,7 @@ def test_engine_replaces_symlinked_gtk_css(fake_env):
     Engine(fake_env, targets=[by_id("gtk4")]).apply(Settings(frost=0.3))
     assert not (d / "gtk.css").is_symlink()
     assert (theme / "gtk.css").read_text() == "/* orchis */"
-    assert "Fedora Glass" in (d / "gtk.css").read_text()
+    assert "Everglass" in (d / "gtk.css").read_text()
     assert Engine(fake_env, targets=[by_id("gtk4")]).revert("gtk4") == []
     assert (d / "gtk.css").is_symlink()
 
@@ -436,7 +436,7 @@ IFACE = ("org.gnome.desktop.interface", None)
 
 
 def _adw_desktop(fake_env):
-    from fedoraglass.engine import Engine
+    from everglass.engine import Engine
     (fake_env.data / "themes/adw-gtk3/gtk-3.0").mkdir(parents=True)
     fake_env.gs[IFACE]["gtk-theme"] = "'Orchis-Dark'"
     fake_env.gs[IFACE]["color-scheme"] = "'prefer-dark'"

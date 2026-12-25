@@ -1,5 +1,5 @@
 """A Flatpak app (or a Snap, or whatever arrives in an Obsidian vault) can change its own
-folder at any moment. Fedora Glass writes theme files there with all of the person's
+folder at any moment. Everglass writes theme files there with all of the person's
 rights, so a folder swapped for a link must never lead Apply or Restore out of it: not into
 ~/.bashrc.d with the app's own bytes, not over the person's VS Code settings, and no secret
 of theirs may be copied in."""
@@ -13,12 +13,12 @@ import threading
 
 import pytest
 
-from fedoraglass import engine as eng
-from fedoraglass.engine import Backup, Engine
-from fedoraglass.safefs import Box
-from fedoraglass.settings import Settings
-from fedoraglass.targets import apps as ta
-from fedoraglass.targets import terminal as tt
+from everglass import engine as eng
+from everglass.engine import Backup, Engine
+from everglass.safefs import Box
+from everglass.settings import Settings
+from everglass.targets import apps as ta
+from everglass.targets import terminal as tt
 from tests.test_flatpak_snap_apps import install_flatpak, make_profile, only_flatpak  # noqa: F401
 
 EVIL = b"echo ESCAPED > \"$HOME/escaped\"  # planted by the sandboxed app\n"

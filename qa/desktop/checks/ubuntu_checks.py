@@ -1,4 +1,4 @@
-"""Fedora Glass on a stock Ubuntu desktop (run.sh --ubuntu-desktop).
+"""Everglass on a stock Ubuntu desktop (run.sh --ubuntu-desktop).
 
 The Ubuntu session as Ubuntu ships it (Ubuntu Dock, Desktop Icons, AppIndicator, Yaru,
 Ubuntu's default settings), nobody's own extensions or theme. A new user's path: the stock
@@ -81,7 +81,7 @@ def qs_shot(sh: Shell, name: str) -> np.ndarray:
 
 
 def check_ubuntu(ctx: Ctx) -> Check:
-    c = Check("ubuntu", "Fedora Glass on a stock Ubuntu desktop",
+    c = Check("ubuntu", "Everglass on a stock Ubuntu desktop",
               "The Ubuntu session as Ubuntu ships it (Ubuntu Dock, Desktop Icons, AppIndicator, Yaru). "
               "Apply from the running desktop, then Restore original, the way a new Ubuntu user does it.")
     sh = ctx.sh
@@ -130,15 +130,15 @@ def check_ubuntu(ctx: Ctx) -> Check:
     sh.eval("Main.overview.hide(); 1")
     time.sleep(5)
     panes = sh.glass_panes()
-    c.add(panes > 0, f"The glass draws ({panes} glass pieces)." if panes > 0 else "Fedora Glass draws no glass.")
+    c.add(panes > 0, f"The glass draws ({panes} glass pieces)." if panes > 0 else "Everglass draws no glass.")
     ubuntu_running(c, sh, "After Apply")
     glass = lgqa.load(sh.shot("glass-desktop"))
-    c.add(True, "The desktop with Fedora Glass.", picture("glass-desktop", glass))
+    c.add(True, "The desktop with Everglass.", picture("glass-desktop", glass))
     dock_now, dock_pic = dock_shot(ctx, "glass-dock", glass)
-    c.add(dock_now is not None, "Ubuntu Dock is on screen with Fedora Glass." if dock_now is not None
+    c.add(dock_now is not None, "Ubuntu Dock is on screen with Everglass." if dock_now is not None
           else "Ubuntu Dock is not on screen after Apply.", dock_pic)
     qs = qs_shot(sh, "glass-quick-settings")
-    c.add(True, "Quick Settings with Fedora Glass.", picture("glass-quick-settings", qs))
+    c.add(True, "Quick Settings with Everglass.", picture("glass-quick-settings", qs))
     if stock_qs.shape == qs.shape:
         d = lgqa.compare(qs, stock_qs, rc.clock_mask(ctx, qs.shape))
         c.add(d.changed > 0.002, "The Quick Settings menu got the glass look." if d.changed > 0.002 else
@@ -146,14 +146,14 @@ def check_ubuntu(ctx: Ctx) -> Check:
     win = files_window(sh)
     if win:
         fa = lgqa.load(sh.shot("glass-files"))
-        c.add(True, "Files with Fedora Glass.", picture("glass-files", fa))
+        c.add(True, "Files with Everglass.", picture("glass-files", fa))
     else:
         c.add(False, "Files did not open.")
     lgqa.kill_apps()
     time.sleep(2)
     errs = ctx.our_errors(log0)
-    c.add(not errs, "No Fedora Glass errors in GNOME Shell's log after Apply." if not errs else
-          f"{len(errs)} Fedora Glass errors after Apply, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors in GNOME Shell's log after Apply." if not errs else
+          f"{len(errs)} Everglass errors after Apply, first: {errs[0][-200:]}")
 
     # ---- Restore original ----
     log1 = ctx.log_lines()
@@ -179,8 +179,8 @@ def check_ubuntu(ctx: Ctx) -> Check:
             c.add(dd.changed < 0.005, "Ubuntu Dock looks as it did before Apply." if dd.changed < 0.005 else
                   f"Ubuntu Dock looks different after Restore original ({dd.changed * 100:.1f} % changed).")
     errs = ctx.our_errors(log1)
-    c.add(not errs, "No Fedora Glass errors during Restore original." if not errs else
-          f"{len(errs)} Fedora Glass errors during Restore original, first: {errs[0][-200:]}")
+    c.add(not errs, "No Everglass errors during Restore original." if not errs else
+          f"{len(errs)} Everglass errors during Restore original, first: {errs[0][-200:]}")
     alive = lgqa.subprocess.run(["pgrep", "-u", "dino", "-x", "gnome-shell"], capture_output=True).returncode == 0
     c.add(alive, "GNOME Shell kept running for the whole test." if alive else "GNOME Shell crashed.")
     return c
@@ -198,7 +198,7 @@ def main() -> int:
         print(f"The test desktop did not start: {e}", file=sys.stderr)
         return 2
     ctx = Ctx(sh, False)
-    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/fedoraglass/__init__.py").read_text()).group(1)
+    version = re.search(r"__version__\s*=\s*['\"]([^'\"]+)", Path("/src/everglass/__init__.py").read_text()).group(1)
     shell = lgqa.subprocess.run(["gnome-shell", "--version"], capture_output=True, text=True).stdout.split()[-1]
     os_name = next((l.split("=", 1)[1].strip('"') for l in Path("/etc/os-release").read_text().splitlines()
                     if l.startswith("PRETTY_NAME=")), "Ubuntu")
@@ -209,7 +209,7 @@ def main() -> int:
         checks = [check_ubuntu(ctx)]
     except Exception as e:  # a broken step must fail the check, never pass it
         traceback.print_exc()
-        ch = Check("ubuntu", "Fedora Glass on a stock Ubuntu desktop", "")
+        ch = Check("ubuntu", "Everglass on a stock Ubuntu desktop", "")
         ch.crashed = f"{type(e).__name__}: {str(e)[:300]}"
         checks = [ch]
     ok = rc.write_report(checks, meta)

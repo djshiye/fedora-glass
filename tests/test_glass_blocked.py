@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass.engine import pending_path, read_pending
-from fedoraglass.render import glass as rg
-from fedoraglass.settings import Settings
-from fedoraglass.targets import shell as ts
+from everglass import __main__ as cli
+from everglass.engine import pending_path, read_pending
+from everglass.render import glass as rg
+from everglass.settings import Settings
+from everglass.targets import shell as ts
 from test_glass_version import OLD
 from test_wait_for_glass import ARC, DTP, desktop, statuses
 from tests.words import said
@@ -142,7 +142,7 @@ def test_a_glass_still_starting_is_waited_for_as_before(fake_env):
 
 
 def test_the_glass_note_gives_the_reason_not_restart(fake_env):
-    from fedoraglass.engine import Engine
+    from everglass.engine import Engine
     fake_env.gs[GS] = {"disable-user-extensions": "true"}
     ctx = Engine(fake_env, ts.TARGETS).context(Settings())
     notes = ts.GlassEffects().live_notes(ctx)
@@ -155,8 +155,8 @@ def test_the_glass_note_gives_the_reason_not_restart(fake_env):
 def backend(fake_env):
     QtGui = pytest.importorskip("PySide6.QtGui")
     QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
-    from fedoraglass.engine import Engine
-    from fedoraglass.gui.backend import Backend
+    from everglass.engine import Engine
+    from everglass.gui.backend import Backend
     b = Backend(env=fake_env, engine_factory=lambda: Engine(fake_env, ts.TARGETS),
                 settings_path=fake_env.config / "liquid-glass/settings.json", ui_dark=True, start=False)
     yield b
@@ -203,9 +203,9 @@ def test_the_banner_has_its_own_message_and_fix(qml, kind, button):
     from PySide6.QtCore import QObject, QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.gui import app as gui_app
+    from everglass.gui import app as gui_app
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     b = probe.create().property("b")
     comp = QQmlComponent(qml, QUrl.fromLocalFile(str(Path(gui_app.QML_DIR) / "Main.qml")))
     win = comp.create()
@@ -233,17 +233,17 @@ def test_the_results_say_restart_only_when_a_restart_helps(qml, kind, title):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
     probe = QQmlComponent(qml)
-    probe.setData(b"import QtQuick\nimport FedoraGlass.Core\nQtObject { property var b: Backend }", QUrl())
+    probe.setData(b"import QtQuick\nimport Everglass.Core\nQtObject { property var b: Backend }", QUrl())
     b = probe.create().property("b")
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass\nResultsSheet {}", QUrl())
+    comp.setData(b"import QtQuick\nimport Everglass\nResultsSheet {}", QUrl())
     sheet = comp.create()
     assert sheet is not None, comp.errorString()
     try:
         b._glass_live = False
         b._problem = (kind, ts.UPDATE_WAITS if kind == "old" else ts.GLASS_BLOCKED.get(kind, ""), "")
         b.targetsChanged.emit()
-        sheet.setProperty("results", [{"id": "glass", "name": "Fedora Glass effects", "status": "applied", "message": ""},
+        sheet.setProperty("results", [{"id": "glass", "name": "Everglass effects", "status": "applied", "message": ""},
                                       {"id": "shell", "name": "GNOME Shell", "status": "skipped",
                                        "message": ts.GLASS_BLOCKED_PART.get(kind, "")}])
         assert sheet.property("title") == title

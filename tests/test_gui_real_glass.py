@@ -17,10 +17,10 @@ pytest.importorskip("PySide6.QtGui")
 pytest.importorskip("PySide6.QtQuick")
 from PySide6.QtQuick import QQuickWindow  # noqa: F401 - the window comes back as a QQuickWindow
 
-from fedoraglass.settings import BUTTON_STYLES, PRESETS, Settings, apply_preset
+from everglass.settings import BUTTON_STYLES, PRESETS, Settings, apply_preset
 from tests.test_gui_redesign import _find, _spin, _window
 
-QML = Path(__file__).resolve().parent.parent / "fedoraglass/gui/qml/FedoraGlass"
+QML = Path(__file__).resolve().parent.parent / "everglass/gui/qml/Everglass"
 STATES = ("rest", "hover", "press", "off")
 # A uniform named after one of GLSL's own functions compiles, but its value never arrives: `dot`
 # did that, and every button in the app had jagged corners.
@@ -30,11 +30,11 @@ GLSL_FUNCTIONS = {"abs", "ceil", "clamp", "cross", "degrees", "distance", "dot",
 
 
 def _backend(qml):
-    return qml.singletonInstance("FedoraGlass.Core", "Backend")
+    return qml.singletonInstance("Everglass.Core", "Backend")
 
 
 def _theme(qml):
-    return qml.singletonInstance("FedoraGlass", "Theme")
+    return qml.singletonInstance("Everglass", "Theme")
 
 
 @pytest.fixture
@@ -120,7 +120,7 @@ def test_the_window_knows_its_real_scale(qml):
     from PySide6.QtCore import QCoreApplication
     from PySide6.QtGui import QExposeEvent, QRegion, QWindow
 
-    from fedoraglass.gui.app import follow_scale
+    from everglass.gui.app import follow_scale
 
     class Window(QWindow):
         scale = 1.25
@@ -211,7 +211,7 @@ def test_the_apps_own_buttons_follow_the_style_picked(backend):
 
 # ---- real glass behind the window --------------------------------------------------------
 def test_the_window_is_as_solid_as_other_apps_windows_and_never_too_thin_to_read(backend):
-    from fedoraglass.gui.backend import LEAST_PAGE, LEAST_SIDE
+    from everglass.gui.backend import LEAST_PAGE, LEAST_SIDE
     for name in PRESETS:
         backend._saved = apply_preset(Settings(), name)
         backend._rebuild_ui_look()
@@ -323,9 +323,9 @@ def test_the_check_on_a_colour_stands_out(qml):
     from PySide6.QtCore import QByteArray, QUrl
     from PySide6.QtQml import QQmlComponent
 
-    from fedoraglass.color import Color
-    from fedoraglass.settings import GNOME_ACCENTS
-    src = QByteArray(b"import FedoraGlass\nSwatch { selected: true }")
+    from everglass.color import Color
+    from everglass.settings import GNOME_ACCENTS
+    src = QByteArray(b"import Everglass\nSwatch { selected: true }")
     comp = QQmlComponent(qml)
     comp.setData(src, QUrl())
     sw = comp.create()
@@ -517,7 +517,7 @@ def test_a_low_preview_cuts_no_name_and_does_not_shrink(qml, backend, monkeypatc
     monkeypatch.setattr(backend, "_has_dtp", True)
     backend.targetsChanged.emit()
     comp = QQmlComponent(qml)
-    comp.setData(b"import QtQuick\nimport FedoraGlass\nWindow { width: 520; height: 460; visible: true\n"
+    comp.setData(b"import QtQuick\nimport Everglass\nWindow { width: 520; height: 460; visible: true\n"
                  b"PreviewPane { objectName: 'pane'; width: 374 } }", "")
     win = comp.create()
     assert win is not None, comp.errorString()
@@ -590,7 +590,7 @@ def test_see_changes_names_what_the_footer_speaks_of(qml, backend, monkeypatch):
 def test_going_back_is_not_offered_once_something_was_changed(qml, backend, monkeypatch):
     from dataclasses import replace
 
-    from fedoraglass.settings import Previous
+    from everglass.settings import Previous
     monkeypatch.setattr(backend, "_previous", Previous(Settings(), 1.0, False))
     monkeypatch.setattr(backend, "_apply_changed_look", True)
     backend.previousChanged.emit()

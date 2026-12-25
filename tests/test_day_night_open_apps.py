@@ -8,14 +8,14 @@ import re
 
 import pytest
 
-from fedoraglass import __main__ as cli
-from fedoraglass import looks, palette
-from fedoraglass.engine import Engine
-from fedoraglass.render import apps as ra
-from fedoraglass.render import buttons, gtk3, gtk4, headerbar
-from fedoraglass.settings import Settings
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets import terminal as tt
+from everglass import __main__ as cli
+from everglass import looks, palette
+from everglass.engine import Engine
+from everglass.render import apps as ra
+from everglass.render import buttons, gtk3, gtk4, headerbar
+from everglass.settings import Settings
+from everglass.targets import gtk as tg
+from everglass.targets import terminal as tt
 
 IFACE = ("org.gnome.desktop.interface", None)
 DAY = Settings(tint="#ff0000", tint_strength=0.6, frost=0.2, accent="red")

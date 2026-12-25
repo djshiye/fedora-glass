@@ -11,7 +11,7 @@ globalThis.fake = {Actor, ui: new Actor(), overview: {visible: false}};
 globalThis.global = {workspace_manager: {get_active_workspace: () => ({})}, get_window_actors: () => []};
 
 const {clientCard, glassFrame} = await import(
-    '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
+    '../../everglass/data/extension/liquid-glass@djshiye.github.io/windows.js');
 
 const frame = {x: 100, y: 50, width: 1148, height: 828};
 

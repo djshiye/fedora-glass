@@ -5,16 +5,16 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {CARD_FOOT, CARD_PAD, PORTRAIT, SHADE_IN, UNDER_CHIPS, UNDER_DATE, promptSize} from '../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
+import {CARD_FOOT, CARD_PAD, PORTRAIT, SHADE_IN, UNDER_CHIPS, UNDER_DATE, promptSize} from '../../everglass/data/extension/liquid-glass@djshiye.github.io/locklook.js';
 import {BOOT, CSS_PATH, LOOK, LOOK_PATH, NOTE_PATH, PICTURE_PATH, RUN_PATH, TOKEN, makeGreeter, note, ours,
     registerStubs} from './login-fake.mjs';
 
 makeGreeter();
 registerStubs();
-const {default: FedoraGlassLogin} =
-    await import('../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
+const {default: EverglassLogin} =
+    await import('../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/extension.js');
 // Loaded once here, so extension.js's own import('./login.js') only has to be answered.
-const LOGIN_JS = '../../fedoraglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
+const LOGIN_JS = '../../everglass/data/login-extension/fedora-glass-login@djshiye.github.io/login.js';
 const {LoginGlass} = await import(LOGIN_JS);
 
 // The login screen's clock ticks on the minute, by the real time of day. The tests get a
@@ -49,13 +49,13 @@ async function started(opts = {}) {
     logged.length = 0;
     const group = fake.screenShield._lockDialogGroup;
     const before = {kids: group.get_children(), handlers: group.handlerCount()};
-    const ext = new FedoraGlassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
+    const ext = new EverglassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
     ext.enable();
     await settle();
     return {fake, ext, group, before};
 }
 
-const layer = group => group.get_children().find(a => a.name === 'fedora-glass-login') ?? null;
+const layer = group => group.get_children().find(a => a.name === 'everglass-login') ?? null;
 const smallClock = fake => fake.panel.statusArea.dateMenu.container;
 
 // On the 1920 x 1080 screen with GNOME 51.0: the user's picture begins 480 px down (where
@@ -87,12 +87,12 @@ test('it draws at the very bottom of the lock dialog group, takes no input, and 
     assert.equal(group.get_children()[1].name, 'LoginDialog');
     for (const a of ours())
         assert.ok(!a.reactive && !a.can_focus, `${a.name} takes no input`);
-    assert.equal(ours().filter(a => a.name === 'fedora-glass-login-sheet').length, 1, 'one sheet per screen');
+    assert.equal(ours().filter(a => a.name === 'everglass-login-sheet').length, 1, 'one sheet per screen');
     assert.equal(fake.bgManagers.size, 1, 'the picture: one background per screen');
     assert.deepEqual(fake.themeContext.theme.sheets, [CSS_PATH]);
     assert.ok(fake.fs.get(CSS_PATH).text.includes('.login-dialog'));
     assert.equal(smallClock(fake).visible, false, 'the big clock replaces the small one');
-    const msg = ours().find(a => a.name === 'fedora-glass-login-message');
+    const msg = ours().find(a => a.name === 'everglass-login-message');
     assert.equal(msg.text, 'Hello');
     assert.equal(msg.clutter_text.use_markup, false, 'the message is plain text');
     assert.equal(note().phase, 'starting');
@@ -107,7 +107,7 @@ test('it draws at the very bottom of the lock dialog group, takes no input, and 
 test('one card: around the user list, then around the prompt, and it waits while GNOME brings the prompt', async () => {
     const {fake, ext} = await started();
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const card = ours().find(a => a.name === 'everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     const settleCard = () => {
@@ -116,7 +116,7 @@ test('one card: around the user list, then around the prompt, and it waits while
         fake.timeouts.run(16);
     };
     // The picture has loaded: the layer came up softly, with the card around the user list.
-    const L = ours().find(a => a.name === 'fedora-glass-login');
+    const L = ours().find(a => a.name === 'everglass-login');
     assert.deepEqual([L.opacity, L.eased.duration], [255, 400]);
     d._userList.emit('notify::allocation');
     fake.laters.run();
@@ -193,7 +193,7 @@ test('one card: around the user list, then around the prompt, and it waits while
 test('a user is picked: the card sets off at once, in step with the screen, and does not wait for GDM', async () => {
     const {fake, ext} = await started();
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const card = ours().find(a => a.name === 'everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push({pane: a.slice(0, 4).join(), shape: a[7] ?? a.slice(0, 4)});
     const frame = ms => {
@@ -250,7 +250,7 @@ test('a card that waits is let go of with everything else', async () => {
 test('without the card: no card anywhere, and GNOME\'s prompt still stands in the middle', async () => {
     const {fake, ext} = await started({look: {...LOOK, card: false}});
     fake.laters.run();
-    assert.equal(ours().find(a => a.name === 'fedora-glass-login-card'), undefined);
+    assert.equal(ours().find(a => a.name === 'everglass-login-card'), undefined);
     // GNOME 51.0's fixed top is 275 px above the middle: 480 - 265.
     assert.match(fake.fs.get(CSS_PATH).text, /prompt-layout {[^}]*margin-top: 215px;/);
     ext.disable();
@@ -273,7 +273,7 @@ test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale
     b.ext.disable();
     const fake = makeGreeter();
     fake.gsettings['org.gnome.desktop.interface']['text-scaling-factor'] = 1.25;
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     // Large Text: what GNOME shows is 265 px tall, its middle 56 % down: 472.
@@ -282,7 +282,7 @@ test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale
     // Large Text switched on at the login screen itself: everything is built again with
     // it. A change that changes nothing builds nothing.
     const live = makeGreeter();
-    const e5 = new FedoraGlassLogin({});
+    const e5 = new EverglassLogin({});
     e5.enable();
     await settle();
     const said = () => [...live.settingsLive].forEach(g => g.emit('changed::text-scaling-factor'));
@@ -302,12 +302,12 @@ test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale
     // (100 px in this fake) fits above it, the owner's message as well does not.
     const low = makeGreeter();
     low.layoutManager.monitors = [{x: 0, y: 0, width: 1920, height: 600}];
-    const e3 = new FedoraGlassLogin({});
+    const e3 = new EverglassLogin({});
     e3.enable();
     await settle();
     assert.equal(margin(low), 212 - (300 - 275));
     low.laters.run();
-    const top = ours().find(a => a.name === 'fedora-glass-login-top');
+    const top = ours().find(a => a.name === 'everglass-login-top');
     const [clock, , message] = top.get_children();
     assert.deepEqual([top.y, clock.visible, message.visible], [56, true, false], 'the clock stays, the message gives way');
     e3.disable();
@@ -318,7 +318,7 @@ test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale
         const tall = makeGreeter({look: {...LOOK, clock: name}});
         tall.layoutManager.monitors = [{x: 0, y: 0, width: 1920, height: 600}];
         tall.layoutManager.panelBox = {height: 80};
-        const e4 = new FedoraGlassLogin({});
+        const e4 = new EverglassLogin({});
         e4.enable();
         await settle();
         assert.equal(margin(tall), want - (300 - 275), name);
@@ -327,7 +327,7 @@ test('the room above the prompt is GNOME 51\'s or GNOME 50\'s, and follows scale
     // A greeter without that setting: the usual text size.
     const bare = makeGreeter();
     delete bare.gsettings['org.gnome.desktop.interface']['text-scaling-factor'];
-    const e2 = new FedoraGlassLogin({});
+    const e2 = new EverglassLogin({});
     e2.enable();
     await settle();
     assert.equal(margin(bare), TOP - (540 - 275));
@@ -339,7 +339,7 @@ test('the clock stands in the middle of the room above the picture, and gives wa
     const {fake, ext} = await started({layout: false});
     const d = fake.screenShield._dialog;
     fake.users(2);
-    const top = ours().find(a => a.name === 'fedora-glass-login-top');
+    const top = ours().find(a => a.name === 'everglass-login-top');
     const [clock, , message] = top.get_children();   // the clock, the battery row (no battery here), the message
     fake.laters.run();
     // The picture begins 480 px down. The clock and the message (100 px each in this fake)
@@ -389,8 +389,8 @@ test('the clock stands in the middle of the room above the picture, and gives wa
 test('a long list of users grows downward: one margin above the list, and the clock stays where it is', async () => {
     const {fake, ext, group, before} = await started();
     const d = fake.screenShield._dialog, box = d._userSelectionBox, theme = fake.themeContext.theme;
-    const top = ours().find(a => a.name === 'fedora-glass-login-top');
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const top = ours().find(a => a.name === 'everglass-login-top');
+    const card = ours().find(a => a.name === 'everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     const margin = () => fake.fs.get(CSS_PATH).text.match(/user-list-view {[^}]*}/)[0].match(/margin-top: (\d+)px/)?.[1] ?? null;
@@ -467,7 +467,7 @@ test('the user list and its card have their place in the first frame they show i
     for (const n of [1, 5]) {
         const {fake, ext} = await started();
         const d = fake.screenShield._dialog, list = d._userList;
-        const card = ours().find(a => a.name === 'fedora-glass-login-card');
+        const card = ours().find(a => a.name === 'everglass-login-card');
         const placed = [];
         card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
         const stands = () => ({list: list.y, picture: list._box.get_children()[0]._userWidget._avatar.y, card: placed.at(-1)});
@@ -615,7 +615,7 @@ test('no login dialog within 30 s, or one not built as expected: error and nothi
     d._authPrompt = null;
     const group = fake.screenShield._lockDialogGroup;
     const before = {kids: group.get_children()};
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     assertPlain(fake, group, before);
@@ -628,7 +628,7 @@ test('a failure while building or later takes everything away and says error', a
     fake.glassFails = true;
     const group = fake.screenShield._lockDialogGroup;
     const before = {kids: group.get_children()};
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     assertPlain(fake, group, before);
@@ -653,8 +653,8 @@ test('a screen added: a sheet on each', async () => {
     fake.layoutManager.monitors.push({x: 1920, y: 0, width: 1920, height: 1080});
     fake.layoutManager.emit('monitors-changed');
     fake.laters.run();
-    assert.equal(ours().filter(a => a.name === 'fedora-glass-login-sheet').length, 2);
-    assert.equal(ours().filter(a => a.name === 'fedora-glass-login').length, 1, 'still one layer');
+    assert.equal(ours().filter(a => a.name === 'everglass-login-sheet').length, 2);
+    assert.equal(ours().filter(a => a.name === 'everglass-login').length, 1, 'still one layer');
     assert.equal(fake.bgManagers.size, 2);
     ext.disable();
 });
@@ -664,8 +664,8 @@ test('GNOME fading its login dialog (somebody logged in, or the login screen com
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
     fake.laters.run();
     const L = layer(group);
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
-    const top = ours().find(a => a.name === 'fedora-glass-login-top');
+    const card = ours().find(a => a.name === 'everglass-login-card');
+    const top = ours().find(a => a.name === 'everglass-login-top');
     assert.deepEqual([card.visible, card.opacity, top.opacity, L.opacity], [true, 255, 255, 255]);
     // Logged in: GNOME takes its dialog to nothing before it starts the session.
     for (const o of [128, 0]) {
@@ -733,7 +733,7 @@ test('high contrast: nothing of ours, followed live both ways', async () => {
 test('high contrast switched on before the glass first shows: the start still finishes', async () => {
     const fake = makeGreeter();
     fake.bgNeverLoads = true;
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     assert.equal(note().phase, 'starting');
@@ -751,7 +751,7 @@ test('high contrast switched on before the glass first shows: the start still fi
 test('a login before the glass is up does not count as a login through the glass', async () => {
     const fake = makeGreeter();
     fake.bgNeverLoads = true;
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     const verifier = fake.screenShield._dialog._authPrompt._userVerifier;
@@ -800,7 +800,7 @@ test('GNOME taking its login dialog or the whole group away leaves nothing behin
 
 test('a slow start that lands after disable draws nothing', async () => {
     const fake = makeGreeter();
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     ext.disable();
     await settle();
@@ -821,13 +821,13 @@ test('no look.json at all (switched off): nothing drawn, nothing written, nothin
     assert.deepEqual(fake.writes, []);
 });
 
-const sheets = () => ours().filter(a => a.name === 'fedora-glass-login-sheet');
+const sheets = () => ours().filter(a => a.name === 'everglass-login-sheet');
 
 test('no glass before the picture has loaded; not loaded in time: the glow instead, and still ok', async () => {
     const fake = makeGreeter();
     fake.bgNeverLoads = true;
     logged.length = 0;
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     assert.equal(sheets().length, 1);
@@ -839,7 +839,7 @@ test('no glass before the picture has loaded; not loaded in time: the glow inste
     fake.screenShield._dialog._userSelectionBox.hide();
     fake.screenShield._dialog._authPrompt.show();
     fake.laters.run();
-    assert.equal(ours().find(a => a.name === 'fedora-glass-login-card').visible, false, 'no card on no glass');
+    assert.equal(ours().find(a => a.name === 'everglass-login-card').visible, false, 'no card on no glass');
     // Built, but nothing of it has been painted yet: the start has not finished. Going
     // down now, or as the glass first shows, leaves "starting" (no glass the next time).
     fake.timeouts.advance(3999);
@@ -863,7 +863,7 @@ test('a start that goes down as the glass first shows never finished: no glass t
     // The picture takes 3 s. GNOME Shell goes down the moment the glass is first painted.
     const fake = makeGreeter();
     fake.bgNeverLoads = true;
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     fake.timeouts.advance(3000);
@@ -877,7 +877,7 @@ test('a start that goes down as the glass first shows never finished: no glass t
     const next = makeGreeter();
     next.fs.clear();
     for (const [k, v] of fs) next.fs.set(k, v);
-    const again = new FedoraGlassLogin({});
+    const again = new EverglassLogin({});
     again.enable();
     await settle();
     assert.deepEqual(ours(), [], 'nothing is drawn after a start that never finished');
@@ -889,7 +889,7 @@ test('a picture that does not decode: the glow at once', async () => {
     const fake = makeGreeter();
     fake.fs.set(PICTURE_PATH, {text: '\xff\xd8\xff garbage'});
     logged.length = 0;
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
     fake.laters.run();
@@ -901,7 +901,7 @@ test('a picture that does not decode: the glow at once', async () => {
     // The greeter's own picture is not judged by us (GNOME may read formats we cannot).
     const sys = makeGreeter({look: {...LOOK, picture: 'system'}});
     sys.fs.set(PICTURE_PATH, {text: 'a format only GNOME reads'});
-    const es = new FedoraGlassLogin({});
+    const es = new EverglassLogin({});
     es.enable();
     await settle();
     assert.equal(sys.bgManagers.size, 1);
@@ -917,10 +917,10 @@ test('a picture that does not decode: the glow at once', async () => {
 test('two screens: each sheet sees its own picture mirrored over the seam, unless it is spanned', async () => {
     const fake = makeGreeter();
     fake.layoutManager.monitors = [{x: 0, y: 0, width: 960, height: 1080}, {x: 960, y: 0, width: 960, height: 1080}];
-    const ext = new FedoraGlassLogin({});
+    const ext = new EverglassLogin({});
     ext.enable();
     await settle();
-    const sources = ours().filter(a => a.name === 'fedora-glass-login-source');
+    const sources = ours().filter(a => a.name === 'everglass-login-source');
     assert.equal(sources.length, 2);
     const [left, right] = sources.map(s => s.get_children()).sort((a, b) => a[0].get_clip()[0] - b[0].get_clip()[0]);
     // The left screen: itself, and its right edge mirrored over x = 960.
@@ -933,10 +933,10 @@ test('two screens: each sheet sees its own picture mirrored over the seam, unles
     const f2 = makeGreeter();
     f2.layoutManager.monitors = [{x: 0, y: 0, width: 960, height: 1080}, {x: 960, y: 0, width: 960, height: 1080}];
     f2.gsettings['org.gnome.desktop.background']['picture-options'] = 'spanned';
-    const e2 = new FedoraGlassLogin({});
+    const e2 = new EverglassLogin({});
     e2.enable();
     await settle();
-    assert.equal(ours().filter(a => a.name === 'fedora-glass-login-source').length, 0, 'spanned: the picture as it is');
+    assert.equal(ours().filter(a => a.name === 'everglass-login-source').length, 0, 'spanned: the picture as it is');
     assert.equal(sheets().length, 2);
     e2.disable();
 });
@@ -944,7 +944,7 @@ test('two screens: each sheet sees its own picture mirrored over the seam, unles
 test('the card hugs what the prompt shows, and grows smoothly with a message', async () => {
     const {fake, ext} = await started();
     const d = fake.screenShield._dialog, prompt = d._authPrompt;
-    const card = ours().find(a => a.name === 'fedora-glass-login-card');
+    const card = ours().find(a => a.name === 'everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));   // moving: its shape in the pane
     fake.laters.run();
@@ -1044,7 +1044,7 @@ test('crash loops later than 2 s: two unclean ends in a row in one boot give saf
             fake.fs.clear();
             for (const [k, v] of fs) fake.fs.set(k, v);
         }
-        const ext = new FedoraGlassLogin({});
+        const ext = new EverglassLogin({});
         ext.enable();
         await settle();
         fake.timeouts.run(2000);
@@ -1085,9 +1085,9 @@ test('crash loops later than 2 s: two unclean ends in a row in one boot give saf
 // ---- the only user's row, the stand-in, the fades, the shadow and the Back button ----
 
 const named = name => ours().find(a => a.name === name) ?? null;
-const standIn = () => named('fedora-glass-login-stand-in');
+const standIn = () => named('everglass-login-stand-in');
 const rows = fake => fake.screenShield._dialog._userList._box.get_children();
-const dressed = row => [row.has_style_class_name('fedora-glass-only'), row._userWidget.orientation,
+const dressed = row => [row.has_style_class_name('everglass-only'), row._userWidget.orientation,
     row._userWidget.has_style_class_name('vertical'), row._userWidget.has_style_class_name('horizontal'), row._userWidget.x_align];
 const DRESSED = [true, 1, true, false, 2];     // upright and centred, as in the prompt
 const PLAIN = [false, 0, false, true, 1];      // as GNOME made it
@@ -1252,7 +1252,7 @@ test('back to the list: the picture and the name of the prompt GNOME took away f
     backToList();
     assert.equal(stand.opacity, 255, 'what stood there a moment ago');
     assert.equal(stand.get_transition('opacity').get_duration(), 120);
-    const field = named('fedora-glass-login-field');
+    const field = named('everglass-login-field');
     assert.deepEqual([field.x, field.y, field.get_first_child().width, field.get_first_child().height],
         [entry.x, entry.y, entry.width, entry.height]);
     assert.equal(field.get_transition('opacity').get_duration(), 120);
@@ -1271,7 +1271,7 @@ test('back to the only user: only the field\'s shape fades; their picture stands
     fake.animate = true;
     backToList();
     assert.equal(stand.opacity, 1);
-    assert.ok(named('fedora-glass-login-field'));
+    assert.ok(named('everglass-login-field'));
     ext.disable();
     assert.deepEqual(ours(), []);
 });
@@ -1338,7 +1338,7 @@ test('GNOME\'s fades of the password field and of its picture of the list run in
 
 test('the picture\'s shadow is our own, between the card and GNOME\'s dialog', async () => {
     const {fake, ext, group, d, prompt, show} = await rested();
-    const shade = named('fedora-glass-login-shade'), card = named('fedora-glass-login-card');
+    const shade = named('everglass-login-shade'), card = named('everglass-login-card');
     const kids = layer(group).get_children();
     assert.ok(kids.indexOf(shade) > kids.indexOf(card), 'above the card');
     assert.ok(group.get_children().indexOf(layer(group)) < group.get_children().indexOf(d), 'under GNOME\'s dialog');
@@ -1359,7 +1359,7 @@ test('the shadow goes with the prompt\'s picture, fades with the dialog, and is 
     const {fake, ext, d, prompt, show} = await rested();
     fake.users(2);
     fake.laters.run();
-    const shade = named('fedora-glass-login-shade');
+    const shade = named('everglass-login-shade');
     assert.equal(shade.opacity, 0, 'no big picture over a list of small ones');
     fake.pickUser();
     show(100);
@@ -1378,7 +1378,7 @@ test('the shadow goes with the prompt\'s picture, fades with the dialog, and is 
 
 test('no answer from GDM to the user picked: the card stands ready for 3 s, then goes', async () => {
     const {fake, ext} = await rested();
-    const card = named('fedora-glass-login-card');
+    const card = named('everglass-login-card');
     fake.users(2);
     fake.laters.run();
     fake.pickUser();
@@ -1410,7 +1410,7 @@ test('GNOME\'s Back button stands in the card\'s corner, and where GNOME put it 
 
 test('around a list of several people the card keeps its room on all sides', async () => {
     const {fake, ext, d} = await rested();
-    const card = named('fedora-glass-login-card');
+    const card = named('everglass-login-card');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
     fake.users(3);
@@ -1434,7 +1434,7 @@ function frames(fake, n) {
 
 test('GNOME\'s power off question stands on the sky alone: the clock, the card and GNOME\'s dialog make way', async () => {
     const {fake, ext, group, d, before} = await rested();
-    const parts = ['fedora-glass-login-top', 'fedora-glass-login-card', 'fedora-glass-login-shade'].map(named);
+    const parts = ['everglass-login-top', 'everglass-login-card', 'everglass-login-shade'].map(named);
     const strengths = () => parts.map(a => a.opacity);
     assert.deepEqual(strengths(), [255, 255, 255]);
     const q = new fake.ModalDialog();
@@ -1458,7 +1458,7 @@ test('GNOME\'s power off question stands on the sky alone: the clock, the card a
     frames(fake, 9);
     ext.disable();
     assert.deepEqual([d.get_opacity_override(), d.opacity], [-1, 255]);
-    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone'), false);
+    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('everglass-alone'), false);
     assertPlain(fake, group, before);
 });
 
@@ -1470,7 +1470,7 @@ test('a list of several people stays on its card while that changes its shape, b
     fake.animate = true;
     const picture = fake.pickUser();
     show();
-    const card = named('fedora-glass-login-card');
+    const card = named('everglass-login-card');
     let shape = null;
     card.place = (...a) => { shape = a[7]; };
     frames(fake, 4);
@@ -1500,7 +1500,7 @@ test('the only user\'s picture is never cut: it stands half out of the card', as
     show();
     fake.animate = true;
     frames(fake, 20);
-    const card = named('fedora-glass-login-card');
+    const card = named('everglass-login-card');
     let shape = null;
     card.place = (...a) => { shape = a[7]; };
     backToList();
@@ -1515,7 +1515,7 @@ test('the row that was picked stays lit while the list fades, and only then', as
     fake.users(2);
     fake.laters.run();
     fake.pickUser();
-    const lit = () => rows(fake).map(r => r.has_style_class_name('fedora-glass-picked'));
+    const lit = () => rows(fake).map(r => r.has_style_class_name('everglass-picked'));
     assert.deepEqual(lit(), [true, false]);
     show();
     backToList();
@@ -1526,14 +1526,14 @@ test('the row that was picked stays lit while the list fades, and only then', as
     // An only user has no row to light up.
     const one = await rested();
     one.fake.pickUser();
-    assert.deepEqual(rows(one.fake).map(r => r.has_style_class_name('fedora-glass-picked')), [false]);
+    assert.deepEqual(rows(one.fake).map(r => r.has_style_class_name('everglass-picked')), [false]);
     one.ext.disable();
 });
 
 test('the edge around the only user\'s picture is whole screen pixels at every scale, or it is cut flat', async () => {
     for (const k of [1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2]) {
         const {ext} = await rested({monitorScale: k});
-        const glow = named('fedora-glass-login-glow'), out = -glow.x - SHADE_IN;
+        const glow = named('everglass-login-glow'), out = -glow.x - SHADE_IN;
         const px = v => Math.abs(v * k - Math.round(v * k));
         assert.ok(px(out) < 1e-6 && px(glow.width - PORTRAIT) < 1e-6, `${k}: ${out * k} px out`);
         assert.ok(out > 1.5 && out < 2.5 && Math.abs(glow.width - PORTRAIT - 2 * out) < 1e-6, `${k}: about 2 px, on every side`);
@@ -1543,8 +1543,8 @@ test('the edge around the only user\'s picture is whole screen pixels at every s
 
 test('the only user\'s picture has a wider edge and a light around it while it has the keyboard or the pointer', async () => {
     const {fake, ext, d, show} = await rested();
-    const glow = named('fedora-glass-login-glow'), [row] = rows(fake);
-    assert.equal(glow.get_parent(), named('fedora-glass-login-shade'), 'where the picture is, and as strong as it is');
+    const glow = named('everglass-login-glow'), [row] = rows(fake);
+    assert.equal(glow.get_parent(), named('everglass-login-shade'), 'where the picture is, and as strong as it is');
     assert.deepEqual([glow.x, glow.y], [-4, -4], '2 px beyond the picture on every side: the shade is 2 px smaller than it');
     assert.deepEqual([glow.width, glow.height], [PORTRAIT + 4, PORTRAIT + 4]);
     assert.equal(glow.opacity, 0);
@@ -1567,7 +1567,7 @@ test('the only user\'s picture has a wider edge and a light around it while it h
     two.fake.laters.run();
     rows(two.fake)[0].grab_key_focus();
     two.fake.laters.run();
-    assert.equal(named('fedora-glass-login-glow').opacity, 0);
+    assert.equal(named('everglass-login-glow').opacity, 0);
     two.ext.disable();
 });
 
@@ -1592,7 +1592,7 @@ test('back to the list: the hint, the eye, the arrow and Back go with the field,
         .map(a => a.get_transformed_position());
     fake.animate = true;
     backToList();
-    const field = named('fedora-glass-login-field');
+    const field = named('everglass-login-field');
     const [entry, arrow, back] = field.get_children(), [hint, eye] = entry.get_children();
     assert.deepEqual([hint, eye, arrow, back].map(a => [field.x + a.x, field.y + a.y]), at, 'each where it stood');
     assert.deepEqual([hint.text, eye.icon_name, arrow.icon_name, back.icon_name],
@@ -1604,7 +1604,7 @@ test('back to the list: the hint, the eye, the arrow and Back go with the field,
     fake.pickUser();
     show();
     backToList();
-    assert.deepEqual(named('fedora-glass-login-field').get_first_child().get_children().map(a => a.style_class), ['peek-password']);
+    assert.deepEqual(named('everglass-login-field').get_first_child().get_children().map(a => a.style_class), ['peek-password']);
     ext.disable();
     assert.deepEqual(ours(), []);
 });
@@ -1625,7 +1625,7 @@ test('an error while the glass makes way for a question: GNOME\'s dialog is ther
     fake.laters.run();
     LoginGlass.prototype._fadeWithDialog = fade;
     assert.equal(d.get_opacity_override(), -1, 'or nobody could see where to log in');
-    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('fedora-glass-alone'), false);
+    assert.equal(fake.layoutManager.modalDialogGroup.has_style_class_name('everglass-alone'), false);
     assertPlain(fake, group, before);
     assert.equal(note().phase, 'error');
     fake.stSettings.enable_animations = true;
@@ -1671,7 +1671,7 @@ test('back to the list after GNOME faded all of it out: nothing flashes up', asy
     d.opacity = 0;
     d.emit('notify::opacity');
     backToList();
-    assert.deepEqual([standIn().opacity, named('fedora-glass-login-field').opacity], [0, 0]);
+    assert.deepEqual([standIn().opacity, named('everglass-login-field').opacity], [0, 0]);
     ext.disable();
 
     // GNOME 51 fades the field's row out once the password was right.
@@ -1685,7 +1685,7 @@ test('back to the list after GNOME faded all of it out: nothing flashes up', asy
     b.fake.laters.run();
     b.fake.animate = true;
     b.backToList();
-    assert.equal(named('fedora-glass-login-field').opacity, 0);
+    assert.equal(named('everglass-login-field').opacity, 0);
     assert.equal(standIn().opacity, 255, 'the picture was there');
     b.ext.disable();
 });
@@ -1700,7 +1700,7 @@ test('picked again and Escape before GDM asks: no field that was never there', a
     assert.deepEqual([prompt.visible, d._userSelectionBox.visible], [false, false], 'GDM has yet to answer');
     fake.animate = true;
     backToList();
-    assert.equal(named('fedora-glass-login-field'), null);
+    assert.equal(named('everglass-login-field'), null);
     ext.disable();
 });
 
@@ -1711,7 +1711,7 @@ test('a picked row GNOME takes away with its user is not touched again', async (
     fake.pickUser();
     show();
     const [row] = rows(fake);
-    assert.ok(row.has_style_class_name('fedora-glass-picked'));
+    assert.ok(row.has_style_class_name('everglass-picked'));
     row.destroy();
     row.remove_style_class_name = () => assert.fail('it is destroyed');
     backToList();
@@ -1724,7 +1724,7 @@ test('GNOME\'s eye in the field is as GNOME made it once the add-on goes', async
     const fake = makeGreeter();
     const eye = new fake.Icon({track_hover: false});
     fake.screenShield._dialog._authPrompt._entry.secondary_icon = eye;
-    const ext = new FedoraGlassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
+    const ext = new EverglassLogin({uuid: 'fedora-glass-login@djshiye.github.io'});
     ext.enable();
     await settle();
     fake.laters.run();
@@ -1739,7 +1739,7 @@ test('GNOME\'s menus over the clock, the list or the card are solid, for as long
     over.open();
     beside.open();
     fake.laters.run();
-    const solid = () => [over, beside].map(m => m.box.has_style_class_name('fedora-glass-solid'));
+    const solid = () => [over, beside].map(m => m.box.has_style_class_name('everglass-solid'));
     assert.deepEqual(solid(), [true, false]);
     ext.disable();
     assert.deepEqual(solid(), [false, false]);
@@ -1755,7 +1755,7 @@ test('the password field goes up with GNOME\'s on-screen keyboard and down again
     show();
     frames(fake, 30);
     fake.laters.run();
-    const card = named('fedora-glass-login-card'), top = named('fedora-glass-login-top');
+    const card = named('everglass-login-card'), top = named('everglass-login-top');
     const placed = [];
     card.place = (...a) => placed.push(a[7] ?? a.slice(0, 4));
     const clockAt = top.y;

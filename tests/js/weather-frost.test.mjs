@@ -25,8 +25,8 @@ globalThis.fake = {
 };
 globalThis.global = {stage: {}};
 
-const M = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js');
-const C = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/config.js');
+const M = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/frostmath.js');
+const C = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/config.js');
 
 const STATE = '/home/u/.cache/liquid-glass/weather-frost.json';
 
@@ -127,7 +127,7 @@ test('the extra blur steps at most three times', () => {
     assert.deepEqual([...seen].sort((a, b) => a - b), [0, 6, 12, 18]);
 });
 
-const {WeatherFrost} = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/frost.js');
+const {WeatherFrost} = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/frost.js');
 
 test('off, nothing is read and the glass is as you set it', () => {
     const c = client();
@@ -405,7 +405,7 @@ test('the ice knows what lies over a menu: its veil and its own soft shadow', ()
 
 
 test('locking and unlocking does not ask the weather service again (1.7.1 asked at every unlock)', async () => {
-    const F = await import('../../fedoraglass/data/extension/liquid-glass@djshiye.github.io/frost.js');
+    const F = await import('../../everglass/data/extension/liquid-glass@djshiye.github.io/frost.js');
     M.forgetWeatherAsked();
     const c = client({temp: -5, feels: -5});
     globalThis.fake.panel.statusArea.dateMenu._weatherItem._weatherClient = c;

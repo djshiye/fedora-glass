@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Install Fedora Glass for the current user (no root needed, except to add
+# Install Everglass for the current user (no root needed, except to add
 # missing system packages (dnf, apt or pacman), which it asks about first).
 #
 #   ./install.sh            install, then open the customizer
 #   ./install.sh --no-gui   install only
 #   ./install.sh --alongside-package
-#                           install even though the fedora-glass package is installed
-#                           (for working on Fedora Glass itself)
+#                           install even though the everglass package is installed
+#                           (for working on Everglass itself)
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -39,19 +39,21 @@ esac
 # This copy's launcher, app-grid entry and dark/light watcher in your home folder would
 # take the place of the package's, and keep running this older copy after every update.
 pkg=""
-if command -v rpm >/dev/null && { rpm -q fedora-glass || rpm -q liquid-glass; } >/dev/null 2>&1; then
-  pkg="sudo dnf remove fedora-glass"
-elif command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' fedora-glass 2>/dev/null | grep -q 'ok installed'; then
-  pkg="sudo apt remove fedora-glass"
-elif command -v pacman >/dev/null && pacman -Q fedora-glass >/dev/null 2>&1; then
-  pkg="sudo pacman -R fedora-glass"
-fi
+for name in everglass fedora-glass liquid-glass; do      # its name now, and before the renames
+  if command -v rpm >/dev/null && rpm -q "$name" >/dev/null 2>&1; then
+    pkg="sudo dnf remove $name"; break
+  elif command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q 'ok installed'; then
+    pkg="sudo apt remove $name"; break
+  elif command -v pacman >/dev/null && pacman -Qq "$name" 2>/dev/null | grep -qx "$name"; then
+    pkg="sudo pacman -Rc $name"; break
+  fi
+done
 if [[ -n "$pkg" && $alongside -eq 0 ]]; then
-  say "Fedora Glass is already installed as a package on this PC."
+  say "Everglass is already installed as a package on this PC."
   echo "Nothing was changed. The package updates itself with your system updates, so there is"
-  echo "no need to install it from here: open Fedora Glass from the app grid."
+  echo "no need to install it from here: open Everglass from the app grid."
   echo "To use this copy instead, remove the package first ($pkg), then run ./install.sh again."
-  echo "(Working on Fedora Glass itself? ./install.sh --alongside-package installs it anyway."
+  echo "(Working on Everglass itself? ./install.sh --alongside-package installs it anyway."
   echo " Your copy then takes the package's place, and the package's updates no longer reach"
   echo " your desktop, until you run ./uninstall.sh.)"
   exit 1
@@ -76,7 +78,7 @@ elif command -v pacman >/dev/null; then
   want=(python-gobject pyside6 qt6-declarative adw-gtk-theme kvantum gnome-shell-extensions)
   for p in "${want[@]}"; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
 else
-  echo "Note: Fedora Glass is made for Fedora, Ubuntu and Arch. Continuing anyway."
+  echo "Note: Everglass is made for Fedora, Ubuntu and Arch. Continuing anyway."
 fi
 if ((${#missing[@]})); then
   say "These packages are missing: ${missing[*]}"
@@ -89,34 +91,40 @@ if ((${#missing[@]})); then
 fi
 
 # ---- the app ------------------------------------------------------------------
-say "Installing Fedora Glass to $prefix"
-rm -rf "$prefix/fedoraglass.new"
+say "Installing Everglass to $prefix"
+rm -rf "$prefix/everglass.new"
 mkdir -p "$prefix" "$bin"
-cp -r "$here/fedoraglass" "$prefix/fedoraglass.new"
-find "$prefix/fedoraglass.new" -name '__pycache__' -prune -exec rm -rf {} +
-rm -rf "$prefix/fedoraglass"
-mv "$prefix/fedoraglass.new" "$prefix/fedoraglass"
+cp -r "$here/everglass" "$prefix/everglass.new"
+find "$prefix/everglass.new" -name '__pycache__' -prune -exec rm -rf {} +
+rm -rf "$prefix/everglass"
+mv "$prefix/everglass.new" "$prefix/everglass"
 rm -rf "$prefix/liquidglass"      # the code folder's name up to 1.5.10
+# Its name up to 1.9.2: a watcher still running from it reads the new version there.
+rm -rf "$prefix/fedoraglass"
+cp -r "$here/packaging/old-name/fedoraglass" "$prefix/fedoraglass"
+rm -rf "$prefix/fedoraglass/__pycache__"
 # Next to the package on purpose: the package takes an old source install's command, menu
-# entry and watcher away at every login (fedoraglass/leftovers.py), and this mark tells it
+# entry and watcher away at every login (everglass/leftovers.py), and this mark tells it
 # that this copy is meant to stay. ./uninstall.sh removes it with the folder.
 rm -rf "$prefix/alongside-package"      # first: the mark is never written through a link
 if [[ -n "$pkg" && $alongside -eq 1 ]]; then
-  echo "Installed with ./install.sh --alongside-package: this copy stays next to the fedora-glass package until ./uninstall.sh." > "$prefix/alongside-package"
+  echo "Installed with ./install.sh --alongside-package: this copy stays next to the everglass package until ./uninstall.sh." > "$prefix/alongside-package"
 fi
 
-cat > "$bin/fedora-glass" <<EOF
+rm -f "$bin/fedora-glass"      # the command's name up to 1.9.2, a link from now on
+cat > "$bin/everglass" <<EOF
 #!/bin/sh
-# Fedora Glass launcher. -I keeps Python from importing anything from the
+# Everglass launcher. -I keeps Python from importing anything from the
 # current folder or PYTHONPATH.
-exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "$prefix"); from fedoraglass.__main__ import main; sys.exit(main())' "\$@"
+exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "$prefix"); from everglass.__main__ import main; sys.exit(main())' "\$@"
 EOF
-chmod 755 "$bin/fedora-glass"
-# The old command name (Liquid Glass) keeps working.
-ln -sfn fedora-glass "$bin/liquid-glass"
+chmod 755 "$bin/everglass"
+# The old command names keep working.
+ln -sfn everglass "$bin/fedora-glass"
+ln -sfn everglass "$bin/liquid-glass"
 
 install -Dm644 "$here/data/io.github.djshiye.LiquidGlass.desktop" "$data/applications/io.github.djshiye.LiquidGlass.desktop"
-sed -i "s|^Exec=.*|Exec=\"$bin/fedora-glass\"|" "$data/applications/io.github.djshiye.LiquidGlass.desktop"
+sed -i "s|^Exec=.*|Exec=\"$bin/everglass\"|" "$data/applications/io.github.djshiye.LiquidGlass.desktop"
 install -Dm644 "$here/data/icons/io.github.djshiye.LiquidGlass.svg" "$data/icons/hicolor/scalable/apps/io.github.djshiye.LiquidGlass.svg"
 gtk-update-icon-cache -q "$data/icons/hicolor" 2>/dev/null || true
 update-desktop-database -q "$data/applications" 2>/dev/null || true
@@ -130,12 +138,12 @@ python3 -I "$here/packaging/cursors/unpack.py" "$here" "$data/icons"
 mkdir -p "$config/systemd/user"
 cat > "$config/systemd/user/liquid-glass-watch.service" <<EOF
 [Unit]
-Description=Fedora Glass: follow GNOME dark and light style
+Description=Everglass: follow GNOME dark and light style
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart="$bin/fedora-glass" watch
+ExecStart="$bin/everglass" watch
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -148,8 +156,8 @@ systemctl --user enable liquid-glass-watch.service 2>/dev/null || true
 # restart, not just start: after an upgrade the old watcher would keep running the old code
 systemctl --user restart liquid-glass-watch.service 2>/dev/null || true
 
-say "Done. Open Fedora Glass from the app grid, or run: fedora-glass"
-case ":$PATH:" in *":$bin:"*) ;; *) echo "(Add $bin to your PATH to use the fedora-glass command.)";; esac
+say "Done. Open Everglass from the app grid, or run: everglass"
+case ":$PATH:" in *":$bin:"*) ;; *) echo "(Add $bin to your PATH to use the everglass command.)";; esac
 if ((open_gui)) && [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
-  nohup "$bin/fedora-glass" >/dev/null 2>&1 &
+  nohup "$bin/everglass" >/dev/null 2>&1 &
 fi

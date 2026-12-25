@@ -104,7 +104,7 @@ def test_speed_status_says_battery_or_power_saver(make_backend, home, monkeypatc
 def test_installed_apps_are_read_off_the_ui_thread(make_backend, apps_dirs, monkeypatch):
     from PySide6.QtCore import QThread
 
-    from fedoraglass.gui import backend as bmod
+    from everglass.gui import backend as bmod
     threads = []
     real = bmod.installed_apps
     monkeypatch.setattr(bmod, "installed_apps", lambda env: (threads.append(QThread.currentThread()), real(env))[1])
@@ -168,7 +168,7 @@ def test_ids_are_matched_to_apps_without_regard_to_case(make_backend, apps_dirs)
     assert b.settings().no_glass_apps == ["CODE"], "already on the list"
     b.toggleNoGlassApp("code.desktop")
     assert b.settings().no_glass_apps == [], "on the list, so the picker's row takes it off"
-    from fedoraglass.render.glass import always_without_glass
+    from everglass.render.glass import always_without_glass
     assert always_without_glass("CODE") and always_without_glass("Obsidian") and not always_without_glass("codex")
     b._set("no_glass_apps", ["Org.Gnome.Nautilus"])
     b.removeNoGlassApp("org.gnome.Nautilus.desktop")
@@ -176,8 +176,8 @@ def test_ids_are_matched_to_apps_without_regard_to_case(make_backend, apps_dirs)
 
 
 def test_apply_renders_the_list_into_shell_glass_json(make_backend, apps_dirs):
-    from fedoraglass import palette
-    from fedoraglass.render import glass as rg
+    from everglass import palette
+    from everglass.render import glass as rg
     b = make_backend()
     _loaded(b)
     b.addNoGlassApp("code.desktop")
@@ -446,8 +446,8 @@ def test_see_changes_names_an_app_before_the_panel_and_windows_page_ever_showed(
 
 
 def test_installed_apps_show_the_name_in_the_apps_language(apps_dirs, home):
-    from fedoraglass import i18n
-    from fedoraglass.gui import backend as bmod
+    from everglass import i18n
+    from everglass.gui import backend as bmod
     user, _system = apps_dirs
     desktop(user, "loc.desktop", "Text Editor",
             extra="Name[pt]=Editor de texto\nName[pt_BR]=Editor de texto (BR)\nName[de]=Textbearbeitung\n")

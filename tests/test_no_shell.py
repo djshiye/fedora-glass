@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from fedoraglass.env import RunResult
-from fedoraglass.targets import shell as ts
+from everglass.env import RunResult
+from everglass.targets import shell as ts
 
 NO_SHELL = ("Error: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: "
             "The name org.gnome.Shell was not provided by any .service files\n")
@@ -47,8 +47,8 @@ def test_a_busy_shell_is_still_asked_again(fake_env, monkeypatch):
 
 
 def test_restore_with_no_shell_does_not_wait(fake_env, monkeypatch):
-    from fedoraglass.engine import Engine
-    from fedoraglass.settings import Settings
+    from everglass.engine import Engine
+    from everglass.settings import Settings
     from test_wait_for_glass import desktop
     eng = desktop(fake_env)
     eng.apply(Settings())

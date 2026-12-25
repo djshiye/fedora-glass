@@ -6,12 +6,12 @@ import re
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import Color
-from fedoraglass.render import gtk3, gtk4, kvantum
-from fedoraglass.settings import Settings
-from fedoraglass.targets import gtk as tg
-from fedoraglass.targets.base import GReset, GSet, WriteFile
+from everglass import palette
+from everglass.color import Color
+from everglass.render import gtk3, gtk4, kvantum
+from everglass.settings import Settings
+from everglass.targets import gtk as tg
+from everglass.targets.base import GReset, GSet, WriteFile
 
 from test_gtk import ctx_for
 

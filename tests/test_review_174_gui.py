@@ -9,10 +9,10 @@ import pytest
 
 from test_gui_backend import FakeTarget, app, home, make_backend  # noqa: F401  (fixtures)
 
-from fedoraglass import engine as engine_mod
-from fedoraglass import weather
-from fedoraglass.engine import Engine
-from fedoraglass.gui import backend as backend_mod
+from everglass import engine as engine_mod
+from everglass import weather
+from everglass.engine import Engine
+from everglass.gui import backend as backend_mod
 
 
 # ---- G1: an Apply the engine refuses is not an applied look ------------------------------------
@@ -92,7 +92,7 @@ def test_undo_clears_a_step(make_backend):
 def test_remove_whose_restore_fails_keeps_glass_live(make_backend, monkeypatch):
     b = make_backend()
     b.waitIdle()
-    b._remove_package = "fedora-glass"
+    b._remove_package = "everglass"
     b._glass_live = True
     seen = []
     b.refreshTargets = lambda: seen.append(1)
@@ -151,7 +151,7 @@ def _qml_window(qml, width, lang=""):
 
 @pytest.fixture
 def german(app):
-    from fedoraglass import i18n
+    from everglass import i18n
     i18n.reset("de")
     i18n.install_qt(app)
     yield
@@ -229,7 +229,7 @@ def test_footer_sentence_goes_on_two_lines_before_any_of_it_is_cut(qml, german):
 
 @pytest.mark.parametrize("lang", ["en", "de"])
 def test_safe_mode_banner_is_not_cut(qml, app, lang):
-    from fedoraglass import i18n
+    from everglass import i18n
     from test_gui_polish import _find, _spin
     if lang == "de":
         i18n.reset("de")

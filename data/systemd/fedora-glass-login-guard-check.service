@@ -1,7 +1,7 @@
-# Fedora Glass: started by fedora-glass-login-guard-check.path during a trial of the glass
+# Everglass: started by fedora-glass-login-guard-check.path during a trial of the glass
 # login screen. A login through it ends the trial; a crash note turns it off.
 [Unit]
-Description=Fedora Glass: check the glass login screen after a login
+Description=Everglass: check the glass login screen after a login
 Documentation=https://github.com/djshiye/fedora-glass
 ConditionPathExists=/var/lib/fedora-glass/login/trial
 RequiresMountsFor=/var/lib/fedora-glass /etc/dconf

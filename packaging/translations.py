@@ -5,12 +5,12 @@
     python3 -I packaging/translations.py check    # what the tests run: nothing missing or stale
 
 update finds every marked word (qsTr in QML, _() and N_() in Python, _() in the Shell
-extension), writes fedoraglass/data/po/fedora-glass.pot, brings each language's .po in step
+extension), writes everglass/data/po/everglass.pot, brings each language's .po in step
 (new words added empty, words the code no longer has dropped, translations kept), and
 rewrites the extension's strings.js from the .po files.
 
-To add a language: copy fedora-glass.pot to <code>.po, translate it, add the code to
-LANGUAGES in fedoraglass/i18n.py, run update.
+To add a language: copy everglass.pot to <code>.po, translate it, add the code to
+LANGUAGES in everglass/i18n.py, run update.
 """
 
 from __future__ import annotations
@@ -24,12 +24,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fedoraglass import i18n  # noqa: E402
+from everglass import i18n  # noqa: E402
 
-PKG = ROOT / "fedoraglass"
+PKG = ROOT / "everglass"
 QML = PKG / "gui" / "qml"
 EXT = PKG / "data" / "extension" / "liquid-glass@djshiye.github.io"
-POT = i18n.PO_DIR / "fedora-glass.pot"
+POT = i18n.PO_DIR / "everglass.pot"
 STRINGS_JS = EXT / "strings.js"
 
 _QML_STR = r'"((?:[^"\\]|\\.)*)"'
@@ -128,11 +128,11 @@ def _entry(ctx: str | None, word: str, translation: str, places: list[str], extr
 def _header(lang: str | None) -> str:
     name = i18n.LANGUAGES.get(lang, "") if lang else ""
     return "\n".join([
-        f"# Fedora Glass: {name or 'template'} words.",
+        f"# Everglass: {name or 'template'} words.",
         "# Keep the %1, %2 and {name} markers exactly as they are; they are filled in by the app.",
         'msgid ""',
         'msgstr ""',
-        '"Project-Id-Version: fedora-glass\\n"',
+        '"Project-Id-Version: everglass\\n"',
         f'"Language: {lang or ""}\\n"',
         '"MIME-Version: 1.0\\n"',
         '"Content-Type: text/plain; charset=UTF-8\\n"',
@@ -166,7 +166,7 @@ def render_strings_js() -> str:
         if got:
             table[lang] = got
     body = json.dumps(table, ensure_ascii=False, indent=4, sort_keys=True)
-    return f"""// Made by packaging/translations.py from fedoraglass/data/po/*.po: do not edit by hand.
+    return f"""// Made by packaging/translations.py from everglass/data/po/*.po: do not edit by hand.
 // The extension's words in the languages the app speaks; English when there is none.
 
 import GLib from 'gi://GLib';

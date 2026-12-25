@@ -1,0 +1,9 @@
+{
+  "uuid": "fedora-glass-login@djshiye.github.io",
+  "name": "Everglass login screen",
+  "description": "Real glass on the GDM login screen, matching the Everglass lock screen. Installed and switched on by the Everglass app; runs only on the login screen.",
+  "shell-version": ["50", "51"],
+  "url": "https://github.com/djshiye/fedora-glass",
+  "version-name": "2.0.0",
+  "session-modes": ["gdm"]
+}

@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from fedoraglass import palette
-from fedoraglass.color import Color
-from fedoraglass.render import glass
-from fedoraglass.settings import PRESETS, Settings, apply_preset
+from everglass import palette
+from everglass.color import Color
+from everglass.render import glass
+from everglass.settings import PRESETS, Settings, apply_preset
 from test_popups_readable import on, paint, rules
 
 EXT = Path(glass.__file__).parent.parent / "data/extension/liquid-glass@djshiye.github.io"

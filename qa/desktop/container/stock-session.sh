@@ -2,8 +2,8 @@
 # A stock GNOME desktop (run.sh --stock-desktop): GNOME as GNOME ships it, the way a new
 # Fedora Workstation user has it. The top bar, Activities, the overview with its dash and
 # app grid, Adwaita, one screen at 100 %, and no extensions at all, or only the ones in
-# LGQA_STOCK_EXTS (for example Dash to Dock, to check Fedora Glass beside a dock).
-# Fedora Glass is not applied here: checks/stock_checks.py takes pictures of the stock
+# LGQA_STOCK_EXTS (for example Dash to Dock, to check Everglass beside a dock).
+# Everglass is not applied here: checks/stock_checks.py takes pictures of the stock
 # desktop first, then Applies from the running desktop and logs in again. It asks for the
 # new login by creating /out/relogin; this script then stops GNOME Shell and starts it again.
 set -u
@@ -16,7 +16,8 @@ OUT=/out; mkdir -p "$OUT"
 
 for d in Desktop Documents Downloads Music Pictures Videos; do mkdir -p "$HOME/$d"; done
 mkdir -p "$HOME/.config/liquid-glass"
-cp -r /src "$HOME/fedora-glass-src"      # the version under test (read-only mount)
+# The version under test (read-only mount). Files shows this folder in the reference pictures: keep its name.
+cp -r /src "$HOME/fedora-glass-src"
 
 # Only what a container needs (no screen lock timer, no welcome tour). Everything else
 # stays at GNOME's defaults: the overview opens at login, the hot corner works.
@@ -55,12 +56,12 @@ start_shell
 echo READY
 while true; do
     if [ -e "$OUT/relogin" ]; then
-        # Log out and in again: GNOME Shell and the Fedora Glass login helper stop, then start.
+        # Log out and in again: GNOME Shell and the Everglass login helper stop, then start.
         [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null
         kill "$SHELL_PID" 2>/dev/null; wait "$SHELL_PID" 2>/dev/null
         rm -f "$XDG_RUNTIME_DIR"/wayland-0 "$XDG_RUNTIME_DIR"/wayland-0.lock "$OUT/relogin" "$OUT/relogged-in"
         start_shell
-        (cd "$HOME/fedora-glass-src" && exec python3 -m fedoraglass watch) >> "$OUT/watch.txt" 2>&1 &
+        (cd "$HOME/fedora-glass-src" && exec python3 -m everglass watch) >> "$OUT/watch.txt" 2>&1 &
         WATCH_PID=$!
         touch "$OUT/relogged-in"
     fi
