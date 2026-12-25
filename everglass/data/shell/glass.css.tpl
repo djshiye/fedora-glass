@@ -161,6 +161,28 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   border-radius: ${r_m}px; }
 .showdesktop-button-dark-hovered, .showdesktop-button-light-hovered {
   background-color: ${hover}; }
+/* ---- ActionBar */
+.actionbar-tile {
+  border-radius: ${r_xs}px; }
+.actionbar-show-apps:hover .actionbar-tile, .actionbar-show-apps:focus .actionbar-tile {
+  background-color: ${hover}; }
+.actionbar-show-apps:active .actionbar-tile {
+  background-color: ${active}; }
+.actionbar-badge {
+  color: ${accent_fg};
+  background-color: ${accent}; }
+.actionbar-desktop:hover, .actionbar-desktop:focus {
+  background-color: ${hover}; }
+.actionbar-desktop:active {
+  background-color: ${active}; }
+.popup-menu-content.actionbar-preview-menu {
+  border-radius: ${r_m}px; }
+.actionbar-preview {
+  border-radius: ${r_xs}px; }
+.actionbar-preview:hover, .actionbar-preview:focus {
+  background-color: ${hover}; }
+.actionbar-preview:active {
+  background-color: ${active}; }
 
 /* @end */
 

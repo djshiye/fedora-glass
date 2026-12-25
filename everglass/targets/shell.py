@@ -1,4 +1,4 @@
-"""GNOME Shell and its extensions: User Themes CSS, our glass extension, Dash to Panel, ArcMenu, Spawn."""
+"""GNOME Shell and its extensions: User Themes CSS, our glass extension, Dash to Panel, ActionBar, ArcMenu, Spawn."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from .base import Action, Context, Detection, GReset, GSet, ListEdit, Target, Wr
 USER_THEME = "user-theme@gnome-shell-extensions.gcampax.github.com"
 BLUR = "blur-my-shell@aunetx"
 DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
+ACTIONBAR = "actionbar@djshiye.github.io"
 ARCMENU = "arcmenu@arcmenu.com"
 SPAWN = "spawn@djshiye.github.io"
 JUST_PERFECTION = "just-perfection-desktop@just-perfection"
@@ -60,8 +61,8 @@ def _need_extension(env: Env, uuid: str, label: str, package: str) -> Detection:
 
 
 def _need_extension_on(env: Env, uuid: str, label: str, package: str) -> Detection:
-    """For an extension we theme but never switch on ourselves (Dash to Panel, ArcMenu,
-    Spawn): one that is installed but switched off is not part of this desktop. Their
+    """For an extension we theme but never switch on ourselves (Dash to Panel, ActionBar,
+    ArcMenu, Spawn): one that is installed but switched off is not part of this desktop. Their
     look needs the glass behind it, as the Shell theme's does (see _waits_for_glass)."""
     # Extensions switched off altogether: said as such, not as "switched off" for each one.
     d = _waits_for_glass(env, _need_extension(env, uuid, label, package))
@@ -149,7 +150,7 @@ class GlassEffects(Target):
         s = ctx.settings
         if s.start_on_desktop is not None:
             return s
-        return replace(s, start_on_desktop=s.start_on_desktop_for(ctx.env.extension_on(DASH_TO_PANEL)))
+        return replace(s, start_on_desktop=s.start_on_desktop_for(any(map(ctx.env.extension_on, (DASH_TO_PANEL, ACTIONBAR)))))
 
     def plan(self, ctx: Context) -> list[Action]:
         env = ctx.env
@@ -176,9 +177,10 @@ class GlassEffects(Target):
         acts += self._startup_actions(ctx)
         return acts
 
-    # Dash to Panel and Just Perfection each have their own "start on the desktop" option, and
+    # Dash to Panel, ActionBar and Just Perfection each have their own "start on the desktop" option, and
     # each would open the overview again if theirs said otherwise, so theirs follows ours.
     STARTUP_KEYS = ((DASH_TO_PANEL, "org.gnome.shell.extensions.dash-to-panel", "hide-overview-on-startup", "true"),
+                    (ACTIONBAR, "org.gnome.shell.extensions.actionbar", "hide-overview-on-startup", "true"),
                     (JUST_PERFECTION, "org.gnome.shell.extensions.just-perfection", "startup-status", "0"))
 
     def _startup_actions(self, ctx: Context) -> list[Action]:
@@ -489,6 +491,20 @@ class DashToPanel(Target):
 
 
 @dataclass
+class ActionBar(DashToPanel):
+    """ActionBar, the other taskbar in the panel. Its look keys are Dash to Panel's (same names
+    and types), and it shows its bars where Dash to Panel's would be (global.dashToPanel)."""
+    id: str = "actionbar"
+    name: str = "ActionBar"
+    plain: str = N_("Sets ActionBar's colours, border and hover effect so your panel looks like glass.")
+
+    SCHEMA = "org.gnome.shell.extensions.actionbar"
+
+    def detect(self, env: Env) -> Detection:
+        return _need_extension_on(env, ACTIONBAR, "ActionBar", "gnome-shell-extension-actionbar")
+
+
+@dataclass
 class ArcMenu(Target):
     id: str = "arcmenu"
     name: str = "ArcMenu"
@@ -526,4 +542,4 @@ class Spawn(Target):
         return _gset(self.SCHEMA, rs.arcmenu_values(ctx.tokens))
 
 
-TARGETS: list[Target] = [GnomeShell(), GlassEffects(), DashToPanel(), ArcMenu(), Spawn()]
+TARGETS: list[Target] = [GnomeShell(), GlassEffects(), DashToPanel(), ActionBar(), ArcMenu(), Spawn()]

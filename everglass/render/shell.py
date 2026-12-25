@@ -341,10 +341,10 @@ def render_extension_css(t: Tokens) -> str:
 PAUSED_ALPHA = 0.96
 
 
-def render_paused_css(t: Tokens, dash_to_panel: bool = True) -> str:
+def render_paused_css(t: Tokens, dash_to_panel: bool = True, actionbar: bool = True) -> str:
     """The stylesheet the glass extension loads while the glass is paused or in safe mode
-    (sent in shell-glass.json as pausedCss). `dash_to_panel`: whether Apply sets Dash to
-    Panel's look (the part is on); its window previews are only see-through because of that.
+    (sent in shell-glass.json as pausedCss). `dash_to_panel`, `actionbar`: whether Apply sets
+    their look (the part is on); their window previews are only see-through because of that.
 
     The theme paints the panel, menus, Quick Settings, Alt+Tab and OSDs see-through
     (about 30 %), because the glass blurs what is under them. With the glass off they
@@ -384,6 +384,10 @@ def render_paused_css(t: Tokens, dash_to_panel: bool = True) -> str:
     if dash_to_panel:
         out.append("#uiGroup #preview-menu #dashtopanelPreviewScrollview"
                    f" {{\n  background-color: {solid(surf['chrome']).css};\n  border-radius: {preview_radius(t)}px; }}\n")
+    # ActionBar's previews are painted the same way, in a box that fills #actionbarPreviews.
+    if actionbar:
+        out.append("#uiGroup #actionbarPreviews"
+                   f" {{\n  background-color: {solid(surf['chrome']).css};\n  border-radius: {radii(t)['r_m']}px; }}\n")
     # The snap preview: no glass behind it now, so a tinted box (half see-through, as GNOME's
     # own) that shows where the window will go without hiding what is under it.
     out.append("#uiGroup .tile-preview,\n#uiGroup .tile-preview.everglass-tile"

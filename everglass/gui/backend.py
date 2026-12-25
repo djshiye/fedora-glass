@@ -91,9 +91,10 @@ RUNNING_APPS = ("org.gnome.Nautilus", "org.gnome.Ptyxis")
 
 DOCK_EXTENSIONS = ("dash-to-dock@micxgx.gmail.com", "ubuntu-dock@ubuntu.com")
 MENU_EXTENSIONS = ("arcmenu@arcmenu.com", "spawn@djshiye.github.io")
-DASH_TO_PANEL = "dash-to-panel@jderose9.github.com"
+PANEL_EXTENSIONS = ("dash-to-panel@jderose9.github.com", "actionbar@djshiye.github.io")
 EXTENSION_NAMES = {"dash-to-dock@micxgx.gmail.com": "Dash to Dock", "ubuntu-dock@ubuntu.com": "Ubuntu Dock",
-                   "arcmenu@arcmenu.com": "ArcMenu", "spawn@djshiye.github.io": "Spawn"}
+                   "arcmenu@arcmenu.com": "ArcMenu", "spawn@djshiye.github.io": "Spawn",
+                   "dash-to-panel@jderose9.github.com": "Dash to Panel", "actionbar@djshiye.github.io": "ActionBar"}
 FALLBACK_DOCK = ("org.gnome.Nautilus.desktop", "org.gnome.Ptyxis.desktop")
 USER_PICTURES = Path("/var/lib/AccountsService/icons")      # by login name; everyone may read them
 
@@ -491,7 +492,8 @@ class Backend(QObject):
         self._motion_state = {"animations": True, "dtpHover": False}
         self._has_dock = False      # Dash to Dock or Ubuntu Dock switched on (the preview draws it)
         self._has_menu = False      # ArcMenu or Spawn switched on
-        self._has_dtp = False       # Dash to Panel switched on
+        self._has_dtp = False       # Dash to Panel or ActionBar switched on
+        self._panel_name = ""       # which of them
         self._old_alt_tab = False   # the separate "Alt-Tab: No Window Previews" extension is on
         self._problem = ("", "", "")       # what keeps the glass from running (see glassProblem)
         self._leftovers: list = []         # an old source install's files that override the package
@@ -2203,8 +2205,8 @@ class Backend(QObject):
 
     @Property(bool, notify=targetsChanged)
     def hasDashToPanel(self) -> bool:
-        """Dash to Panel is installed and switched on (one only installed is stock GNOME's
-        top bar). Until the targets are known, yes: the panel settings stay put rather
+        """Dash to Panel (or ActionBar, which takes its place) is installed and switched on
+        (one only installed is stock GNOME's top bar). Until the targets are known, yes: the panel settings stay put rather
         than flash away and back."""
         if not self._targets_ready:
             return True
@@ -2345,7 +2347,7 @@ class Backend(QObject):
         """What the desktop here is made of, in one line for the welcome ("" until known)."""
         if not self._targets_ready:
             return ""
-        parts = ["Dash to Panel" if self.hasDashToPanel else _("GNOME's own top bar")]
+        parts = [(self._panel_name or "Dash to Panel") if self.hasDashToPanel else _("GNOME's own top bar")]
         parts += [n for n in (self._dock_name, self._menu_name) if n]
         return _("Found on this PC: {list}.").format(list=_join_names(parts))
 
@@ -2439,7 +2441,7 @@ class Backend(QObject):
                     package = ""
             return (out, self._backup_exists(engine), self._restart_state(engine, glass_wanted),
                     self._terminal_palette(engine), lost, self._motion_env(engine), self._extension_names(engine),
-                    self._extensions_on(engine)[2], self._glass_problem(engine, s), self._find_leftovers(engine),
+                    self._panel_extension(engine), self._glass_problem(engine, s), self._find_leftovers(engine),
                     package, self._old_alt_tab_on(engine))
         if self._run("detect", job, self._targets_done, show_busy=False):
             self._quiet_check = quiet
@@ -2480,13 +2482,17 @@ class Backend(QObject):
     @staticmethod
     def _extensions_on(engine: Any) -> tuple[bool, bool, bool]:
         """Whether a dock (Dash to Dock, Ubuntu Dock), a start menu (ArcMenu, Spawn) and
-        Dash to Panel are installed and switched on: the same rule as Apply (Env.extension_on)."""
+        Dash to Panel or ActionBar are installed and switched on: the same rule as Apply (Env.extension_on)."""
         dock, menu = Backend._extension_names(engine)
+        return bool(dock), bool(menu), bool(Backend._panel_extension(engine))
+
+    @staticmethod
+    def _panel_extension(engine: Any) -> str:
+        """Dash to Panel or ActionBar, whichever is installed and switched on ("" for neither)."""
         try:
-            dtp = engine.env.extension_on(DASH_TO_PANEL)
+            return next((EXTENSION_NAMES[u] for u in PANEL_EXTENSIONS if engine.env.extension_on(u)), "")
         except Exception:
-            dtp = False
-        return bool(dock), bool(menu), dtp
+            return ""
 
     @staticmethod
     def _old_alt_tab_on(engine: Any) -> bool:
@@ -2649,15 +2655,16 @@ class Backend(QObject):
     @staticmethod
     def _motion_env(engine: Any) -> dict:
         """What the Motion card needs to say: whether GNOME's animations are on at all, and
-        whether Dash to Panel animates its icons on hover itself (ours then stands down there)."""
+        whether Dash to Panel or ActionBar animates its icons on hover itself (ours then stands down there)."""
         env = engine.env
         out = {"animations": True, "dtpHover": False}
         try:
             v = env.gsettings_get("org.gnome.desktop.interface", "enable-animations")
             out["animations"] = v != "false"
-            from ..targets.shell import DashToPanel
-            if env.extension_on(DASH_TO_PANEL):
-                out["dtpHover"] = env.gsettings_get(DashToPanel.SCHEMA, "animate-appicon-hover") == "true"
+            from ..targets.shell import ActionBar, DashToPanel
+            for uuid, target in zip(PANEL_EXTENSIONS, (DashToPanel, ActionBar)):
+                if env.extension_on(uuid):
+                    out["dtpHover"] |= env.gsettings_get(target.SCHEMA, "animate-appicon-hover") == "true"
         except Exception:
             pass
         return out
@@ -2689,11 +2696,12 @@ class Backend(QObject):
             restart = False
         else:
             (self._targets, self._has_backup, (self._glass_live, restart), self._terminal_pal, (self._lost, self._lost_apps),
-             self._motion_state, (self._dock_name, self._menu_name), self._has_dtp, self._problem,
+             self._motion_state, (self._dock_name, self._menu_name), self._panel_name, self._problem,
              self._leftovers, package, self._old_alt_tab) = out
             if self._remove_package is None:
                 self._remove_package = package
             self._has_dock, self._has_menu = bool(self._dock_name), bool(self._menu_name)
+            self._has_dtp = bool(self._panel_name)
         self._targets_ready = True
         self.targetsChanged.emit()
         if self.hasDashToPanel != dtp_before:

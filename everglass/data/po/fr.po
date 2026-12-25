@@ -252,394 +252,394 @@ msgstr "hier à {time}"
 msgid "on {day} at {time}"
 msgstr "le {day} à {time}"
 
-#: everglass/gui/backend.py:1344
+#: everglass/gui/backend.py:1346
 msgid "No animations: everything happens at once"
 msgstr "Aucune animation : tout se fait d’un coup"
 
-#: everglass/gui/backend.py:1345
+#: everglass/gui/backend.py:1347
 #: everglass/gui/changes.py:183
 msgid "Calm"
 msgstr "Calme"
 
-#: everglass/gui/backend.py:1345
+#: everglass/gui/backend.py:1347
 msgid "Quick, gentle zooms and fades. Nothing bounces."
 msgstr "Zooms et fondus rapides et doux. Rien ne rebondit."
 
-#: everglass/gui/backend.py:1346
+#: everglass/gui/backend.py:1348
 #: everglass/gui/changes.py:183
 msgid "GNOME"
 msgstr "GNOME"
 
-#: everglass/gui/backend.py:1346
+#: everglass/gui/backend.py:1348
 msgid "GNOME's own animations, as they come"
 msgstr "Les animations de GNOME, telles quelles"
 
-#: everglass/gui/backend.py:1347
+#: everglass/gui/backend.py:1349
 #: everglass/gui/changes.py:183
 msgid "Lively"
 msgstr "Vivant"
 
-#: everglass/gui/backend.py:1347
+#: everglass/gui/backend.py:1349
 msgid "Springy windows, a genie into the taskbar and a bouncing app icon (the default)"
 msgstr "Fenêtres élastiques, effet génie vers la barre des tâches et icône d’application qui rebondit (par défaut)"
 
-#: everglass/gui/backend.py:1348
+#: everglass/gui/backend.py:1350
 msgid "Bouncy, jelly-like and fun"
 msgstr "Rebondissant, gélatineux et amusant"
 
-#: everglass/gui/backend.py:1348
+#: everglass/gui/backend.py:1350
 #: everglass/gui/changes.py:183
 msgid "Playful"
 msgstr "Ludique"
 
-#: everglass/gui/backend.py:1585
+#: everglass/gui/backend.py:1587
 msgid "Last window drag with {windows} windows open: about {fps} frames a second, smooth."
 msgstr "Dernier glissement de fenêtre avec {windows} fenêtres ouvertes : environ {fps} images par seconde, fluide."
 
-#: everglass/gui/backend.py:1587
+#: everglass/gui/backend.py:1589
 msgid "Last window drag with {windows} windows open: about {fps} frames a second, a little uneven."
 msgstr "Dernier glissement de fenêtre avec {windows} fenêtres ouvertes : environ {fps} images par seconde, un peu irrégulier."
 
-#: everglass/gui/backend.py:1588
+#: everglass/gui/backend.py:1590
 msgid "Last window drag with {windows} windows open: about {fps} frames a second, slow."
 msgstr "Dernier glissement de fenêtre avec {windows} fenêtres ouvertes : environ {fps} images par seconde, lent."
 
-#: everglass/gui/backend.py:1590
+#: everglass/gui/backend.py:1592
 msgid "Last window drag: about {fps} frames a second, smooth."
 msgstr "Dernier glissement de fenêtre : environ {fps} images par seconde, fluide."
 
-#: everglass/gui/backend.py:1592
+#: everglass/gui/backend.py:1594
 msgid "Last window drag: about {fps} frames a second, a little uneven."
 msgstr "Dernier glissement de fenêtre : environ {fps} images par seconde, un peu irrégulier."
 
-#: everglass/gui/backend.py:1593
+#: everglass/gui/backend.py:1595
 msgid "Last window drag: about {fps} frames a second, slow."
 msgstr "Dernier glissement de fenêtre : environ {fps} images par seconde, lent."
 
-#: everglass/gui/backend.py:2312
+#: everglass/gui/backend.py:2314
 msgid "Could not open the log out dialog. Restart your PC from the system menu instead."
 msgstr "Impossible d’ouvrir la fenêtre de déconnexion. Redémarrez plutôt votre ordinateur depuis le menu système."
 
-#: everglass/gui/backend.py:2348
+#: everglass/gui/backend.py:2350
 msgid "GNOME's own top bar"
 msgstr "La barre supérieure de GNOME"
 
-#: everglass/gui/backend.py:2350
+#: everglass/gui/backend.py:2352
 msgid "Found on this PC: {list}."
 msgstr "Trouvé sur cet ordinateur : {list}."
 
-#: everglass/gui/backend.py:2365
+#: everglass/gui/backend.py:2367
 msgid "Another app replaced the Everglass look for {what}. Apply again to bring it back."
 msgstr "Une autre application a remplacé le style Everglass pour {what}. Appliquez de nouveau pour le retrouver."
 
-#: everglass/gui/backend.py:2370
+#: everglass/gui/backend.py:2372
 msgid "{app} turned the Everglass look off when it saved its own settings. Quit {app} completely, then Apply again."
 msgstr "{app} a désactivé le style Everglass en enregistrant ses propres réglages. Quittez complètement {app}, puis appliquez de nouveau."
 
-#: everglass/gui/backend.py:2420
+#: everglass/gui/backend.py:2422
 msgid "Could not check: {error}"
 msgstr "Vérification impossible : {error}"
 
-#: everglass/gui/backend.py:2566
+#: everglass/gui/backend.py:2572
 msgid "Could not switch extensions on. Try the Extensions app instead."
 msgstr "Impossible d’activer les extensions. Essayez plutôt l’application Extensions."
 
-#: everglass/gui/backend.py:2568
+#: everglass/gui/backend.py:2574
 msgid "Extensions are on again. Press Apply to finish your look."
 msgstr "Les extensions sont de nouveau activées. Appuyez sur Appliquer pour terminer votre style."
 
-#: everglass/gui/backend.py:2609
+#: everglass/gui/backend.py:2615
 msgid "Could not clean up the old copy: {problem}"
 msgstr "Impossible de nettoyer l’ancienne copie : {problem}"
 
-#: everglass/gui/backend.py:2611
+#: everglass/gui/backend.py:2617
 msgid "Old copy cleaned up. Everglass now runs from the package only."
 msgstr "Ancienne copie nettoyée. Everglass fonctionne maintenant uniquement depuis le paquet."
 
-#: everglass/gui/backend.py:2621
+#: everglass/gui/backend.py:2627
 msgid "Error details copied"
 msgstr "Détails de l’erreur copiés"
 
-#: everglass/gui/backend.py:2640
+#: everglass/gui/backend.py:2646
 msgid "Could not make the bug report: {problem}"
 msgstr "Impossible de créer le rapport de bogue : {problem}"
 
-#: everglass/gui/backend.py:2643
+#: everglass/gui/backend.py:2649
 msgid "Copied"
 msgstr "Copié"
 
-#: everglass/gui/backend.py:2688
+#: everglass/gui/backend.py:2695
 msgid "Could not load targets: {error}"
 msgstr "Impossible de charger les cibles : {error}"
 
-#: everglass/gui/backend.py:2792
+#: everglass/gui/backend.py:2800
 msgid "Planning"
 msgstr "Préparation"
 
-#: everglass/gui/backend.py:2800
+#: everglass/gui/backend.py:2808
 msgid "Could not work out the changes: {error}"
 msgstr "Impossible de déterminer les modifications : {error}"
 
-#: everglass/gui/backend.py:2835
-#: everglass/gui/backend.py:4012
+#: everglass/gui/backend.py:2843
+#: everglass/gui/backend.py:4020
 msgid "Could not save settings: {error}"
 msgstr "Impossible d’enregistrer les réglages : {error}"
 
-#: everglass/gui/backend.py:2846
+#: everglass/gui/backend.py:2854
 msgid "Writing tokens"
 msgstr "Écriture des jetons"
 
-#: everglass/gui/backend.py:2894
+#: everglass/gui/backend.py:2902
 msgid "Apply stopped: {error}"
 msgstr "Application interrompue : {error}"
 
-#: everglass/gui/backend.py:2959
-#: everglass/gui/backend.py:4086
+#: everglass/gui/backend.py:2967
+#: everglass/gui/backend.py:4094
 msgid "Restoring"
 msgstr "Rétablissement"
 
-#: everglass/gui/backend.py:2968
+#: everglass/gui/backend.py:2976
 msgid "Restore stopped: {error}"
 msgstr "Rétablissement interrompu : {error}"
 
-#: everglass/gui/backend.py:3089
+#: everglass/gui/backend.py:3097
 msgid "{app} still shows the old look. Press Restart Files to see the new one."
 msgstr "{app} affiche encore l’ancien style. Appuyez sur Relancer Fichiers pour voir le nouveau."
 
-#: everglass/gui/backend.py:3092
+#: everglass/gui/backend.py:3100
 msgid "{apps} still show the old look. For Files, press Restart Files. Close {app} and open it again to see the new one."
 msgstr "{apps} affichent encore l’ancien style. Pour Fichiers, appuyez sur Relancer Fichiers. Fermez {app} et rouvrez-le pour voir le nouveau."
 
-#: everglass/gui/backend.py:3094
+#: everglass/gui/backend.py:3102
 msgid "{apps} still show the old look. For Files, press Restart Files. Close the others and open them again to see the new one."
 msgstr "{apps} affichent encore l’ancien style. Pour Fichiers, appuyez sur Relancer Fichiers. Fermez les autres et rouvrez-les pour voir le nouveau."
 
-#: everglass/gui/backend.py:3097
+#: everglass/gui/backend.py:3105
 msgid "{app} still shows the old look. Close it and open it again to see the new one."
 msgstr "{app} affiche encore l’ancien style. Fermez-le et rouvrez-le pour voir le nouveau."
 
-#: everglass/gui/backend.py:3099
+#: everglass/gui/backend.py:3107
 msgid "{apps} still show the old look. Close them and open them again to see the new one."
 msgstr "{apps} affichent encore l’ancien style. Fermez-les et rouvrez-les pour voir le nouveau."
 
-#: everglass/gui/backend.py:3142
+#: everglass/gui/backend.py:3150
 msgid "{app} can have your look too"
 msgstr "{app} peut aussi avoir votre style"
 
-#: everglass/gui/backend.py:3144
+#: everglass/gui/backend.py:3152
 msgid "{apps} can have your look too"
 msgstr "{apps} peuvent aussi avoir votre style"
 
-#: everglass/gui/backend.py:3145
+#: everglass/gui/backend.py:3153
 msgid "{count} apps can have your look too"
 msgstr "{count} autres applications peuvent avoir votre style"
 
-#: everglass/gui/backend.py:3178
+#: everglass/gui/backend.py:3186
 msgid "Could not restart Files. Close all Files windows, or restart your PC instead."
 msgstr "Impossible de relancer Fichiers. Fermez toutes les fenêtres de Fichiers, ou redémarrez plutôt votre ordinateur."
 
-#: everglass/gui/backend.py:3230
+#: everglass/gui/backend.py:3238
 #: everglass/openapps.py:312
 msgid "working"
 msgstr "opération en cours"
 
-#: everglass/gui/backend.py:3387
+#: everglass/gui/backend.py:3395
 msgid "Glass is on the login screen. You'll see it the next time you log out."
 msgstr "Le verre est sur l’écran de connexion. Vous le verrez à votre prochaine déconnexion."
 
-#: everglass/gui/backend.py:3391
-#: everglass/gui/backend.py:3840
-#: everglass/gui/backend.py:3911
+#: everglass/gui/backend.py:3399
+#: everglass/gui/backend.py:3848
+#: everglass/gui/backend.py:3919
 msgid "The normal login screen is back."
 msgstr "L’écran de connexion habituel est de retour."
 
-#: everglass/gui/backend.py:3451
+#: everglass/gui/backend.py:3459
 msgid "Not changed: the password wasn't given."
 msgstr "Rien n’a changé : le mot de passe n’a pas été saisi."
 
-#: everglass/gui/backend.py:3457
-#: everglass/gui/backend.py:3487
+#: everglass/gui/backend.py:3465
+#: everglass/gui/backend.py:3495
 msgid "the helper didn't finish"
 msgstr "l’assistant ne s’est pas terminé"
 
-#: everglass/gui/backend.py:3470
+#: everglass/gui/backend.py:3478
 msgid "The glass login screen could not be turned off completely. Try Turn off again, or restart your PC and try again."
 msgstr "L’écran de connexion en verre n’a pas pu être complètement désactivé. Réessayez « Désactiver », ou redémarrez le PC puis réessayez."
 
-#: everglass/gui/backend.py:3473
+#: everglass/gui/backend.py:3481
 msgid "the login screen did not take these settings"
 msgstr "l’écran de connexion n’a pas accepté ces réglages"
 
-#: everglass/gui/backend.py:3479
+#: everglass/gui/backend.py:3487
 msgid "The new look could not be set up and the one before could not be put back, so the glass login screen is now off. You can turn it on again."
 msgstr "Le nouveau style n’a pas pu être mis en place et le précédent n’a pas pu être rétabli, l’écran de connexion en verre est donc maintenant désactivé. Vous pouvez le réactiver."
 
-#: everglass/gui/backend.py:3483
+#: everglass/gui/backend.py:3491
 msgid "the new look could not be set up, so the login screen keeps the look it had"
 msgstr "le nouveau style n’a pas pu être mis en place, l’écran de connexion garde donc son style précédent"
 
-#: everglass/gui/backend.py:3485
+#: everglass/gui/backend.py:3493
 msgid "it could not be set up, so the normal login screen stays"
 msgstr "impossible de le mettre en place, l’écran de connexion normal reste donc"
 
-#: everglass/gui/backend.py:3488
-#: everglass/gui/backend.py:3458
+#: everglass/gui/backend.py:3496
+#: everglass/gui/backend.py:3466
 msgid "Nothing was changed: {reason}"
 msgstr "Rien n’a été modifié : {reason}"
 
-#: everglass/gui/backend.py:3597
+#: everglass/gui/backend.py:3605
 msgid "The glass login screen that matches your lock screen is not available here: {reason}."
 msgstr "L’écran de connexion en verre assorti à votre écran de verrouillage n’est pas disponible ici : {reason}."
 
-#: everglass/gui/backend.py:3644
+#: everglass/gui/backend.py:3652
 msgid "Getting your wallpaper ready…"
 msgstr "Préparation de votre fond d’écran…"
 
-#: everglass/gui/backend.py:3645
+#: everglass/gui/backend.py:3653
 msgid "Checking the login screen…"
 msgstr "Vérification de l’écran de connexion…"
 
-#: everglass/gui/backend.py:3647
+#: everglass/gui/backend.py:3655
 msgid "Not fully off yet: Turn off finishes it"
 msgstr "Pas encore tout à fait désactivé : « Désactiver » termine l’opération"
 
-#: everglass/gui/backend.py:3649
+#: everglass/gui/backend.py:3657
 msgid "On trial: log in once and it stays on"
 msgstr "À l’essai : connectez-vous une fois et il reste activé"
 
-#: everglass/gui/backend.py:3653
+#: everglass/gui/backend.py:3661
 msgid "Behind: Apply brings it up to date"
 msgstr "En retard : Appliquer le met à jour"
 
-#: everglass/gui/backend.py:3655
+#: everglass/gui/backend.py:3663
 msgid "Turned itself off: {reason}"
 msgstr "S’est désactivé tout seul : {reason}"
 
-#: everglass/gui/backend.py:3657
+#: everglass/gui/backend.py:3665
 msgid "Not available: {reason}"
 msgstr "Non disponible : {reason}"
 
-#: everglass/gui/backend.py:3798
+#: everglass/gui/backend.py:3806
 msgid "Your wallpaper could not be read, so the login screen was not changed. Glow or the system picture work without it."
 msgstr "Votre fond d’écran n’a pas pu être lu, l’écran de connexion n’a donc pas été modifié. La lueur ou l’image du système fonctionnent sans lui."
 
-#: everglass/gui/backend.py:3821
+#: everglass/gui/backend.py:3829
 msgid "The glass login screen is on trial. Log out and back in once and it stays on."
 msgstr "L’écran de connexion en verre est à l’essai. Déconnectez-vous puis reconnectez-vous une fois et il reste activé."
 
-#: everglass/gui/backend.py:3832
+#: everglass/gui/backend.py:3840
 msgid "The login screen has your new look."
 msgstr "L’écran de connexion a votre nouveau style."
 
-#: everglass/gui/backend.py:3864
+#: everglass/gui/backend.py:3872
 msgid "The login screen has your new look. You'll see it the next time you log out."
 msgstr "L’écran de connexion a votre nouveau style. Vous le verrez à votre prochaine déconnexion."
 
-#: everglass/gui/backend.py:3884
+#: everglass/gui/backend.py:3892
 msgid "The login screen has your new look. You'll see it the next time it shows."
 msgstr "L’écran de connexion a votre nouveau style. Vous le verrez la prochaine fois qu’il s’affichera."
 
-#: everglass/gui/backend.py:3976
+#: everglass/gui/backend.py:3984
 msgid "This PC can't open the login screen beside your session. Log out to see it."
 msgstr "Ce PC ne peut pas ouvrir l’écran de connexion à côté de votre session. Déconnectez-vous pour le voir."
-
-#: everglass/gui/backend.py:4096
-msgid "Restore stopped, so Everglass was not removed: {error}"
-msgstr "Rétablissement interrompu, Everglass n’a donc pas été supprimé : {error}"
 
 #: everglass/gui/backend.py:41
 msgid "My apps"
 msgstr "Mes applications"
 
-#: everglass/gui/backend.py:4130
+#: everglass/gui/backend.py:4104
+msgid "Restore stopped, so Everglass was not removed: {error}"
+msgstr "Rétablissement interrompu, Everglass n’a donc pas été supprimé : {error}"
+
+#: everglass/gui/backend.py:4138
 msgid "Your original look is back, but Everglass was not removed: the password wasn't given."
 msgstr "Votre style d’origine est de retour, mais Everglass n’a pas été supprimé : le mot de passe n’a pas été saisi."
 
-#: everglass/gui/backend.py:4132
+#: everglass/gui/backend.py:4140
 msgid "{tool} did not finish"
 msgstr "{tool} ne s’est pas terminé"
 
-#: everglass/gui/backend.py:4133
+#: everglass/gui/backend.py:4141
 msgid "Your original look is back, but removing Everglass failed: {reason}"
 msgstr "Votre style d’origine est de retour, mais la suppression d’Everglass a échoué : {reason}"
 
-#: everglass/gui/backend.py:4295
+#: everglass/gui/backend.py:4303
 msgid "Steam and its games, video players (VLC, mpv, Videos, Celluloid, Clapper), RetroArch, Firefox, Brave, Discord, Slack, Zoom, Visual Studio Code, Obsidian, LibreOffice and Prism Launcher, and a few more. They draw their own solid windows, so glass behind them would only cost speed."
 msgstr "Steam et ses jeux, les lecteurs vidéo (VLC, mpv, Vidéos, Celluloid, Clapper), RetroArch, Firefox, Brave, Discord, Slack, Zoom, Visual Studio Code, Obsidian, LibreOffice et Prism Launcher, et quelques autres. Ils dessinent leurs propres fenêtres opaques : du verre derrière elles ne ferait que ralentir l’ordinateur."
 
-#: everglass/gui/backend.py:4489
-#: everglass/gui/backend.py:4487
+#: everglass/gui/backend.py:4497
+#: everglass/gui/backend.py:4495
 msgid "My look"
 msgstr "Mon style"
 
-#: everglass/gui/backend.py:4489
-#: everglass/gui/backend.py:4487
+#: everglass/gui/backend.py:4497
+#: everglass/gui/backend.py:4495
 msgid "My look {n}"
 msgstr "Mon style {n}"
 
-#: everglass/gui/backend.py:4500
-#: everglass/gui/backend.py:4573
+#: everglass/gui/backend.py:4508
+#: everglass/gui/backend.py:4581
 msgid "The look couldn't be saved: {reason}"
 msgstr "Impossible d’enregistrer le style : {reason}"
 
-#: everglass/gui/backend.py:4514
+#: everglass/gui/backend.py:4522
 msgid "You already have a look called “{name}”. Pick another name."
 msgstr "Vous avez déjà un style nommé « {name} ». Choisissez un autre nom."
 
-#: everglass/gui/backend.py:4522
+#: everglass/gui/backend.py:4530
 msgid "The look couldn't be renamed: {reason}"
 msgstr "Impossible de renommer le style : {reason}"
 
-#: everglass/gui/backend.py:4536
+#: everglass/gui/backend.py:4544
 msgid "The look couldn't be deleted: {reason}"
 msgstr "Impossible de supprimer le style : {reason}"
 
-#: everglass/gui/backend.py:4542
+#: everglass/gui/backend.py:4550
 msgid "Deleted “{name}”"
 msgstr "« {name} » supprimé"
 
-#: everglass/gui/backend.py:4558
+#: everglass/gui/backend.py:4566
 msgid "Updated “{name}”"
 msgstr "« {name} » mis à jour"
 
-#: everglass/gui/backend.py:4564
-#: everglass/gui/backend.py:4504
+#: everglass/gui/backend.py:4572
+#: everglass/gui/backend.py:4512
 msgid "Saved “{name}”"
 msgstr "« {name} » enregistré"
 
-#: everglass/gui/backend.py:4663
+#: everglass/gui/backend.py:4671
 msgid "Pick a file on this PC to save the look in."
 msgstr "Choisissez un fichier sur cet ordinateur pour y enregistrer le style."
 
-#: everglass/gui/backend.py:4678
+#: everglass/gui/backend.py:4686
 msgid "Saved as {path}"
 msgstr "Enregistré sous {path}"
 
-#: everglass/gui/backend.py:4687
+#: everglass/gui/backend.py:4695
 msgid "Pick a look file on this PC."
 msgstr "Choisissez un fichier de style sur cet ordinateur."
 
-#: everglass/gui/backend.py:4698
+#: everglass/gui/backend.py:4706
 msgid "The look couldn't be added: {reason}"
 msgstr "Impossible d’ajouter le style : {reason}"
 
-#: everglass/gui/backend.py:4702
+#: everglass/gui/backend.py:4710
 msgid "Added “{name}”. Pick it to try it."
 msgstr "« {name} » ajouté. Choisissez-le pour l’essayer."
 
-#: everglass/gui/backend.py:4892
+#: everglass/gui/backend.py:4900
 msgid "your wallpaper's colour"
 msgstr "la couleur de votre fond d’écran"
 
-#: everglass/gui/backend.py:4947
+#: everglass/gui/backend.py:4955
 msgid "There's no wallpaper picture to take a colour from, so the colour stays as it is."
 msgstr "Il n’y a aucune image de fond d’écran dont tirer une couleur, la couleur reste donc telle quelle."
 
-#: everglass/gui/backend.py:4950
+#: everglass/gui/backend.py:4958
 msgid "Everglass can't read this wallpaper's picture, so the colour stays as it is."
 msgstr "Everglass ne peut pas lire l’image de ce fond d’écran, la couleur reste donc telle quelle."
 
-#: everglass/gui/backend.py:4952
+#: everglass/gui/backend.py:4960
 msgid "Your wallpaper has hardly any colour in it, so the colour stays as it is."
 msgstr "Votre fond d’écran contient très peu de couleur, la couleur reste donc telle quelle."
 
@@ -647,15 +647,15 @@ msgstr "Votre fond d’écran contient très peu de couleur, la couleur reste do
 msgid "{start} and {last}"
 msgstr "{start} et {last}"
 
-#: everglass/gui/backend.py:643
+#: everglass/gui/backend.py:645
 msgid "Glass turned itself off because GNOME Shell restarted twice right after starting it. Your desktop works as usual."
 msgstr "Le verre s’est éteint de lui-même car GNOME Shell a redémarré deux fois juste après l’avoir lancé. Votre bureau fonctionne comme d’habitude."
 
-#: everglass/gui/backend.py:645
+#: everglass/gui/backend.py:647
 msgid "Glass turned itself off because it could not start. Your desktop works as usual."
 msgstr "Le verre s’est éteint de lui-même car il n’a pas pu démarrer. Votre bureau fonctionne comme d’habitude."
 
-#: everglass/gui/backend.py:646
+#: everglass/gui/backend.py:648
 msgid "Glass turned itself off because it hit errors. Your desktop works as usual."
 msgstr "Le verre s’est éteint de lui-même car il a rencontré des erreurs. Votre bureau fonctionne comme d’habitude."
 
@@ -1491,7 +1491,7 @@ msgstr "Toujours sans verre"
 
 #: everglass/gui/qml/Everglass/AppPickerSheet.qml:28
 #: everglass/gui/qml/Everglass/ResultsSheet.qml:101
-#: everglass/gui/backend.py:2860
+#: everglass/gui/backend.py:2868
 msgid "Done"
 msgstr "Terminé"
 
@@ -2355,7 +2355,7 @@ msgstr "Désactivé"
 
 #: everglass/gui/qml/Everglass/HomePage.qml:277
 #: everglass/gui/qml/Everglass/HomePage.qml:303
-#: everglass/gui/backend.py:3651
+#: everglass/gui/backend.py:3659
 msgid "On"
 msgstr "Activé"
 
@@ -3036,7 +3036,7 @@ msgid "A GNOME update put the normal login screen back. Turn the glass on again 
 msgstr "Une mise à jour de GNOME a remis l’écran de connexion habituel. Réactivez le verre pour le retrouver."
 
 #: everglass/gui/qml/Everglass/LoginScreenCard.qml:50
-#: everglass/gui/backend.py:3645
+#: everglass/gui/backend.py:3653
 msgid "Waiting for your password…"
 msgstr "En attente de votre mot de passe…"
 
@@ -6087,100 +6087,104 @@ msgstr "Installer Kvantum : {how}"
 msgid "Left alone because kvantum.kvconfig is a link or not text: select the Everglass theme in Kvantum Manager."
 msgstr "Laissé tel quel, car kvantum.kvconfig est un lien ou n'est pas du texte : sélectionnez le thème Everglass dans Kvantum Manager."
 
-#: everglass/targets/shell.py:122
+#: everglass/targets/shell.py:123
 msgid "Everglass effects"
 msgstr "Effets Everglass"
 
-#: everglass/targets/shell.py:123
+#: everglass/targets/shell.py:124
 msgid "Installs the Everglass extension for GNOME and turns it on. It draws the live glass behind your panel, menus and overview."
 msgstr "Installe l’extension Everglass pour GNOME et l’active. Elle dessine le verre en direct derrière votre barre, vos menus et la vue d’ensemble."
 
-#: everglass/targets/shell.py:126
+#: everglass/targets/shell.py:127
 msgid "Real glass behind the panel or dock, menus, app windows and the overview. It blurs and bends what is behind it."
 msgstr "Du vrai verre derrière la barre ou le dock, les menus, les fenêtres et la vue d’ensemble. Il floute et courbe ce qui se trouve derrière."
 
-#: everglass/targets/shell.py:129
+#: everglass/targets/shell.py:130
 msgid "Uses Everglass's own GNOME Shell extension; Blur my Shell isn't needed."
 msgstr "Utilise l’extension GNOME Shell propre à Everglass ; Blur my Shell n’est pas nécessaire."
 
-#: everglass/targets/shell.py:202
+#: everglass/targets/shell.py:204
 msgid "Log out and back in once so GNOME Shell starts the Everglass extension. The panel, menus, ArcMenu and Spawn switch to glass then. After that, changes show up instantly."
 msgstr "Déconnectez-vous puis reconnectez-vous une fois pour que GNOME Shell lance l’extension Everglass. La barre, les menus, ArcMenu et Spawn passent alors au verre. Ensuite, les modifications apparaissent instantanément."
 
-#: everglass/targets/shell.py:215
+#: everglass/targets/shell.py:217
 msgid "Log out and back in to finish the update. Until then the glass from the older version keeps running."
 msgstr "Déconnectez-vous puis reconnectez-vous pour terminer la mise à jour. D’ici là, le verre de l’ancienne version continue de tourner."
 
-#: everglass/targets/shell.py:219
+#: everglass/targets/shell.py:221
 msgid "Extensions are switched off in GNOME, so the glass can't start."
 msgstr "Les extensions sont désactivées dans GNOME : le verre ne peut donc pas démarrer."
 
-#: everglass/targets/shell.py:220
+#: everglass/targets/shell.py:222
 msgid "This version of Everglass doesn't support your GNOME version yet. Update Everglass to get the glass back."
 msgstr "Cette version d’Everglass ne prend pas encore en charge votre version de GNOME. Mettez à jour Everglass pour retrouver le verre."
 
-#: everglass/targets/shell.py:222
+#: everglass/targets/shell.py:224
 msgid "The glass effects hit an error and stopped. Your desktop works as usual."
 msgstr "Les effets de verre ont rencontré une erreur et se sont arrêtés. Votre bureau fonctionne comme d’habitude."
 
-#: everglass/targets/shell.py:226
+#: everglass/targets/shell.py:228
 msgid "Extensions are switched off in GNOME, so this part can't show. Switch them on, then Apply again."
 msgstr "Les extensions sont désactivées dans GNOME : cet élément ne peut donc pas s’afficher. Activez-les, puis appliquez de nouveau."
 
-#: everglass/targets/shell.py:227
+#: everglass/targets/shell.py:229
 msgid "Left as it is: this version of Everglass doesn't support your GNOME version yet. Update Everglass to fix it."
 msgstr "Laissé tel quel : cette version d’Everglass ne prend pas encore en charge votre version de GNOME. Mettez à jour Everglass pour corriger cela."
 
-#: everglass/targets/shell.py:229
+#: everglass/targets/shell.py:231
 msgid "Left as it is: the glass effects hit an error, and this part needs them."
 msgstr "Laissé tel quel : les effets de verre ont rencontré une erreur, et cet élément en a besoin."
 
-#: everglass/targets/shell.py:459
+#: everglass/targets/shell.py:461
 msgid "Sets Dash to Panel's colours, border and hover effect so your panel looks like glass."
 msgstr "Définit les couleurs, la bordure et l’effet de survol de Dash to Panel pour que votre barre ressemble à du verre."
 
-#: everglass/targets/shell.py:462
+#: everglass/targets/shell.py:464
 msgid "Turns the panel into glass, floating or docked, with matching hover highlights and running-app dots."
 msgstr "Change la barre en verre, flottante ou ancrée, avec un survol et des points d’applications ouvertes assortis."
 
-#: everglass/targets/shell.py:495
+#: everglass/targets/shell.py:499
+msgid "Sets ActionBar's colours, border and hover effect so your panel looks like glass."
+msgstr "Définit les couleurs, la bordure et l’effet de survol d’ActionBar pour que votre barre ressemble à du verre."
+
+#: everglass/targets/shell.py:511
 msgid "Sets ArcMenu's colours and corners so the menu and its button look like glass."
 msgstr "Définit les couleurs et les coins d’ArcMenu pour que le menu et son bouton ressemblent à du verre."
 
-#: everglass/targets/shell.py:498
-#: everglass/targets/shell.py:518
+#: everglass/targets/shell.py:514
+#: everglass/targets/shell.py:534
 msgid "Turns the start menu and its button into glass, with matching colours, corners, search box and hover highlights."
 msgstr "Change le menu Démarrer et son bouton en verre, avec des couleurs, des coins, un champ de recherche et un survol assortis."
 
-#: everglass/targets/shell.py:515
+#: everglass/targets/shell.py:531
 msgid "Sets Spawn's colours and corners so the menu and its button look like glass."
 msgstr "Définit les couleurs et les coins de Spawn pour que le menu et son bouton ressemblent à du verre."
 
-#: everglass/targets/shell.py:58
+#: everglass/targets/shell.py:59
 msgid "{name} is not installed ({package})"
 msgstr "{name} n’est pas installé ({package})"
 
-#: everglass/targets/shell.py:69
+#: everglass/targets/shell.py:70
 msgid "{name} is installed but switched off"
 msgstr "{name} est installé mais désactivé"
 
-#: everglass/targets/shell.py:81
+#: everglass/targets/shell.py:82
 msgid "Turns on the User Themes extension and selects the Everglass theme for menus and pop-ups."
 msgstr "Active l’extension User Themes et sélectionne le thème Everglass pour les menus et les fenêtres contextuelles."
 
-#: everglass/targets/shell.py:84
+#: everglass/targets/shell.py:85
 msgid "Glass menus, quick settings, calendar, notifications, dialogs, volume pop-ups and the overview."
 msgstr "Du verre pour les menus, les réglages rapides, le calendrier, les notifications, les boîtes de dialogue, les fenêtres de volume et la vue d’ensemble."
 
-#: everglass/targets/shell.py:86
+#: everglass/targets/shell.py:87
 msgid "Needs the User Themes extension (enabled automatically when installed)."
 msgstr "Nécessite l’extension User Themes (activée automatiquement une fois installée)."
 
-#: everglass/targets/shell.py:87
+#: everglass/targets/shell.py:88
 msgid "Surfaces are translucent; the glass behind them comes from Everglass effects."
 msgstr "Les surfaces sont translucides ; le verre derrière elles vient des effets Everglass."
 
-#: everglass/targets/shell.py:92
+#: everglass/targets/shell.py:93
 msgid "Install the User Themes extension: {how}"
 msgstr "Installez l’extension User Themes : {how}"
 
