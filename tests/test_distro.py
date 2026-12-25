@@ -216,7 +216,7 @@ def _deb_scripts(tmp_path):
     (share / "old-name").mkdir()
     (share / "earlier").mkdir()
     for name in ("everglass.sources", "everglass-mirrors.list", "everglass.pref", "old-name/fedora-glass.sources",
-                 "old-name/fedora-glass.pref", "earlier/everglass.sources"):
+                 "old-name/fedora-glass.pref", "earlier/everglass.sources", "earlier/everglass.pref"):
         (share / name).write_text((PKG / "deb" / name).read_text())
     bin_ = tmp_path / "bin"
     bin_.mkdir()
@@ -269,7 +269,7 @@ def test_deb_apt_source_is_made_by_the_scripts_not_a_conffile():
     assert "conffiles" not in build.replace("not conffiles", "")
     assert "/etc/apt" not in build.replace("in /etc/apt from here", "")
     assert ("for f in everglass.sources everglass-mirrors.list everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref \\\n"
-            "             earlier/everglass.sources; do") in build
+            "             earlier/everglass.sources earlier/everglass.pref; do") in build
     assert '"$root/usr/share/fedora-glass/apt/$f"' in build
     assert "packaging/deb/preinst packaging/deb/postinst packaging/deb/prerm" in build
     # The move off conffiles, the same in all three scripts.
@@ -663,3 +663,27 @@ def test_arch_the_new_address_is_added_after_the_readme_line_once(tmp_path):
     inst = (PKG / "arch/everglass.install").read_text()
     up = inst[inst.index("post_upgrade() {"):]
     assert "fg_add_new_address" in up.split("\n}", 1)[0]
+
+
+def test_arch_each_section_gets_the_new_address(tmp_path):
+    old = "Server = https://djshiye.github.io/fedora-glass/arch"
+    new = "Server = https://djshiye.github.io/everglass/arch"
+    start = (f"[fedora-glass]\nSigLevel = Required DatabaseRequired\n{old}\n\n"
+             f"[everglass]\nSigLevel = Required DatabaseRequired\n{old}\n{new}\n")
+    after = _pacman_conf_after(tmp_path, start)
+    assert after == start.replace(f"{old}\n\n", f"{old}\n{new}\n\n", 1)
+    assert after.count(new) == 2 and _pacman_conf_after(tmp_path, after) == after
+
+
+def test_deb_the_pin_matches_by_the_signed_release_not_the_host(tmp_path):
+    """With a mirror list apt has no host for "Pin: origin" to match, and the rule that lets
+    only everglass through would be off without a word (checked with apt-cache policy on
+    ubuntu:26.10). The signed Release file says Origin and Label Everglass."""
+    pref = (PKG / "deb/everglass.pref").read_text()
+    assert "\nPin: origin" not in pref and pref.count("Pin: release o=Everglass, l=Everglass\n") == 2
+    assert '"Origin: Everglass", "Label: Everglass"' in (PKG / "repo_index.py").read_text()
+    run, src, pref_file, mark = _deb_scripts(tmp_path)
+    pref_file.parent.mkdir(parents=True)
+    pref_file.write_text((PKG / "deb/earlier/everglass.pref").read_text())
+    run("postinst", "configure", "2.0.0-1")
+    assert pref_file.read_text() == pref

@@ -45,7 +45,7 @@ app() {
     # The ones of the old name are only there to know them by.
     # earlier/: the source as older versions put it there, so postinst knows it as ours.
     for f in everglass.sources everglass-mirrors.list everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref \
-             earlier/everglass.sources; do
+             earlier/everglass.sources earlier/everglass.pref; do
         install -Dm644 "packaging/deb/$f" "$root/usr/share/fedora-glass/apt/$f"
     done
     install -Dm644 packaging/RPM-GPG-KEY-fedora-glass "$root/usr/share/keyrings/fedora-glass.asc"

@@ -31,13 +31,20 @@ post_install() {
 
 # The repository is moving from fedora-glass to everglass on GitHub, and its address with it.
 # pacman.conf is yours, so only a Server line exactly as the README wrote it gets the new address
-# on the line after it (pacman takes whichever answers), and only once.
+# on the line after it (pacman takes whichever answers): in each section that lacks it, once.
 fg_add_new_address() {
     conf=/etc/pacman.conf old='Server = https://djshiye.github.io/fedora-glass/arch'
     new='Server = https://djshiye.github.io/everglass/arch'
-    [ -f "$conf" ] && ! [ -L "$conf" ] && grep -qx "$old" "$conf" && ! grep -qx "$new" "$conf" || return 0
+    [ -f "$conf" ] && ! [ -L "$conf" ] && grep -qx "$old" "$conf" || return 0
     tmp="$(mktemp /etc/pacman.conf.everglass.XXXXXX)" || return 0
-    if awk -v old="$old" -v new="$new" '{ print } $0 == old { print new }' "$conf" > "$tmp" \
+    # The first reading notes the sections that have the new line already.
+    if awk -v old="$old" -v new="$new" '
+           FNR == 1 { s = "" }
+           /^[[:space:]]*\[/ { s = $0 }
+           NR == FNR { if ($0 == new) has[s] = 1; next }
+           { print }
+           $0 == old && !(s in has) { print new; has[s] = 1; added = 1 }
+           END { exit !added }' "$conf" "$conf" > "$tmp" \
        && chmod --reference="$conf" "$tmp" && mv -f "$tmp" "$conf"; then
         echo "everglass: added the new update address to /etc/pacman.conf (the old one stays until it stops answering)."
     else
