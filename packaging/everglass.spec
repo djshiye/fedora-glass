@@ -1,5 +1,5 @@
 Name:           everglass
-Version:        2.0.0
+Version:        2.0.1
 Release:        1%{?dist}
 # This package's version-release, fixed here: the packages under the old names below have their own.
 %global eg_evr  %{version}-%{release}
@@ -527,6 +527,9 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.1-1
+- Ready for the move of the GitHub repository to everglass: updates come from the old and the new address, whichever answers, so they keep working through the move
+- New: ActionBar, the taskbar in Elite, gets the glass look, as Dash to Panel does
 * Thu Dec 24 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.0-1
 - Fedora Glass is now called Everglass: it was never only for Fedora. Your look and settings stay as they are
 - The command is everglass; fedora-glass keeps working

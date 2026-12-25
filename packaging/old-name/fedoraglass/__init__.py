@@ -9,5 +9,5 @@ from pathlib import Path
 
 from everglass import APP_ID, THEME_NAME  # noqa: F401
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 __path__ = [str(Path(__file__).resolve().parent.parent / "everglass")]

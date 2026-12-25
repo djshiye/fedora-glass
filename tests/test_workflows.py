@@ -157,7 +157,8 @@ def test_pages_deploy_is_its_own_job_after_the_upload():
     assert "deploy-pages@" in deploy and "pages: write" in deploy and "id-token: write" in deploy
     assert "name: github-pages" in deploy and "steps.deploy.outputs.page_url" in deploy
     assert "checkout" not in deploy
-    assert "github.repository == 'djshiye/fedora-glass'" in deploy
+    # By number, not by name: the guard holds after the repository is renamed, and in no fork.
+    assert "github.repository_id == '1439323451'" in deploy
 
 
 def test_release_builds_in_parallel_and_publishes_a_draft_at_the_end():
@@ -331,7 +332,7 @@ def _fill(text: str, ctx: dict) -> str:
 def _event(name, action=None, label=None, labels=()):
     ev = {"action": action, "label": {"name": label}, "pull_request": {"labels": [{"name": n} for n in labels]}}
     return {"github": {"event_name": name, "ref": "refs/pull/7/merge", "run_id": "4242", "event": ev,
-                       "repository": "djshiye/fedora-glass"}}
+                       "repository": "djshiye/fedora-glass", "repository_id": "1439323451"}}
 
 
 def _yaml(name):
@@ -817,3 +818,12 @@ def test_licences_in_the_notices_match_the_spec_and_the_other_packages():
     assert "or later" not in notices.split("## Mouse pointer styles", 1)[1].split("### Bibata", 1)[0].replace('no "or later" notice', "")
     for line in re.findall(r"^(?:Copyright .*?\. )?(GPL-[\d.]+(?:-only)?|CC-BY-SA-4\.0)(?: .*)?\.$", notices, re.M):
         assert line in ("GPL-3.0-only", "GPL-2.0-only", "CC-BY-SA-4.0"), line
+
+
+def test_no_workflow_checks_the_repository_by_name():
+    """The repository's name changes with a rename (fedora-glass -> everglass); its number does
+    not. A guard by name would quietly stop publishing after the rename."""
+    for wf in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        text = wf.read_text()
+        assert "github.repository ==" not in text and "github.repository==" not in text, wf.name
+

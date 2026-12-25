@@ -13,7 +13,8 @@ if [ "$1" = configure ]; then
     # The apt source that `apt upgrade` updates from, and the pin that lets only our package
     # through. They are not conffiles, so the rules are ours:
     #  - a file with the same entries as ours (comments aside, such as the one made by
-    #    hand from the README before the first install) is kept up to date with ours;
+    #    hand from the README before the first install), or as an older version's
+    #    (earlier/), is kept up to date with ours;
     #  - a file you changed (or turned off with "Enabled: no") is left as you made it;
     #  - a missing file is only put there at the first install, where we took it away
     #    ourselves (an earlier `apt remove`), or in place of the one under the old name:
@@ -33,7 +34,9 @@ if [ "$1" = configure ]; then
         if [ -L "$f" ] || { [ -e "$f" ] && ! [ -f "$f" ]; }; then
             :                                   # something unusual there: not ours to touch
         elif [ -f "$f" ]; then
-            if [ "$(entries "$f")" = "$(entries "$new")" ] && ! cmp -s "$f" "$new"; then
+            old="/usr/share/fedora-glass/apt/earlier/${pair#*/}"
+            if { [ "$(entries "$f")" = "$(entries "$new")" ] || { [ -f "$old" ] && [ "$(entries "$f")" = "$(entries "$old")" ]; }; } \
+               && ! cmp -s "$f" "$new"; then
                 install -m644 "$new" "$f"
             fi
         elif [ -n "$add" ]; then

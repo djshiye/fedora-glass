@@ -39,7 +39,7 @@ jobs:
   # Before anything is published, apt and pacman themselves must accept the signed
   # Ubuntu and Arch repositories, trusting only the key on main.
   apt:
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd  # pinned; bump on purpose
     permissions:
@@ -65,7 +65,8 @@ jobs:
           for want in "everglass deb everglass=${TAG#v}-1" "everglass deb fedora-glass=${TAG#v}-1" "fedora-glass apt fedora-glass=${TAG#v}-0"; do
             read -r name part pkg <<< "$want"
             rm -f /etc/apt/sources.list.d/*glass.sources
-            sed "s|https://djshiye.github.io/fedora-glass/$part/|file:///srv/site/$part/|" "/tmp/$name.sources" > "/etc/apt/sources.list.d/$name.sources"
+            sed -e "s|https://djshiye.github.io/fedora-glass/$part/|file:///srv/site/$part/|" \
+                -e "s|^URIs: mirror+file:.*|URIs: file:///srv/site/$part/|" "/tmp/$name.sources" > "/etc/apt/sources.list.d/$name.sources"
             apt-get update -o APT::Update::Error-Mode=any 2>&1 | tee update.log
             if grep -qiE '^(W|E):' update.log; then echo "apt did not accept the repository $part"; exit 1; fi
             (cd /tmp && apt-get download "$pkg")   # checks the hash from the signed index
@@ -74,7 +75,7 @@ jobs:
         shell: bash
 
   pacman:
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d  # pinned; bump on purpose
     permissions:
@@ -109,7 +110,7 @@ jobs:
   publish:
     needs: [apt, pacman]
     # Only in this repository (never a fork), and only when run on main.
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c  # pinned; bump on purpose
     permissions:
@@ -227,7 +228,7 @@ jobs:
   # and 1.7.11). The runner start-up in between covers that. Only this job may publish.
   deploy:
     needs: [publish]
-    if: github.repository == 'djshiye/fedora-glass' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1439323451' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

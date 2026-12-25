@@ -16,7 +16,14 @@
 set -euo pipefail
 umask 077
 
+# The repository is found by its number, which stays the same when it is renamed: repo_name
+# looks up its name now. REPO and SITE below are the first name, until then. Signers before
+# 2.0.1 take a new copy only when it has the REPO line below, so it stays as it is.
 REPO=djshiye/fedora-glass
+REPO_ID=1439323451
+# Every name the repository has had. The build provenance of a release names the repository
+# as it was called when the release was built, so each of these is accepted, and only these.
+REPO_NAMES="djshiye/fedora-glass djshiye/everglass"
 KEYFILE=RPM-GPG-KEY-fedora-glass
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/fedora-glass-signing"
 SITE=https://djshiye.github.io/fedora-glass
@@ -239,6 +246,16 @@ REPO_INDEX_EOF
 work=""
 cleanup() { if [ -n "$work" ] && [ -d "$work" ]; then rm -rf -- "$work"; fi; }
 trap cleanup EXIT
+# Sets REPO to the repository's name now, and SITE to its Pages address (which follows the
+# name). Fails when GitHub does not answer, or names a repository this signer does not know.
+repo_name() {
+    local n
+    n="$(gh api "repositories/$REPO_ID" --jq .full_name 2>/dev/null)" || return 1
+    case " $REPO_NAMES " in *" $n "*) ;; *) return 1 ;; esac
+    REPO="$n"
+    SITE="https://djshiye.github.io/${n#*/}"
+}
+
 newwork() { work="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/fedora-glass-sign.XXXXXX")"; }
 
 # Primary key fingerprints of usable signing keys in your keyring (not expired or revoked).
@@ -355,15 +372,17 @@ on_main() {
 check_on_main() { on_main "$1" || refuse "$why"; }
 
 # The file has a build provenance attestation (Sigstore) saying that this repository's
-# Release workflow built it from commit $sha, on GitHub's own runners: run for the tag
+# Release workflow (under any of its names) built it from commit $sha, on GitHub's own runners: run for the tag
 # itself (a pushed tag) or on main (a release started from the Actions tab). The
 # certificate identity is matched exactly, not as a prefix.
 attested() {
-    local ref
-    for ref in "refs/tags/$2" refs/heads/main; do
-        gh attestation verify "$1" --repo "$REPO" \
-            --cert-identity "https://github.com/$REPO/.github/workflows/release.yml@$ref" \
-            --source-ref "$ref" --source-digest "$sha" --deny-self-hosted-runners >/dev/null 2>&1 && return 0
+    local ref name
+    for name in $REPO_NAMES; do
+        for ref in "refs/tags/$2" refs/heads/main; do
+            gh attestation verify "$1" --repo "$REPO" \
+                --cert-identity "https://github.com/$name/.github/workflows/release.yml@$ref" \
+                --source-ref "$ref" --source-digest "$sha" --deny-self-hosted-runners >/dev/null 2>&1 && return 0
+        done
     done
     return 1
 }
@@ -448,6 +467,7 @@ cmd_publish() {
     saved_key
     gh auth status >/dev/null 2>&1 || die "gh is not signed in. Run: gh auth login"
     gh attestation verify --help >/dev/null 2>&1 || die "this gh is too old to check build provenance. Run: sudo dnf upgrade gh"
+    repo_name || die "could not ask GitHub for the repository's name. Check the network and try again."
     newwork
 
     # The public key on main must be this key, or dnf would refuse what we sign.
@@ -653,8 +673,9 @@ site_check() {
 # told why. A release never changes once it is out, so a fix to the signer needs a new version.
 #
 # What every later signer has to keep, or the copies on PCs can't follow: its path
-# (packaging/fedora-glass-sign), release tags like v1.2.3, SHA256SUMS on the release with every
-# file in it attested by release.yml, and `self-check TAG` answering "signer ready".
+# (packaging/fedora-glass-sign), its REPO and REPO_ID lines as they are, release tags like
+# v1.2.3, SHA256SUMS on the release with every file in it attested by release.yml, and
+# `self-check TAG` answering "signer ready".
 SELF_PATH=packaging/fedora-glass-sign
 # What a timer run needs. A new copy checks this on your PC before it is taken (self-check).
 AUTO_NEEDS="gpg gpgv rpmsign rpm rpmkeys createrepo_c gh sha256sum tar flock python3 curl timeout sync"
@@ -743,7 +764,7 @@ signer_of() {
     sure=1
     why="$SELF_PATH of $1 is not a whole signer for $REPO."
     [ "$(head -n1 "$d/new")" = '#!/bin/bash' ] || return 1
-    grep -q "^REPO=$REPO\b" "$d/new" && grep -q '^cmd_auto()' "$d/new" && bash -n "$d/new" 2>/dev/null || return 1
+    grep -qx "REPO_ID=$REPO_ID" "$d/new" && grep -q '^cmd_auto()' "$d/new" && bash -n "$d/new" 2>/dev/null || return 1
     why="" sure=""
 }
 
@@ -877,6 +898,7 @@ cmd_auto() {
     limit_gh
     exec 9>"$CONF/auto.lock"
     flock -n 9 || exit 0
+    repo_name || exit 0   # offline, or GitHub does not answer: the next run
     newest="$(newest_release 2>/dev/null)" || exit 0
     read -r tag draft <<<"$newest"
     case "$tag" in v[0-9]*) ;; *) exit 0 ;; esac

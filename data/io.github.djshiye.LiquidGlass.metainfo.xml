@@ -132,6 +132,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="2.0.1" date="2026-12-26">
+      <description>
+        <p>Updates now come from the old and the new address, whichever answers, so they keep working when the project moves to its new name on GitHub.</p>
+        <p>New: ActionBar, the taskbar in Elite, gets the glass look, as Dash to Panel does.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-24">
       <description>
         <p>Fedora Glass is now called Everglass: it always worked on Ubuntu and Arch too.</p>

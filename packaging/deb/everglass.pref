@@ -1,9 +1,11 @@
 # Only the everglass package is ever taken from the Everglass repository, whatever else
 # appears there (fedora-glass is its old name: an empty package that brings everglass).
+# By the Origin and Label in the repository's signed Release file: the source is a mirror
+# list (two addresses), and apt gives such a source no host for "Pin: origin" to match.
 Package: *
-Pin: origin "djshiye.github.io"
+Pin: release o=Everglass, l=Everglass
 Pin-Priority: -1
 
 Package: everglass fedora-glass
-Pin: origin "djshiye.github.io"
+Pin: release o=Everglass, l=Everglass
 Pin-Priority: 500

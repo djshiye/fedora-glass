@@ -214,7 +214,9 @@ def _deb_scripts(tmp_path):
     share = tmp_path / "share"
     share.mkdir()
     (share / "old-name").mkdir()
-    for name in ("everglass.sources", "everglass.pref", "old-name/fedora-glass.sources", "old-name/fedora-glass.pref"):
+    (share / "earlier").mkdir()
+    for name in ("everglass.sources", "everglass-mirrors.list", "everglass.pref", "old-name/fedora-glass.sources",
+                 "old-name/fedora-glass.pref", "earlier/everglass.sources", "earlier/everglass.pref"):
         (share / name).write_text((PKG / "deb" / name).read_text())
     bin_ = tmp_path / "bin"
     bin_.mkdir()
@@ -266,7 +268,8 @@ def test_deb_apt_source_is_made_by_the_scripts_not_a_conffile():
     build = (PKG / "deb/build-deb.sh").read_text()
     assert "conffiles" not in build.replace("not conffiles", "")
     assert "/etc/apt" not in build.replace("in /etc/apt from here", "")
-    assert "for f in everglass.sources everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref; do" in build
+    assert ("for f in everglass.sources everglass-mirrors.list everglass.pref old-name/fedora-glass.sources old-name/fedora-glass.pref \\\n"
+            "             earlier/everglass.sources earlier/everglass.pref; do") in build
     assert '"$root/usr/share/fedora-glass/apt/$f"' in build
     assert "packaging/deb/preinst packaging/deb/postinst packaging/deb/prerm" in build
     # The move off conffiles, the same in all three scripts.
@@ -321,7 +324,10 @@ def test_deb_the_old_pin_lets_the_moving_package_through_and_the_new_one_both():
     build = (PKG / "deb/build-deb.sh").read_text()
     assert 'app fedora-glass "$ver-0"' in build and 'app everglass "$ver-1"' in build
     old, new = ((PKG / "deb" / f).read_text() for f in ("old-name/fedora-glass.sources", "everglass.sources"))
-    assert "URIs: https://djshiye.github.io/fedora-glass/apt/\n" in old and "URIs: https://djshiye.github.io/fedora-glass/deb/\n" in new
+    assert "URIs: https://djshiye.github.io/fedora-glass/apt/\n" in old
+    assert "URIs: mirror+file:/usr/share/fedora-glass/apt/everglass-mirrors.list\n" in new
+    assert (PKG / "deb/everglass-mirrors.list").read_text() == \
+        "https://djshiye.github.io/fedora-glass/deb/\nhttps://djshiye.github.io/everglass/deb/\n"
 
 
 def test_deb_apt_source_lifecycle(tmp_path):
@@ -604,3 +610,80 @@ def test_deb_purge_takes_the_watcher_mark(tmp_path):
     assert (tmp_path / "var/lib/fedora-glass/watch-was-on").exists()
     run("postrm", "purge")
     assert not (tmp_path / "var/lib/fedora-glass").exists()
+
+
+# The GitHub rename (fedora-glass -> everglass): each package carries both addresses, and the
+# sources older versions put there are brought up to date.
+
+def test_deb_the_source_of_2_0_0_gets_both_addresses(tmp_path):
+    run, src, pref, mark = _deb_scripts(tmp_path)
+    src.parent.mkdir(parents=True)
+    src.write_text((PKG / "deb/earlier/everglass.sources").read_text())
+    assert "URIs: https://djshiye.github.io/fedora-glass/deb/\n" in src.read_text()
+    run("postinst", "configure", "2.0.0-1")
+    assert src.read_text() == (PKG / "deb/everglass.sources").read_text()
+
+
+def test_deb_a_changed_source_of_2_0_0_stays_as_you_made_it(tmp_path):
+    run, src, pref, mark = _deb_scripts(tmp_path)
+    src.parent.mkdir(parents=True)
+    mine = (PKG / "deb/earlier/everglass.sources").read_text().replace("fedora-glass/deb/", "my-mirror/deb/")
+    src.write_text(mine)
+    run("postinst", "configure", "2.0.0-1")
+    assert src.read_text() == mine
+
+
+def test_rpm_repo_file_has_both_addresses():
+    repo = (PKG / "everglass.repo").read_text()
+    assert ("baseurl=https://djshiye.github.io/fedora-glass/rpms/\n"
+            "        https://djshiye.github.io/everglass/rpms/\n") in repo
+    assert "skip_if_unavailable=True" in repo
+
+
+def _pacman_conf_after(tmp_path, conf_text):
+    inst = (PKG / "arch/everglass.install").read_text()
+    body = inst[inst.index("fg_add_new_address() {"):inst.index("\npost_upgrade() {")]
+    conf = tmp_path / "pacman.conf"
+    conf.write_text(conf_text)
+    body = body.replace("/etc/pacman.conf", str(conf))
+    r = subprocess.run(["sh", "-c", body + "\nfg_add_new_address"], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return conf.read_text()
+
+
+def test_arch_the_new_address_is_added_after_the_readme_line_once(tmp_path):
+    old = "Server = https://djshiye.github.io/fedora-glass/arch"
+    new = "Server = https://djshiye.github.io/everglass/arch"
+    start = f"[options]\nArchitecture = auto\n\n[everglass]\nSigLevel = Required DatabaseRequired\n{old}\n"
+    once = _pacman_conf_after(tmp_path, start)
+    assert once == start.replace(old, f"{old}\n{new}")
+    assert _pacman_conf_after(tmp_path, once) == once                     # only once
+    mine = start.replace(old, "Server = https://example.org/my-copy/arch")
+    assert _pacman_conf_after(tmp_path, mine) == mine                     # a line you changed: not touched
+    inst = (PKG / "arch/everglass.install").read_text()
+    up = inst[inst.index("post_upgrade() {"):]
+    assert "fg_add_new_address" in up.split("\n}", 1)[0]
+
+
+def test_arch_each_section_gets_the_new_address(tmp_path):
+    old = "Server = https://djshiye.github.io/fedora-glass/arch"
+    new = "Server = https://djshiye.github.io/everglass/arch"
+    start = (f"[fedora-glass]\nSigLevel = Required DatabaseRequired\n{old}\n\n"
+             f"[everglass]\nSigLevel = Required DatabaseRequired\n{old}\n{new}\n")
+    after = _pacman_conf_after(tmp_path, start)
+    assert after == start.replace(f"{old}\n\n", f"{old}\n{new}\n\n", 1)
+    assert after.count(new) == 2 and _pacman_conf_after(tmp_path, after) == after
+
+
+def test_deb_the_pin_matches_by_the_signed_release_not_the_host(tmp_path):
+    """With a mirror list apt has no host for "Pin: origin" to match, and the rule that lets
+    only everglass through would be off without a word (checked with apt-cache policy on
+    ubuntu:26.10). The signed Release file says Origin and Label Everglass."""
+    pref = (PKG / "deb/everglass.pref").read_text()
+    assert "\nPin: origin" not in pref and pref.count("Pin: release o=Everglass, l=Everglass\n") == 2
+    assert '"Origin: Everglass", "Label: Everglass"' in (PKG / "repo_index.py").read_text()
+    run, src, pref_file, mark = _deb_scripts(tmp_path)
+    pref_file.parent.mkdir(parents=True)
+    pref_file.write_text((PKG / "deb/earlier/everglass.pref").read_text())
+    run("postinst", "configure", "2.0.0-1")
+    assert pref_file.read_text() == pref

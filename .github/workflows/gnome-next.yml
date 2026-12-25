@@ -20,7 +20,7 @@ concurrency:
 jobs:
   rawhide:
     name: Fedora Rawhide
-    if: github.repository == 'djshiye/fedora-glass'
+    if: github.repository_id == '1439323451'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Only the base to run in: the gnome-shell version is read from Rawhide's live package

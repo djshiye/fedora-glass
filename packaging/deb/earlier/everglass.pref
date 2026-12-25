@@ -1,0 +1,9 @@
+# Only the everglass package is ever taken from the Everglass repository, whatever else
+# appears there (fedora-glass is its old name: an empty package that brings everglass).
+Package: *
+Pin: origin "djshiye.github.io"
+Pin-Priority: -1
+
+Package: everglass fedora-glass
+Pin: origin "djshiye.github.io"
+Pin-Priority: 500
