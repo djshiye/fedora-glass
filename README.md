@@ -1,39 +1,71 @@
-<h1 align="center">
-  <img src="data/icons/io.github.djshiye.LiquidGlass.svg" width="96" alt=""><br>
-  Everglass
-</h1>
+<div align="center">
 
-<p align="center">A glass look for the whole GNOME desktop, with an app to tune it from liquid to frosted.</p>
+<img src="data/icons/io.github.djshiye.LiquidGlass.svg" width="104" alt="">
 
-https://github.com/user-attachments/assets/e523a812-8b07-4e61-8f05-ac63be60f7a3
+# Everglass
 
-<p align="center">Made for <b>GNOME 50 and 51</b> on <b>Fedora</b> (44, 45), <b>Ubuntu</b> (26.04 LTS, 26.10) and <b>Arch Linux</b>.</p>
+**Your whole GNOME desktop, made of glass.**<br>
+The panel, menus, windows, apps, terminal and lock screen, with one app to tune it all
+from liquid to frosted.
+
+<a href="https://github.com/djshiye/fedora-glass/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/djshiye/fedora-glass?label=release&color=1a8fb5"></a>
+<img alt="GNOME 50 and 51" src="https://img.shields.io/badge/GNOME-50%20%7C%2051-1f9c93">
+<a href="docs/SIGNING.md"><img alt="Every package is signed" src="https://img.shields.io/badge/packages-signed-3d6fd6"></a>
+<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-e8745a"></a>
+
+[Install](#install) · [Guide](docs/GUIDE.md) · [Undo or remove](#undo-or-remove) · [Get help](#help)
+
+<a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" width="100%" alt="Everglass demo: the slider goes from frosted to liquid, the taskbar bends under the pointer, then the app menu, the snap preview, Quick Settings and the lock screen, all in glass"></a>
+
+</div>
+
+## See it
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/desktop.jpg" alt="Files and the terminal on glass over a purple starfield, with the glass taskbar"><br><sub><b>Your desktop in glass.</b> Apps, terminal and taskbar.</sub></td>
+    <td width="50%"><img src="docs/screenshots/desktop.jpg" alt="Files and the terminal on glass over blue, teal and coral waves, with the glass taskbar"><br><sub><b>Your desktop in glass.</b> Apps, terminal and taskbar.</sub></td>
     <td width="50%"><img src="docs/screenshots/arcmenu.jpg" alt="ArcMenu open as a glass panel over Files and the terminal"><br><sub><b>Menus made of glass.</b> ArcMenu and every pop-up.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/snap-preview.jpg" alt="A window dragged to the left edge: the snap preview is a pane of glass that blurs Files behind it"><br><sub><b>Glass snap preview.</b> New in 1.6.</sub></td>
+    <td><img src="docs/screenshots/snap-preview.jpg" alt="A window dragged to the left edge: the snap preview is a pane of glass that blurs Files behind it"><br><sub><b>Glass snap preview.</b> Drag a window to the edge.</sub></td>
     <td><img src="docs/screenshots/calendar.jpg" alt="The calendar and notifications as glass over the terminal"><br><sub><b>Calendar and notifications.</b> The terminal shows through.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/quick-settings.jpg" alt="Quick Settings as glass, with the Glass quick toggle"><br><sub><b>Quick Settings.</b> With a Glass toggle.</sub></td>
-    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen over the starfield: a thin clock, and your picture on the edge of a glass card for the password"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
+    <td><img src="docs/screenshots/lock-screen.jpg" alt="The lock screen: a thin clock over the softly blurred wallpaper, and your picture on the edge of a glass card for the password"><br><sub><b>Lock screen.</b> A glass card for your password.</sub></td>
   </tr>
 </table>
 
+## What you get
+
+- **Real glass, not just a blur.** Edges bend what is behind them, split a little colour and catch
+  the light, using the physics of real glass.
+- **One slider, liquid to frosted.** Preview a look on your own wallpaper first. Your desktop
+  changes only when you press **Apply**.
+- **Everything matches.** GNOME itself, GTK, libadwaita, Flatpak and Qt apps, and seven terminals.
+- **Fits what you have.** It works on GNOME as it comes, and themes Dash to Panel, Dash to Dock,
+  Ubuntu Dock, ArcMenu and Spawn if you use them.
+- **Safe to try.** It runs as you, has no network access, and **Restore original** puts everything
+  back the way it was.
+- **Light on your PC.** Glass that isn't moving costs nothing.
+
+<p align="center"><img src="docs/screenshots/app.png" width="860" alt="The Everglass app: Home page with the live preview, looks, glass slider and colour"></p>
+
+> [!TIP]
+> **Want the full setup, ready to use?** We recommend **[Elite](https://github.com/djshiye/Elite)**:
+> Everglass plus nine more GNOME extensions (taskbar, app menu, tray icons, clipboard history,
+> sound mixer and more), already set up to work together, with one app to run them all. It is our
+> opinionated take on the whole GNOME desktop, for Fedora 45, Ubuntu 26.10 and Arch Linux with
+> GNOME 51 or newer. Installing Elite installs Everglass too, so you can skip the steps below.
+
 ## Install
 
-Pick your Linux. Each one installs the same app, and from then on your normal system update brings
-new versions.
+Everglass runs on **GNOME 50 and 51**. Open your Linux below and paste the block into a terminal.
+It checks the signing key first, then installs from the signed repository. From then on your normal
+system update brings new versions.
 
-Everglass used to be called **Fedora Glass**. If you have that, there is nothing to install: your
-system updates bring Everglass and keep your look (on Fedora and Ubuntu it takes two updates, one
-after the other). The web addresses, the key file and some folders keep the old name.
-
-**Fedora**
+<details open>
+<summary><b>Fedora</b> 44 and 45</summary>
 
 ```sh
 k=$(mktemp) && curl -fsSLo "$k" https://djshiye.github.io/fedora-glass/RPM-GPG-KEY-fedora-glass &&
@@ -44,7 +76,12 @@ sudo dnf install everglass
 sudo rm -f /etc/yum.repos.d/everglass-setup.repo
 ```
 
-**Ubuntu**
+Updates: `sudo dnf upgrade`
+
+</details>
+
+<details>
+<summary><b>Ubuntu</b> 26.04 LTS and 26.10</summary>
 
 ```sh
 k=$(mktemp) && wget -qO "$k" https://djshiye.github.io/fedora-glass/RPM-GPG-KEY-fedora-glass &&
@@ -55,7 +92,12 @@ sudo apt update && sudo apt install everglass
 sudo rm -f /etc/apt/sources.list.d/everglass-setup.sources
 ```
 
-**Arch Linux**
+Updates: `sudo apt update && sudo apt upgrade`
+
+</details>
+
+<details>
+<summary><b>Arch Linux</b></summary>
 
 ```sh
 k=$(mktemp) && curl -fsSLo "$k" https://djshiye.github.io/fedora-glass/RPM-GPG-KEY-fedora-glass &&
@@ -66,157 +108,69 @@ sudo pacman-key --lsign-key D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 &&
 sudo pacman -Syu everglass
 ```
 
-On Arch this also upgrades your whole system. That is how pacman works after a repository is
-added: Arch does not support installing one package from a freshly synced database without
-upgrading the rest ("partial upgrades" can break the system), so the block asks for the full
-upgrade. It may be large, and may want a reboot.
+Updates: `sudo pacman -Syu`
 
-Then:
+This also upgrades your whole system, because Arch does not support installing one package from a
+fresh database without the rest. It can be large, and may want a reboot.
+
+</details>
+
+**Then:**
 
 1. Open **Everglass** from the app grid.
-2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. Apps you open from now on
-   have it at once. The app names the open ones that still show the old look: close and reopen those.
-   For Files there is **Restart Files**, which brings it back at the same folders and waits while it
-   is still copying.
-3. Log out and back in once. That is enough: the glass on the panel and menus appears when GNOME
-   starts again, so a full restart is not needed. The app's **Log out now** button opens GNOME's
-   log out dialog for you, also on a PC whose system menu has no Log Out item.
+2. Pick a look with the **Liquid ↔ Frosted** slider and press **Apply**. The app names the open apps
+   that still show the old look: close and reopen those.
+3. **Log out and back in once.** GNOME starts the glass on the panel and menus when it starts. The
+   app's **Log out now** button takes you there.
 
-**Updates** come with the rest of your system: `sudo dnf upgrade` on Fedora, `sudo apt update && sudo apt upgrade`
-on Ubuntu, `sudo pacman -Syu` on Arch. They are served from GitHub Pages, and every package and
-repository index is signed with the maintainer's own OpenPGP key
-([how the signing works](docs/SIGNING.md)). The blocks above trust only the key with the fingerprint
-`D49A 3081 6825 7FDB F9D5 AE14 BD1A C1C6 F56A 7252`, so a swapped key file is refused. If dnf asks you
-to accept the key, check that it shows that fingerprint (dnf writes it without spaces:
-`D49A308168257FDBF9D5AE14BD1AC1C6F56A7252`) and answer `y`.
+**Coming from Fedora Glass?** Everglass is its new name. There is nothing to install: your system
+updates bring Everglass and keep your look (on Fedora and Ubuntu it takes two updates, one after the
+other). The web addresses, the key file and some folders keep the old name.
 
-You don't need to press **Apply** after an update. The next time you log in (or restart), Everglass
-puts your look in again with the new version's fixes, using the settings of your last
-Apply. If the glass itself changed, one log out and back in is enough, also when GNOME Software
-installs the update while you restart. If it didn't, you don't need one.
-If you used **Restore original**, an update leaves your desktop alone. Glass on the login
-screen is brought up to date by the update itself, without asking for your password.
+**Updates keep your look.** You don't need to press **Apply** again. The new version puts your look in
+the next time you log in, unless you used **Restore original**.
 
-## Also on by default
+**Signed, always.** The blocks trust only the key with the fingerprint
+`D49A 3081 6825 7FDB F9D5 AE14 BD1A C1C6 F56A 7252`, so a swapped key is refused. If dnf asks you to
+accept a key, check that it shows that number (dnf writes it without spaces), then answer `y`.
+[How the signing works](docs/SIGNING.md).
 
-A few things are on after your first Apply, so it helps to know about them:
+## Good to know
 
-- **Alt+Tab shows app icons only.** It never opens the row of window previews after a short
-  pause. Alt+\` still switches between the windows of one app. To get GNOME's own Alt+Tab back,
-  turn off **Alt+Tab without window previews** on the **Pointer and desktop** page and press
-  **Apply**.
-- **Mouse pointer styles.** The **Pointer and desktop** page has a picker for the pointer's look
-  and size. Nothing changes on your desktop until you press **Apply**.
-- **Soft edge light on buttons.** In GNOME's menus and in your apps, buttons have a thin light on
-  their edge. **Buttons** on the **Glass** page also has **Shiny**, the brighter edge of earlier
-  versions, and **Flat**.
-- **Pause the glass from Quick Settings.** For a game or a screen share, switch the **Glass**
-  toggle off in Quick Settings (top right) and the glass pauses at once. Switch it on again to
-  bring it back.
+A few things are on after your first Apply:
 
-## Works with
+- **Alt+Tab shows app icons only**, without the row of window previews. Switch it off on the
+  **Pointer and desktop** page.
+- **The Glass toggle in Quick Settings** pauses the glass at once, for a game or a screen share.
+- **Buttons have a soft edge light.** The **Glass** page also has **Shiny** and **Flat**.
 
-Everglass works on **GNOME as it comes**: the top bar, the overview and its dash, Quick Settings,
-the calendar and your apps all get glass, with no extensions to install first.
+And three you can turn on. The [guide](docs/GUIDE.md) explains each one:
 
-If you use **Dash to Panel**, **Dash to Dock** or **Ubuntu Dock**, **ArcMenu** or **Spawn**, it
-themes those to match as well. The app looks at what you have and only shows the options that apply
-to your desktop.
-
-It draws its own glass, so if you use **Blur my Shell** you can simply remove it. While it is still
-installed, Everglass switches off the parts that would blur the same things twice.
-
-It also themes GTK 3, GTK 4 and libadwaita apps (Files included), Flatpak apps, Ptyxis, GNOME
-Terminal, Kitty, Ghostty, Alacritty, Foot and WezTerm, Qt apps (through Kvantum), the lock screen and, if you opt in, the login screen. The app's
-**Apps** page lists every part, shows which ones you have, and has a switch for each.
-
-<p align="center"><img src="docs/screenshots/app.png" width="860" alt="The Everglass app: Home page with the live preview, looks, glass slider and colour"></p>
-
-## Weather frost
-
-The glass can follow the weather where you are. It is off until you turn on **Frost with the
-weather** on the **Glass** page and press **Apply**. When it is cool outside the glass mists over a
-little, when it is cold it frosts, and below freezing it freezes over: the ice glows from within,
-frost gathers at its edges and cold vapour drifts off the menus while you use them. Frozen glass is
-also firmer under a press. You pick the temperatures on the same card.
-
-It uses the place you set in GNOME Weather and only the weather GNOME already shows in its calendar
-menu. Nothing new is told about where you are, and it costs nothing while your desktop is idle.
-
-## Glass login screen
-
-The login screen can get the same look as the lock screen: your wallpaper softly blurred, a thin
-clock, and your picture on the edge of one glass card for the password. It is off until you ask for it.
-
-To turn it on, open the app, go to **Lock and login** and press **Turn on glass login screen**.
-It asks for your password.
-
-It stays safe. At first it is on trial, until you log in once. It turns itself off at the next
-start if the login screen had trouble, or if nobody could log in. Nobody is left locked out.
-
-Ways back:
-
-- The app's **Turn off** button.
-- From a text console (press Ctrl+Alt+F3 at the login screen): `sudo everglass login-screen off`
-- From the boot menu: add `fedora-glass-login=off` to the kernel line for one start.
-- Removing the package.
-
-Turn the glass login screen off first before you go back to version 1.6.0 or older, and before
-you remove the package on Fedora Silverblue or another Atomic desktop (`rpm-ostree uninstall`):
-neither can switch it off for you.
-
-A note on privacy: with **My wallpaper**, a copy of your wallpaper is stored where the login
-screen can read it (`/etc/fedora-glass/login`). Anyone at the PC can see it.
+- [**Glass login screen**](docs/GUIDE.md#glass-login-screen), with the look of the lock screen.
+- [**Weather frost**](docs/GUIDE.md#weather-frost): the glass mists, frosts and freezes over with the
+  weather where you are.
+- **Mouse pointer styles**, on the **Pointer and desktop** page.
 
 ## Undo or remove
 
 - **Restore original** (in the app, under About and restore) puts your desktop back exactly as it was before the first Apply.
 - **Remove Everglass…** (under About and restore) puts your original look back and then
-  removes the app. `sudo dnf remove fedora-glass` (Ubuntu: `sudo apt remove fedora-glass`,
+  removes the app. `sudo dnf remove everglass` (Ubuntu: `sudo apt remove everglass`,
   Arch: `sudo pacman -Rc everglass`) does the same, unless you switched off
   **Put my original look back** (also under About and restore): then your look stays as it is.
-- Your Everglass settings stay in `~/.config/liquid-glass`, so a later install finds them. Its
-  speed and safe-mode notes stay in `~/.cache/liquid-glass`, with a small copy of your wallpaper if it
-  is a `.jxl` picture (Fedora's own are): the app's previews show that copy. For a clean slate after removing, delete both folders
-  (`rm -rf ~/.config/liquid-glass ~/.cache/liquid-glass`). If you installed with `./install.sh`,
-  `./uninstall.sh` clears the notes and asks about the settings.
-- On Arch, the install also added a repository and a key. To take those out too, delete the
-  `[fedora-glass]` block (three lines) from `/etc/pacman.conf`, then run
-  `sudo pacman-key --delete D49A308168257FDBF9D5AE14BD1AC1C6F56A7252`.
+- Your settings stay for a later install. The guide has the steps for a
+  [clean slate](docs/GUIDE.md#a-clean-slate).
 
-## If the glass doesn't show
+## Help
 
-- **Log out and back in once.** GNOME only starts the glass when it starts. Until then your apps are
-  themed but the panel and menus are not, and the app says **Log out to finish**.
-- **Open the Apps page.** It lists every part and whether it is switched on. **Check again** looks
-  for apps and extensions you installed after the last Apply.
-- **Look for a banner at the bottom of the app.** If the glass kept failing it pauses itself, and
-  **Turn glass back on** starts it again. If another theme replaced the look, **Re-apply** brings it
-  back.
-- **Quick pause:** the **Glass** toggle in Quick Settings switches the glass off and on again
-  without changing anything else.
-- Still stuck? **Restore original** puts everything back.
+- **No glass on the panel and menus?** Log out and back in once.
+- **Glass paused, or another theme took over?** The app shows a banner with the button that fixes it.
+- **Desktop won't start or looks broken?** Press **Ctrl+Alt+F3**, log in, and run `everglass revert`.
+  It puts your original look back without a desktop.
 
-### If your desktop won't start or looks broken
-
-You can get out of this without a working desktop:
-
-1. Press **Ctrl+Alt+F3** to open a text console and log in with your user name and password.
-2. Run `everglass revert`. It puts your original look back and works without a desktop.
-3. If you turned on the glass login screen, also run `sudo everglass login-screen off`.
-4. Return to the desktop with **Ctrl+Alt+F2** (some systems use F1), or run `reboot`.
-
-If the Shell itself is the problem, `gnome-extensions disable liquid-glass@djshiye.github.io`
-switches only the glass extension off, then log out and back in.
-
-### Report a problem
-
-Run `everglass report` (or press **Copy bug report** under **About** in the app) and paste the
-result into a [new issue](https://github.com/djshiye/fedora-glass/issues/new/choose). It lists your
-versions, session type, screen scale, enabled extensions, the settings that differ from the
-defaults and the last 50 log lines of Everglass. It leaves out your user name, host name,
-e-mail address, home folder (shown as `~`) and wallpaper path. Read it before you paste it; it is
-plain text.
+There is more in [the guide](docs/GUIDE.md#if-the-glass-doesnt-show). To report a problem, run
+`everglass report` and paste the result into a [new issue](https://github.com/djshiye/fedora-glass/issues/new/choose). It leaves out your
+name, host name, e-mail address and home folder. Read it before you paste it.
 
 ## How the glass works
 
@@ -234,8 +188,6 @@ blurred copy of what's behind it, seen through a slab of glass with a rounded ed
 
 <p align="center"><img src="docs/screenshots/glass-edge.png" width="860" alt="Close-up: the rounded glass edge of the calendar bending the terminal colours behind it"></p>
 
-Idle glass costs nothing, and **Reduce animation** turns the motion off.
-
 The edge shape builds on Kyant's [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
 
 ## Safe by design
@@ -246,7 +198,7 @@ The edge shape builds on Kyant's [AndroidLiquidGlass](https://github.com/Kyant0/
 - Every file and setting is backed up before its first change, and **See changes** lists
   everything before **Apply** touches it.
 
-## Command line
+## For the terminal and for developers
 
 ```sh
 everglass                     # open the app
@@ -256,10 +208,10 @@ everglass revert              # restore the original look
 everglass report              # a bug report to paste into an issue (no personal data)
 ```
 
-## From source
+To run it from source:
 
 ```sh
-git clone https://github.com/djshiye/fedora-glass && cd fedora-glass
+git clone https://github.com/djshiye/fedora-glass everglass && cd everglass
 ./install.sh      # installs to your home folder; ./uninstall.sh removes it
 ```
 
@@ -269,3 +221,5 @@ App developers can match the desktop's colours with [docs/TOKENS.md](docs/TOKENS
 
 [MIT](LICENSE). The edge shape from AndroidLiquidGlass is Apache 2.0, see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Not affiliated with the GNOME Foundation, the Fedora Project, Canonical or Arch Linux.

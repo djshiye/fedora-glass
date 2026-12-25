@@ -19,7 +19,7 @@ SITE = "https://djshiye.github.io/fedora-glass"
 
 
 def _block(distro: str) -> str:
-    m = re.search(rf"\*\*{distro}\*\*\n\n```sh\n(.*?)```", README, re.S)
+    m = re.search(rf"<summary><b>{distro}</b>[^\n]*</summary>\n\n```sh\n(.*?)```", README, re.S)
     assert m, distro
     return m.group(1)
 

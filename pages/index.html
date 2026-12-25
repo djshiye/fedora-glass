@@ -6,8 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f1ecff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0716" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eaf3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06121f" media="(prefers-color-scheme: dark)">
 <title>Everglass</title>
 <meta name="description" content="A glass look for the whole GNOME desktop, with an app to tune it from liquid to frosted. For Fedora, Ubuntu and Arch Linux.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -58,7 +58,7 @@
   <figure class="glass frame">
     <video class="demo" src="media/demo.mp4" poster="media/demo-poster.jpg" width="1280" height="720"
       autoplay muted loop playsinline preload="metadata" controls
-      aria-label="A 37-second demo: the glass taskbar, menus, the Liquid to Frosted slider and the lock screen"></video>
+      aria-label="A short demo: the slider from frosted to liquid, the glass taskbar, menus, snap preview, Quick Settings and the lock screen"></video>
   </figure>
 </section>
 
@@ -108,7 +108,7 @@
   <h2>See it on a real desktop</h2>
   <div class="gallery">
     <figure class="glass shot">
-      <a href="screenshots/desktop.jpg"><img src="screenshots/desktop.jpg" width="1920" height="1080" loading="lazy" alt="Files and the terminal on glass over a purple starfield, with the glass taskbar"></a>
+      <a href="screenshots/desktop.jpg"><img src="screenshots/desktop.jpg" width="1920" height="1080" loading="lazy" alt="Files and the terminal on glass over blue, teal and coral waves, with the glass taskbar"></a>
       <figcaption><b>Your desktop in glass.</b> Apps, terminal and taskbar.</figcaption>
     </figure>
     <figure class="glass shot">
@@ -128,7 +128,7 @@
       <figcaption><b>Quick Settings.</b> With a Glass toggle.</figcaption>
     </figure>
     <figure class="glass shot">
-      <a href="screenshots/lock-screen.jpg"><img src="screenshots/lock-screen.jpg" width="1280" height="720" loading="lazy" alt="The lock screen over the starfield: a thin clock, and your picture on the edge of a glass card for the password"></a>
+      <a href="screenshots/lock-screen.jpg"><img src="screenshots/lock-screen.jpg" width="1280" height="720" loading="lazy" alt="The lock screen: a thin clock over the softly blurred wallpaper, and your picture on the edge of a glass card for the password"></a>
       <figcaption><b>Lock screen.</b> A glass card for your password.</figcaption>
     </figure>
   </div>
@@ -148,6 +148,16 @@
   <figure class="glass shot app">
     <a href="screenshots/app.png"><img src="screenshots/app.png" width="1616" height="1036" loading="lazy" alt="The Everglass app: Home page with the live preview, looks, glass slider and colour"></a>
   </figure>
+</section>
+
+<section id="elite" class="wrap section">
+  <div class="glass elite">
+    <div>
+      <h2>Want the full setup?</h2>
+      <p>We recommend Elite: Everglass and nine more GNOME extensions, already set up to work together, with one app to run them all. For Fedora 45, Ubuntu 26.10 and Arch Linux with GNOME 51 or newer. It installs Everglass for you.</p>
+    </div>
+    <a class="btn primary" href="https://github.com/djshiye/Elite">See Elite</a>
+  </div>
 </section>
 
 <section id="install" class="wrap section">
@@ -201,7 +211,7 @@ sudo pacman -Syu everglass
 
   <ol class="steps">
     <li class="glass"><span class="n">1</span><div><b>Open Everglass</b> from the app grid.</div></li>
-    <li class="glass"><span class="n">2</span><div><b>Pick a look</b> with the Liquid ↔ Frosted slider and press <b>Apply</b>. Your apps change straight away.</div></li>
+    <li class="glass"><span class="n">2</span><div><b>Pick a look</b> with the Liquid ↔ Frosted slider and press <b>Apply</b>. Apps you open from then on have it.</div></li>
     <li class="glass"><span class="n">3</span><div><b>Log out and back in once.</b> The panel and menus get their glass when GNOME starts again, so a full restart is not needed.</div></li>
   </ol>
 
@@ -216,9 +226,9 @@ sudo pacman -Syu everglass
 </main>
 
 <footer class="wrap foot">
-  <p><a href="https://github.com/djshiye/fedora-glass">Source code</a> · <a href="https://github.com/djshiye/fedora-glass/issues">Report a problem</a> (run <code>everglass report</code> first and paste it) · <a href="https://github.com/djshiye/fedora-glass#undo-or-remove">Undo or remove</a></p>
+  <p><a href="https://github.com/djshiye/fedora-glass">Source code</a> · <a href="https://github.com/djshiye/fedora-glass/issues">Report a problem</a> (run <code>everglass report</code> first and paste it) · <a href="https://github.com/djshiye/fedora-glass#undo-or-remove">Undo or remove</a> · <a href="https://github.com/djshiye/fedora-glass/blob/main/docs/GUIDE.md">Guide</a></p>
   <p class="small">Everglass @VERSION@ · MIT licence · No cookies, no trackers, nothing loaded from other sites.<br>
-    Not affiliated with the Fedora Project, Canonical or Arch Linux.</p>
+    Not affiliated with the GNOME Foundation, the Fedora Project, Canonical or Arch Linux.</p>
 </footer>
 </body>
 </html>

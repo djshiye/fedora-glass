@@ -1,18 +1,18 @@
 /* Everglass project page. Static, no web fonts, nothing from other sites. */
 
 :root {
-  --bg: #efeaff;
-  --text: #1d1730;
-  --muted: #5b5375;
-  --accent: #6c3fd8;
-  --accent-2: #3a7bf0;
+  --bg: #eaf3f7;
+  --text: #10212c;
+  --muted: #46596a;
+  --accent: #0b6d8c;
+  --accent-2: #2f6fe0;
   --glass: rgba(255, 255, 255, 0.55);
   --glass-strong: rgba(255, 255, 255, 0.72);
   --rim: rgba(255, 255, 255, 0.9);
-  --edge: rgba(80, 60, 140, 0.14);
-  --shadow: 0 10px 40px rgba(60, 30, 120, 0.14), 0 2px 6px rgba(60, 30, 120, 0.06);
-  --code-bg: rgba(28, 20, 52, 0.92);
-  --code-text: #ece6ff;
+  --edge: rgba(20, 70, 110, 0.14);
+  --shadow: 0 10px 40px rgba(10, 50, 90, 0.14), 0 2px 6px rgba(10, 50, 90, 0.06);
+  --code-bg: rgba(12, 28, 42, 0.94);
+  --code-text: #e4f1f6;
   --radius: 22px;
   --sans: "Cantarell", "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
   --mono: "Source Code Pro", "JetBrains Mono", "Cascadia Mono", ui-monospace, "DejaVu Sans Mono", monospace;
@@ -20,18 +20,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0716;
-    --text: #f1edff;
-    --muted: #b6acd6;
-    --accent: #b592ff;
-    --accent-2: #7fb0ff;
+    --bg: #06121f;
+    --text: #eef6fa;
+    --muted: #b2c5d3;
+    --accent: #6cd3e0;
+    --accent-2: #8ab8ff;
     --glass: rgba(255, 255, 255, 0.065);
     --glass-strong: rgba(255, 255, 255, 0.1);
     --rim: rgba(255, 255, 255, 0.26);
     --edge: rgba(255, 255, 255, 0.1);
     --shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
-    --code-bg: rgba(8, 5, 18, 0.7);
-    --code-text: #ece6ff;
+    --code-bg: rgba(3, 12, 22, 0.72);
+    --code-text: #e4f1f6;
   }
 }
 
@@ -49,24 +49,23 @@ body {
   overflow-x: hidden;
 }
 
-/* The sky behind everything: soft aurora in light mode, the purple starfield in dark mode. */
+/* The sky behind everything: a soft wash of its colours in light mode, the blue, teal and coral waves in dark mode. */
 .sky {
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(60% 50% at 85% 10%, rgba(255, 170, 220, 0.55), transparent 70%),
-    radial-gradient(55% 45% at 10% 30%, rgba(150, 175, 255, 0.55), transparent 70%),
-    radial-gradient(70% 60% at 60% 90%, rgba(190, 150, 255, 0.5), transparent 70%),
-    linear-gradient(180deg, #f6f2ff, #ece4ff);
+    radial-gradient(60% 50% at 85% 10%, rgba(255, 190, 165, 0.5), transparent 70%),
+    radial-gradient(55% 45% at 10% 30%, rgba(130, 195, 250, 0.55), transparent 70%),
+    radial-gradient(70% 60% at 60% 90%, rgba(120, 215, 210, 0.45), transparent 70%),
+    linear-gradient(180deg, #f4fafc, #e2eff5);
 }
 @media (prefers-color-scheme: dark) {
   .sky {
     background:
-      radial-gradient(80% 60% at 50% 0%, rgba(120, 70, 220, 0.18), transparent 70%),
-      linear-gradient(180deg, rgba(11, 7, 22, 0.15), rgba(11, 7, 22, 0.55)),
-      url("media/starfield.jpg") center / cover no-repeat,
-      #0b0716;
+      linear-gradient(180deg, rgba(5, 18, 33, 0.7), rgba(5, 18, 33, 0.84)),
+      url("media/waves.jpg") center / cover no-repeat,
+      #06121f;
   }
 }
 
@@ -109,13 +108,13 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Hero */
 .hero { text-align: center; padding: 56px 0 32px; }
-.hero-icon { filter: drop-shadow(0 12px 30px rgba(120, 80, 255, 0.45)); }
+.hero-icon { filter: drop-shadow(0 12px 30px rgba(20, 120, 180, 0.4)); }
 h1 {
   font-size: clamp(38px, 7vw, 74px); line-height: 1.04; letter-spacing: -0.035em;
   margin: 18px 0 18px; font-weight: 800;
 }
 .shine {
-  background: linear-gradient(100deg, var(--accent) 10%, #e27bd8 45%, var(--accent-2) 85%);
+  background: linear-gradient(100deg, var(--accent) 10%, #e8745a 48%, var(--accent-2) 85%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .lede { font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 640px; margin: 0 auto 28px; }
@@ -130,8 +129,8 @@ h1 {
 .btn:hover { text-decoration: none; transform: translateY(-1px); }
 .btn.primary {
   color: #fff; border-color: transparent;
-  background: linear-gradient(135deg, #7b4dff, #3f6be8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 30px rgba(100, 70, 255, 0.4);
+  background: linear-gradient(135deg, #0c7a94, #2f62d6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 30px rgba(20, 100, 190, 0.4);
 }
 .chips { list-style: none; padding: 0; margin: 30px auto 0; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .chips li {
@@ -143,7 +142,7 @@ h1 {
 /* Demo video */
 .showcase { padding: 8px 0 24px; }
 .frame { margin: 0; padding: 10px; border-radius: 28px; }
-.demo { display: block; width: 100%; height: auto; border-radius: 19px; background: #0b0716; }
+.demo { display: block; width: 100%; height: auto; border-radius: 19px; background: #06121f; }
 
 /* Sections */
 .section { padding: 64px 0 8px; }
@@ -154,12 +153,14 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.025em; line-height: 1
 @media (max-width: 960px) { .cards { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }
 .card { padding: 24px 24px 20px; }
+/* The seventh card closes the grid as one wide row. */
+.card:last-child { grid-column: 1 / -1; }
 .card h3 { margin: 14px 0 6px; font-size: 19px; letter-spacing: -0.01em; }
 .card p { margin: 0; color: var(--muted); font-size: 16px; }
 .ico {
   width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
-  background: linear-gradient(135deg, rgba(123, 77, 255, 0.9), rgba(79, 125, 255, 0.9));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(100, 70, 255, 0.35);
+  background: linear-gradient(135deg, #12879c, #2f6fdb);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(20, 100, 190, 0.35);
 }
 .ico svg, .note svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -182,12 +183,19 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.025em; line-height: 1
 .ticks li { position: relative; padding-left: 32px; }
 .ticks li::before {
   content: ""; position: absolute; left: 0; top: 3px; width: 20px; height: 20px; border-radius: 50%;
-  background: linear-gradient(135deg, #7b4dff, #3f6be8);
+  background: linear-gradient(135deg, #0c7a94, #2f62d6);
 }
 .ticks li::after {
   content: ""; position: absolute; left: 7px; top: 7px; width: 5px; height: 9px;
   border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+
+/* Elite: the full setup we recommend */
+.elite { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 30px 32px; }
+.elite h2 { font-size: clamp(24px, 3vw, 30px); text-align: left; }
+.elite p { margin: 0; color: var(--muted); max-width: 720px; }
+.elite .btn { flex: none; }
+@media (max-width: 760px) { .elite { flex-direction: column; align-items: flex-start; padding: 24px; } }
 
 /* Install */
 .install { padding: 14px; }
@@ -199,8 +207,8 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.025em; line-height: 1
 }
 .tabs label:hover { color: var(--text); background: var(--glass); }
 .tabs input:checked + label {
-  color: #fff; background: linear-gradient(135deg, #7b4dff, #3f6be8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(100, 70, 255, 0.35);
+  color: #fff; background: linear-gradient(135deg, #0c7a94, #2f62d6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(20, 100, 190, 0.35);
 }
 .tabs input:focus-visible + label { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .panel { display: none; width: 100%; margin-top: 12px; }
@@ -232,7 +240,7 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.025em; line-height: 1
 .steps li { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 18px; font-size: 16px; }
 .steps .n {
   flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #3f6be8);
+  font-weight: 800; color: #fff; background: linear-gradient(135deg, #0c7a94, #2f62d6);
 }
 .note { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; margin-top: 14px; border-radius: 18px; }
 .note svg { flex: none; stroke: var(--accent); margin-top: 3px; }
