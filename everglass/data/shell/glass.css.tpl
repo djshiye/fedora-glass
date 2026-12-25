@@ -161,27 +161,27 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   border-radius: ${r_m}px; }
 .showdesktop-button-dark-hovered, .showdesktop-button-light-hovered {
   background-color: ${hover}; }
-/* ---- ActionBar */
-.actionbar-tile {
+/* ---- Everbar */
+.everbar-tile {
   border-radius: ${r_xs}px; }
-.actionbar-show-apps:hover .actionbar-tile, .actionbar-show-apps:focus .actionbar-tile {
+.everbar-show-apps:hover .everbar-tile, .everbar-show-apps:focus .everbar-tile {
   background-color: ${hover}; }
-.actionbar-show-apps:active .actionbar-tile {
+.everbar-show-apps:active .everbar-tile {
   background-color: ${active}; }
-.actionbar-badge {
+.everbar-badge {
   color: ${accent_fg};
   background-color: ${accent}; }
-.actionbar-desktop:hover, .actionbar-desktop:focus {
+.everbar-desktop:hover, .everbar-desktop:focus {
   background-color: ${hover}; }
-.actionbar-desktop:active {
+.everbar-desktop:active {
   background-color: ${active}; }
-.popup-menu-content.actionbar-preview-menu {
+.popup-menu-content.everbar-preview-menu {
   border-radius: ${r_m}px; }
-.actionbar-preview {
+.everbar-preview {
   border-radius: ${r_xs}px; }
-.actionbar-preview:hover, .actionbar-preview:focus {
+.everbar-preview:hover, .everbar-preview:focus {
   background-color: ${hover}; }
-.actionbar-preview:active {
+.everbar-preview:active {
   background-color: ${active}; }
 
 /* @end */

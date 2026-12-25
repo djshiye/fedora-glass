@@ -434,11 +434,11 @@ def test_welcome_says_what_it_found(qml, fake_env, tmp_path):
     b.refreshTargets()
     assert b.waitIdle()
     assert b.property("foundSummary") == "Found on this PC: Dash to Panel and ArcMenu."
-    with_extensions("actionbar@djshiye.github.io", "spawn@djshiye.github.io")
+    with_extensions("everbar@djshiye.github.io", "spawn@djshiye.github.io")
     b.refreshTargets()
     assert b.waitIdle()
     assert b.property("hasDashToPanel") is True         # the panel settings are there for it too
-    assert b.property("foundSummary") == "Found on this PC: ActionBar and Spawn."
+    assert b.property("foundSummary") == "Found on this PC: Everbar and Spawn."
 
 
 def test_lock_button_reads_apply_and_lock_with_unapplied_changes(qml):

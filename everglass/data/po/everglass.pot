@@ -6144,7 +6144,7 @@ msgid "Turns the panel into glass, floating or docked, with matching hover highl
 msgstr ""
 
 #: everglass/targets/shell.py:499
-msgid "Sets ActionBar's colours, border and hover effect so your panel looks like glass."
+msgid "Sets Everbar's colours, border and hover effect so your panel looks like glass."
 msgstr ""
 
 #: everglass/targets/shell.py:511

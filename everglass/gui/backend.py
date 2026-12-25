@@ -91,10 +91,10 @@ RUNNING_APPS = ("org.gnome.Nautilus", "org.gnome.Ptyxis")
 
 DOCK_EXTENSIONS = ("dash-to-dock@micxgx.gmail.com", "ubuntu-dock@ubuntu.com")
 MENU_EXTENSIONS = ("arcmenu@arcmenu.com", "spawn@djshiye.github.io")
-PANEL_EXTENSIONS = ("dash-to-panel@jderose9.github.com", "actionbar@djshiye.github.io")
+PANEL_EXTENSIONS = ("dash-to-panel@jderose9.github.com", "everbar@djshiye.github.io")
 EXTENSION_NAMES = {"dash-to-dock@micxgx.gmail.com": "Dash to Dock", "ubuntu-dock@ubuntu.com": "Ubuntu Dock",
                    "arcmenu@arcmenu.com": "ArcMenu", "spawn@djshiye.github.io": "Spawn",
-                   "dash-to-panel@jderose9.github.com": "Dash to Panel", "actionbar@djshiye.github.io": "ActionBar"}
+                   "dash-to-panel@jderose9.github.com": "Dash to Panel", "everbar@djshiye.github.io": "Everbar"}
 FALLBACK_DOCK = ("org.gnome.Nautilus.desktop", "org.gnome.Ptyxis.desktop")
 USER_PICTURES = Path("/var/lib/AccountsService/icons")      # by login name; everyone may read them
 
@@ -492,7 +492,7 @@ class Backend(QObject):
         self._motion_state = {"animations": True, "dtpHover": False}
         self._has_dock = False      # Dash to Dock or Ubuntu Dock switched on (the preview draws it)
         self._has_menu = False      # ArcMenu or Spawn switched on
-        self._has_dtp = False       # Dash to Panel or ActionBar switched on
+        self._has_dtp = False       # Dash to Panel or Everbar switched on
         self._panel_name = ""       # which of them
         self._old_alt_tab = False   # the separate "Alt-Tab: No Window Previews" extension is on
         self._problem = ("", "", "")       # what keeps the glass from running (see glassProblem)
@@ -2205,7 +2205,7 @@ class Backend(QObject):
 
     @Property(bool, notify=targetsChanged)
     def hasDashToPanel(self) -> bool:
-        """Dash to Panel (or ActionBar, which takes its place) is installed and switched on
+        """Dash to Panel (or Everbar, which takes its place) is installed and switched on
         (one only installed is stock GNOME's top bar). Until the targets are known, yes: the panel settings stay put rather
         than flash away and back."""
         if not self._targets_ready:
@@ -2482,13 +2482,13 @@ class Backend(QObject):
     @staticmethod
     def _extensions_on(engine: Any) -> tuple[bool, bool, bool]:
         """Whether a dock (Dash to Dock, Ubuntu Dock), a start menu (ArcMenu, Spawn) and
-        Dash to Panel or ActionBar are installed and switched on: the same rule as Apply (Env.extension_on)."""
+        Dash to Panel or Everbar are installed and switched on: the same rule as Apply (Env.extension_on)."""
         dock, menu = Backend._extension_names(engine)
         return bool(dock), bool(menu), bool(Backend._panel_extension(engine))
 
     @staticmethod
     def _panel_extension(engine: Any) -> str:
-        """Dash to Panel or ActionBar, whichever is installed and switched on ("" for neither)."""
+        """Dash to Panel or Everbar, whichever is installed and switched on ("" for neither)."""
         try:
             return next((EXTENSION_NAMES[u] for u in PANEL_EXTENSIONS if engine.env.extension_on(u)), "")
         except Exception:
@@ -2655,14 +2655,14 @@ class Backend(QObject):
     @staticmethod
     def _motion_env(engine: Any) -> dict:
         """What the Motion card needs to say: whether GNOME's animations are on at all, and
-        whether Dash to Panel or ActionBar animates its icons on hover itself (ours then stands down there)."""
+        whether Dash to Panel or Everbar animates its icons on hover itself (ours then stands down there)."""
         env = engine.env
         out = {"animations": True, "dtpHover": False}
         try:
             v = env.gsettings_get("org.gnome.desktop.interface", "enable-animations")
             out["animations"] = v != "false"
-            from ..targets.shell import ActionBar, DashToPanel
-            for uuid, target in zip(PANEL_EXTENSIONS, (DashToPanel, ActionBar)):
+            from ..targets.shell import Everbar, DashToPanel
+            for uuid, target in zip(PANEL_EXTENSIONS, (DashToPanel, Everbar)):
                 if env.extension_on(uuid):
                     out["dtpHover"] |= env.gsettings_get(target.SCHEMA, "animate-appicon-hover") == "true"
         except Exception:
