@@ -67,3 +67,31 @@ def test_previews_are_solid_while_the_glass_is_paused():
     rule = re.search(r"#uiGroup #everbarPreviews \{[^}]*background-color: rgba\([^)]*, ?([\d.]+)\)", css)
     assert rule and float(rule.group(1)) >= rs.PAUSED_ALPHA
     assert "#everbarPreviews" not in rs.render_paused_css(t, everbar=False)
+
+
+def test_its_look_comes_from_the_extensions_own_stylesheet():
+    """GNOME ranks Everbar's stylesheet above any theme, so Everbar's rules (previews, the show
+    apps button, the snap zones) only win from the glass extension's own sheet, behind #uiGroup.
+    With the part off, Everbar keeps its own look."""
+    t = tokens(0.5, True)
+    css = rs.render_extension_css(t, everbar=True)
+    for sel in ("#uiGroup .everbar-preview:hover", "#uiGroup .everbar-show-apps:hover .everbar-tile",
+                "#uiGroup .everbar-zone {", "#uiGroup .everbar-zone:chosen", "#uiGroup .everbar-badge"):
+        assert sel in css, sel
+    assert ".everbar-" not in rs.render_extension_css(t)
+    assert ".everbar-" not in rs.render_extension_css(t, everbar=False)
+    # The theme keeps them too (and its other rules are untouched).
+    assert "#uiGroup .everbar-zone" in rs.render_css(t)
+
+
+def test_the_glass_extension_gets_everbars_rules_only_while_the_part_is_on(fake_env):
+    install(fake_env, ts.USER_THEME, ts.EVERBAR)
+
+    def popup_css(settings):
+        ctx = Engine(fake_env, ts.TARGETS).context(settings)
+        w = next(a for a in ts.GlassEffects().plan(ctx) if isinstance(a, WriteFile) and a.path.name == "shell-glass.json")
+        return json.loads(w.content)["popupCss"]
+    assert "#uiGroup .everbar-zone" in popup_css(Settings())
+    off = Settings()
+    off.targets = {**off.targets, "everbar": False}
+    assert ".everbar-" not in popup_css(off)
