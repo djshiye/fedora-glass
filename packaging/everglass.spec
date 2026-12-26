@@ -1,5 +1,5 @@
 Name:           everglass
-Version:        2.0.1
+Version:        2.0.2
 Release:        1%{?dist}
 # This package's version-release, fixed here: the packages under the old names below have their own.
 %global eg_evr  %{version}-%{release}
