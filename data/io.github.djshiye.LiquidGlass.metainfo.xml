@@ -132,6 +132,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="2.0.2" date="2026-12-26">
+      <description>
+        <p>Everbar gets Everglass's own look: before, Everbar's own colours and corners showed.</p>
+        <p>Everbar's snap zones match the snap preview.</p>
+      </description>
+    </release>
     <release version="2.0.1" date="2026-12-26">
       <description>
         <p>Updates now come from the old and the new address, whichever answers, so they keep working when the project moves to its new name on GitHub.</p>

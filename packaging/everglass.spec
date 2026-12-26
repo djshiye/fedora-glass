@@ -527,6 +527,10 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.2-1
+- Everbar gets Everglass's own look: before, Everbar's stylesheet won and showed its own colours and corners
+- Everbar's snap zones get the corners and colours of the snap preview
+
 * Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.1-1
 - Ready for the move of the GitHub repository to everglass: updates come from the old and the new address, whichever answers, so they keep working through the move
 - New: ActionBar, the taskbar in Elite, gets the glass look, as Dash to Panel does
