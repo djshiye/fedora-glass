@@ -162,6 +162,9 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
 .showdesktop-button-dark-hovered, .showdesktop-button-light-hovered {
   background-color: ${hover}; }
 /* ---- Everbar */
+/* @everbar: also in the glass extension's own stylesheet while the Everbar part is on. GNOME ranks
+   Everbar's stylesheet above any theme, so these rules only win from there. Everbar's own rules
+   for a setting a person picked (corner roundness, say) are more specific and still win. */
 .everbar-tile {
   border-radius: ${r_xs}px; }
 .everbar-show-apps:hover .everbar-tile, .everbar-show-apps:focus .everbar-tile {
@@ -179,10 +182,19 @@ StScrollBar > .vhandle:hover, StScrollBar > .hhandle:hover {
   border-radius: ${r_m}px; }
 .everbar-preview {
   border-radius: ${r_xs}px; }
-.everbar-preview:hover, .everbar-preview:focus {
+.everbar-preview:hover, .everbar-preview:focus, .everbar-preview:chosen {
   background-color: ${hover}; }
 .everbar-preview:active {
   background-color: ${active}; }
+/* The zones a dragged window can snap to: the corners and colours of the snap preview. */
+.everbar-zone {
+  background-color: ${hover};
+  border: 1px solid ${edge};
+  border-radius: ${r_m}px; }
+.everbar-zone:chosen {
+  background-color: ${tile_fill};
+  border-color: ${tile_rim}; }
+/* @end-everbar */
 
 /* @end */
 

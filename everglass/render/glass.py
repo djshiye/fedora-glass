@@ -493,7 +493,7 @@ def config(s: Settings, t: Tokens) -> dict:
         "glide": {"enabled": s.hover_glide, "color": t.hover.css, "radius": scale(t.panel_radius)["xs"]},
         # The theme's pop-up rules (OSD, Alt+Tab) again, loaded by the extension as its own
         # stylesheet so they win over other extensions' sheets (popupstyle.js).
-        "popupCss": shell.render_extension_css(t),
+        "popupCss": shell.render_extension_css(t, s.target_enabled("everbar")),
         # While the glass is paused (Quick Settings) or in safe mode: the panel, menus and
         # pop-ups nearly solid in the theme's colours, as nothing blurs what is under them
         # (paused.js). pausedAlpha is how solid Dash to Panel's panel gets then.
