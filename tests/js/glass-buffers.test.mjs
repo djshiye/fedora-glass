@@ -140,6 +140,39 @@ test('glass that keeps changing keeps them', () => {
     wait(12000);
 });
 
+test('a window being resized does not make new pictures for the blur in every frame', () => {
+    const win = bigWindow();
+    const before = fake.made.Texture2D;
+    const {pics: [first]} = win._glass._soft;
+    for (let i = 0; i < 30; i++) {
+        win.place(34, 34, 1690 - i, 995 - i, [0, 0, 0, 0], 0, 0);
+        change(win);
+    }
+    assert.equal(win._glass._soft.pics[0], first);
+    assert.equal(fake.made.Texture2D, before);
+    // The blur still ends where the glass does: past the last px in use, that px repeats.
+    const {w, h, pics, pipes} = win._glass._soft;
+    assert.ok(w < pics[0].w);
+    assert.equal(pipes[0].uniforms.get('end_x'), (w - 0.5) / pics[0].w);
+    assert.equal(pipes[1].uniforms.get('end_y'), (h - 0.5) / pics[1].h);
+    win.destroy();
+    wait(12000);
+});
+
+test('glass that moves and settles again goes back to the effect that kept it', () => {
+    const pane = new GlassPane('glass');
+    pane.place(100, 100, 300, 200, [12, 12, 12, 12], 100, 100);
+    pane.setKeep(true);
+    const keeper = pane._keeper;
+    assert.ok(keeper);
+    pane.setKeep(false);
+    assert.equal(pane._keeper, null);
+    pane.setKeep(true);
+    assert.equal(pane._keeper, keeper);
+    pane.destroy();
+    wait(12000);
+});
+
 test('small glass on its own never starts a timer', () => {
     const bar = new GlassPane('glass');
     bar.place(0, 1100, 2048, 52, [0, 0, 0, 0], 0, 1100);

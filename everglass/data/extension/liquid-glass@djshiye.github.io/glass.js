@@ -1098,8 +1098,9 @@ const GLASS = new Shader(SHADER, ADAPT_VERTEX);
 // same. Ours, so that its pictures can be used again (see EverglassEffect._pictureNode).
 const BLUR = new Shader(`
 uniform float sigma, step_x, step_y;
+uniform float end_x, end_y;     // the middle of the last px in use: past it that px repeats
 void main() {
-    vec2 uv = cogl_tex_coord.st;
+    vec2 uv = cogl_tex_coord.st, end = vec2(end_x, end_y);
     vec3 g;
     g.x = 1.0 / (sqrt(2.0 * 3.14159265) * sigma);
     g.y = exp(-0.5 / (sigma * sigma));
@@ -1114,7 +1115,7 @@ void main() {
         g.xy *= g.yz;
         both += g.x;
         vec2 off = vec2(step_x, step_y) * (float(i) + g.x / both);
-        sum += (texture2D(cogl_sampler, uv + off) + texture2D(cogl_sampler, uv - off)) * both;
+        sum += (texture2D(cogl_sampler, min(uv + off, end)) + texture2D(cogl_sampler, uv - off)) * both;
         total += 2.0 * both;
         g.xy *= g.yz;
     }
@@ -2252,33 +2253,34 @@ class EverglassEffect extends Clutter.Effect {
         const down = Clutter.PipelineNode.new(soft.pipes[0]), side = Clutter.PipelineNode.new(soft.pipes[1]);
         second.add_child(down);
         layer.add_child(side);
-        down.add_texture_rectangle(this._blurBox, 0, 0, 1, 1);
-        side.add_texture_rectangle(this._blurBox, 0, 0, 1, 1);
+        const {w: fw, h: fh} = soft.pics[0], {w: aw, h: ah} = soft.pics[1];
+        down.add_texture_rectangle(this._blurBox, 0, 0, bw / fw, bh / fh);
+        side.add_texture_rectangle(this._blurBox, 0, 0, bw / aw, bh / ah);
         return first;
     }
 
     /** The two pictures and passes of the blur, for a picture of w x h px; null when they can't be made. */
     _softFor(w, h) {
-        if (this._soft?.w === w && this._soft.h === h)
-            return this._soft;
-        this._dropSoft();
-        try {
-            const pics = [0, 1].map(() => {
-                // Exactly this size: the blur repeats the picture's edge past its end.
-                const tex = Cogl.Texture2D.new_with_size(coglContext(), w, h);
-                tex.set_premultiplied(true);
-                return {tex, fb: null, w, h, drawnAt: 0};
-            });
-            const pipes = pics.map((pic, i) => {
-                const pipe = blurPipeline();
-                pipe.set_layer_texture(0, pic.tex);
-                BLUR.setOn(pipe, blurAt, {step_x: i ? 1 / w : 0, step_y: i ? 0 : 1 / h});
-                return pipe;
-            });
-            this._soft = {w, h, pics, pipes, sigma: 0};
-        } catch (e) {
-            this._warnOnce(`Everglass: no blur of our own (${e.message})`);
+        const old = this._soft;
+        if (old?.w === w && old.h === h)
+            return old;
+        // As with the picture itself, the ones there are do while this size fits in them: a
+        // window being resized doesn't make new ones for every frame.
+        const pics = [0, 1].map(i => this._fit(old?.pics[i], w, h, 1));
+        old?.pics.forEach((pic, i) => pic !== pics[i] && retire(pic));
+        this._soft = null;
+        if (!pics[0] || !pics[1]) {
+            pics.forEach(retire);
+            return null;
         }
+        const pipes = old?.pipes ?? [blurPipeline(), blurPipeline()];
+        pics.forEach(({tex, w: tw, h: th}, i) => {
+            if (pics[i] !== old?.pics[i])
+                pipes[i].set_layer_texture(0, tex);
+            BLUR.setOn(pipes[i], blurAt, {step_x: i ? 1 / tw : 0, step_y: i ? 0 : 1 / th,
+                end_x: (w - 0.5) / tw, end_y: (h - 0.5) / th});
+        });
+        this._soft = {w, h, pics, pipes, sigma: old?.sigma ?? 0};
         return this._soft;
     }
 
@@ -3542,13 +3544,17 @@ class EverglassPane extends Clutter.Actor {
         if (on) {
             // In front of the lens: Clutter runs a pane's effects in the order they were
             // added, and only adds at the end.
-            this._keeper = new Keeper();
+            // The last one again, if it is still about: taken off, an effect keeps its texture
+            // until GJS collects it, but makes room for the new one when it is put back.
+            this._keeper = this._lastKeeper?.deref() ?? new Keeper();
+            this._lastKeeper = null;
             this.remove_effect(this._glass);
             this.add_effect_with_name('everglass-keep', this._keeper);
             this.add_effect_with_name('everglass-lens', this._glass);
         } else {
             // Taken off, it lets go of its picture (switched off, it would hold on to it).
             this.remove_effect(this._keeper);
+            this._lastKeeper = new WeakRef(this._keeper);
             this._keeper = null;
         }
     }
