@@ -102,11 +102,12 @@ function bigWindow() {
 
 test('a window at rest keeps its pictures and lets go of what drew them', () => {
     const win = bigWindow();
-    assert.equal(alive, 2);
+    assert.equal(alive, 4, 'its two pictures, and the two its blur passes through');
     const {px, drawPx} = pictureStats();
     assert.equal(drawPx, px);
     wait(12000);
     assert.equal(alive, 0);
+    assert.equal(win._glass._soft, null, 'the blur keeps nothing at rest');
     assert.deepEqual({px: pictureStats().px, drawPx: pictureStats().drawPx}, {px, drawPx: 0});
     assert.equal([...timers.values()].length, 0, 'and nothing wakes up while it rests');
 
@@ -114,12 +115,14 @@ test('a window at rest keeps its pictures and lets go of what drew them', () => 
     assert.deepEqual(paint(win), ['PipelineNode']);
     assert.equal(alive, 0);
 
-    // The next change draws again, into the same pictures.
+    // The next change draws again, into the same pictures (and two new ones for the blur).
     const textures = fake.made.Texture2D;
     const kinds = change(win);
-    assert.ok(kinds.filter(k => k === 'LayerNode').length === 2, String(kinds));
-    assert.equal(alive, 2);
-    assert.equal(fake.made.Texture2D, textures);
+    assert.ok(kinds.filter(k => k === 'LayerNode').length === 4, String(kinds));
+    assert.equal(alive, 4);
+    assert.equal(fake.made.Texture2D, textures + 2);
+    change(win);
+    assert.equal(fake.made.Texture2D, textures + 2, 'and keeps to those while it changes');
     win.destroy();
     assert.equal(alive, 0, 'gone at once with the window, not at the next collection');
     wait(12000);
@@ -152,6 +155,21 @@ test('no graphics memory for a new framebuffer: the last picture stays up', () =
     fail = true;
     assert.deepEqual(change(win).at(-1), 'PipelineNode');
     fail = false;
+    win.destroy();
+    wait(12000);
+});
+
+test('no graphics memory for the blur: GNOME blurs instead', () => {
+    const win = bigWindow();
+    const make = Cogl.Texture2D.new_with_size;
+    win._glass._dropSoft();
+    Cogl.Texture2D.new_with_size = () => { throw new Error('no memory'); };
+    const blurs = fake.made.BlurNode ?? 0;
+    change(win);
+    Cogl.Texture2D.new_with_size = make;
+    assert.equal(fake.made.BlurNode, blurs + 1);
+    change(win);
+    assert.equal(fake.made.BlurNode, blurs + 1, 'and ours again once there is room');
     win.destroy();
     wait(12000);
 });
