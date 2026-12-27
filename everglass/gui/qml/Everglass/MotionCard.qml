@@ -199,7 +199,6 @@ Card {
             const back = 150 + d + 400
             const m = ms < back ? prog(ms, 150, d) : 1 - prog(ms, back, d)
             f.iconS = 1 + 0.16 * I * m
-            f.iconLift = 4 * I * m
         }
         return f
     }

@@ -1057,7 +1057,7 @@ class PanelAnimations {
         this._refreshLater = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._refreshLater = 0;
             // _watchHover only adds what is new and drops what went: an icon the
-            // pointer is on keeps its lift (and a launching app its landing) when a
+            // pointer is on keeps its size (and a launching app its landing) when a
             // window opens or closes.
             if (this.motion.hover.preset !== 'off') {
                 this._watchDtp();
@@ -1107,7 +1107,7 @@ class PanelAnimations {
             this._taskbarIds = new Signals();
             this._taskbarIds.on(this._apps, 'installed-changed', () => this._queueRefresh());
             this._taskbarIds.on(Shell.WindowTracker.get_default(), 'tracked-windows-changed', () => this._queueRefresh());
-            // Dash to Panel restarted, or Spawn/ArcMenu turned on: new buttons to lift.
+            // Dash to Panel restarted, or Spawn/ArcMenu turned on: new buttons to grow.
             this._taskbarIds.on(Main.extensionManager, 'extension-state-changed', () => this._queueRefresh());
         }
     }
@@ -1160,15 +1160,15 @@ class PanelAnimations {
         if (!t.get_stage())
             return;
         const on = hovered(item, this._grabHover);
-        const goal = on ? C.hoverTarget(m.intensity) : {scale: 1, lift: 0};
+        // It grows around its own middle: the highlight behind it stays put, so an icon that also
+        // moved up touched the highlight's top edge and left a gap below.
+        const scale = on ? C.hoverScale(m.intensity) : 1;
         const from = visual(t);
         const {width: tw, height: th} = t;
         const curve = on ? C.curve(m.preset, m.intensity) : C.spring(m.preset === 'scalefade' ? 0 : m.intensity * 0.5);
         const jelly = C.wobble(m.preset, m.intensity);
         const wob = on ? u => C.HOVER_SQUASH * jelly(u) : () => 0;
-        const {dx, dy} = awayFromEdge(t);
-        const to = {sx: goal.scale, sy: goal.scale, tx: tw * (1 - goal.scale) / 2 + dx * goal.lift,
-            ty: th * (1 - goal.scale) / 2 + dy * goal.lift};
+        const to = {sx: scale, sy: scale, tx: tw * (1 - scale) / 2, ty: th * (1 - scale) / 2};
         const ms = on ? C.duration('hover', m.preset, m.speed) : C.hoverOutDuration(m.speed);
         const fns = moveFns(t, from, to, curve, wob, null);
         delete fns.opacity;
@@ -1249,7 +1249,7 @@ class PanelAnimations {
                 continue;
             }
             // Land softly from wherever the hop is; an icon still under the pointer (its
-            // click started the app) then goes back to its hover lift.
+            // click started the app) then goes back to its hover size.
             const fns = moveFns(t, visual(t), {sx: 1, sy: 1, tx: 0, ty: 0}, C.spring(0.3), () => 0, null);
             delete fns.opacity;
             animate(t, C.hoverOutDuration(this.motion.launch.speed) * 1.4, fns,
@@ -1268,8 +1268,8 @@ class PanelAnimations {
             if (!t?.get_stage() || running.has(t))
                 continue;
             const {width: w, height: h} = t;
-            // Around where it is: an icon still lifted under the pointer (its click minimized
-            // the window) gives from its lift and keeps it.
+            // Around where it is: an icon still grown under the pointer (its click minimized
+            // the window) gives from that size and keeps it.
             const at = visual(t);
             const {dx, dy} = awayFromEdge(t);
             const amp = 0.1 * m.intensity;

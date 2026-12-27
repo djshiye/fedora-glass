@@ -213,11 +213,11 @@ check(near(C.genieWarp(win.x + win.width, win.y, 0.3, win, below)[0], win.x + wi
     check(quiet === 0, 'a normal curve is never pulled');
     // Hover at full intensity, with its overshoot and squash, stays under the cap.
     for (const name of C.PRESETS.hover.filter(p => p !== 'off')) {
-        const g = C.hoverTarget(1), f = C.curve(name, 1), w = C.wobble(name, 1);
-        const top = Math.max(...sample(u => (1 + (g.scale - 1) * f(u)) * (1 + C.HOVER_SQUASH * w(u))));
+        const g = C.hoverScale(1), f = C.curve(name, 1), w = C.wobble(name, 1);
+        const top = Math.max(...sample(u => (1 + (g - 1) * f(u)) * (1 + C.HOVER_SQUASH * w(u))));
         check(top <= C.SCALE_MAX, `hover ${name}@1 peaks at ${top.toFixed(3)}`);
     }
-    check(near(C.hoverTarget(0.5).scale, 1.08), 'hover default still grows 8%');
+    check(near(C.hoverScale(0.5), 1.08), 'hover default still grows 8%');
 }
 
 if (failed) {

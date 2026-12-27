@@ -207,6 +207,30 @@ test('one tile per panel, under the icons, styled from the config', () => {
     assert.equal(tileOf(panel), undefined);
 });
 
+test('the corners are those of the icon it is behind, where it has its own (Everbar)', () => {
+    const {panel, icons} = scene();
+    let radius = 0;
+    const {themeContext} = fake;
+    fake.themeContext = {scale_factor: 1};
+    icons[0]._tile = {get_theme_node: () => ({get_border_radius: () => radius})};
+    const g = new HoverGlide();
+    g.update(LOOK);
+    const tile = tileOf(panel);
+    hover(icons[0], true);
+    assert.match(tile.style, /border-radius: 0px/, 'square');
+    g.update({...LOOK, radius: 6});
+    assert.match(tile.style, /border-radius: 0px/, 'a new look keeps them');
+    hover(icons[0], false);
+    fake.themeContext.scale_factor = 2;     // everything twice as large, the corners too
+    radius = 24;
+    hover(icons[0], true);
+    assert.match(tile.style, /border-radius: 12px/);
+    hover(icons[1], true);
+    assert.match(tile.style, /border-radius: 6px/, 'an icon without: the look\'s');
+    fake.themeContext = themeContext;
+    g.destroy();
+});
+
 test('fades in on the first icon, glides to the next, fades out after leaving', () => {
     const {panel, icons} = scene();
     const g = new HoverGlide();

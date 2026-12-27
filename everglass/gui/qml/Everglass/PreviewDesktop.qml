@@ -288,7 +288,7 @@ Item {
         }
     }
     readonly property var hoverMotion: Backend.motion ? Backend.motion.hover : undefined
-    readonly property real hoverLift: hoverMotion && hoverMotion.preset !== "off" ? hoverMotion.intensity : 0
+    readonly property real hoverGrow: hoverMotion && hoverMotion.preset !== "off" ? hoverMotion.intensity : 0
     // The Files window plays the Motion card's open, minimize, close and launch.
     readonly property bool winMotion: motionPlaying && !!motion && ["open", "minimize", "close", "launch"].indexOf(motionEvent) >= 0
     readonly property int filesIcon: Math.max(0, dock.findIndex(d => String(d.id).indexOf("Nautilus") >= 0))
@@ -883,9 +883,9 @@ Item {
                     }
                     AppIcon {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -(dockItem.mf ? root.u(2 * dockItem.mf.iconLift) : (dockItem.hovered ? root.u(5 * root.hoverLift) : 0))
+                        anchors.verticalCenterOffset: -(dockItem.mf ? root.u(2 * dockItem.mf.iconLift) : 0)
                         size: root.u(30)
-                        scale: dockItem.mf ? dockItem.mf.iconS : (dockItem.hovered ? 1 + 0.16 * root.hoverLift : 1)
+                        scale: dockItem.mf ? dockItem.mf.iconS : (dockItem.hovered ? 1 + 0.16 * root.hoverGrow : 1)
                         Behavior on scale { enabled: Theme.moves && !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         Behavior on anchors.verticalCenterOffset { enabled: Theme.moves && !dockItem.mf; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         source: modelData.icon

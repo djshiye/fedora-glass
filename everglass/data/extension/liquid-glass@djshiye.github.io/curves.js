@@ -212,14 +212,13 @@ export function startScale(preset, intensity) {
 }
 
 /**
- * Panel hover: how much the item grows and how far it lifts, in px. 8% at the
+ * Panel hover: how much the item grows. 8% at the
  * default; past it the growth flattens, so even with a full overshoot and the jelly
  * squash on top an icon stays under 115%.
  */
-export function hoverTarget(intensity) {
+export function hoverScale(intensity) {
     const i = clamp(intensity);
-    const grow = i <= 0.5 ? 0.16 * i : 0.08 + 0.08 * (i - 0.5);
-    return {scale: 1 + grow, lift: 4 * i};
+    return 1 + (i <= 0.5 ? 0.16 * i : 0.08 + 0.08 * (i - 0.5));
 }
 
 /** How much of the jelly squash a hovered icon gets: a hint of it, not a wobble. */

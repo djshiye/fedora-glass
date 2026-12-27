@@ -132,6 +132,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="2.0.3" date="2026-12-27">
+      <description>
+        <p>The taskbar icon under the pointer stays centered in its highlight.</p>
+        <p>The highlight takes the corners chosen in Everbar.</p>
+      </description>
+    </release>
     <release version="2.0.2" date="2026-12-26">
       <description>
         <p>Everbar gets Everglass's own look: before, Everbar's own colours and corners showed.</p>
