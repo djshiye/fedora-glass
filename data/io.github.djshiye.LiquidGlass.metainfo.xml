@@ -132,6 +132,12 @@
     <keyword>appearance</keyword>
   </keywords>
   <releases>
+    <release version="2.0.4" date="2026-12-27">
+      <description>
+        <p>Dragging or resizing a window no longer piles up graphics memory, and neither does a video under an open menu with Smoother glass.</p>
+        <p>Minimizing and maximizing use less of it too.</p>
+      </description>
+    </release>
     <release version="2.0.3" date="2026-12-27">
       <description>
         <p>The taskbar icon under the pointer stays centered in its highlight.</p>

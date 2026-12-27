@@ -1093,6 +1093,37 @@ float fgStrong(vec2 px) {
 
 const GLASS = new Shader(SHADER, ADAPT_VERTEX);
 
+// One pass of a Gaussian blur along (step_x, step_y), one px of the picture it reads: the
+// maths and the px read of GNOME's own (Mutter's clutter-blur.c), so the glass looks the
+// same. Ours, so that its pictures can be used again (see EverglassEffect._pictureNode).
+const BLUR = new Shader(`
+uniform float sigma, step_x, step_y;
+uniform float end_x, end_y;     // the middle of the last px in use: past it that px repeats
+void main() {
+    vec2 uv = cogl_tex_coord.st, end = vec2(end_x, end_y);
+    vec3 g;
+    g.x = 1.0 / (sqrt(2.0 * 3.14159265) * sigma);
+    g.y = exp(-0.5 / (sigma * sigma));
+    g.z = g.y * g.y;
+    float total = g.x;
+    vec4 sum = texture2D(cogl_sampler, uv) * g.x;
+    g.xy *= g.yz;
+    int steps = int(ceil(1.5 * sigma)) * 2;
+    for (int i = 1; i <= steps; i += 2) {
+        // Two px in one read, between them by their weights.
+        float both = g.x;
+        g.xy *= g.yz;
+        both += g.x;
+        vec2 off = vec2(step_x, step_y) * (float(i) + g.x / both);
+        sum += (texture2D(cogl_sampler, min(uv + off, end)) + texture2D(cogl_sampler, uv - off)) * both;
+        total += 2.0 * both;
+        g.xy *= g.yz;
+    }
+    cogl_texel = sum / total;
+}
+`);
+const blurAt = new Map();       // where its uniforms are
+
 /**
  * Each screen is painted on its own, and only inside what changed on it. A pane
  * that reaches onto the next screen (a window by the seam, or the soft edge of its
@@ -1631,6 +1662,7 @@ export const copying = {pane: null};
 // copy of this one, with its own uniforms and texture), on GNOME 50 and 51 alike.
 let lensTemplate = null;
 let plainTemplate = null;
+let blurTemplate = null;
 export function coglContext() {
     return global.stage.get_context().get_backend().get_cogl_context();
 }
@@ -1645,6 +1677,20 @@ function lensPipeline() {
         lensTemplate.add_snippet(GLASS.coglVertex());
     }
     return lensTemplate.copy();
+}
+/** One pass of the blur (see EverglassEffect._pictureNode). */
+function blurPipeline() {
+    if (!blurTemplate) {
+        const made = Cogl.Pipeline.new(coglContext());
+        made.set_layer_null_texture(0);
+        made.set_layer_filters(0, Cogl.PipelineFilter.LINEAR, Cogl.PipelineFilter.LINEAR);
+        made.set_layer_wrap_mode(0, Cogl.PipelineWrapMode.CLAMP_TO_EDGE);
+        const snip = Cogl.Snippet.new(Cogl.SnippetHook.TEXTURE_LOOKUP, BLUR.decls, null);
+        snip.set_replace(BLUR.code);
+        made.add_layer_snippet(0, snip);
+        blurTemplate = made;
+    }
+    return blurTemplate.copy();
 }
 function plainPipeline() {
     plainTemplate ??= Cogl.Pipeline.new(coglContext());
@@ -1903,6 +1949,12 @@ function shedBuffers() {
             else if (t.w * t.h >= SHED_START_PX)
                 again = true;
         }
+        // The blur's own two pictures go altogether: nothing shows them.
+        const soft = g._soft?.pics[0];
+        if (soft && now - soft.drawnAt >= BUFFER_REST_US)
+            g._dropSoft();
+        else if (soft && soft.w * soft.h >= SHED_START_PX)
+            again = true;
     }
     if (again)
         return GLib.SOURCE_CONTINUE;
@@ -1924,6 +1976,7 @@ class EverglassEffect extends Clutter.Effect {
         this.paints = 0;        // times GNOME drew the pane (see GlassPane._windowChanged)
         this._readAt = 0;       // when the pane last read the screen (see readGap)
         this._readFrame = 0;    // in which of its screen's frames (see readsNext)
+        this._soft = null;      // the blur's own pictures (see _pictureNode)
         this._owed = false;     // a change behind is still to be read (see readsNext)
         this._readOn = null;    // the screen it may read now (see _canRead)
         this._renderedAt = 0;
@@ -2032,6 +2085,7 @@ class EverglassEffect extends Clutter.Effect {
         this._capPipe?.set_layer_null_texture(0);
         this._capTex = null;
         this._targetFor = '';
+        this._dropSoft();
         // No picture is kept any more. Up to 1.7.8 this still said the last size, so a menu
         // shown again while a window opened or closed counted as "kept": the copies of the
         // windows behind it were hidden and the new picture was drawn without them (glass of
@@ -2150,27 +2204,96 @@ class EverglassEffect extends Clutter.Effect {
         console.warn(message);
     }
 
+    /**
+     * The node to draw into for the pane's picture t (w x h px of pane), blurred on its way
+     * there. GNOME's own blur node makes three new textures for each use, and each stays in
+     * graphics memory until GJS next collects: a menu reading the screen under a video left
+     * 60 or 120 sets a second behind, hundreds of MB. Here the two that the blur needs are
+     * made once and used again (see shedBuffers for when they go). Same blur, same look.
+     */
+    _pictureNode(node, t, w, h) {
+        const layer = Clutter.LayerNode.new_to_framebuffer(t.fb, plainPipeline());
+        layer.set_static_name?.('Everglass (picture)');
+        if (!(this._radius > 0)) {
+            node.add_child(layer);
+            return layer;
+        }
+        const bw = Math.max(1, Math.ceil(w * t.s)), bh = Math.max(1, Math.ceil(h * t.s));
+        // Kept while the size stays: the nodes copy it (as _box in _draw).
+        if (this._blurW !== bw || this._blurH !== bh) {
+            this._blurBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: bw, y2: bh});
+            this._blurW = bw;
+            this._blurH = bh;
+        }
+        const soft = this._softFor(bw, bh);
+        const from = soft && bufferOf(soft.pics[0]), across = soft && bufferOf(soft.pics[1]);
+        if (!from || !across) {
+            // Ours can't be made: GNOME's.
+            node.add_child(layer);
+            const blur = Clutter.BlurNode.new(bw, bh, this._radius * t.s);
+            layer.add_child(blur);
+            blur.add_rectangle(this._blurBox);
+            return blur;
+        }
+        const sigma = this._radius * t.s / 2;
+        if (sigma !== soft.sigma) {
+            soft.sigma = sigma;
+            for (const pipe of soft.pipes)
+                BLUR.setOn(pipe, blurAt, {sigma});
+        }
+        // What is behind, then blurred up and down, then sideways into the picture itself.
+        const plain = plainPipeline();
+        const first = Clutter.LayerNode.new_to_framebuffer(from, plain);
+        const second = Clutter.LayerNode.new_to_framebuffer(across, plain);
+        first.set_static_name?.('Everglass (behind)');
+        second.set_static_name?.('Everglass (blur)');
+        node.add_child(first);
+        node.add_child(second);
+        node.add_child(layer);
+        const down = Clutter.PipelineNode.new(soft.pipes[0]), side = Clutter.PipelineNode.new(soft.pipes[1]);
+        second.add_child(down);
+        layer.add_child(side);
+        const {w: fw, h: fh} = soft.pics[0], {w: aw, h: ah} = soft.pics[1];
+        down.add_texture_rectangle(this._blurBox, 0, 0, bw / fw, bh / fh);
+        side.add_texture_rectangle(this._blurBox, 0, 0, bw / aw, bh / ah);
+        return first;
+    }
+
+    /** The two pictures and passes of the blur, for a picture of w x h px; null when they can't be made. */
+    _softFor(w, h) {
+        const old = this._soft;
+        if (old?.w === w && old.h === h)
+            return old;
+        // As with the picture itself, the ones there are do while this size fits in them: a
+        // window being resized doesn't make new ones for every frame.
+        const pics = [0, 1].map(i => this._fit(old?.pics[i], w, h, 1));
+        old?.pics.forEach((pic, i) => pic !== pics[i] && retire(pic));
+        this._soft = null;
+        if (!pics[0] || !pics[1]) {
+            pics.forEach(retire);
+            return null;
+        }
+        const pipes = old?.pipes ?? [blurPipeline(), blurPipeline()];
+        pics.forEach(({tex, w: tw, h: th}, i) => {
+            if (pics[i] !== old?.pics[i])
+                pipes[i].set_layer_texture(0, tex);
+            BLUR.setOn(pipes[i], blurAt, {step_x: i ? 1 / tw : 0, step_y: i ? 0 : 1 / th,
+                end_x: (w - 0.5) / tw, end_y: (h - 0.5) / th});
+        });
+        this._soft = {w, h, pics, pipes, sigma: old?.sigma ?? 0};
+        return this._soft;
+    }
+
+    /** Let go of the blur's pictures (the glass rests, or its size changed). */
+    _dropSoft() {
+        this._soft?.pics.forEach(retire);
+        this._soft = null;
+    }
+
     /** Copy (and blur) what is behind the pane into its picture. */
     _render(node, a, t) {
         const w = Math.ceil(a.width), h = Math.ceil(a.height);
-        const layer = Clutter.LayerNode.new_to_framebuffer(t.fb, plainPipeline());
-        layer.set_static_name?.('Everglass (picture)');
-        node.add_child(layer);
-        let into = layer;
-        if (this._radius > 0) {
-            const bw = Math.max(1, Math.ceil(w * t.s)), bh = Math.max(1, Math.ceil(h * t.s));
-            const blur = Clutter.BlurNode.new(bw, bh, this._radius * t.s);
-            blur.set_static_name?.('Everglass (blur)');
-            layer.add_child(blur);
-            // Kept while the size stays: the node copies it (as _box in _draw).
-            if (this._blurW !== bw || this._blurH !== bh) {
-                this._blurBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: bw, y2: bh});
-                this._blurW = bw;
-                this._blurH = bh;
-            }
-            blur.add_rectangle(this._blurBox);
-            into = blur;
-        }
+        const into = this._pictureNode(node, t, w, h);
         const scale = Clutter.TransformNode.new(scaleMatrix(t.s));
         into.add_child(scale);
         scale.add_child(Clutter.ActorNode.new(a, 255));
@@ -2264,23 +2387,7 @@ class EverglassEffect extends Clutter.Effect {
         blit.add_blit_rectangle(x0, y0, 0, 0, cw, ch);
         // 2. Into the picture at its own scale, blurred, as _render does with the copies.
         const w = Math.ceil(a.width), h = Math.ceil(a.height);
-        const layer = Clutter.LayerNode.new_to_framebuffer(t.fb, plainPipeline());
-        layer.set_static_name?.('Everglass (picture)');
-        node.add_child(layer);
-        let into = layer;
-        if (this._radius > 0) {
-            const bw = Math.max(1, Math.ceil(w * t.s)), bh = Math.max(1, Math.ceil(h * t.s));
-            const blur = Clutter.BlurNode.new(bw, bh, this._radius * t.s);
-            blur.set_static_name?.('Everglass (blur)');
-            layer.add_child(blur);
-            if (this._blurW !== bw || this._blurH !== bh) {
-                this._blurBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: bw, y2: bh});
-                this._blurW = bw;
-                this._blurH = bh;
-            }
-            blur.add_rectangle(this._blurBox);
-            into = blur;
-        }
+        const into = this._pictureNode(node, t, w, h);
         // Where the px read lie on the pane (a pane scaled as its menu grows included).
         const kx = a.width / ew * t.s, ky = a.height / eh * t.s;
         const box = new Clutter.ActorBox({
@@ -3437,13 +3544,17 @@ class EverglassPane extends Clutter.Actor {
         if (on) {
             // In front of the lens: Clutter runs a pane's effects in the order they were
             // added, and only adds at the end.
-            this._keeper = new Keeper();
+            // The last one again, if it is still about: taken off, an effect keeps its texture
+            // until GJS collects it, but makes room for the new one when it is put back.
+            this._keeper = this._lastKeeper?.deref() ?? new Keeper();
+            this._lastKeeper = null;
             this.remove_effect(this._glass);
             this.add_effect_with_name('everglass-keep', this._keeper);
             this.add_effect_with_name('everglass-lens', this._glass);
         } else {
             // Taken off, it lets go of its picture (switched off, it would hold on to it).
             this.remove_effect(this._keeper);
+            this._lastKeeper = new WeakRef(this._keeper);
             this._keeper = null;
         }
     }

@@ -138,12 +138,37 @@ test('a frame that redraws all of the menu reads what is behind it, in the scree
     const x0 = Math.floor(pane.x * 1.25), y0 = Math.floor(pane.y * 1.25);
     assert.deepEqual(blit.blit, [x0, y0, 0, 0, Math.ceil((pane.x + pane.width) * 1.25) - x0,
         Math.ceil((pane.y + pane.height) * 1.25) - y0]);
-    assert.ok(find(node, 'BlurNode'), 'and blurred as the copies are');
+    const passes = node.kids.filter(k => k.kind === 'LayerNode').map(k => find(k, 'PipelineNode')?.args[0]);
+    const {pics, pipes} = pane._glass._soft;
+    assert.deepEqual(passes.slice(-2), pipes, 'and blurred as the copies are');
+    assert.deepEqual(pipes.map(p => p.tex), pics.map(p => p.tex));
+    const {step_x, step_y, sigma} = Object.fromEntries(pipes[0].uniforms);
+    assert.deepEqual([step_x, step_y, sigma > 0], [0, 1 / pics[0].h, true], 'up and down');
+    assert.equal(pipes[1].uniforms.get('step_x'), 1 / pics[0].w, 'then sideways');
     // The video behind plays on: each frame that redraws all of the menu reads again, none held.
     for (let i = 0; i < 5; i++)
         frame(pane, views[0]);
     assert.equal(pane._glass.reads, 6);
     assert.equal(pane._glass.throttled ?? 0, 0);
+});
+
+// GNOME's blur node made three textures for every read, and each stayed until GJS next collected:
+// a video under an open menu left hundreds of MB behind every ten seconds.
+test('a video under the menu makes no new textures, however long it plays', () => {
+    const pane = menu();
+    frame(pane, views[0]);
+    const textures = made('Texture2D'), reads = pane._glass.reads;
+    for (let i = 0; i < 120; i++)
+        frame(pane, views[0]);
+    assert.equal(pane._glass.reads - reads, 120);
+    assert.equal(made('Texture2D'), textures);
+    assert.equal(made('BlurNode'), 0);
+    // Another size needs its own; closed, the menu holds none.
+    pane.place(100, 100, 500, 300, [12, 12, 12, 12], 100, 100);
+    frame(pane, views[0]);
+    assert.ok(made('Texture2D') > textures);
+    pane._glass.drop();
+    assert.equal(pane._glass._soft, null);
 });
 
 test('a frame that redraws only part of the menu keeps its picture and asks for all of it', () => {

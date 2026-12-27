@@ -406,6 +406,27 @@ void main() {
 
 const GENIE = new Shader(GENIE_SHADER);
 
+// The texture the last genie drew its window into, for the next one of that size. A genie's
+// texture (a whole window's, at twice the screen's px under fractional scaling) otherwise
+// stays in graphics memory until GJS next collects, one for each minimize and restore.
+const spare = {tex: null, w: 0, h: 0, timer: 0};
+const SPARE_MS = 5000;
+function dropSpare() {
+    if (spare.timer)
+        GLib.source_remove(spare.timer);
+    spare.timer = 0;
+    spare.tex = null;
+}
+function setSpare(t) {
+    dropSpare();
+    Object.assign(spare, t);
+    spare.timer = GLib.timeout_add(GLib.PRIORITY_LOW, SPARE_MS, () => {
+        spare.timer = 0;
+        spare.tex = null;
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
 const GenieEffect = GObject.registerClass(
 withShader(class EverglassGenie extends ShaderBase {
     _init(win, icon, intensity) {
@@ -425,6 +446,27 @@ withShader(class EverglassGenie extends ShaderBase {
 
     _set(values) {
         GENIE.set(this, values);
+    }
+
+    // GNOME 51 passes its Cogl context first, GNOME 50 the size alone.
+    vfunc_create_texture(...args) {
+        const [w, h] = args.slice(-2).map(v => Math.max(1, Math.trunc(v)));
+        this.letGo();
+        let tex = null;
+        if (spare.tex && spare.w === w && spare.h === h) {
+            tex = spare.tex;
+            dropSpare();
+        }
+        tex ??= super.vfunc_create_texture(...args);
+        this._own = tex && {tex, w, h};
+        return tex;
+    }
+
+    /** This genie is over: the next one may draw into its texture. */
+    letGo() {
+        if (this._own)
+            setSpare(this._own);
+        this._own = null;
     }
 
     setProgress(p) {
@@ -504,6 +546,7 @@ function genie(actor, iconRect, p0, p1, ms, intensity, onDone) {
         try {
             holder.destroy();
         } catch {}
+        effect.letGo();
         onDone(finished, a);
     });
     guards.set(actor, anim);
@@ -1363,6 +1406,7 @@ export class Animations {
             } finally {
                 for (const actor of [...running.keys()])
                     stop(actor, true);
+                dropSpare();
             }
         }
     }

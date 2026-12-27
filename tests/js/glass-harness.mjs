@@ -57,15 +57,16 @@ const PAINT = {
             TransformNode: {new: node('TransformNode')}};`,
     'gi/Cogl': `
         const made = n => (globalThis.fake.made[n] = (globalThis.fake.made[n] ?? 0) + 1);
+        const NAMES = [];       // a uniform has one place for every pipeline, as in Cogl
         class Pipeline {
             static new() { return new Pipeline(); }
-            constructor() { this.uniforms = new Map(); this.names = []; }
+            constructor() { this.uniforms = new Map(); this.names = NAMES; }
             copy() { return new Pipeline(); }
             get_uniform_location(n) { let i = this.names.indexOf(n); if (i < 0) i = this.names.push(n) - 1; return i; }
             set_uniform_1f(i, v) { this.uniforms.set(this.names[i], v); }
             set_uniform_float() {} set_layer_texture(_i, t) { this.tex = t; }
             set_layer_null_texture() { this.tex = null; } set_layer_filters() {} set_layer_wrap_mode() {}
-            add_snippet() {} set_color(c) { this.color = c; }
+            add_snippet() {} add_layer_snippet() {} set_color(c) { this.color = c; }
         }
         export default {Pipeline, Color: class { constructor(c) { made('Color'); Object.assign(this, c); } },
             Offscreen: {new_with_texture: tex => ({tex, allocate() {}, set_projection_matrix() {}})},
