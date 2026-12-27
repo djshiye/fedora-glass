@@ -1751,6 +1751,7 @@ const collect = {bytes: 0, timer: 0, last: 0, since: 0, asked: 0};
 function retire(t) {
     if (!t)
         return;
+    letGoOfBuffer(t);
     if (!panes.size) {
         stopCollecting();    // the glass is going away: GJS collects it in its own time
         return;
@@ -1761,7 +1762,7 @@ function retire(t) {
         collect.bytes = 0;
         collect.since = now;
     }
-    collect.bytes += t.w * t.h * 8;    // colour plus depth and stencil
+    collect.bytes += t.w * t.h * 4;    // its colours: the rest has just gone
     if (collect.bytes < COLLECT_BYTES)
         return;
     if (collect.timer)
@@ -1797,18 +1798,23 @@ export function stopCollecting() {
     collect.bytes = 0;
 }
 
-/** Pictures the glass holds now, in px and as a count, and collections so far (QA tools). */
+/**
+ * Pictures the glass holds now, in px and as a count, how many of those px also have a
+ * framebuffer (see bufferOf), and collections so far (QA tools).
+ */
 export function pictureStats() {
-    let px = 0, n = 0;
+    let px = 0, n = 0, drawPx = 0;
     for (const p of panes) {
         for (const t of [p._glass._target, p._glass._out]) {
             if (t) {
                 px += t.w * t.h;
                 n++;
+                if (t.fb)
+                    drawPx += t.w * t.h;
             }
         }
     }
-    return {pictures: n, px, collections};
+    return {pictures: n, px, drawPx, collections};
 }
 
 /**
@@ -1834,6 +1840,79 @@ function scaleMatrix(s) {
         scaleMatrices.set(s, m);
     }
     return m;
+}
+
+// The drawing side of a picture. To draw into a texture Cogl makes a framebuffer, and with
+// each one a depth and stencil buffer as big as the picture itself (4 more bytes for every
+// 4 of colour). The glass never uses those, and an extension can't ask Cogl to leave them
+// out, so up to 2.0.2 all glass held twice the graphics memory its pictures needed, for as
+// long as it was on screen. Showing a picture takes only its texture: once a picture has not
+// been drawn into for a while its framebuffer goes, and the next change makes a new one.
+const BUFFER_REST_US = 2e6;
+// Smaller pictures never start the look round (the taskbar's, drawn again with every tick
+// of its clock); they are shed along with a big one, from SHED_MIN_PX up.
+const SHED_START_PX = 1 << 19;
+const SHED_MIN_PX = 1 << 16;
+let shedTimer = 0;
+
+function newBuffer(t) {
+    const fb = Cogl.Offscreen.new_with_texture(t.tex);
+    fb.allocate();
+    const m = new Graphene.Matrix();
+    m.init_translate(new Graphene.Point3D({x: -t.w / 2, y: -t.h / 2, z: 0}));
+    m.scale(2 / t.w, -2 / t.h, 1);
+    fb.set_projection_matrix(m);
+    return fb;
+}
+
+/** The framebuffer to draw picture t with, now; null when none can be made. */
+function bufferOf(t) {
+    if (!t.fb) {
+        try {
+            t.fb = newBuffer(t);
+        } catch {
+            return null;    // out of graphics memory: the picture stays as it is
+        }
+    }
+    t.drawnAt = GLib.get_monotonic_time();
+    if (!shedTimer && t.w * t.h >= SHED_START_PX)
+        shedTimer = GLib.timeout_add(GLib.PRIORITY_LOW, BUFFER_REST_US / 1000, shedBuffers);
+    return t.fb;
+}
+
+// At once, not when GJS next collects: disposing of it twice is safe (Cogl clears what it
+// lets go of). Never do this to a texture, which is not.
+function letGoOfBuffer(t) {
+    const fb = t.fb;
+    t.fb = null;
+    fb?.run_dispose?.();
+}
+
+/** Let go of the framebuffers of pictures at rest; look again only while a big one is still in use. */
+function shedBuffers() {
+    const now = GLib.get_monotonic_time();
+    let again = false;
+    for (const p of panes) {
+        const g = p._glass;
+        for (const t of [g._target, g._out, g._cap]) {
+            if (!t?.fb || t.w * t.h < SHED_MIN_PX)
+                continue;
+            if (now - (t.drawnAt ?? 0) >= BUFFER_REST_US)
+                letGoOfBuffer(t);
+            else if (t.w * t.h >= SHED_START_PX)
+                again = true;
+        }
+    }
+    if (again)
+        return GLib.SOURCE_CONTINUE;
+    shedTimer = 0;
+    return GLib.SOURCE_REMOVE;
+}
+
+function stopShedding() {
+    if (shedTimer)
+        GLib.source_remove(shedTimer);
+    shedTimer = 0;
 }
 
 const GlassEffect = GObject.registerClass(
@@ -2031,13 +2110,9 @@ class EverglassEffect extends Clutter.Effect {
         try {
             const tex = Cogl.Texture2D.new_with_size(coglContext(), tw, th);
             tex.set_premultiplied(true);
-            const fb = Cogl.Offscreen.new_with_texture(tex);
-            fb.allocate();
-            const m = new Graphene.Matrix();
-            m.init_translate(new Graphene.Point3D({x: -tw / 2, y: -th / 2, z: 0}));
-            m.scale(2 / tw, -2 / th, 1);
-            fb.set_projection_matrix(m);
-            return {tex, fb, w: tw, h: th, s, painted: false};
+            const made = {tex, fb: null, w: tw, h: th, s, painted: false, drawnAt: 0};
+            made.fb = newBuffer(made);
+            return made;
         } catch (e) {
             this._warnOnce(`Everglass: no picture for the glass (${e.message})`);
             return null;
@@ -2176,8 +2251,11 @@ class EverglassEffect extends Clutter.Effect {
             this._capTex = cap.tex;
             this._capPipe.set_layer_texture(0, cap.tex);
         }
+        const capInto = bufferOf(cap);
+        if (!capInto)
+            return false;
         // 1. The screen's px behind the pane, as just drawn.
-        const grab = Clutter.LayerNode.new_to_framebuffer(cap.fb, plainPipeline());
+        const grab = Clutter.LayerNode.new_to_framebuffer(capInto, plainPipeline());
         grab.set_static_name?.('Everglass (read)');
         node.add_child(grab);
         const blit = Clutter.BlitNode.new(fb);
@@ -2222,7 +2300,12 @@ class EverglassEffect extends Clutter.Effect {
             node.add_child(Clutter.ActorNode.new(a, -1));
             return;
         }
-        if (render || !t.painted) {
+        if ((render || !t.painted) && !bufferOf(t)) {
+            if (!t.painted) {
+                node.add_child(Clutter.ActorNode.new(a, -1));
+                return;
+            }
+        } else if (render || !t.painted) {
             if (!ctx || !this._read(node, a, t, ctx))
                 this._render(node, a, t);
             t.painted = true;
@@ -2305,7 +2388,10 @@ class EverglassEffect extends Clutter.Effect {
             this._lensDirty = true;
         }
         if (this._lensDirty || !out.painted) {
-            const layer = Clutter.LayerNode.new_to_framebuffer(out.fb, plainPipeline());
+            const fb = bufferOf(out);
+            if (!fb)
+                return null;
+            const layer = Clutter.LayerNode.new_to_framebuffer(fb, plainPipeline());
             layer.set_static_name?.('Everglass (keep)');
             node.add_child(layer);
             const scale = Clutter.TransformNode.new(scaleMatrix(s));
@@ -2982,6 +3068,7 @@ export function panesHeld() {
 
 export function stopMoving() {
     stopCollecting();
+    stopShedding();
     if (cheapTimer)
         GLib.source_remove(cheapTimer);
     cheapTimer = 0;

@@ -314,6 +314,9 @@ class FakeGLib:
         self.queue.append((t, self.seq, fn, every))
         return self.seq
 
+    def source_remove(self, seq):
+        self.queue = [q for q in self.queue if q[1] != seq]
+
     def timeout_add(self, ms, fn):
         return self.at(self.now + ms / 1000, fn, ms / 1000)
 
@@ -324,6 +327,7 @@ class FakeGLib:
 class FakeGio:
     def __init__(self, keys):
         self.keys = keys            # {schema: {key, ...}}
+        self.values = {}            # {(schema, key): value as text}
         self.made = {}
         gio = self
 
@@ -358,6 +362,8 @@ class FakeGio:
 
             def get_value(self, key):
                 self.read.add(key)
+                value = gio.values.get((self.schema, key), "'default'")
+                return type("Variant", (), {"print_": lambda _v, _types: value})()
 
             def emit(self, key):
                 fn = self.handlers.get(f"changed::{key}")
