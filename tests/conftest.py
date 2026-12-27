@@ -206,6 +206,8 @@ def _watcher_logs_afresh(monkeypatch):
     from everglass import __main__ as cli
     cli._said.clear()
     monkeypatch.setattr(cli, "_gio", lambda: None)
+    # Resting replaces the running program (exec): never the test run (tests/test_watch_rest.py).
+    monkeypatch.setattr(cli, "_rest", lambda state: None)
     # No wallpaper monitors unless a test asks for them (tests/test_watch_wallpaper.py).
     monkeypatch.setattr(cli, "_wallpaper_keys", lambda: ())
 

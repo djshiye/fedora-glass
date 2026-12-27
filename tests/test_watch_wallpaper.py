@@ -322,6 +322,9 @@ def _gio_wall(monkeypatch, script, keys):
 
         def poll(self):
             return 75 if glib.now >= end else None
+
+        def rest_state(self):
+            return None
     monkeypatch.setattr(cli, "Watcher", W)
     monkeypatch.setattr(cli, "_engine", lambda: None)
     monkeypatch.setattr(cli, "_gio", lambda: (gio, glib))

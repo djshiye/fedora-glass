@@ -78,7 +78,8 @@ function wait(ms) {
 }
 
 // A maximized window's glass at 125 % (2048 x 1100 logical, Liquid blur 3 px), kept by the
-// lens: about 50 MB of pictures, let go of when the window closes or hides.
+// lens: about 25 MB of pictures (plus as much again in the framebuffers' unused depth, which
+// goes at once, see glass-buffers.test.mjs), let go of when the window closes or hides.
 function bigWindow() {
     const win = new GlassPane('full');
     win.setLook({blur: 3});
@@ -101,10 +102,10 @@ test('closing one maximized window at 125 % runs no extra collection', () => {
     assert.equal(pictureStats().collections - before, 0);
 });
 
-test('six closed within a few seconds still collect once', () => {
+test('twelve closed within a few seconds still collect once', () => {
     T += 60e6;
     const before = pictureStats().collections;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
         bigWindow().destroy();
         wait(800);
     }
@@ -126,7 +127,7 @@ test('the collection waits while a window is dragged, but not for ever', () => {
     T += 60e6;
     const before = pictureStats().collections;
     moving(true);
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 12; i++)
         bigWindow().destroy();
     wait(5000);
     assert.equal(pictureStats().collections - before, 0, 'not mid-drag');
@@ -134,7 +135,7 @@ test('the collection waits while a window is dragged, but not for ever', () => {
     wait(3000);
     assert.equal(pictureStats().collections - before, 1, 'once the drag ended');
     moving(true);
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 12; i++)
         bigWindow().destroy();
     wait(15000);
     assert.equal(pictureStats().collections - before, 2, 'a drag that never ends does not hold it off');

@@ -742,6 +742,8 @@ UPGRADE_POLL_S = 60.0
 PENDING_RETRY_S = 30 * 60.0
 # A run of switches this close together makes one Apply.
 SETTLE_MS = 150
+# Quiet for this long, the watcher rests in little memory until something happens (watchrest.py).
+REST_AFTER_S = 15
 
 # A new wallpaper is taken once its keys have been quiet this long: a wallpaper app that
 # writes them again and again makes one look at the picture, not one Apply each.
@@ -806,6 +808,23 @@ class Watcher:
         self._settings_stamp = self._stamp()
         # Whether the glass was switched off in GNOME, as last seen (see glass_switched).
         self._lens_off: bool | None = None
+
+    def rest_state(self) -> dict | None:
+        """What to remember while resting (watchrest.py), or None while there is something to
+        do by the minute: the Shell parts still wait for the glass at a slow login."""
+        if self.pending_left and self.clock() < self.pending_until:
+            return None
+        return {"settings": str(settings_mod.settings_path()),
+                "stamp": list(self._settings_stamp) if self._settings_stamp else None,
+                "slide_at": self.slide_at, "slide_mono": self.slide_mono, "lens_off": self._lens_off}
+
+    def resume(self, state: dict) -> None:
+        """Carry on after a rest, in place of start(): nothing was missed (see watchrest.py)."""
+        stamp = state.get("stamp")
+        self._settings_stamp = tuple(stamp) if stamp else None
+        self.slide_at, self.slide_mono = state.get("slide_at"), state.get("slide_mono")
+        self._lens_off = state.get("lens_off")
+        self.pending_left = False
 
     def start(self) -> None:
         """At login: take the look for the style GNOME shows now, bring the look up to this
@@ -1082,9 +1101,44 @@ def cmd_watch(args: argparse.Namespace) -> int:
     return _watch_monitors()
 
 
+def _rested() -> dict | None:
+    """What this watcher knew before it rested (watchrest.py), once; None at a fresh start."""
+    from .watchrest import STATE
+    text = os.environ.pop(STATE, None)      # not for the programs an Apply starts
+    if not text:
+        return None
+    try:
+        state = json.loads(text)
+        keys = {(schema, key): value for _i, schema, key, value in state["keys"]}
+        _said.update(state["said"])
+        return {**state, "keys": keys, "got": set(state.get("got", ()))}
+    except (ValueError, KeyError, TypeError):
+        return None         # a fresh start looks at everything again
+
+
+def _rest(state: dict) -> None:
+    """Become the resting half of the watcher. Returns only when that isn't possible."""
+    from pathlib import Path
+    from . import watchrest
+    here = Path(__file__).resolve().parent
+    if not sys.executable or not sys.orig_argv[1:]:
+        return
+    try:
+        watchrest.GSettings()       # what it will need, tried while this can still go on without it
+    except (ImportError, OSError, AttributeError) as e:
+        _say_once(f"everglass watch: staying awake: {e}")
+        return
+    if (e := watchrest.become([sys.executable, "-I", "-B", str(here / "watchrest.py"), "everglass", "watch"],
+                              {**state, "argv": [sys.executable, *sys.orig_argv[1:]], "version": __version__,
+                               "init": str(here / "__init__.py"), "said": sorted(_said)})) is not None:
+        _say_once(f"everglass watch: staying awake: {e}")
+
+
 def _watch_gio(Gio, GLib) -> int:
     """Settings' own change signals, in this process: no `gsettings monitor` children
-    running all session, and the process sleeps until something changes."""
+    running all session, and the process sleeps until something changes. After a while
+    with nothing to do it rests in a fraction of the memory (watchrest.py)."""
+    rested = _rested()
     source = Gio.SettingsSchemaSource.get_default()
 
     def has(schema: str, key: str) -> bool:
@@ -1103,13 +1157,32 @@ def _watch_gio(Gio, GLib) -> int:
             return 1
     loop = GLib.MainLoop()
     got: set[int] = set()
-    state = {"code": 0, "settle": 0, "wall": 0, "wall_first": 0.0}
+    state = {"code": 0, "settle": 0, "wall": 0, "wall_first": 0.0, "rest": 0}
+
+    def rest_later() -> None:
+        """(Again) REST_AFTER_S from now, when nothing else happens until then."""
+        if state["rest"]:
+            GLib.source_remove(state["rest"])
+        state["rest"] = GLib.timeout_add_seconds(REST_AFTER_S, rest)
+
+    def rest() -> bool:
+        if state["settle"] or state["wall_first"]:
+            return True
+        know = watcher.rest_state()
+        if know is None:
+            return True         # looked at again after as long
+        state["rest"] = 0
+        # The values as last told of, not as they are now: a change whose signal is still on
+        # its way here is then a difference the resting half finds at once.
+        _rest({**know, "keys": [[i, schema, key, seen[schema, key]] for i, schema, key in keys]})
+        return False            # still here: it can't rest, so it doesn't try again
 
     def settle() -> bool:
         state["settle"] = 0
         which = set(got)
         got.clear()
         watcher.changed(which)
+        rest_later()
         return False
 
     def now() -> float:
@@ -1123,10 +1196,15 @@ def _watch_gio(Gio, GLib) -> int:
             return False
         state["wall_first"] = 0.0
         watcher.changed({WALLPAPER})
+        rest_later()
         return False
 
-    def on_change(i: int):
-        def changed(_settings, _key) -> None:
+    seen: dict[tuple[str, str], str] = {}       # each key's value when its change came
+
+    def on_change(i: int, name: tuple[str, str] | None = None):
+        def changed(settings, key) -> None:
+            if name is not None:
+                seen[name] = settings.get_value(key).print_(True)
             if i == WALLPAPER:
                 state["wall"] += 1
                 if not state["wall_first"]:
@@ -1140,14 +1218,23 @@ def _watch_gio(Gio, GLib) -> int:
         return changed
 
     held = []                   # kept, or they would be collected and stop signalling
+    missed = set(rested["got"]) if rested else set()
     for i, schema, key in keys:
         gs = Gio.Settings.new(schema)
-        gs.connect(f"changed::{key}", on_change(i))
-        gs.get_value(key)       # GSettings only reports changes to a key once it was read
+        gs.connect(f"changed::{key}", on_change(i, (schema, key)))
+        # GSettings only reports changes to a key once it was read.
+        value = seen[schema, key] = gs.get_value(key).print_(True)
+        if rested and rested["keys"].get((schema, key)) != value:
+            missed.add(i)       # changed while the watcher woke up
         held.append(gs)
     # Created before the first Apply, so a switch during it is not missed: it waits in the loop.
     watcher = Watcher(_engine())
-    watcher.start()
+    if rested:
+        watcher.resume(rested)
+        for i in sorted(missed):
+            on_change(i)(None, None)
+    else:
+        watcher.start()
 
     def tick() -> bool:
         code = watcher.poll()
@@ -1156,7 +1243,11 @@ def _watch_gio(Gio, GLib) -> int:
         state["code"] = code
         loop.quit()
         return False
+    # Woken by the clock or a saved look: what poll looks at is waiting.
+    if rested and not missed and not tick():
+        return state["code"]
     GLib.timeout_add_seconds(max(1, round(UPGRADE_POLL_S)), tick)
+    rest_later()
     loop.run()
     return state["code"]
 
