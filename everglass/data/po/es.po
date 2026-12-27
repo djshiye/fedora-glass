@@ -2364,7 +2364,7 @@ msgid "Frosted wallpaper behind see-through app windows. Click to switch it; the
 msgstr "Fondo de escritorio esmerilado detrás de las ventanas translúcidas de las aplicaciones. Haz clic para cambiarlo; la flecha abre Cristal."
 
 #: everglass/gui/qml/Everglass/HomePage.qml:290
-#: everglass/gui/qml/Everglass/MotionCard.qml:260
+#: everglass/gui/qml/Everglass/MotionCard.qml:259
 #: everglass/gui/qml/Main.qml:19
 msgid "Motion"
 msgstr "Movimiento"
@@ -3103,7 +3103,7 @@ msgid "%1, your look"
 msgstr "%1, tu estilo"
 
 #: everglass/gui/qml/Everglass/MotionCard.qml:17
-#: everglass/gui/qml/Everglass/MotionCard.qml:295
+#: everglass/gui/qml/Everglass/MotionCard.qml:294
 #: everglass/gui/changes.py:286
 msgctxt "motion event"
 msgid "Open"
@@ -3118,13 +3118,13 @@ msgid "Into and out of the taskbar icon"
 msgstr "Hacia y desde el icono de la barra de tareas"
 
 #: everglass/gui/qml/Everglass/MotionCard.qml:18
-#: everglass/gui/qml/Everglass/MotionCard.qml:295
+#: everglass/gui/qml/Everglass/MotionCard.qml:294
 #: everglass/gui/changes.py:179
 msgid "Minimize and restore"
 msgstr "Minimizar y restaurar"
 
 #: everglass/gui/qml/Everglass/MotionCard.qml:20
-#: everglass/gui/qml/Everglass/MotionCard.qml:295
+#: everglass/gui/qml/Everglass/MotionCard.qml:294
 #: everglass/gui/changes.py:179
 msgid "App starting"
 msgstr "Inicio de aplicación"
@@ -3134,7 +3134,7 @@ msgid "The taskbar icon bounces until the window shows"
 msgstr "El icono de la barra de tareas rebota hasta que aparece la ventana"
 
 #: everglass/gui/qml/Everglass/MotionCard.qml:21
-#: everglass/gui/qml/Everglass/MotionCard.qml:295
+#: everglass/gui/qml/Everglass/MotionCard.qml:294
 #: everglass/gui/changes.py:180
 msgid "Panel hover"
 msgstr "Pasar el cursor por el panel"
@@ -3163,11 +3163,11 @@ msgstr "Genio"
 msgid "Scale and fade"
 msgstr "Escalar y fundir"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:262
+#: everglass/gui/qml/Everglass/MotionCard.qml:261
 msgid "How windows open, minimize and close, and how the panel answers your pointer."
 msgstr "Cómo se abren, minimizan y cierran las ventanas, y cómo responde el panel a tu puntero."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:268
+#: everglass/gui/qml/Everglass/MotionCard.qml:267
 msgid "Reduce animation is on in GNOME Settings, so none of these play. Turn it off in Settings › Accessibility to see them."
 msgstr "Reducir animaciones está activado en la Configuración de GNOME, así que no se reproduce ninguna. Desactívalo en Configuración › Accesibilidad para verlas."
 
@@ -3199,108 +3199,108 @@ msgstr "Un zoom y fundido rápido y tranquilo"
 msgid "No animation: it happens at once"
 msgstr "Sin animación: ocurre de golpe"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:419
+#: everglass/gui/qml/Everglass/MotionCard.qml:418
 msgid "%1 animation"
 msgstr "Animación de %1"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:432
+#: everglass/gui/qml/Everglass/MotionCard.qml:431
 msgid "Play a preview"
 msgstr "Reproducir una vista previa"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:433
+#: everglass/gui/qml/Everglass/MotionCard.qml:432
 msgid "Play a preview of %1"
 msgstr "Reproducir una vista previa de %1"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:443
+#: everglass/gui/qml/Everglass/MotionCard.qml:442
 msgid "More settings"
 msgstr "Más ajustes"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:444
+#: everglass/gui/qml/Everglass/MotionCard.qml:443
 msgid "Intensity and speed for %1"
 msgstr "Intensidad y velocidad de %1"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:478
+#: everglass/gui/qml/Everglass/MotionCard.qml:477
 msgid "Nothing plays, so there is nothing to adjust."
 msgstr "No se reproduce nada, así que no hay nada que ajustar."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:479
+#: everglass/gui/qml/Everglass/MotionCard.qml:478
 msgid "GNOME's own animation keeps its own timing."
 msgstr "La animación propia de GNOME conserva su propio ritmo."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:484
+#: everglass/gui/qml/Everglass/MotionCard.qml:483
 msgid "Intensity"
 msgstr "Intensidad"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:490
+#: everglass/gui/qml/Everglass/MotionCard.qml:489
 msgid "How lively it is: how far it overshoots or bounces before settling. Left settles calmly; right is bouncier."
 msgstr "Cuán viva es: cuánto se pasa o rebota antes de asentarse. A la izquierda se asienta con calma; a la derecha rebota más."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:501
+#: everglass/gui/qml/Everglass/MotionCard.qml:500
 msgid "Speed"
 msgstr "Velocidad"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:506
+#: everglass/gui/qml/Everglass/MotionCard.qml:505
 msgid "%1×"
 msgstr "%1×"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:513
+#: everglass/gui/qml/Everglass/MotionCard.qml:512
 msgid "How fast it plays. Left is slower, the middle is normal speed, right is faster."
 msgstr "Cuán rápido se reproduce. A la izquierda es más lento, en el medio es velocidad normal, a la derecha más rápido."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:517
+#: everglass/gui/qml/Everglass/MotionCard.qml:516
 #: everglass/gui/qml/Everglass/MotionPage.qml:112
 msgid "Slower"
 msgstr "Más lento"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:524
+#: everglass/gui/qml/Everglass/MotionCard.qml:523
 #: everglass/gui/qml/Everglass/MotionPage.qml:113
 msgid "Faster"
 msgstr "Más rápido"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:541
+#: everglass/gui/qml/Everglass/MotionCard.qml:540
 #: everglass/gui/qml/Everglass/MotionPage.qml:218
 #: everglass/gui/qml/Everglass/searchindex.js:53
 msgid "Gliding highlight"
 msgstr "Resaltado deslizante"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:542
+#: everglass/gui/qml/Everglass/MotionCard.qml:541
 msgid "One highlight slides from icon to icon along the taskbar"
 msgstr "Un resaltado se desliza de icono en icono por la barra de tareas"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:543
+#: everglass/gui/qml/Everglass/MotionCard.qml:542
 #: everglass/gui/qml/Everglass/MotionPage.qml:220
 msgid "Instead of a separate highlight blinking on each taskbar icon, one soft highlight follows your pointer along the taskbar. It jumps straight there when Reduce animation is on."
 msgstr "En lugar de un resaltado distinto que parpadea en cada icono de la barra de tareas, un resaltado suave sigue tu puntero por la barra. Salta directamente cuando Reducir animaciones está activado."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:555
+#: everglass/gui/qml/Everglass/MotionCard.qml:554
 msgid "Dash to Panel's own hover animation turns off when you Apply."
 msgstr "La animación propia de Dash to Panel al pasar el cursor se desactiva al aplicar."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:556
+#: everglass/gui/qml/Everglass/MotionCard.qml:555
 msgid "Dash to Panel animates its own icons on hover, so taskbar icons use its animation. The tray and clock use this one."
 msgstr "Dash to Panel anima sus propios iconos al pasar el cursor, así que los iconos de la barra de tareas usan su animación. La bandeja y el reloj usan esta."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:562
+#: everglass/gui/qml/Everglass/MotionCard.qml:561
 msgid "Keep Dash to Panel's"
 msgstr "Conservar la de Dash to Panel"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:562
+#: everglass/gui/qml/Everglass/MotionCard.qml:561
 msgid "Use Everglass hover"
 msgstr "Usar la de Everglass"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:563
+#: everglass/gui/qml/Everglass/MotionCard.qml:562
 msgid "Leaves Dash to Panel's own hover animation on."
 msgstr "Deja activada la animación propia de Dash to Panel al pasar el cursor."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:564
+#: everglass/gui/qml/Everglass/MotionCard.qml:563
 msgid "Turns Dash to Panel's own hover animation off when you Apply. Restore original turns it back on."
 msgstr "Desactiva la animación propia de Dash to Panel al pasar el cursor al aplicar. Restaurar original la vuelve a activar."
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:576
+#: everglass/gui/qml/Everglass/MotionCard.qml:575
 msgid "Reset motion"
 msgstr "Restablecer movimiento"
 
-#: everglass/gui/qml/Everglass/MotionCard.qml:579
+#: everglass/gui/qml/Everglass/MotionCard.qml:578
 msgid "Go back to the default animations"
 msgstr "Volver a las animaciones predeterminadas"
 

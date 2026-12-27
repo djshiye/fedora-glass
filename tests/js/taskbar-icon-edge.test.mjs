@@ -1,5 +1,5 @@
-// Taskbar icons lift and hop away from the screen edge their panel sits on: up for a
-// bottom panel (as always), down for a top one, sideways for a left or right one.
+// Taskbar icons hop away from the screen edge their panel sits on: up for a
+// bottom panel (as always), down for a top one, sideways for a left or right one. Under the pointer they grow in place.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
@@ -17,7 +17,7 @@ const C = await import('../../everglass/data/extension/liquid-glass@djshiye.gith
 
 // A Dash to Panel panel along one edge of the screen, with one app icon in it.
 // At the bottom or top the icon sits at the far left of the panel (a corner of the screen).
-function dtp(edge, {withMonitor = true} = {}) {
+function dtp(edge) {
     const thick = 48;
     const rect = {
         bottom: {x: 0, y: MON.height - thick, width: MON.width, height: thick},
@@ -29,7 +29,7 @@ function dtp(edge, {withMonitor = true} = {}) {
     const inner = new Actor({width: 48, height: 40, x: rect.x + 4, y: rect.y + 4});
     const icon = new Actor({app, _iconContainer: inner, hover: false, _container: new Actor(), x: rect.x + 4, y: rect.y + 4});
     const panel = new Actor({taskbar: {_getAppIcons: () => [icon]}, statusArea: {}, panelBox: box,
-        monitor: withMonitor ? MON : undefined});
+        monitor: MON});
     box.add_child(panel);
     panel.add_child(icon);
     icon.add_child(inner);
@@ -52,57 +52,20 @@ function hoverIt(el) {
     return {tx: el.inner.translation_x, ty: el.inner.translation_y};
 }
 
-const goal = C.hoverTarget(cleanMotion({}).hover.intensity);
+const scale = C.hoverScale(cleanMotion({}).hover.intensity);
 
-test('bottom panel: the hover lift goes up, to the value it always had', () => {
-    const el = dtp('bottom');
-    const an = start();
-    const at = hoverIt(el);
-    const {width: tw, height: th} = el.inner;
-    an.destroy();
-    // (these are the numbers of the old code: centred growth, lifted by goal.lift)
-    assert.ok(at.ty === th * (1 - goal.scale) / 2 - goal.lift, `ty ${at.ty}`);
-    assert.ok(at.tx === tw * (1 - goal.scale) / 2, `tx ${at.tx}`);
-});
-
-test('top panel: the hover lift goes down, away from the screen edge', () => {
-    const el = dtp('top');
-    const an = start();
-    const at = hoverIt(el);
-    const {width: tw, height: th} = el.inner;
-    an.destroy();
-    assert.equal(at.ty, th * (1 - goal.scale) / 2 + goal.lift);
-    assert.equal(at.tx, tw * (1 - goal.scale) / 2);
-});
-
-test('left panel: the hover lift goes right', () => {
-    const el = dtp('left');
-    const an = start();
-    const at = hoverIt(el);
-    const {width: tw, height: th} = el.inner;
-    an.destroy();
-    assert.equal(at.tx, tw * (1 - goal.scale) / 2 + goal.lift);
-    assert.equal(at.ty, th * (1 - goal.scale) / 2);
-});
-
-test('right panel: the hover lift goes left', () => {
-    const el = dtp('right');
-    const an = start();
-    const at = hoverIt(el);
-    const {width: tw, height: th} = el.inner;
-    an.destroy();
-    assert.equal(at.tx, tw * (1 - goal.scale) / 2 - goal.lift);
-    assert.equal(at.ty, th * (1 - goal.scale) / 2);
-});
-
-test('a panel with no monitor to be found lifts up, as before', () => {
-    const el = dtp('top', {withMonitor: false});
-    const an = start();
-    const at = hoverIt(el);
-    const {height: th} = el.inner;
-    an.destroy();
-    assert.equal(at.ty, th * (1 - goal.scale) / 2 - goal.lift);
-});
+// The highlight behind the icon doesn't move, so neither does the icon's middle.
+for (const edge of ['bottom', 'top', 'left', 'right']) {
+    test(`${edge} panel: a hovered icon grows around its middle`, () => {
+        const el = dtp(edge);
+        const an = start();
+        const at = hoverIt(el);
+        const {width: tw, height: th} = el.inner;
+        an.destroy();
+        assert.ok(scale > 1);
+        assert.deepEqual(at, {tx: tw * (1 - scale) / 2, ty: th * (1 - scale) / 2});
+    });
+}
 
 // The launch hop: how far the icon gets from rest, and in which direction.
 function hopExtent(el) {

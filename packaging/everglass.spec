@@ -1,5 +1,5 @@
 Name:           everglass
-Version:        2.0.2
+Version:        2.0.3
 Release:        1%{?dist}
 # This package's version-release, fixed here: the packages under the old names below have their own.
 %global eg_evr  %{version}-%{release}
@@ -527,6 +527,10 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.3-1
+- The icon under the pointer stays centered in its highlight: it grows in place, where it used to move up as well
+- The gliding highlight takes the corners chosen in Everbar
+
 * Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.2-1
 - Everbar gets Everglass's own look: before, Everbar's stylesheet won and showed its own colours and corners
 - Everbar's snap zones get the corners and colours of the snap preview

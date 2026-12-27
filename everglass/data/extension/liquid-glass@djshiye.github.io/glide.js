@@ -73,6 +73,13 @@ function highlightOf(icon) {
     return icon._container ?? icon;
 }
 
+// Everbar's buttons have a ground of their own (_tile), with the corners set in Everbar. In the
+// stylesheet's px; null for Dash to Panel, whose corners Everglass sets itself.
+function cornersOf(icon) {
+    const radius = icon._tile?.get_theme_node?.().get_border_radius(St.Corner.TOPLEFT);
+    return Number.isFinite(radius) ? radius / St.ThemeContext.get_for_stage(global.stage).scale_factor : null;
+}
+
 class Tile {
     constructor(panel, look) {
         this.panel = panel;
@@ -90,6 +97,7 @@ class Tile {
         // Anything that asks for a new layout (a style change, a theme change)
         // would leave it unallocated: give it its box again before the next frame.
         this.relayoutId = this.actor.connect('queue-relayout', () => this.queueAllocate());
+        this.radius = null;        // the hovered icon's own corners, where it tells
         this.restyle(look);
         // Under the icons (this.panel) and over the panel's own background.
         panel.insert_child_at_index(this.actor, 0);
@@ -106,7 +114,17 @@ class Tile {
     }
 
     restyle(look) {
-        this.actor.set_style(`background-color: ${look.color}; border-radius: ${look.radius}px;`);
+        this.look = look;
+        this.actor.set_style(`background-color: ${look.color}; border-radius: ${this.radius ?? look.radius}px;`);
+    }
+
+    // The corners go with the icon it goes to: a person can choose them in Everbar.
+    corners(icon) {
+        const radius = cornersOf(icon);
+        if (radius === this.radius)
+            return;
+        this.radius = radius;
+        this.restyle(this.look);
     }
 
     // Its size is also set as its natural size: when the panel does lay out its
@@ -318,6 +336,7 @@ export class HoverGlide {
         }
         tile.icon = icon;
         tile.goal = goal;
+        tile.corners(icon);
         // Arriving from nothing: appear where the pointer is, never glide in from an old spot.
         if (!tile.pos || tile.alpha < 0.02 || !animationsOn()) {
             tile.pos = [...goal];
