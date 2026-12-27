@@ -1,5 +1,5 @@
 Name:           everglass
-Version:        2.0.3
+Version:        2.0.4
 Release:        1%{?dist}
 # This package's version-release, fixed here: the packages under the old names below have their own.
 %global eg_evr  %{version}-%{release}
@@ -527,6 +527,10 @@ fi
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-fedora-glass
 
 %changelog
+* Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.4-1
+- Dragging or resizing a window no longer piles up graphics memory, and neither does a video under an open menu with Smoother glass
+- Minimizing and maximizing use less of it too
+
 * Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 2.0.3-1
 - The icon under the pointer stays centered in its highlight: it grows in place, where it used to move up as well
 - The gliding highlight takes the corners chosen in Everbar
