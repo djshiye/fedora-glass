@@ -1848,7 +1848,8 @@ function scaleMatrix(s) {
 // out, so up to 2.0.2 all glass held twice the graphics memory its pictures needed, for as
 // long as it was on screen. Showing a picture takes only its texture: once a picture has not
 // been drawn into for a while its framebuffer goes, and the next change makes a new one.
-const BUFFER_REST_US = 2e6;
+// (Long enough that windows you switch between don't make theirs anew each time.)
+const BUFFER_REST_US = 5e6;
 // Smaller pictures never start the look round (the taskbar's, drawn again with every tick
 // of its clock); they are shed along with a big one, from SHED_MIN_PX up.
 const SHED_START_PX = 1 << 19;

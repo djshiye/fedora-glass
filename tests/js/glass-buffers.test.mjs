@@ -105,7 +105,7 @@ test('a window at rest keeps its pictures and lets go of what drew them', () => 
     assert.equal(alive, 2);
     const {px, drawPx} = pictureStats();
     assert.equal(drawPx, px);
-    wait(5000);
+    wait(12000);
     assert.equal(alive, 0);
     assert.deepEqual({px: pictureStats().px, drawPx: pictureStats().drawPx}, {px, drawPx: 0});
     assert.equal([...timers.values()].length, 0, 'and nothing wakes up while it rests');
@@ -122,7 +122,7 @@ test('a window at rest keeps its pictures and lets go of what drew them', () => 
     assert.equal(fake.made.Texture2D, textures);
     win.destroy();
     assert.equal(alive, 0, 'gone at once with the window, not at the next collection');
-    wait(5000);
+    wait(12000);
 });
 
 test('glass that keeps changing keeps them', () => {
@@ -134,32 +134,32 @@ test('glass that keeps changing keeps them', () => {
     }
     assert.equal(win._glass._target.fb, first);
     win.destroy();
-    wait(5000);
+    wait(12000);
 });
 
 test('small glass on its own never starts a timer', () => {
     const bar = new GlassPane('glass');
     bar.place(0, 1100, 2048, 52, [0, 0, 0, 0], 0, 1100);
     paint(bar, DIRTY);
-    assert.ok(![...timers.values()].some(t => t.ms === 2000));
+    assert.ok(![...timers.values()].some(t => t.ms === 5000));
     bar.destroy();
-    wait(5000);
+    wait(12000);
 });
 
 test('no graphics memory for a new framebuffer: the last picture stays up', () => {
     const win = bigWindow();
-    wait(5000);
+    wait(12000);
     fail = true;
     assert.deepEqual(change(win).at(-1), 'PipelineNode');
     fail = false;
     win.destroy();
-    wait(5000);
+    wait(12000);
 });
 
 test('turning off stops the timer', () => {
     const win = bigWindow();
-    assert.ok([...timers.values()].some(t => t.ms === 2000));
+    assert.ok([...timers.values()].some(t => t.ms === 5000));
     stopMoving();
-    assert.ok(![...timers.values()].some(t => t.ms === 2000));
+    assert.ok(![...timers.values()].some(t => t.ms === 5000));
     win.destroy();
 });
